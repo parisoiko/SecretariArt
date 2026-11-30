@@ -1,0 +1,34 @@
+@* Requests this person sent: to join an organisation, or to register one. A refusal shows its reason on demand.
+   Replaces the _YourRequests partial, which took the whole HomeViewModel; this takes only the two lists it shows. *@
+<section class="panel panel-pad your-requests" aria-labelledby="requests">
+    <h2 id="requests">Your requests</h2>
+    <p class="text-muted small">Organisations you asked to join or register.</p>
+    <ul class="request-cards">
+        @foreach (var membership in JoinRequests)
+        {
+            <li class="request-card">
+                <span class="request-card-name" lang="@membership.Organization!.Name.Language()" title="@membership.Organization.Name">@membership.Organization.Name</span>
+                <p class="request-card-meta">Join as a @membership.Role.LowerName() · sent @membership.RequestedAt.ToLocalTime().ToString("d MMM")</p>
+                <RequestStatus Rejected="membership.Status == MembershipStatus.Rejected" Reason="@membership.RejectionReason"
+                               WaitingText="Waiting for approval" />
+            </li>
+        }
+        @foreach (var request in OrganizationRequests)
+        {
+            <li class="request-card">
+                <span class="request-card-name" lang="@request.Name.Language()" title="@request.Name">@request.Name</span>
+                <p class="request-card-meta">New organisation · sent @request.RequestedAt.ToLocalTime().ToString("d MMM")</p>
+                <RequestStatus Rejected="request.Status == OrganizationStatus.Rejected" Reason="@request.RejectionReason"
+                               WaitingText="Under review" />
+            </li>
+        }
+    </ul>
+</section>
+
+@code {
+    // Join requests still pending or turned down.
+    [Parameter, EditorRequired] public IReadOnlyList<Membership> JoinRequests { get; set; } = [];
+
+    // Organisation requests that haven't become an organisation yet.
+    [Parameter, EditorRequired] public IReadOnlyList<Organization> OrganizationRequests { get; set; } = [];
+}

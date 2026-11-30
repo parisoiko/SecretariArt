@@ -9,7 +9,7 @@
     string bellLabel = Model.UnreadNotifications == 0 ? "Notifications" : $"Notifications, {Model.UnreadNotifications} new";
 }
 <ul class="navbar-nav me-auto main-links">
-    <li class="nav-item"><a class="@Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-house" aria-hidden="true"></i> Home</a></li>
+    <li class="nav-item"><a class="nav-link" href="/"><i class="bi bi-house" aria-hidden="true"></i> Home</a></li>
     @* Schedule and Payments are personal (a timetable, payment deadlines): an admin-only account has neither;
        its schedule tools live under Administration. *@
     @if (Model.Roles.IsTeacher || Model.Roles.IsStudent)

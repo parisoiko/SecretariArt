@@ -22,7 +22,7 @@ public class MyScheduleController(
         UserRoles roles = await currentMemberships.GetRolesAsync();
         if (!roles.IsTeacher && !roles.IsStudent)
         {
-            return RedirectToAction("Index", "Home");
+            return Redirect("/"); // Home is a Blazor page (Components/Pages/Home.razor)
         }
 
         // Colours by organisation, in name order, the same on every tab.

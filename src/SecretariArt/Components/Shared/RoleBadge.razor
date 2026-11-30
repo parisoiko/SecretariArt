@@ -1,0 +1,8 @@
+@* A role as a coloured badge, with the role's name: never colour alone. The Blazor version of the _RoleBadge partial
+   (which stays for the MVC Members page until step 9). *@
+<span class="role-badge role-@Role.LowerName()">@Role</span>
+
+@code {
+    // A [Parameter] is what <partial model="…"> was: the value the parent hands in, here <RoleBadge Role="…" />.
+    [Parameter, EditorRequired] public MembershipRole Role { get; set; }
+}

@@ -16,6 +16,7 @@ has moved, and URLs never change.
 3. [The first form: Forgot your password?](#3-the-first-form-forgot-your-password)
 4. [Signing in and out](#4-signing-in-and-out)
 5. [Pages that load data: Notifications and My payments](#5-pages-that-load-data-notifications-and-my-payments)
+6. [Home: partials become child components](#6-home-partials-become-child-components)
 
 ---
 
@@ -60,7 +61,7 @@ In static SSR a component renders inside an ordinary HTTP request. A component c
 interactive components run outside any request, which matters in step 18.)
 
 ### Component lifecycle: `OnInitialized`
-Work before the first render goes in `OnInitialized()` (or `OnInitializedAsync()` for database work). It plays the
+Work to do when the component starts goes in `OnInitialized()` (or `OnInitializedAsync()` for database work). It plays the
 role of the controller action's body.
 
 ### Wiring it up (`Program.cs`, `Extensions/ServiceCollectionExtensions.cs`)
@@ -291,8 +292,8 @@ A controller asked for its services in its constructor. A component declares the
 lifetimes: a scoped service is shared by everything in one request.
 
 ### `OnInitializedAsync`: the component's "action"
-The code that was in the action method (check the role, load the data) is in `OnInitializedAsync`. It runs once, before
-the first render. In static rendering Blazor sends the HTML only once every component has finished it, so the page
+The code that was in the action method (check the role, load the data) is in `OnInitializedAsync`. It runs once, when the
+component starts (the first render happens as soon as it awaits something; see step 6). In static rendering Blazor sends the HTML only once every component has finished it, so the page
 never shows half-loaded. What the view model carried (the statements, today's date) is now the component's own fields,
 and the markup reads them directly. `return RedirectToAction("Index", "Home")` became `Navigation.NavigateTo("/")`
 (see step 4).
@@ -336,3 +337,79 @@ search the MVC views for links to its controller.
 
 **Try it:** sign in as Eleftheria (overdue fees) and open Payments; as Giorgos, open the bell; as Nikos (admin only),
 type `/payments` and land Home.
+
+---
+
+## 6. Home: partials become child components
+
+**What moved:** Home (`/`) became `Components/Pages/Home.razor`. `HomeController` and `Views/Home` are gone. The
+partials `_YourRequests`, `_RequestStatus` and `_RoleBadge` became `YourRequests.razor`, `RequestStatus.razor` and
+`RoleBadge.razor` in `Components/Shared/`. The MVC `_RoleBadge` stays until Members moves (step 9).
+
+### A partial was a view with a model; a child component has parameters
+`<partial name="_RoleBadge" model="membership.Role" />` handed a partial one object, its `@model`. A component
+declares what it takes as properties marked `[Parameter]`, and the parent sets them like HTML attributes:
+```razor
+<RoleBadge Role="membership.Role" />
+<RequestStatus Rejected="request.Status == OrganizationStatus.Rejected" Reason="@request.RejectionReason"
+               WaitingText="Under review" />
+```
+- **Named instead of packed.** `_RequestStatus` took a tuple, `(bool, string?, string)`, read as `Model.Item1`-style
+  fields. The component has three named parameters, so each call says what it means.
+- **Only what it needs.** `_YourRequests` took the whole `HomeViewModel`. `YourRequests` takes just the two lists it
+  shows, so it can sit on any page that has those lists.
+- **`[EditorRequired]`** makes the compiler warn when a parent forgets a parameter (`RZ2012`). A partial with a
+  missing model failed only at run time.
+- **Types are checked.** A wrong type in a parameter is a build error. A wrong `model=` for a partial failed when the
+  page ran.
+- **A component is a class.** `RoleBadge.razor` compiles to `class RoleBadge : ComponentBase`, which is why its tag is
+  `<RoleBadge>` with a capital letter, and why `_Imports.razor` needs `@using SecretariArt.Components.Shared` (already
+  there). Partials were found by file name at run time.
+
+The page's own state is still `HomeViewModel`: its derived properties (`IsNewcomer`, `ActiveOrganizations`,
+`HasRequests`) are the page's rules. Blazor doesn't need a view model, but a class like this is a fine place for rules
+that only depend on the data.
+
+### The first render happens before the data is there
+`OnInitializedAsync` loads the data, but Blazor renders the component once as soon as that method first awaits
+something. So the markup must cope with `model == null`, which is why the page begins with
+`@if (model == null) { return; }`. In static rendering that first render never reaches the browser: the response waits
+until every component has finished. In an interactive component (from step 18) it is visible, and that's where a
+"Loading…" goes. Notifications and My payments avoided the question by starting with empty lists.
+
+`return;` in the markup, after the welcome, works as it did in the MVC view: the rest of the page isn't rendered.
+
+### A Blazor page posting to an MVC action
+"Approve" on Home is still answered by the MVC `AdministrationController` (it moves in step 9). The page writes a plain
+form, not an `EditForm`:
+```razor
+<form action="admin/@request.OrganizationId/members/@request.Id/approve?returnUrl=%2F" method="post">
+    <AntiforgeryToken />
+    <button class="btn btn-primary">Approve</button>
+</form>
+```
+`<AntiforgeryToken />` writes the same `__RequestVerificationToken` hidden field that MVC's form tag helper added, and
+MVC's anti-forgery filter accepts it. Blazor intercepts a form post only when asked to (`data-enhance` on a form, or `Enhance` on an
+`EditForm`; we use neither). So this is an ordinary browser post, MVC redirects to `/`, and the Blazor Home shows
+the "now a student here" message from TempData (step 4's `FlashMessages`). The test is
+`AnAdmin_ApprovesAJoinRequestFromHome_AndComesBackHome`.
+
+### Links: relative, against `<base href="/">`
+The Blazor pages write `href="admin/3/members"`, not `href="/admin/3/members"`. `App.razor` sets `<base href="/" />`,
+so the browser resolves them from the site's root. It's Blazor's convention, and it means the app could later live
+under a sub-path by changing one tag. MVC's tag helpers wrote absolute paths, and some tests looked for
+`href="/schedule"`. A "does not contain" check for that string would now pass whatever the page showed, so those tests
+look for the relative form.
+
+### MVC can't link to a page it doesn't know
+`RedirectToAction("Index", "Home")` and `asp-controller="Home"` both need a Home *controller*. Without one, the tag
+helper quietly writes `href=""` and the redirect throws. The MVC code that pointed Home now says `Redirect("/")` and
+`href="/"`. Same lesson as step 5: when a page moves, search MVC for its controller's name.
+
+### Deferred: the join-request row
+The plan said to share the join-request row with Members. The two rows differ (Members shows the email, phone,
+Reject and a "turned down before" note), so a shared component now would guess at a shape. It will be made in step 9,
+when there are two real users of it.
+
+**Try it:** sign in as a new account to see the welcome and join with `ATHENS26`; then sign in as Eleni and approve the
+request from "Needs your attention".

@@ -1,0 +1,32 @@
+@* Where a request stands: waiting, or turned down with its reason on demand. Replaces the _RequestStatus partial, whose
+   model was a tuple; a component names its parameters instead. *@
+@if (Rejected)
+{
+    <details class="request-status">
+        <summary>
+            <span class="status-dot-pill"><span class="dot rejected" aria-hidden="true"></span>Not approved</span>
+            @if (Reason != null)
+            {
+                <span class="see-why">See why</span>
+            }
+        </summary>
+        @if (Reason != null)
+        {
+            <p class="request-reason">Reason: “@Reason”</p>
+        }
+    </details>
+}
+else
+{
+    <div class="request-status">
+        <span class="status-dot-pill"><span class="dot" aria-hidden="true"></span>@WaitingText</span>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Rejected { get; set; }
+    [Parameter] public string? Reason { get; set; }
+
+    // What "still waiting" is called: "Waiting for approval" for joining, "Under review" for a new organisation.
+    [Parameter, EditorRequired] public string WaitingText { get; set; } = "";
+}

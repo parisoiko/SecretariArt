@@ -34,7 +34,7 @@ public class OrganizationsController(IOrganizationService organizations, IMember
         }
 
         TempData["Message"] = $"Thanks! We've received your request for {model.Name.Trim()} and will review it shortly.";
-        return RedirectToAction("Index", "Home");
+        return Redirect("/"); // Home is a Blazor page (Components/Pages/Home.razor)
     }
 
     // The Home page's invite-code box sends the code along, so only the role is left to choose.
@@ -82,6 +82,6 @@ public class OrganizationsController(IOrganizationService organizations, IMember
 
         Organization organization = (await memberships.FindByInviteCodeAsync(model.InviteCode))!;
         TempData["Message"] = $"Request sent. {organization.Name} will confirm your membership.";
-        return RedirectToAction("Index", "Home");
+        return Redirect("/"); // Home is a Blazor page (Components/Pages/Home.razor)
     }
 }

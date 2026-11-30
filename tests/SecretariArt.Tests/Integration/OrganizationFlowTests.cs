@@ -70,7 +70,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         string home = await sent.Content.ReadAsStringAsync();
         Assert.Contains("Athens Drama School will confirm your membership", home);
         Assert.Contains("Waiting for approval", home);
-        Assert.DoesNotContain("href=\"/schedule\"", home);
+        Assert.DoesNotContain("href=\"schedule\"", home);
 
         HttpClient admin = factory.CreateBrowser();
         await admin.SignInAsync("eleni@demo.secretariart.app");
@@ -80,7 +80,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         await admin.SubmitFormAsync($"/admin/{athens}/members", $"/admin/{athens}/members/{membershipId}/approve", []);
 
         string after = await student.GetStringAsync("/");
-        Assert.Contains("href=\"/schedule\"", after);
+        Assert.Contains("href=\"schedule\"", after);
         Assert.Contains(">Student<", after);
     }
 
@@ -109,6 +109,32 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         HttpClient signedIn = factory.CreateBrowser();
         await signedIn.RegisterNewUserAsync("Stella");
         Assert.Contains("Join Patras Dance Studio", await signedIn.GetStringAsync("/join/PATRAS26"));
+    }
+
+    [Fact]
+    public async Task AnAdmin_ApprovesAJoinRequestFromHome_AndComesBackHome()
+    {
+        HttpClient newcomer = factory.CreateBrowser();
+        string email = await newcomer.RegisterNewUserAsync("Thalia");
+        await newcomer.SubmitFormAsync("/join", "/join", new() { ["InviteCode"] = "ATHENS26", ["Role"] = nameof(MembershipRole.Student) });
+        Assert.Contains("Waiting for approval", await newcomer.GetStringAsync("/"));
+
+        HttpClient eleni = factory.CreateBrowser();
+        await eleni.SignInAsync("eleni@demo.secretariart.app");
+        string eleniHome = WebUtility.HtmlDecode(await eleni.GetStringAsync("/"));
+        Assert.Contains("wants to join as a student", eleniHome);
+        Assert.Contains("aria-label=\"Approve Thalia Tester\"", eleniHome);
+
+        // Home's Approve is a plain form posting to the MVC action, with the token from <AntiforgeryToken />.
+        int athens = OrganizationId("Athens Drama School");
+        int request = factory.Query(db => db.Memberships.Single(m => m.User!.Email == email).Id);
+        HttpResponseMessage approved = await eleni.SubmitFormAsync("/", $"/admin/{athens}/members/{request}/approve?returnUrl=%2F", []);
+
+        string home = WebUtility.HtmlDecode(await approved.Content.ReadAsStringAsync());
+        Assert.Equal("/", approved.RequestMessage!.RequestUri!.AbsolutePath);
+        Assert.Contains("Thalia Tester is now a student here.", home);
+        Assert.DoesNotContain("Approve Thalia Tester", home);
+        Assert.Equal(MembershipStatus.Active, factory.Query(db => db.Memberships.Single(m => m.Id == request).Status));
     }
 
     [Fact]
@@ -225,9 +251,9 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         await nikos.SignInAsync("nikos@demo.secretariart.app");
 
         string home = await nikos.GetStringAsync("/");
-        Assert.Contains("href=\"/admin\"", home);
-        Assert.DoesNotContain("href=\"/schedule\"", home);
-        Assert.DoesNotContain("href=\"/payments\"", home);
+        Assert.Contains("href=\"admin\"", home);
+        Assert.DoesNotContain("href=\"schedule\"", home);
+        Assert.DoesNotContain("href=\"payments\"", home);
         Assert.DoesNotContain("bell-link", home); // no notifications ever come to an admin-only account (QA, S10)
 
         // Typing the address leads Home rather than to an empty personal page.
@@ -291,9 +317,9 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         await dimitra.SignInAsync("dimitra@demo.secretariart.app");
         string home = await dimitra.GetStringAsync("/");
 
-        Assert.Contains("href=\"/schedule\"", home);
-        Assert.Contains("href=\"/payments\"", home);
-        Assert.DoesNotContain("href=\"/admin\"", home);
+        Assert.Contains("href=\"schedule\"", home);
+        Assert.Contains("href=\"payments\"", home);
+        Assert.DoesNotContain("href=\"admin\"", home);
 
         string schedule = await dimitra.GetStringAsync("/schedule");
         Assert.Contains("My week", schedule);

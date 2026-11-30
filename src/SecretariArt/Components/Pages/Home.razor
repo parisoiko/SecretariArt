@@ -1,15 +1,34 @@
-@model HomeViewModel
-@{
-    ViewData["Title"] = "Home";
-    var active = Model.ActiveOrganizations;
-    string today = DisplayNames.DayAndDate(Model.Today);
+@page "/"
+@using System.Security.Claims
+@using Microsoft.EntityFrameworkCore
+@using SecretariArt.Authorization
+@using SecretariArt.Data
+@using SecretariArt.Extensions
+@using SecretariArt.ViewModels
+@inject ICurrentUserMemberships CurrentMemberships
+@inject SecretariArtDbContext Db
+@inject IScheduleService Schedule
+@inject TimeProvider Clock
+
+@*
+    Home: a welcome for newcomers; otherwise the person's organisations, what needs their attention, their requests and
+    what's coming up. Replaces HomeController.Index and Views/Home/Index.cshtml. The partials _YourRequests,
+    _RequestStatus and _RoleBadge became the child components YourRequests, RequestStatus and RoleBadge (Components/Shared).
+*@
+
+<PageTitle>Home · SecretariArt</PageTitle>
+
+@if (model == null)
+{
+    @* Never seen: static rendering sends the page only after OnInitializedAsync has finished. *@
+    return;
 }
 
-@if (Model.IsNewcomer)
+@if (model.IsNewcomer)
 {
     <div class="welcome">
         <header class="welcome-head">
-            <h1>Welcome, @Model.FirstName</h1>
+            <h1>Welcome, @model.FirstName</h1>
             <p>You're not part of any organisation yet. Join your school or studio, or register your own to start running it here.</p>
         </header>
 
@@ -20,7 +39,8 @@
                     <h2 id="join">Join with an invite code</h2>
                     <p>For students and teachers. Your school gives you the code.</p>
                 </div>
-                <form asp-controller="Organizations" asp-action="Join" method="get" class="welcome-form">
+                @* A GET form: it only builds the address join?code=…, so it needs no anti-forgery token. *@
+                <form action="join" method="get" class="welcome-form">
                     <label for="code" class="form-label">Invite code</label>
                     <div class="d-flex gap-2">
                         <input id="code" name="code" class="form-control code-input" placeholder="e.g. K7Q2MX9P" autocomplete="off" required />
@@ -40,14 +60,14 @@
                     <li><span>2</span>We review the request</li>
                     <li><span>3</span>Invite your teachers and students</li>
                 </ol>
-                <a class="btn btn-outline-primary mt-auto" asp-controller="Organizations" asp-action="RequestOrganization">Start a request</a>
+                <a class="btn btn-outline-primary mt-auto" href="organizations/request">Start a request</a>
             </section>
         </div>
 
-        @if (Model.HasRequests)
+        @if (model.HasRequests)
         {
             <div class="welcome-requests">
-                <partial name="_YourRequests" model="Model" />
+                <YourRequests JoinRequests="model.WaitingMemberships" OrganizationRequests="model.OrganizationRequests" />
             </div>
         }
         else
@@ -59,29 +79,29 @@
 }
 
 <header class="home-head">
-    <p class="home-date">@today</p>
-    <h1>Hello, @Model.FirstName</h1>
+    <p class="home-date">@DisplayNames.DayAndDate(model.Today)</p>
+    <h1>Hello, @model.FirstName</h1>
 </header>
 
 <div class="home-grid">
     <div class="home-main">
-        @if (Model.IsPlatformAdmin)
+        @if (model.IsPlatformAdmin)
         {
             <section class="panel" aria-labelledby="platform">
                 <div class="panel-head">
                     <h2 id="platform">Platform</h2>
-                    @if (Model.PlatformRequestsWaiting > 0)
+                    @if (model.PlatformRequestsWaiting > 0)
                     {
-                        <span class="count-badge">@Model.PlatformRequestsWaiting</span>
+                        <span class="count-badge">@model.PlatformRequestsWaiting</span>
                     }
                 </div>
                 <div class="quick-links two panel-body">
-                    <a class="quick-link" asp-controller="Platform" asp-action="Organizations">
+                    <a class="quick-link" href="platform/organizations">
                         <i class="bi bi-inbox" aria-hidden="true"></i>
                         Organisation requests
-                        <small>@(Model.PlatformRequestsWaiting > 0 ? $"{Model.PlatformRequestsWaiting} waiting" : "Nothing waiting")</small>
+                        <small>@(model.PlatformRequestsWaiting > 0 ? $"{model.PlatformRequestsWaiting} waiting" : "Nothing waiting")</small>
                     </a>
-                    <a class="quick-link" asp-controller="Platform" asp-action="AllOrganizations">
+                    <a class="quick-link" href="platform/organizations/all">
                         <i class="bi bi-buildings" aria-hidden="true"></i>
                         All organisations
                         <small>Every organisation, with past decisions</small>
@@ -90,29 +110,30 @@
             </section>
         }
 
-        @if (Model.JoinRequests.Count > 0)
+        @if (model.JoinRequests.Count > 0)
         {
             <section class="panel" aria-labelledby="attention">
                 <div class="panel-head">
                     <h2 id="attention">Needs your attention</h2>
-                    <span class="count-badge">@Model.PendingJoinRequests.Values.Sum()</span>
+                    <span class="count-badge">@model.PendingJoinRequests.Values.Sum()</span>
                 </div>
-                @foreach (var request in Model.JoinRequests)
+                @foreach (var request in model.JoinRequests)
                 {
                     ApplicationUser user = request.User!;
-                    string role = request.Role.ToString();
                     <div class="request-row">
                         <div class="request-main">
                             <span class="avatar avatar-lg" aria-hidden="true">@user.Initials</span>
                             <div class="request-who">
-                                <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> wants to join as a @role.ToLowerInvariant()</p>
+                                <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> wants to join as a @request.Role.LowerName()</p>
                                 <p class="request-meta"><span lang="@request.Organization!.Name.Language()">@request.Organization.Name</span> · asked @request.RequestedAt.ToLocalTime().ToString("d MMM")@(request.LastRejectedAt != null ? " · turned down before" : "")</p>
                             </div>
                             <div class="request-actions">
-                                <a class="btn btn-outline-secondary" asp-controller="Administration" asp-action="Members" asp-route-organizationId="@request.OrganizationId"
+                                <a class="btn btn-outline-secondary" href="admin/@request.OrganizationId/members"
                                    aria-label="Review @user.FullName's request">Review</a>
-                                <form asp-controller="Administration" asp-action="Approve" asp-route-organizationId="@request.OrganizationId"
-                                      asp-route-membershipId="@request.Id" asp-route-returnUrl="/" method="post">
+                                @* Posts to the MVC Approve action, which comes back here (returnUrl=/). A plain form, not an
+                                   EditForm: no Blazor handler answers it. <AntiforgeryToken /> writes the token MVC checks. *@
+                                <form action="admin/@request.OrganizationId/members/@request.Id/approve?returnUrl=%2F" method="post">
+                                    <AntiforgeryToken />
                                     <button class="btn btn-primary" aria-label="Approve @user.FullName">Approve</button>
                                 </form>
                             </div>
@@ -122,18 +143,18 @@
             </section>
         }
 
-        @if (active.Count > 0)
+        @if (model.ActiveOrganizations.Count > 0)
         {
             <section aria-labelledby="orgs">
                 <h2 id="orgs" class="home-section-title">Your organisations</h2>
                 <div class="org-cards">
-                    @foreach (var organization in active)
+                    @foreach (var organization in model.ActiveOrganizations)
                     {
                         Organization details = organization.First().Organization!;
                         bool isAdmin = organization.Any(m => m.Role == MembershipRole.Admin);
                         bool isStudent = organization.Any(m => m.Role == MembershipRole.Student);
                         bool isTeacher = organization.Any(m => m.Role == MembershipRole.Teacher);
-                        Model.PendingJoinRequests.TryGetValue(organization.Key, out int pendingRequests);
+                        model.PendingJoinRequests.TryGetValue(organization.Key, out int pendingRequests);
                         <article class="org-card">
                             <div class="org-card-head">
                                 <span class="org-mark" aria-hidden="true">@details.Name.Trim().FirstOrDefault()</span>
@@ -144,33 +165,33 @@
                                 <div class="org-card-roles">
                                     @foreach (var membership in organization.OrderBy(m => m.Role))
                                     {
-                                        <partial name="_RoleBadge" model="membership.Role" />
+                                        <RoleBadge Role="membership.Role" />
                                     }
                                 </div>
                             </div>
                             <div class="quick-links">
                                 @if (isAdmin)
                                 {
-                                    <a class="quick-link" asp-controller="Administration" asp-action="Members" asp-route-organizationId="@organization.Key"><i class="bi bi-people" aria-hidden="true"></i>Members</a>
-                                    <a class="quick-link" asp-controller="Classrooms" asp-action="Index" asp-route-organizationId="@organization.Key"><i class="bi bi-door-open" aria-hidden="true"></i>Classrooms</a>
-                                    <a class="quick-link" asp-controller="Courses" asp-action="Index" asp-route-organizationId="@organization.Key"><i class="bi bi-journal-bookmark" aria-hidden="true"></i>Courses</a>
+                                    <a class="quick-link" href="admin/@organization.Key/members"><i class="bi bi-people" aria-hidden="true"></i>Members</a>
+                                    <a class="quick-link" href="admin/@organization.Key/classrooms"><i class="bi bi-door-open" aria-hidden="true"></i>Classrooms</a>
+                                    <a class="quick-link" href="admin/@organization.Key/courses"><i class="bi bi-journal-bookmark" aria-hidden="true"></i>Courses</a>
                                 }
                                 else
                                 {
-                                    <a class="quick-link" asp-controller="MySchedule" asp-action="Index"><i class="bi bi-calendar3" aria-hidden="true"></i>@(isTeacher ? "Teaching" : "My classes")</a>
+                                    <a class="quick-link" href="schedule"><i class="bi bi-calendar3" aria-hidden="true"></i>@(isTeacher ? "Teaching" : "My classes")</a>
                                     @if (isTeacher)
                                     {
-                                        <a class="quick-link" asp-controller="MySchedule" asp-action="Index" asp-route-tab="availability"><i class="bi bi-calendar-check" aria-hidden="true"></i>Availability</a>
+                                        <a class="quick-link" href="schedule?tab=availability"><i class="bi bi-calendar-check" aria-hidden="true"></i>Availability</a>
                                     }
                                     @if (isStudent)
                                     {
-                                        <a class="quick-link" href="/payments"><i class="bi bi-wallet2" aria-hidden="true"></i>Payments</a>
+                                        <a class="quick-link" href="payments"><i class="bi bi-wallet2" aria-hidden="true"></i>Payments</a>
                                     }
                                 }
                             </div>
                             @if (pendingRequests > 0)
                             {
-                                <a class="org-alert" asp-controller="Administration" asp-action="Members" asp-route-organizationId="@organization.Key">
+                                <a class="org-alert" href="admin/@organization.Key/members">
                                     <span class="dot" aria-hidden="true"></span>
                                     @DisplayNames.Plural(pendingRequests, "join request") to review
                                     <i class="bi bi-chevron-right ms-auto" aria-hidden="true"></i>
@@ -183,8 +204,8 @@
                         <p class="org-card-dashed-title">Part of another school?</p>
                         <p class="text-muted small mb-0">The same account works everywhere. Teach at one place, study at another.</p>
                         <div class="d-flex gap-2 flex-wrap">
-                            <a class="btn btn-primary" asp-controller="Organizations" asp-action="Join">Join with a code</a>
-                            <a class="btn btn-outline-secondary" asp-controller="Organizations" asp-action="RequestOrganization">Register one</a>
+                            <a class="btn btn-primary" href="join">Join with a code</a>
+                            <a class="btn btn-outline-secondary" href="organizations/request">Register one</a>
                         </div>
                     </div>
                 </div>
@@ -193,22 +214,22 @@
     </div>
 
     <aside class="home-aside" aria-label="Requests and what's coming up">
-        @if (Model.HasRequests)
+        @if (model.HasRequests)
         {
-            <partial name="_YourRequests" model="Model" />
+            <YourRequests JoinRequests="model.WaitingMemberships" OrganizationRequests="model.OrganizationRequests" />
         }
 
         <section class="coming-up" aria-labelledby="coming-up">
             <h2 id="coming-up" class="eyebrow">Coming up</h2>
-            @if (Model.TodaysClasses.Count == 0 && Model.PaymentsDue.Count == 0)
+            @if (model.TodaysClasses.Count == 0 && model.PaymentsDue.Count == 0)
             {
                 <p class="text-muted small mb-0">Nothing today. Your classes and payment deadlines show here.</p>
             }
-            @if (Model.TodaysClasses.Count > 0)
+            @if (model.TodaysClasses.Count > 0)
             {
                 <p class="coming-up-label">Today</p>
                 <ul class="coming-list">
-                    @foreach (var item in Model.TodaysClasses)
+                    @foreach (var item in model.TodaysClasses)
                     {
                         <li class="@(item.Clash != null ? "clash" : "")">
                             <span class="coming-time">@item.Session.Starts.ToString("HH:mm")</span>
@@ -223,15 +244,15 @@
                         </li>
                     }
                 </ul>
-                <a class="small" asp-controller="MySchedule" asp-action="Index">Your week</a>
+                <a class="small" href="schedule">Your week</a>
             }
-            @if (Model.PaymentsDue.Count > 0)
+            @if (model.PaymentsDue.Count > 0)
             {
                 <p class="coming-up-label">Payments</p>
                 <ul class="coming-list">
-                    @foreach (var charge in Model.PaymentsDue)
+                    @foreach (var charge in model.PaymentsDue)
                     {
-                        bool overdue = charge.IsOverdue(Model.Today);
+                        bool overdue = charge.IsOverdue(model.Today);
                         <li class="@(overdue ? "clash" : "")">
                             <span class="coming-time money">@DisplayNames.Money(charge.Balance)</span>
                             <span>
@@ -241,8 +262,81 @@
                         </li>
                     }
                 </ul>
-                <a class="small" href="/payments">All payments</a>
+                <a class="small" href="payments">All payments</a>
             }
         </section>
     </aside>
 </div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    // Everything the page shows. HomeViewModel is kept: its derived properties (IsNewcomer, ActiveOrganizations, …)
+    // are the page's rules, and the component simply holds one instead of receiving it from a controller.
+    private HomeViewModel? model;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ClaimsPrincipal user = (await AuthenticationState).User;
+        string userId = user.UserId();
+        IReadOnlyList<Membership> memberships = await CurrentMemberships.GetAsync();
+
+        var adminOf = memberships
+            .Where(m => m.Role == MembershipRole.Admin && m.Status == MembershipStatus.Active)
+            .Select(m => m.OrganizationId)
+            .ToList();
+
+        // One grouped query for all administered organisations, rather than one per organisation.
+        Dictionary<int, int> pendingJoinRequests = await Db.Memberships
+            .Where(m => adminOf.Contains(m.OrganizationId) && m.Status == MembershipStatus.Pending)
+            .GroupBy(m => m.OrganizationId)
+            .Select(g => new { OrganizationId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(g => g.OrganizationId, g => g.Count);
+
+        // Requests that haven't become an organisation yet (an approved one shows up as an Admin membership).
+        List<Organization> requests = await Db.Organizations.AsNoTracking()
+            .Where(o => o.RequestedById == userId && o.Status != OrganizationStatus.Active)
+            .OrderByDescending(o => o.RequestedAt)
+            .ToListAsync();
+
+        // Once someone asks again under the same name, the older rejection only confuses: keep the newest per name.
+        requests = requests
+            .GroupBy(o => o.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(g => g.First())
+            .ToList();
+
+        // The platform admin's work starts here, not with joining a school.
+        int? platformRequestsWaiting = user.IsInRole(Policies.PlatformAdminRole)
+            ? await Db.Organizations.CountAsync(o => o.Status == OrganizationStatus.Pending)
+            : null;
+
+        // The requests themselves, for "Needs your attention" (the counts above drive the organisation cards).
+        List<Membership> joinRequests = await Db.Memberships.AsNoTracking().Include(m => m.User).Include(m => m.Organization)
+            .Where(m => adminOf.Contains(m.OrganizationId) && m.Status == MembershipStatus.Pending)
+            .OrderByDescending(m => m.RequestedAt).Take(10).ToListAsync();
+
+        // "Coming up": today's classes, and payments due in the next two weeks or already overdue. In memory: SQLite (the
+        // tests) can't compare decimals, and one person's charges are few.
+        DateOnly today = Clock.SchoolToday();
+        UserRoles roles = await CurrentMemberships.GetRolesAsync();
+        var todaysClasses = roles.IsTeacher || roles.IsStudent
+            ? (await Schedule.GetPersonalAsync(userId)).Where(p => p.Session.Day == today.DayOfWeek).OrderBy(p => p.Session.Starts).ToList()
+            : [];
+        var paymentsDue = (await Db.Charges.AsNoTracking().Include(c => c.Payments).Include(c => c.Organization)
+                .Where(c => c.StudentId == userId && c.CancelledAt == null && c.DueOn <= today.AddDays(PaymentDefaults.DueSoonDays)).ToListAsync())
+            .Where(c => c.Balance > 0).OrderBy(c => c.DueOn).ToList();
+
+        model = new HomeViewModel
+        {
+            PlatformRequestsWaiting = platformRequestsWaiting,
+            JoinRequests = joinRequests,
+            Today = today,
+            TodaysClasses = todaysClasses,
+            PaymentsDue = paymentsDue,
+            FirstName = user.FindFirstValue(ClaimTypes.GivenName) ?? "",
+            Memberships = memberships,
+            OrganizationRequests = requests,
+            PendingJoinRequests = pendingJoinRequests,
+        };
+    }
+}
