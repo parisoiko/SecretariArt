@@ -15,6 +15,7 @@ has moved, and URLs never change.
 2. [Layouts and navigation as components](#2-layouts-and-navigation-as-components)
 3. [The first form: Forgot your password?](#3-the-first-form-forgot-your-password)
 4. [Signing in and out](#4-signing-in-and-out)
+5. [Pages that load data: Notifications and My payments](#5-pages-that-load-data-notifications-and-my-payments)
 
 ---
 
@@ -275,3 +276,63 @@ Razor warnings (RZ10012) as errors. The labels are plain text now.
 
 **Try it:** sign in with a wrong password and view the source (the password field has no value). Then use "Forgot your
 password?", follow the link from `src/SecretariArt/App_Data/mail`, and see the message on the sign-in page.
+
+---
+
+## 5. Pages that load data: Notifications and My payments
+
+**What moved:** `notifications` and `payments` became `Components/Pages/Notifications.razor` and
+`Components/Pages/MyPayments.razor`. `NotificationsController`, `MyPaymentsController`, their views and
+`MyPaymentsViewModel` are gone. They are the first Blazor pages that read from the database.
+
+### `@inject` instead of constructor injection
+A controller asked for its services in its constructor. A component declares them at the top:
+`@inject IBillingService Billing`. That becomes a property that Blazor fills from the same DI container, with the same
+lifetimes: a scoped service is shared by everything in one request.
+
+### `OnInitializedAsync`: the component's "action"
+The code that was in the action method (check the role, load the data) is in `OnInitializedAsync`. It runs once, before
+the first render. In static rendering Blazor sends the HTML only once every component has finished it, so the page
+never shows half-loaded. What the view model carried (the statements, today's date) is now the component's own fields,
+and the markup reads them directly. `return RedirectToAction("Index", "Home")` became `Navigation.NavigateTo("/")`
+(see step 4).
+
+### Who is signed in: the cascading authentication state
+`services.AddCascadingAuthenticationState()` (in `Extensions/ServiceCollectionExtensions.cs`) hands every component:
+```csharp
+[CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+…
+string userId = (await AuthenticationState).User.UserId();
+```
+In a controller this was `User`. Earlier steps read `HttpContext.User` from the cascaded `HttpContext`, which works in
+static rendering only. The authentication state also works in the interactive islands (step 18 on), where there is no
+`HttpContext`, so personal pages use it from now on.
+
+### `[SupplyParameterFromQuery]`
+The plan put it in this step, but neither page reads the query string, so it isn't used here. Step 4's `returnUrl` is
+the example: a property marked `[SupplyParameterFromQuery]` is filled from `?name=…`, like an action's parameter was.
+
+### The trap: components load at the same time, and a DbContext can't
+Against SQL Server, about one request in five failed with "A second operation was started on this context instance".
+The navigation in the layout (`MainNav`) queries the roles and the unread count, and the page queries its data. Blazor
+doesn't wait for one component's `OnInitializedAsync` before starting the next: when `MainNav` awaits its query, Blazor
+moves on and starts the page, which uses the same scoped `DbContext` while the first query is still running. MVC never
+met this, because the action finished before the view and its view components ran. The tests didn't catch it:
+in-memory SQLite completes every query synchronously, so nothing ever overlaps. Only the browser check against LocalDB
+showed it.
+
+The fix: `MainNav` now `@inherits OwningComponentBase`. That gives the component its own DI scope, and it resolves its
+services from `ScopedServices`, so it gets its own `DbContext`. The rule from here on is that a component in a layout
+that loads data gets its own scope, and the page keeps the request's one. The admin sidebar (step 9) will need the same.
+
+One visible side effect: in MVC, opening Notifications marked them read before the navigation was drawn, so the bell
+showed no count on that page. Now both load together, so `MainNav` simply shows no count on the Notifications page.
+The test asserts it.
+
+### Links from MVC views
+`asp-controller="MyPayments"` in an MVC view doesn't fail when the controller is gone: it quietly renders an empty
+`href`. The Home page and the MVC navigation now link to `/payments` and `/notifications` directly. When a page moves,
+search the MVC views for links to its controller.
+
+**Try it:** sign in as Eleftheria (overdue fees) and open Payments; as Giorgos, open the bell; as Nikos (admin only),
+type `/payments` and land Home.

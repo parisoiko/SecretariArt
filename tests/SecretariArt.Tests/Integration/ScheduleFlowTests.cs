@@ -115,6 +115,7 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         Assert.Contains("Notifications, 1 new", home);
         string notifications = WebUtility.HtmlDecode(await student.GetStringAsync("/notifications"));
         Assert.Contains("Athens Drama School: Theatre history (group A) moved from Wednesday 10:00–11:30 in Seminar room to Wednesday 11:00–12:30 in Seminar room.", notifications);
+        Assert.DoesNotContain("Notifications, 1 new", notifications); // the bell has nothing new on the page that shows them
         Assert.DoesNotContain("Notifications, 1 new", await student.GetStringAsync("/")); // read now
     }
 

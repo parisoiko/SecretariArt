@@ -230,13 +230,6 @@ public class RosterViewModel
     public required bool AsAdmin { get; init; }
 }
 
-// A student's own Payments page, across organisations.
-public class MyPaymentsViewModel
-{
-    public required IReadOnlyList<Statement> Statements { get; init; }
-    public required DateOnly Today { get; init; }
-}
-
 public static class PaymentDisplay
 {
     public static string Display(this PaymentMethod method) => method switch

@@ -87,6 +87,9 @@ public static class ServiceCollectionExtensions
 
         // Blazor components, rendered on the server (static SSR) for now.
         services.AddRazorComponents();
+        // Gives every component a [CascadingParameter] Task<AuthenticationState>: who is signed in, without reaching
+        // for HttpContext (which interactive components won't have).
+        services.AddCascadingAuthenticationState();
 
         services.AddControllersWithViews(options =>
         {

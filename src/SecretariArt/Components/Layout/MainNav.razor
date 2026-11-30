@@ -1,13 +1,19 @@
 @using System.Security.Claims
 @using SecretariArt.Authorization
-@inject ICurrentUserMemberships CurrentMemberships
-@inject INotificationService Notifications
+@using Microsoft.Extensions.DependencyInjection
+@inherits OwningComponentBase
+@inject NavigationManager Navigation
 
 @*
     The sections a person sees depend on their roles across all organisations; the bell shows unread notifications.
     The Blazor version of the MainNav view component (ViewComponents/MainNavViewComponent.cs and its view).
     NavLink marks the link of the current page "active" from the URL; the MVC version worked it out from the
     controller's name.
+
+    OwningComponentBase gives this component its own DI scope (ScopedServices), so its own DbContext. Blazor doesn't
+    wait for one component's OnInitializedAsync before starting the next: this navigation and the page load at the same
+    time, and sharing the request's DbContext fails with "A second operation was started on this context instance".
+    MVC never met this: the action ran first, then the view and its view components.
 *@
 <ul class="navbar-nav me-auto main-links">
     <li class="nav-item"><NavLink class="nav-link" href="" Match="NavLinkMatch.All"><i class="bi bi-house" aria-hidden="true"></i> Home</NavLink></li>
@@ -60,11 +66,14 @@
     protected override async Task OnInitializedAsync()
     {
         ClaimsPrincipal user = HttpContext.User;
-        roles = await CurrentMemberships.GetRolesAsync();
+        roles = await ScopedServices.GetRequiredService<ICurrentUserMemberships>().GetRolesAsync();
         isPlatformAdmin = user.IsInRole(Policies.PlatformAdminRole);
-        if (user.FindFirstValue(ClaimTypes.NameIdentifier) is string userId)
+        // On the Notifications page itself they are all being read right now, so the bell has nothing new to show.
+        // (In MVC the page's action marked them read before the navigation was drawn; here both load together.)
+        bool onNotificationsPage = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] == "notifications";
+        if (!onNotificationsPage && user.FindFirstValue(ClaimTypes.NameIdentifier) is string userId)
         {
-            unread = await Notifications.UnreadCountAsync(userId);
+            unread = await ScopedServices.GetRequiredService<INotificationService>().UnreadCountAsync(userId);
         }
     }
 }

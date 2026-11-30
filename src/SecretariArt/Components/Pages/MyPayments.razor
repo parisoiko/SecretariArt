@@ -1,9 +1,18 @@
-@model MyPaymentsViewModel
-@{
-    ViewData["Title"] = "Payments";
-    decimal overdue = Model.Statements.Sum(s => s.Overdue);
-    decimal owed = Model.Statements.Sum(s => s.Owed);
-}
+@page "/payments"
+@using SecretariArt.Extensions
+@using SecretariArt.ViewModels
+@inject ICurrentUserMemberships CurrentMemberships
+@inject IBillingService Billing
+@inject TimeProvider Clock
+@inject NavigationManager Navigation
+
+@*
+    A student's own payments: what they owe and have paid, in every organisation. Replaces MyPaymentsController.Index
+    and Views/MyPayments/Index.cshtml. It is personal, so someone without the student role (e.g. an admin-only account)
+    is sent Home, like the navigation.
+*@
+
+<PageTitle>Payments · SecretariArt</PageTitle>
 
 <header class="page-header">
     <h1>Payments</h1>
@@ -11,15 +20,15 @@
        they record it here.</p>
 </header>
 
-@if (overdue > 0)
+@if (Overdue > 0)
 {
     <div class="alert alert-danger" role="alert">
         <i class="bi bi-exclamation-octagon me-2" aria-hidden="true"></i>
-        <strong>@DisplayNames.Money(overdue) is overdue.</strong> Please pay it as soon as you can, or talk to the office.
+        <strong>@DisplayNames.Money(Overdue) is overdue.</strong> Please pay it as soon as you can, or talk to the office.
     </div>
 }
 
-@if (Model.Statements.Count == 0)
+@if (statements.Count == 0)
 {
     <div class="empty-state small">
         <i class="bi bi-wallet2" aria-hidden="true"></i>
@@ -27,7 +36,7 @@
     </div>
 }
 
-@foreach (var statement in Model.Statements)
+@foreach (var statement in statements)
 {
     var open = statement.Charges.Where(c => c.Balance > 0).ToList();
     var done = statement.Charges.Where(c => c.Balance == 0).ToList();
@@ -52,8 +61,8 @@
             <ul class="due-list">
                 @foreach (var charge in open)
                 {
-                    var state = PaymentDisplay.State(charge, Model.Today);
-                    <li class="@(charge.IsOverdue(Model.Today) ? "overdue" : "")">
+                    var state = PaymentDisplay.State(charge, today);
+                    <li class="@(charge.IsOverdue(today) ? "overdue" : "")">
                         <div>
                             <strong>@charge.Description</strong>
                             @if (charge.DiscountAmount > 0)
@@ -122,7 +131,33 @@
     </section>
 }
 
-@if (owed == 0 && Model.Statements.Count > 0 && Model.Statements.All(s => s.Charges.Count == 0))
+@if (Owed == 0 && statements.Count > 0 && statements.All(s => s.Charges.Count == 0))
 {
     <p class="text-muted small">Your courses have no charges yet. Monthly fees appear at the start of each month; classes paid per class after each month ends.</p>
+}
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    // What the MVC view model carried (the statements and today's date) is now the component's own state.
+    private IReadOnlyList<Statement> statements = [];
+    private DateOnly today;
+
+    // Sums over decimals are done here, in memory (SQLite can't sum decimals; see CLAUDE.md).
+    private decimal Overdue => statements.Sum(s => s.Overdue);
+    private decimal Owed => statements.Sum(s => s.Owed);
+
+    protected override async Task OnInitializedAsync()
+    {
+        UserRoles roles = await CurrentMemberships.GetRolesAsync();
+        if (!roles.IsStudent)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        string userId = (await AuthenticationState).User.UserId();
+        statements = await Billing.GetMineAsync(userId);
+        today = Clock.SchoolToday();
+    }
 }

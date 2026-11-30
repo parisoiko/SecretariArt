@@ -1,0 +1,73 @@
+@page "/notifications"
+@using SecretariArt.Extensions
+@inject INotificationService NotificationService
+@inject ICurrentUserMemberships CurrentMemberships
+@inject NavigationManager Navigation
+
+@*
+    The latest notifications; unread ones are highlighted on this visit and marked read for the next. Replaces
+    NotificationsController.Index and Views/Notifications/Index.cshtml.
+*@
+
+<PageTitle>Notifications · SecretariArt</PageTitle>
+
+<div class="narrow-wide">
+    <header class="page-header">
+        <h1>Notifications</h1>
+        <p>Changes to your classes (new ones, moves and cancellations) and news about your payments: reminders, payments received and new charges.</p>
+    </header>
+
+    @if (list.Count == 0)
+    {
+        <div class="empty-state small"><i class="bi bi-bell" aria-hidden="true"></i><p>Nothing yet.</p></div>
+    }
+    else
+    {
+        <ul class="notification-list">
+            @foreach (var notification in list)
+            {
+                <li class="@(notification.ReadAt == null ? "unread" : "")">
+                    @if (notification.ReadAt == null)
+                    {
+                        <span class="visually-hidden">New:</span>
+                    }
+                    <span class="notification-text">@notification.Text</span>
+                    <span class="notification-meta">
+                        @notification.CreatedAt.ToLocalTime().ToString("d MMM, HH:mm")
+                        @if (notification.Url != null)
+                        {
+                            <a href="@notification.Url">Open</a>
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+</div>
+
+@code {
+    // Who is signed in, cascaded to every component by AddCascadingAuthenticationState() (see
+    // Extensions/ServiceCollectionExtensions.cs). In static rendering it is the request's HttpContext.User.
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private List<Notification> list = [];
+
+    // Runs once, before the first render, like the body of an MVC action. The page waits for it: static rendering sends
+    // the HTML only when every component has finished loading.
+    protected override async Task OnInitializedAsync()
+    {
+        string userId = (await AuthenticationState).User.UserId();
+
+        // Same rule as the bell (QA, S10): only teachers and students get notifications, so anyone else is sent Home,
+        // unless something is still unread.
+        UserRoles roles = await CurrentMemberships.GetRolesAsync();
+        if (!roles.IsTeacher && !roles.IsStudent && await NotificationService.UnreadCountAsync(userId) == 0)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        list = await NotificationService.GetAsync(userId);
+        await NotificationService.MarkAllReadAsync(userId);
+    }
+}
