@@ -72,8 +72,12 @@ public static class RateLimitPolicies
 
             options.AddPolicy(SignIn, context => Action(context, s => s.SignIn, SignIn, byAddress: true));
             options.AddPolicy(Register, context => Action(context, s => s.Register, Register, byAddress: true));
-            // Every look-up counts here, GETs included: /join/{code} links are how codes would be guessed.
-            options.AddPolicy(InviteCodes, context => Window(context, s => s.InviteCodes, InviteCodes));
+            // Every look-up counts here, GETs included: /join/{code} links are how codes would be guessed. Opening the
+            // empty Join page (/join, the same Blazor page that takes the form's post) looks nothing up.
+            options.AddPolicy(InviteCodes, context =>
+                IsReading(context) && !context.Request.RouteValues.ContainsKey("code")
+                    ? RateLimitPartition.GetNoLimiter($"{InviteCodes}:reading")
+                    : Window(context, s => s.InviteCodes, InviteCodes));
             options.AddPolicy(OrganizationRequests, context => Action(context, s => s.OrganizationRequests, OrganizationRequests));
             options.AddPolicy(Generation, context => Action(context, s => s.Generation, Generation));
             options.AddPolicy(AccountRecovery, context => Action(context, s => s.AccountRecovery, AccountRecovery, byAddress: true));
@@ -102,9 +106,12 @@ public static class RateLimitPolicies
     // Most named limits count what someone can script: posting a form. On a Blazor page the attribute covers the page's
     // GET too (one endpoint serves both), and opening the page must not use up the attempts.
     private static RateLimitPartition<string> Action(HttpContext context, Func<RateLimitSettings, RateLimit> pick, string policy, bool byAddress = false) =>
-        HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method)
+        IsReading(context)
             ? RateLimitPartition.GetNoLimiter($"{policy}:reading")
             : Window(context, pick, policy, byAddress);
+
+    private static bool IsReading(HttpContext context) =>
+        HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method);
 
     private static RateLimitPartition<string> Window(HttpContext context, Func<RateLimitSettings, RateLimit> pick, string policy, bool byAddress = false)
     {

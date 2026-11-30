@@ -1,0 +1,44 @@
+@page "/platform/organizations/{Id:int}/reject"
+@using SecretariArt.Extensions
+@inject IOrganizationService Organizations
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Rejecting a request for a new organisation, with the reason the requester will see. Replaces PlatformController.Reject
+    (GET and POST); the form itself is the shared RejectForm. {Id:int} is a route constraint, as in the MVC route:
+    /platform/organizations/abc/reject matches no page and is a 404.
+*@
+
+@if (request != null)
+{
+    <RejectForm Heading="@($"Reject the request for {request.Name}")"
+                Details="@($"{request.Type.Display()} in {request.City}, requested by {request.RequestedBy!.FullName} ({request.RequestedBy.Email}). They'll see your reason on their Home page.")"
+                CancelUrl="platform/organizations"
+                OnReject="RejectAsync" />
+}
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter] public int Id { get; set; }
+
+    private Organization? request;
+
+    protected override async Task OnInitializedAsync()
+    {
+        request = await Organizations.FindPendingRequestAsync(Id);
+        if (request == null)
+        {
+            Flash.Problem(HttpContext, "We couldn't find that request, or it has already been handled.");
+            Navigation.NavigateTo("platform/organizations");
+        }
+    }
+
+    // Called by RejectForm (OnReject) once the reason is valid.
+    private async Task RejectAsync(string reason)
+    {
+        Flash.Report(HttpContext, await Organizations.RejectAsync(Id, reason));
+        Navigation.NavigateTo("platform/organizations");
+    }
+}

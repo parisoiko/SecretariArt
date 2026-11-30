@@ -32,9 +32,6 @@ public class JoinViewModel
 
     [Required(ErrorMessage = "Choose whether you're joining as a student or a teacher."), Display(Name = "I'm joining as")]
     public MembershipRole? Role { get; set; }
-
-    // Shown when the code came from an invite link, so people see where they're joining.
-    public string? OrganizationName { get; set; }
 }
 
 public class HomeViewModel
@@ -125,12 +122,4 @@ public class RejectViewModel
     [ValidateNever] public string Heading { get; set; } = "";
     [ValidateNever] public string Details { get; set; } = "";
     [ValidateNever] public string CancelUrl { get; set; } = "";
-}
-
-public class AllOrganizationsViewModel
-{
-    public required IReadOnlyList<Organization> Organizations { get; init; }
-
-    // The status filter in use; null shows every organisation.
-    public OrganizationStatus? Status { get; init; }
 }

@@ -64,6 +64,12 @@ public class InviteCodeLimitTests(InviteCodeLimitFactory factory) : IClassFixtur
         HttpClient browser = factory.CreateBrowser();
         await browser.RegisterNewUserAsync("Guesser");
 
+        // Opening the empty Join page looks nothing up, so it isn't counted (it is the same Blazor page as the post).
+        for (int i = 0; i < 4; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/join")).StatusCode);
+        }
+
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/join/AAAA2222")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/join/BBBB3333")).StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await browser.GetAsync("/join/CCCC4444")).StatusCode);

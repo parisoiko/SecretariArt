@@ -1,0 +1,80 @@
+@page "/platform/organizations"
+@using SecretariArt.Extensions
+@inject IOrganizationService Organizations
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Requests for new organisations, waiting for a decision. Replaces PlatformController.Organizations and Approve, and
+    Views/Platform/Organizations.cshtml.
+*@
+
+<PageTitle>Organisations waiting · SecretariArt</PageTitle>
+
+<PlatformTabs Active="waiting" />
+
+@*
+    One form for every row's Approve button. A row's button names this form (form="approve") and sends its own id
+    (name="ApproveId" value="…"), as HTML buttons can. Why not a form per row: when a post comes back, Blazor renders
+    the page again and runs the handler of the form with the posted name. A request approved in the meantime has no
+    row, so its form wouldn't exist and the post would fail with an error page. This form is always there, and the
+    service answers "already handled" instead.
+*@
+<form id="approve" method="post" @formname="approve" @onsubmit="ApproveAsync">
+    <AntiforgeryToken />
+</form>
+
+@if (pending.Count == 0)
+{
+    <div class="empty-state small">
+        <i class="bi bi-inbox" aria-hidden="true"></i>
+        <p>No requests waiting.</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive table-card">
+        <table class="table align-middle mb-0 table-stack">
+            <thead>
+                <tr><th>Organisation</th><th>Type</th><th>Requested by</th><th>Contact</th><th>Sent</th><th><span class="visually-hidden">Actions</span></th></tr>
+            </thead>
+            <tbody>
+                @foreach (var organization in pending)
+                {
+                    <tr>
+                        <td data-label="Organisation"><strong>@organization.Name</strong><div class="text-muted small">@organization.City</div></td>
+                        <td data-label="Type">@organization.Type.Display()</td>
+                        <td data-label="Requested by">@organization.RequestedBy!.FullName<div class="text-muted small"><EmailText Value="@organization.RequestedBy.Email" /></div></td>
+                        <td data-label="Contact"><EmailText Value="@organization.ContactEmail" /><div class="text-muted small">@organization.ContactPhone</div></td>
+                        <td data-label="Sent" class="text-nowrap">@organization.RequestedAt.ToLocalTime().ToString("d MMM yyyy")</td>
+                        <td class="text-end text-nowrap table-actions">
+                            <button type="submit" form="approve" name="ApproveId" value="@organization.Id" class="btn btn-sm btn-success"><i class="bi bi-check-lg" aria-hidden="true"></i> Approve</button>
+                            <a class="btn btn-sm btn-outline-danger" href="platform/organizations/@organization.Id/reject"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // The clicked button's value; only filled when the "approve" form was posted.
+    [SupplyParameterFromForm(FormName = "approve")] private int? ApproveId { get; set; }
+
+    private List<Organization> pending = [];
+
+    protected override async Task OnInitializedAsync() => pending = await Organizations.GetPendingAsync();
+
+    private async Task ApproveAsync()
+    {
+        ServiceResult result = ApproveId is int id
+            ? await Organizations.ApproveAsync(id)
+            : ServiceResult.Fail("We couldn't find that request, or it has already been handled.");
+        Flash.Report(HttpContext, result, "Organisation approved. Its first admin can now set it up.");
+        // Post-redirect-get, as RedirectToAction did: reloading the page won't post again.
+        Navigation.NavigateTo("platform/organizations");
+    }
+}

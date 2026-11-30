@@ -1,0 +1,45 @@
+@page "/join/{Code}"
+@attribute [AllowAnonymous]
+@attribute [EnableRateLimiting(RateLimitPolicies.InviteCodes)]
+@using Microsoft.AspNetCore.RateLimiting
+@using SecretariArt.Extensions
+@inject IMembershipService Memberships
+@inject NavigationManager Navigation
+
+@*
+    The invite link admins share: /join/ATHENS26. Replaces OrganizationsController.JoinWithCode. Anonymous visitors are
+    sent to register first and come back here, so the page itself must allow them in ([AllowAnonymous]); everything
+    else about joining needs an account, which is why this is a page of its own rather than a second @page on Join.
+    Every visit counts towards the invite-code limit: links are how codes would be guessed.
+*@
+
+<PageTitle>@(organization != null ? $"Join {organization.Name}" : "Join an organisation") · SecretariArt</PageTitle>
+
+@if (checkedCode)
+{
+    <JoinForm InviteCode="@InviteCodeGenerator.Normalize(Code)" OrganizationName="@organization?.Name"
+              LinkProblem="@(organization == null ? "This invite link isn't valid any more. Ask the organisation for a new one." : null)" />
+}
+
+@code {
+    // From the route: {Code} in @page fills this [Parameter], as {code} in [HttpGet("join/{code}")] filled the action's argument.
+    [Parameter] public string Code { get; set; } = "";
+
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    private Organization? organization;
+    private bool checkedCode;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if ((await AuthenticationState).User.Identity?.IsAuthenticated != true)
+        {
+            string here = $"/join/{Uri.EscapeDataString(Code)}";
+            Navigation.NavigateTo($"account/register?returnUrl={Uri.EscapeDataString(here)}");
+            return;
+        }
+
+        organization = await Memberships.FindByInviteCodeAsync(Code);
+        checkedCode = true;
+    }
+}

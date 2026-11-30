@@ -1,0 +1,105 @@
+@using SecretariArt.Extensions
+@using SecretariArt.ViewModels
+@inject IMembershipService Memberships
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    The join form, shared by "Join an organisation" (/join) and the invite link (/join/{code}). Each page posts back to
+    its own address; this component handles the post on either. Replaces Views/Organizations/Join.cshtml.
+*@
+<div class="narrow">
+    <header class="page-header">
+        @if (OrganizationName != null)
+        {
+            <h1>Join @OrganizationName</h1>
+            <p>Choose your role. The organisation's admins will confirm your membership.</p>
+        }
+        else
+        {
+            <h1>Join an organisation</h1>
+            <p>Enter the invite code your school or studio gave you. Its admins will confirm your membership.</p>
+        }
+    </header>
+
+    <EditForm EditContext="editContext" FormName="join" OnValidSubmit="JoinAsync" method="post" class="form-card" novalidate>
+        <DataAnnotationsValidator />
+        @if (problem != null)
+        {
+            <div class="alert alert-danger" role="alert">@problem</div>
+        }
+
+        <div class="mb-3">
+            <label for="invite-code" class="form-label">Invite code</label>
+            <InputText id="invite-code" @bind-Value="Input!.InviteCode" class="form-control code-input" placeholder="e.g. ATHENS26" autocomplete="off" />
+            <ValidationMessage For="() => Input!.InviteCode" class="invalid-feedback d-block" />
+        </div>
+
+        <fieldset class="mb-4">
+            <legend class="form-label fs-6">I'm joining as</legend>
+            @* One field, "Input.Role", with a radio per value: what asp-for on each radio did. *@
+            <InputRadioGroup TValue="MembershipRole?" @bind-Value="Input!.Role">
+                <div class="role-options">
+                    <label class="role-option">
+                        <InputRadio TValue="MembershipRole?" Value="MembershipRole.Student" />
+                        <span><i class="bi bi-mortarboard" aria-hidden="true"></i> Student</span>
+                    </label>
+                    <label class="role-option">
+                        <InputRadio TValue="MembershipRole?" Value="MembershipRole.Teacher" />
+                        <span><i class="bi bi-easel" aria-hidden="true"></i> Teacher</span>
+                    </label>
+                </div>
+            </InputRadioGroup>
+            <ValidationMessage For="() => Input!.Role" class="invalid-feedback d-block" />
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary">Send request</button>
+        <a class="btn btn-link" href="">Cancel</a>
+    </EditForm>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    // The code to start with: from the link, or from the Home page's box (?code=…).
+    [Parameter] public string? InviteCode { get; set; }
+
+    // Set when the code came from an invite link that names a real organisation.
+    [Parameter] public string? OrganizationName { get; set; }
+
+    // Why the link's code is no good, shown on the code field.
+    [Parameter] public string? LinkProblem { get; set; }
+
+    [SupplyParameterFromForm] private JoinViewModel? Input { get; set; }
+
+    private EditContext editContext = default!;
+    private string? problem;
+
+    protected override void OnInitialized()
+    {
+        bool posted = Input != null;
+        Input ??= new JoinViewModel { InviteCode = InviteCode ?? "" };
+        editContext = new EditContext(Input);
+        if (!posted && LinkProblem != null)
+        {
+            var messages = new ValidationMessageStore(editContext);
+            messages.Add(() => Input.InviteCode, LinkProblem);
+        }
+    }
+
+    private async Task JoinAsync()
+    {
+        string userId = (await AuthenticationState).User.UserId();
+        ServiceResult result = await Memberships.JoinAsync(userId, Input!.InviteCode, Input.Role!.Value);
+        if (!result.Succeeded)
+        {
+            problem = result.Error;
+            return;
+        }
+
+        Organization organization = (await Memberships.FindByInviteCodeAsync(Input.InviteCode))!;
+        Flash.Success(HttpContext, $"Request sent. {organization.Name} will confirm your membership.");
+        Navigation.NavigateTo("/");
+    }
+}

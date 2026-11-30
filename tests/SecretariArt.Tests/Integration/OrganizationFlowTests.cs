@@ -21,8 +21,8 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage sent = await owner.SubmitFormAsync("/organizations/request", "/organizations/request", new()
         {
-            ["Name"] = name, ["Type"] = nameof(OrganizationType.DanceSchool), ["City"] = "Volos",
-            ["ContactEmail"] = "office@studio.example",
+            ["Input.Name"] = name, ["Input.Type"] = nameof(OrganizationType.DanceSchool), ["Input.City"] = "Volos",
+            ["Input.ContactEmail"] = "office@studio.example",
         });
         string home = await sent.Content.ReadAsStringAsync();
         Assert.Contains("We&#x27;ve received your request", home);
@@ -32,7 +32,12 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         await platform.SignInAsync(PlatformAdmin);
         Assert.Contains(name, await platform.GetStringAsync("/platform/organizations"));
         int id = OrganizationId(name);
-        await platform.SubmitFormAsync("/platform/organizations", $"/platform/organizations/{id}/approve", []);
+        // One "approve" form for the page; the clicked row's button sends its id.
+        HttpResponseMessage approvedPage = await platform.SubmitFormAsync("/platform/organizations", "/platform/organizations", new()
+        {
+            ["_handler"] = "approve", ["ApproveId"] = id.ToString(),
+        });
+        Assert.Contains("Organisation approved.", await approvedPage.Content.ReadAsStringAsync());
 
         Organization approved = factory.Query(db => db.Organizations.Single(o => o.Id == id));
         Assert.Equal(OrganizationStatus.Active, approved.Status);
@@ -42,7 +47,28 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         Assert.Contains(name, ownerHome);
         Assert.Contains(">Admin<", ownerHome);
         Assert.Contains("Administration", ownerHome);
-        Assert.Contains(approved.InviteCode!, await owner.GetStringAsync($"/admin/{id}/members"));
+        string members = await owner.GetStringAsync($"/admin/{id}/members");
+        Assert.Contains(approved.InviteCode!, members);
+        Assert.Contains($"data-link=\"http://localhost/join/{approved.InviteCode}\"", members);
+    }
+
+    [Fact]
+    public async Task ApprovingAnUnknownOrDecidedRequest_ChangesNothing_AndSaysSo()
+    {
+        HttpClient platform = factory.CreateBrowser();
+        await platform.SignInAsync(PlatformAdmin);
+        int athens = OrganizationId("Athens Drama School");
+
+        // A button value edited by hand: the "approve" form is always on the page, so the service answers.
+        foreach ((int id, string answer) in new[] { (999999, "We couldn&#x27;t find that request."), (athens, "This request has already been handled.") })
+        {
+            HttpResponseMessage response = await platform.SubmitFormAsync("/platform/organizations", "/platform/organizations", new()
+            {
+                ["_handler"] = "approve", ["ApproveId"] = id.ToString(),
+            });
+            Assert.Equal("/platform/organizations", response.RequestMessage!.RequestUri!.AbsolutePath);
+            Assert.Contains(answer, await response.Content.ReadAsStringAsync());
+        }
     }
 
     [Fact]
@@ -65,7 +91,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage sent = await student.SubmitFormAsync("/join", "/join", new()
         {
-            ["InviteCode"] = "athens26", ["Role"] = nameof(MembershipRole.Student),
+            ["Input.InviteCode"] = "athens26", ["Input.Role"] = nameof(MembershipRole.Student),
         });
         string home = await sent.Content.ReadAsStringAsync();
         Assert.Contains("Athens Drama School will confirm your membership", home);
@@ -92,7 +118,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage response = await browser.SubmitFormAsync("/join", "/join", new()
         {
-            ["InviteCode"] = "NOPE2345", ["Role"] = nameof(MembershipRole.Teacher),
+            ["Input.InviteCode"] = "NOPE2345", ["Input.Role"] = nameof(MembershipRole.Teacher),
         });
 
         Assert.Contains("doesn&#x27;t match any organisation", await response.Content.ReadAsStringAsync());
@@ -104,7 +130,8 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         HttpResponseMessage response = await factory.CreateBrowser(followRedirects: false).GetAsync("/join/PATRAS26");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Equal("/account/register?returnUrl=%2Fjoin%2FPATRAS26", response.Headers.Location!.ToString());
+        // NavigateTo answers with an absolute address (http://localhost/…), where MVC wrote a path.
+        Assert.Equal("/account/register?returnUrl=%2Fjoin%2FPATRAS26", response.Headers.Location!.PathAndQuery);
 
         HttpClient signedIn = factory.CreateBrowser();
         await signedIn.RegisterNewUserAsync("Stella");
@@ -116,7 +143,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
     {
         HttpClient newcomer = factory.CreateBrowser();
         string email = await newcomer.RegisterNewUserAsync("Thalia");
-        await newcomer.SubmitFormAsync("/join", "/join", new() { ["InviteCode"] = "ATHENS26", ["Role"] = nameof(MembershipRole.Student) });
+        await newcomer.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Student) });
         Assert.Contains("Waiting for approval", await newcomer.GetStringAsync("/"));
 
         HttpClient eleni = factory.CreateBrowser();
@@ -163,7 +190,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         string email = await person.RegisterNewUserAsync("Stavros");
         foreach (string role in new[] { nameof(MembershipRole.Teacher), nameof(MembershipRole.Student) })
         {
-            await person.SubmitFormAsync("/join", "/join", new() { ["InviteCode"] = "ATHENS26", ["Role"] = role });
+            await person.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = role });
         }
 
         HttpClient admin = factory.CreateBrowser();
@@ -191,7 +218,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
     {
         HttpClient student = factory.CreateBrowser();
         string email = await student.RegisterNewUserAsync("Irini");
-        await student.SubmitFormAsync("/join", "/join", new() { ["InviteCode"] = "ATHENS26", ["Role"] = nameof(MembershipRole.Student) });
+        await student.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Student) });
         int requestId = factory.Query(db => db.Memberships.Single(m => m.User!.Email == email).Id);
 
         HttpClient admin = factory.CreateBrowser();
@@ -218,7 +245,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         Assert.Contains("Reason: “Our spring classes are full.”", WebUtility.HtmlDecode(await student.GetStringAsync("/")));
         string tooSoon = await (await student.SubmitFormAsync("/join", "/join", new()
         {
-            ["InviteCode"] = "ATHENS26", ["Role"] = nameof(MembershipRole.Student),
+            ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Student),
         })).Content.ReadAsStringAsync();
         Assert.Contains("You can ask again in 10 minutes.", tooSoon);
 
@@ -270,8 +297,8 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         string name = $"Atelier {Guid.NewGuid():N}"[..20];
         await requester.SubmitFormAsync("/organizations/request", "/organizations/request", new()
         {
-            ["Name"] = name, ["Type"] = nameof(OrganizationType.Atelier), ["City"] = "Chania",
-            ["ContactEmail"] = "office@atelier.example",
+            ["Input.Name"] = name, ["Input.Type"] = nameof(OrganizationType.Atelier), ["Input.City"] = "Chania",
+            ["Input.ContactEmail"] = "office@atelier.example",
         });
         int id = OrganizationId(name);
 
@@ -285,7 +312,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         string rejectPage = await platform.GetStringAsync(rejectUrl);
         Assert.Contains($"Reject the request for {name}", rejectPage);
         Assert.Contains("requested by Orestis Tester", rejectPage);
-        await platform.SubmitFormAsync(rejectUrl, rejectUrl, new() { ["Reason"] = "Please use your school's official name." });
+        await platform.SubmitFormAsync(rejectUrl, rejectUrl, new() { ["Input.Reason"] = "Please use your school's official name." });
 
         string all = await platform.GetStringAsync("/platform/organizations/all");
         Assert.Contains("Athens Drama School", all);
@@ -304,7 +331,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         HttpClient browser = factory.CreateBrowser();
         await browser.RegisterNewUserAsync("Nefeli");
 
-        HttpResponseMessage response = await browser.SubmitFormAsync("/join", "/join", new() { ["InviteCode"] = "ATHENS26" });
+        HttpResponseMessage response = await browser.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26" });
 
         Assert.Contains("Choose whether you&#x27;re joining as a student or a teacher.", await response.Content.ReadAsStringAsync());
     }

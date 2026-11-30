@@ -1,0 +1,4 @@
+@* Everything in this folder is for the people running SecretariArt itself. An _Imports.razor applies to every component
+   in its folder, so this one attribute does what [Authorize(Roles = …)] on PlatformController did for all its actions. *@
+@using SecretariArt.Authorization
+@attribute [Authorize(Roles = Policies.PlatformAdminRole)]

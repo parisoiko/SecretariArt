@@ -30,8 +30,8 @@
                     <ul class="dropdown-menu dropdown-menu-end">
                         <li><a class="dropdown-item" asp-controller="Profile" asp-action="Index"><i class="bi bi-person-gear me-2" aria-hidden="true"></i>My account</a></li>
                         <li><hr class="dropdown-divider" /></li>
-                        <li><a class="dropdown-item" asp-controller="Organizations" asp-action="Join"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Join an organisation</a></li>
-                        <li><a class="dropdown-item" asp-controller="Organizations" asp-action="RequestOrganization"><i class="bi bi-building-add me-2" aria-hidden="true"></i>Register an organisation</a></li>
+                        <li><a class="dropdown-item" href="/join"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Join an organisation</a></li>
+                        <li><a class="dropdown-item" href="/organizations/request"><i class="bi bi-building-add me-2" aria-hidden="true"></i>Register an organisation</a></li>
                         <li><hr class="dropdown-divider" /></li>
                         <li>
                             <form action="/account/logout" method="post" asp-antiforgery="true">

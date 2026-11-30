@@ -1,0 +1,20 @@
+@page "/join"
+@attribute [EnableRateLimiting(RateLimitPolicies.InviteCodes)]
+@using Microsoft.AspNetCore.RateLimiting
+@using SecretariArt.Extensions
+
+@*
+    "Join an organisation": type the invite code. Replaces OrganizationsController.Join (GET and POST). Opening the page
+    isn't counted by the invite-code limit; sending the form is (Extensions/RateLimiting.cs).
+*@
+
+<PageTitle>Join an organisation · SecretariArt</PageTitle>
+
+<JoinForm InviteCode="@InviteCode" />
+
+@code {
+    // The Home page's invite-code box is a GET form that sends ?code=…, so only the role is left to choose.
+    [SupplyParameterFromQuery(Name = "code")] private string? CodeFromHome { get; set; }
+
+    private string? InviteCode => string.IsNullOrWhiteSpace(CodeFromHome) ? null : InviteCodeGenerator.Normalize(CodeFromHome);
+}

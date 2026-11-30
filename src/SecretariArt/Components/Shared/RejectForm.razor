@@ -1,0 +1,44 @@
+@using SecretariArt.ViewModels
+
+@*
+    "Reject … and say why": the reason the person will see. The page that uses it says what is being rejected and does
+    the rejecting; this component asks for the reason and refuses to go on without one. Replaces Views/Shared/Reject.cshtml
+    (still used by the MVC Members page until step 9).
+*@
+
+<PageTitle>@Heading · SecretariArt</PageTitle>
+
+<div class="narrow">
+    <header class="page-header">
+        <h1>@Heading</h1>
+        <p>@Details</p>
+    </header>
+
+    <EditForm Model="Input" FormName="reject" OnValidSubmit="RejectAsync" method="post" class="form-card" novalidate>
+        <DataAnnotationsValidator />
+        <div class="mb-4">
+            <label for="reason" class="form-label">Reason (the person will see this)</label>
+            <InputTextArea id="reason" @bind-Value="Input!.Reason" class="form-control" rows="3" maxlength="@RejectionReasons.MaxLength"
+                           placeholder="e.g. Our classes for this year are full; please ask again in September." autofocus />
+            <ValidationMessage For="() => Input!.Reason" class="invalid-feedback d-block" />
+        </div>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject request</button>
+        <a class="btn btn-link" href="@CancelUrl">Cancel</a>
+    </EditForm>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Heading { get; set; } = "";
+    [Parameter, EditorRequired] public string Details { get; set; } = "";
+    [Parameter, EditorRequired] public string CancelUrl { get; set; } = "";
+
+    // What the page does with a valid reason. An EventCallback is how a child calls back into its parent: the parent
+    // writes OnReject="RejectAsync", and the child doesn't need to know what rejecting means.
+    [Parameter, EditorRequired] public EventCallback<string> OnReject { get; set; }
+
+    [SupplyParameterFromForm] private RejectViewModel? Input { get; set; }
+
+    protected override void OnInitialized() => Input ??= new RejectViewModel();
+
+    private Task RejectAsync() => OnReject.InvokeAsync(Input!.Reason);
+}

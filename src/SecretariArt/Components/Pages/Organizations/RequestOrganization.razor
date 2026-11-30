@@ -1,0 +1,97 @@
+@page "/organizations/request"
+@attribute [EnableRateLimiting(RateLimitPolicies.OrganizationRequests)]
+@using Microsoft.AspNetCore.RateLimiting
+@using SecretariArt.Extensions
+@using SecretariArt.ViewModels
+@inject IOrganizationService Organizations
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    "Register your organisation": ask for a new organisation, which a platform admin then approves. Replaces
+    OrganizationsController.RequestOrganization (GET and POST) and its view.
+*@
+
+<PageTitle>Register your organisation · SecretariArt</PageTitle>
+
+<div class="narrow">
+    <header class="page-header">
+        <h1>Register your organisation</h1>
+        <p>We review every request, usually within a working day. Once it's approved you'll be its first admin
+           and can invite your teachers and students.</p>
+    </header>
+
+    <EditForm Model="Input" FormName="request-organization" OnValidSubmit="SendAsync" method="post" class="form-card" novalidate>
+        <DataAnnotationsValidator />
+        @if (problem != null)
+        {
+            <div class="alert alert-danger" role="alert">@problem</div>
+        }
+
+        <div class="mb-3">
+            <label for="name" class="form-label">Organisation name</label>
+            <InputText id="name" @bind-Value="Input!.Name" class="form-control" placeholder="e.g. Athens Drama School" autofocus />
+            <ValidationMessage For="() => Input!.Name" class="invalid-feedback d-block" />
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+                <label for="type" class="form-label">Type</label>
+                @* A nullable enum: the empty option binds to null, which [Required] then refuses. *@
+                <InputSelect id="type" @bind-Value="Input!.Type" class="form-select">
+                    <option value="">Choose…</option>
+                    @foreach (OrganizationType type in Enum.GetValues<OrganizationType>())
+                    {
+                        <option value="@type">@type.Display()</option>
+                    }
+                </InputSelect>
+                <ValidationMessage For="() => Input!.Type" class="invalid-feedback d-block" />
+            </div>
+            <div class="col-sm-6">
+                <label for="city" class="form-label">City</label>
+                <InputText id="city" @bind-Value="Input!.City" class="form-control" />
+                <ValidationMessage For="() => Input!.City" class="invalid-feedback d-block" />
+            </div>
+        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6">
+                <label for="contact-email" class="form-label">Contact email</label>
+                <InputText id="contact-email" @bind-Value="Input!.ContactEmail" class="form-control" />
+                <ValidationMessage For="() => Input!.ContactEmail" class="invalid-feedback d-block" />
+            </div>
+            <div class="col-sm-6">
+                <label for="contact-phone" class="form-label">Contact phone (optional)</label>
+                <InputText id="contact-phone" type="tel" @bind-Value="Input!.ContactPhone" class="form-control" />
+                <ValidationMessage For="() => Input!.ContactPhone" class="invalid-feedback d-block" />
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Send request</button>
+        <a class="btn btn-link" href="">Cancel</a>
+    </EditForm>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    [SupplyParameterFromForm] private OrganizationRequestViewModel? Input { get; set; }
+
+    private string? problem;
+
+    protected override void OnInitialized() => Input ??= new OrganizationRequestViewModel();
+
+    private async Task SendAsync()
+    {
+        string userId = (await AuthenticationState).User.UserId();
+        ServiceResult result = await Organizations.RequestAsync(userId, new OrganizationRequest(
+            Input!.Name, Input.Type!.Value, Input.City, Input.ContactEmail, Input.ContactPhone));
+        if (!result.Succeeded)
+        {
+            problem = result.Error;
+            return;
+        }
+
+        Flash.Success(HttpContext, $"Thanks! We've received your request for {Input.Name.Trim()} and will review it shortly.");
+        Navigation.NavigateTo("/");
+    }
+}

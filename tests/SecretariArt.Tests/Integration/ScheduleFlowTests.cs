@@ -146,6 +146,8 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
     [InlineData(Eleni, "/admin/{athens}/courses/{course}")]
     [InlineData(Eleni, "/admin/{athens}/members")]
     [InlineData(Dimitra, "/schedule?tab=availability")]
+    [InlineData(Giorgos, "/join")]
+    [InlineData(Giorgos, "/organizations/request")]
     public async Task EveryPostForm_CarriesItsOwnAntiforgeryToken(string email, string path)
     {
         int athens = Athens;

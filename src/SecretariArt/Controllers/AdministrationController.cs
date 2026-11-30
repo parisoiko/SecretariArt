@@ -50,8 +50,8 @@ public class AdministrationController(
             Active = all.Where(m => m.Status == MembershipStatus.Active).ToList(),
             Rejected = all.Where(m => m.Status == MembershipStatus.Rejected)
                 .OrderByDescending(m => m.DecidedAt).Take(MembersViewModel.RejectedShown).ToList(),
-            InviteLink = Url.Action("JoinWithCode", "Organizations", new { code = organization.InviteCode },
-                Request.Scheme)!,
+            // The invite link is a Blazor page (Components/Pages/Organizations/JoinWithCode.razor), which Url.Action can't name.
+            InviteLink = $"{Request.Scheme}://{Request.Host}{Request.PathBase}/join/{Uri.EscapeDataString(organization.InviteCode!)}",
             Setup = new SetupProgress(
                 RulesSaved: await rules.HasSavedAsync(organizationId),
                 HasClassrooms: (await classrooms.GetAllAsync(organizationId)).Count > 0,

@@ -17,6 +17,7 @@ has moved, and URLs never change.
 4. [Signing in and out](#4-signing-in-and-out)
 5. [Pages that load data: Notifications and My payments](#5-pages-that-load-data-notifications-and-my-payments)
 6. [Home: partials become child components](#6-home-partials-become-child-components)
+7. [Joining, requesting an organisation, and the platform pages](#7-joining-requesting-an-organisation-and-the-platform-pages)
 
 ---
 
@@ -413,3 +414,94 @@ when there are two real users of it.
 
 **Try it:** sign in as a new account to see the welcome and join with `ATHENS26`; then sign in as Eleni and approve the
 request from "Needs your attention".
+
+---
+
+## 7. Joining, requesting an organisation, and the platform pages
+
+**What moved:** `join`, `join/{code}`, `organizations/request` and the three platform pages became components in
+`Components/Pages/Organizations/` and `Components/Pages/Platform/`. `OrganizationsController`, `PlatformController`
+and their views are gone. The rejection form became `Components/Shared/RejectForm.razor`. The MVC `Reject.cshtml` stays
+for Members until step 9.
+
+### Authorisation on pages: `[Authorize(Roles = …)]`, for a whole folder
+`PlatformController` had `[Authorize(Roles = Policies.PlatformAdminRole)]` on the class, so every action needed the
+role. The Blazor version is one line in `Components/Pages/Platform/_Imports.razor`:
+```razor
+@attribute [Authorize(Roles = Policies.PlatformAdminRole)]
+```
+An `_Imports.razor` applies to every component in its folder and below, so all three platform pages get the attribute.
+Static pages are ordinary endpoints, so the authorisation middleware checks it before the component runs, exactly as for
+a controller. Anyone else lands on the access-denied page.
+
+### `[AllowAnonymous]` belongs to a page, not to a route
+`/join/{code}` must let signed-out visitors in (they are sent to register first). `/join` must not. One component can
+have several `@page` lines, but its attributes apply to all of them. So they are two pages, `Join.razor` and
+`JoinWithCode.razor`, and both render the same `<JoinForm>` component. Each page takes its own form's post, so the
+invite link posts back to `/join/{code}` and still knows which organisation it names.
+
+### Route parameters and constraints
+`@page "/join/{Code}"` fills `[Parameter] public string Code`, as `{code}` filled the action's argument.
+`@page "/platform/organizations/{Id:int}/reject"` has a constraint, as in MVC: `/platform/organizations/abc/reject`
+matches no page, so it's a 404.
+
+### Query strings and enums
+`?status=Rejected` on All organisations: `[SupplyParameterFromQuery]` binds strings, numbers, dates, Guids and bools,
+**but not enums**. So the page takes the text and parses it with `Enum.TryParse`. An unknown value shows everything, as
+MVC's binding did.
+
+### A reusable form with a callback: `EventCallback`
+`RejectForm` asks for the reason and refuses to go on without one. It doesn't know *what* is being rejected: the page
+passes the heading, details and Cancel link as parameters, plus what to do with the reason:
+```razor
+<RejectForm Heading="…" Details="…" CancelUrl="platform/organizations" OnReject="RejectAsync" />
+```
+`[Parameter] public EventCallback<string> OnReject` is how a child calls its parent. The form validates, then runs
+`OnReject.InvokeAsync(reason)`, which runs the page's `RejectAsync(string reason)`. MVC shared the view but each
+controller had its own POST action; here the form is shared and each page supplies only the decision. Members (step 9)
+will use it with its own `OnReject`.
+
+### Many buttons, one form: Approve on the waiting list
+MVC had a form per row, each posting to `/platform/organizations/{id}/approve`. In Blazor a form posts back to its page,
+and Blazor then renders the page again and runs the handler of *the form with the posted name*. A form per row
+(`approve-12`, `approve-13`, …) would break when a request disappears between showing and clicking: no row, so no form
+with that name, so an error page. Instead the page has one form that is always there:
+```razor
+<form id="approve" method="post" @formname="approve" @onsubmit="ApproveAsync"><AntiforgeryToken /></form>
+…
+<button type="submit" form="approve" name="ApproveId" value="@organization.Id">Approve</button>
+```
+The `form="approve"` attribute lets a button outside a form submit it, and the button sends its own `name=value`.
+`[SupplyParameterFromForm(FormName = "approve")] int? ApproveId` receives it. A made-up or already-decided id gets the
+service's answer ("We couldn't find that request.") rather than an error. The test is
+`ApprovingAnUnknownOrDecidedRequest_ChangesNothing_AndSaysSo`. Note that `@formname` and `@onsubmit` work on a plain
+`<form>` too, for forms without a model to validate.
+
+The address the form posts to changed (`/platform/organizations`, not `…/{id}/approve`). Page addresses didn't change.
+
+### Input components for choices
+- **Radio buttons:** `<InputRadioGroup TValue="MembershipRole?" @bind-Value="Input.Role">` with an
+  `<InputRadio TValue="MembershipRole?" Value="MembershipRole.Student" />` per choice: one field, `Input.Role`. The
+  `TValue`s must match exactly: a nullable group with non-nullable radios fails when the page runs.
+- **Select:** `<InputSelect @bind-Value="Input.Type">` with an empty `<option value="">` for a nullable enum: "Choose…"
+  binds to null, and `[Required]` refuses it.
+- **Text area:** `<InputTextArea>`, used for the reason.
+
+### Things outside the pages that had to change
+- **Rate limits** (`Extensions/RateLimiting.cs`). The invite-code limit counts GETs on purpose, since `/join/{code}`
+  links are how codes would be guessed. The empty Join page (`/join`) is now the same endpoint as its post, so the
+  policy counts a GET only when the route has a `code`. The test opens `/join` four times under a limit of two.
+- **`Url.Action` can't name a Blazor page.** The Members page built the invite link with
+  `Url.Action("JoinWithCode", "Organizations")`. With the controller gone that returns null, and the link would have
+  quietly disappeared. It's written out now, and a test checks the link is on the page.
+- **Redirects are absolute.** The signed-out invite link redirects to `http://host/account/register?returnUrl=…`
+  (`NavigateTo`), where MVC wrote a path. The test compares `PathAndQuery`.
+
+### Enhanced navigation, seen from a test script
+Links on Blazor pages are followed by `blazor.web.js`: it fetches the next page and patches the DOM, rather than the
+browser loading a whole new page. The address bar changes before the new content arrives. A browser script that
+reads the page as soon as the URL changes may read the old heading, so wait for the content you expect. People don't
+notice; it's simply faster.
+
+**Try it:** as Giorgos, open `/join` and send the empty form, then `/join/patras26`. Sign out and open `/join/ATHENS26`.
+As the platform admin, register a request from another account, then reject it without a reason, and with one.
