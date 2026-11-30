@@ -228,13 +228,19 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
 
         // Reject has its own page, naming the person, and refuses to go ahead without a reason.
         string rejectUrl = $"{membersUrl}/{requestId}/reject";
-        Assert.Contains("Reject Irini Tester&#x27;s request", await admin.GetStringAsync(rejectUrl));
-        string noReason = await (await admin.SubmitFormAsync(rejectUrl, rejectUrl, new() { ["Reason"] = " " }))
+        string rejectPage = await admin.GetStringAsync(rejectUrl);
+        Assert.Contains("Reject Irini Tester&#x27;s request", rejectPage);
+        // A Blazor page in the admin layout (MemberReject.razor): the sidebar, one heading, the skip link past the sidebar.
+        Assert.Contains("class=\"admin-nav\"", rejectPage);
+        Assert.Single(Regex.Matches(rejectPage, "<h1"));
+        Assert.Contains($"href=\"{rejectUrl}#admin-content\"", rejectPage);
+        Assert.Contains("id=\"admin-content\"", rejectPage);
+        string noReason = await (await admin.SubmitFormAsync(rejectUrl, rejectUrl, new() { ["Input.Reason"] = " " }))
             .Content.ReadAsStringAsync();
         Assert.Contains("Give a reason, so they know why.", noReason);
         Assert.Equal(MembershipStatus.Pending, factory.Query(db => db.Memberships.Single(m => m.Id == requestId).Status));
 
-        string afterReject = await (await admin.SubmitFormAsync(rejectUrl, rejectUrl, new() { ["Reason"] = "Our spring classes are full." }))
+        string afterReject = await (await admin.SubmitFormAsync(rejectUrl, rejectUrl, new() { ["Input.Reason"] = "Our spring classes are full." }))
             .Content.ReadAsStringAsync();
         Assert.Contains("Irini Tester&#x27;s request to join as a student was rejected", afterReject);
         Assert.Contains("under Turned down recently", afterReject);  // the section's name on Members (QA, B2)
@@ -362,13 +368,19 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         int athens = OrganizationId("Athens Drama School");
         int patras = OrganizationId("Patras Dance Studio");
         string? patrasCode = factory.Query(db => db.Organizations.Single(o => o.Id == patras).InviteCode);
+        string? athensCode = factory.Query(db => db.Organizations.Single(o => o.Id == athens).InviteCode);
 
         HttpClient admin = factory.CreateBrowser();
         await admin.SignInAsync("eleni@demo.secretariart.app");
-        await admin.SubmitFormAsync($"/admin/{athens}/members", $"/admin/{athens}/invite-code",
-            new() { ["organizationId"] = patras.ToString() });
+        // Members' "new invite code" form (_handler), with an extra field naming another organisation.
+        HttpResponseMessage tampered = await admin.SubmitFormAsync($"/admin/{athens}/members", $"/admin/{athens}/members",
+            new() { ["_handler"] = "invite-code", ["organizationId"] = patras.ToString() });
 
+        // Refused by the policy (not just a malformed post): the no-access page, and neither code changed. The same form
+        // without the extra field does change the code (RunningTwoOrganisations…, on a fresh organisation).
+        Assert.Equal("/account/access-denied", tampered.RequestMessage!.RequestUri!.AbsolutePath);
         Assert.Equal(patrasCode, factory.Query(db => db.Organizations.Single(o => o.Id == patras).InviteCode));
+        Assert.Equal(athensCode, factory.Query(db => db.Organizations.Single(o => o.Id == athens).InviteCode));
     }
 
     // "Administration" in the navigation (Components/Pages/AdminIndex.razor): one organisation goes straight to its
@@ -385,6 +397,33 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         await giorgos.SignInAsync("giorgos@demo.secretariart.app");
         HttpResponseMessage refused = await giorgos.GetAsync("/admin");
         Assert.Equal("/account/access-denied", refused.RequestMessage!.RequestUri!.AbsolutePath);
+    }
+
+    // Approve is an endpoint (Extensions/MemberEndpoints.cs) and checks the anti-forgery token itself: a post without one
+    // is refused and the request stays waiting. (Every other test sends a token, so they couldn't notice a missing check.)
+    [Fact]
+    public async Task Approve_WithoutTheFormsToken_IsRefused_AndChangesNothing()
+    {
+        HttpClient student = factory.CreateBrowser();
+        string email = await student.RegisterNewUserAsync("Theano");
+        await student.SubmitFormAsync("/join", "/join", new()
+        {
+            ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Student),
+        });
+        int athens = OrganizationId("Athens Drama School");
+        int request = factory.Query(db => db.Memberships.Single(m => m.User!.Email == email).Id);
+
+        HttpClient eleni = factory.CreateBrowser(followRedirects: false);
+        await eleni.SignInAsync("eleni@demo.secretariart.app");
+        HttpResponseMessage noToken = await eleni.PostAsync($"/admin/{athens}/members/{request}/approve",
+            new FormUrlEncodedContent(new Dictionary<string, string>()));
+
+        Assert.Equal(HttpStatusCode.BadRequest, noToken.StatusCode);
+        Assert.Equal(MembershipStatus.Pending, factory.Query(db => db.Memberships.Single(m => m.Id == request).Status));
+
+        // With the Members page's token it goes through.
+        await eleni.SubmitFormAsync($"/admin/{athens}/members", $"/admin/{athens}/members/{request}/approve", []);
+        Assert.Equal(MembershipStatus.Active, factory.Query(db => db.Memberships.Single(m => m.Id == request).Status));
     }
 
     // Someone who runs two organisations (no one in the demo data does): /admin is a chooser listing both, the switcher on
@@ -424,7 +463,8 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         Assert.Contains($"href=\"/admin/{second}/members\"", members);
 
         string oldCode = factory.Query(db => db.Organizations.Single(o => o.Id == first).InviteCode)!;
-        HttpResponseMessage renewed = await owner.SubmitFormAsync($"/admin/{first}/members", $"/admin/{first}/invite-code", []);
+        HttpResponseMessage renewed = await owner.SubmitFormAsync($"/admin/{first}/members", $"/admin/{first}/members",
+            new() { ["_handler"] = "invite-code" });
         string newCode = factory.Query(db => db.Organizations.Single(o => o.Id == first).InviteCode)!;
         Assert.NotEqual(oldCode, newCode);
         Assert.Contains($"New invite code: {newCode}.", await renewed.Content.ReadAsStringAsync());

@@ -2,17 +2,20 @@
 
 @*
     "Reject … and say why": the reason the person will see. The page that uses it says what is being rejected and does
-    the rejecting; this component asks for the reason and refuses to go on without one. Replaces Views/Shared/Reject.cshtml
-    (still used by the MVC Members page until step 9).
+    the rejecting; this component asks for the reason and refuses to go on without one. Replaces Views/Shared/Reject.cshtml.
+    On an admin page the heading belongs to AdminLayout (ShowHeading="false", and the page uses <AdminHeading>).
 *@
 
 <PageTitle>@Heading · SecretariArt</PageTitle>
 
 <div class="narrow">
-    <header class="page-header">
-        <h1>@Heading</h1>
-        <p>@Details</p>
-    </header>
+    @if (ShowHeading)
+    {
+        <header class="page-header">
+            <h1>@Heading</h1>
+            <p>@Details</p>
+        </header>
+    }
 
     <EditForm Model="Input" FormName="reject" OnValidSubmit="RejectAsync" method="post" class="form-card" novalidate>
         <DataAnnotationsValidator />
@@ -31,6 +34,9 @@
     [Parameter, EditorRequired] public string Heading { get; set; } = "";
     [Parameter, EditorRequired] public string Details { get; set; } = "";
     [Parameter, EditorRequired] public string CancelUrl { get; set; } = "";
+
+    // False inside AdminLayout, which shows the heading itself (through the page's <AdminHeading>).
+    [Parameter] public bool ShowHeading { get; set; } = true;
 
     // What the page does with a valid reason. An EventCallback is how a child calls back into its parent: the parent
     // writes OnReject="RejectAsync", and the child doesn't need to know what rejecting means.

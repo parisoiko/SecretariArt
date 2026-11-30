@@ -20,6 +20,7 @@ has moved, and URLs never change.
 7. [Joining, requesting an organisation, and the platform pages](#7-joining-requesting-an-organisation-and-the-platform-pages)
 8. [My account: two forms on one page](#8-my-account-two-forms-on-one-page)
 9. [The admin area: a nested layout, sections, and Members](#9-the-admin-area-a-nested-layout-sections-and-members)
+9b. [Members' actions: an endpoint, a page and a form](#9b-members-actions-an-endpoint-a-page-and-a-form)
 
 ---
 
@@ -270,7 +271,7 @@ Sign-out has nothing to show, so it isn't a component. It's a "minimal API" endp
 `app.MapPost("/account/logout", async (HttpContext context, SignInManager<ApplicationUser> signIn) => …)`. It needs
 an anti-forgery check, so it's marked with `RequireAntiforgeryTokenAttribute`. `UseAntiforgery()` then checks the
 token, but for a plain endpoint it only *records* the result: Blazor pages and form binding refuse a bad token by
-themselves, and this handler has to look (`IAntiforgeryValidationFeature.IsValid`) and answer 400.
+themselves, and this handler has to look (`IAntiforgeryValidationFeature.IsValid`) and answer 400. *Later (step 9b): the mark and the refusal now come together in one helper, `.RequireAntiforgeryToken()` (`Extensions/AntiforgeryEndpoints.cs`), so an endpoint can't have one without the other.*
 
 ### One mistake worth knowing
 I first wrote the labels as `<DisplayName For="() => Input.Email" />`, expecting a component that reads
@@ -635,3 +636,59 @@ not on the elements themselves. That way they work on any page that has those el
 
 **Try it:** as Eleni, open Administration: you land on Members with the sidebar and switcher. Filter the people,
 search with and without accents, and press Tab then Enter: the skip link lands past the sidebar.
+
+---
+
+## 9b. Members' actions: an endpoint, a page and a form
+
+**What moved:** Members' three actions left MVC, and `AdministrationController` and `Views/Shared/Reject.cshtml` are
+gone. Each action took a different shape, chosen by what it needs.
+
+### Approve: an endpoint, because two pages use it and neither owns it
+Approve has no page: it's a button on Members and on Home's "Needs your attention", and Home's version must come back
+to Home. A form handler belongs to the page that renders the form, so neither page is the right home. It's an
+endpoint at the address the MVC action had (`Extensions/MemberEndpoints.cs`):
+```csharp
+app.MapPost("/admin/{organizationId:int}/members/{membershipId:int}/approve", async (…) => …)
+   .RequireAuthorization(Policies.OrganizationAdmin)   // the same policy as the admin pages
+   .RequireAntiforgeryToken();                         // ours: Extensions/AntiforgeryEndpoints.cs
+```
+- `RequireAuthorization` puts the policy on the endpoint. `OrganizationAdminHandler` reads `{organizationId}` from
+  this address exactly as it does for the pages.
+- **The anti-forgery trap from step 4, made hard to repeat.** Marking an endpoint "needs a token" makes
+  `UseAntiforgery` check it, but only records the result: a plain endpoint must refuse a bad token itself. Sign-out did
+  that by hand. Now `RequireAntiforgeryToken()` adds the mark and an *endpoint filter* that answers 400 together, so
+  the two can't be separated. Sign-out uses it too.
+- **A test that can fail.** Every other test posts with a token, so none of them would notice a missing check.
+  `Approve_WithoutTheFormsToken_IsRefused_AndChangesNothing` posts without one and expects 400 with the request still
+  waiting. To be sure it isn't vacuous, I removed the check once: the test failed (the approve went through), then
+  passed with the check back.
+
+### Reject: a page, reusing `RejectForm`
+`Pages/Admin/MemberReject.razor` is the platform's reject page again (step 7) with a different `OnReject`:
+`RejectForm` asks for the reason, and the page rejects. The MVC page had no sidebar. This one is in the admin folder,
+so it gets `AdminLayout`, and that's also what makes the skip link right: the main layout recognises admin addresses
+and skips to `#admin-content`, which only `AdminLayout` has. So that the heading isn't shown twice, `RejectForm` got
+`ShowHeading="false"` and the page passes its heading to `<AdminHeading>`.
+
+### A new invite code: a form without a model, inside a section
+The button sits in the heading's aside, which the page hands to the layout through `<AdminHeading>`, a
+`SectionContent`. It's a plain form, as on the platform's waiting list (step 7):
+```razor
+<form method="post" @formname="invite-code" @onsubmit="NewInviteCodeAsync">
+    <AntiforgeryToken />
+    <button …>
+</form>
+```
+The form is rendered where the `SectionOutlet` is, but it still belongs to the page: posting it runs the page's
+`NewInviteCodeAsync`. The tests post it with `["_handler"] = "invite-code"`.
+
+### The cross-school test, made strict
+`An_admin_cannot_reach_another_organisation_through_a_form_field` posts Athens' invite-code form with an extra
+`organizationId` naming Patras. "Patras's code is unchanged" alone would also pass if the post were simply broken.
+So the test checks that it lands on the no-access page, which only the policy sends you to, and that neither code
+changed. The working case, where a new code takes effect, is tested on a fresh organisation, so the demo codes
+`ATHENS26` and `PATRAS26` stay as they are.
+
+**Try it:** with a join request waiting, approve it from Home (you come back Home) and reject another from Members
+(the reject page has the sidebar). Making a new invite code asks first.

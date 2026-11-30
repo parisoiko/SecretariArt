@@ -27,6 +27,11 @@ public class HostingTests(SecretariArtFactory factory)
         Assert.Contains("Account menu for Eleni", page);
         Assert.Contains("<a href=\"admin\" class=\"nav-link\">", page);
 
+        // Without the form's token: refused, and still signed in (the shared check in Extensions/AntiforgeryEndpoints.cs).
+        HttpResponseMessage forged = await eleni.PostAsync("/account/logout", new FormUrlEncodedContent(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.BadRequest, forged.StatusCode);
+        Assert.Contains("Account menu for Eleni", await eleni.GetStringAsync("/account/access-denied"));
+
         HttpResponseMessage signedOut = await eleni.SubmitFormAsync("/account/access-denied", "/account/logout", []);
         Assert.Equal("/account/login", signedOut.RequestMessage!.RequestUri!.AbsolutePath);
         // Her browser is signed out: Home sends it to sign in.

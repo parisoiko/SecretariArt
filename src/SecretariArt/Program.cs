@@ -38,6 +38,7 @@ app.UseAntiforgery();
 
 app.MapSecretariArtHealthChecks();
 app.MapAccountEndpoints();
+app.MapMemberEndpoints();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");

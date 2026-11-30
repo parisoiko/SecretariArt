@@ -1,0 +1,50 @@
+@page "/admin/{OrganizationId:int}/members/{MembershipId:int}/reject"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IMembershipService Memberships
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Rejecting a join request, with the reason the person will see on their Home page. Replaces
+    AdministrationController.Reject (GET and POST) and Views/Shared/Reject.cshtml. The form is the shared RejectForm
+    (as on the platform's reject page, step 7); this page says who is being turned down and does the rejecting. Unlike
+    the MVC page, it sits in the admin layout, with the sidebar, like the rest of the organisation's administration.
+*@
+
+@if (request != null)
+{
+    string heading = $"Reject {request.User!.FullName}'s request";
+    string details = $"{request.User.FullName} ({request.User.Email}) asked to join as a {request.Role.LowerName()}. " +
+                     $"They'll see your reason and can ask again after {RejectionReasons.RejoinWait.TotalMinutes:0} minutes.";
+    <AdminHeading Title="@heading" Intro="@details" />
+    <RejectForm Heading="@heading" Details="@details" CancelUrl="@MembersUrl" ShowHeading="false" OnReject="RejectAsync" />
+}
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter] public int MembershipId { get; set; }
+
+    private Membership? request;
+
+    private string MembersUrl => $"admin/{OrganizationId}/members";
+
+    // Only a request that is still waiting, in this organisation; anything else goes back to Members, saying so.
+    protected override async Task LoadAsync()
+    {
+        request = await Memberships.FindPendingAsync(OrganizationId, MembershipId);
+        if (request == null)
+        {
+            Flash.Problem(HttpContext, "We couldn't find that request, or it has already been handled.");
+            Navigation.NavigateTo(MembersUrl);
+        }
+    }
+
+    // Called by RejectForm (OnReject) once the reason is valid.
+    private async Task RejectAsync(string reason)
+    {
+        Flash.Report(HttpContext, await Memberships.RejectAsync(OrganizationId, MembershipId, reason));
+        Navigation.NavigateTo(MembersUrl);
+    }
+}

@@ -7,11 +7,13 @@
 @inject IClassroomService Classrooms
 @inject ICourseService Courses
 @inject NavigationManager Navigation
+@inject IOrganizationService OrganizationService
+@inject FlashMessageService Flash
 
 @*
     Members: who teaches and studies here, who is waiting, and the invite code. Replaces AdministrationController.Members
-    and Views/Administration/Members.cshtml. Approve, Reject and "new invite code" still go to the MVC controller
-    (plain forms with <AntiforgeryToken />); they move in step 9b.
+    and Views/Administration/Members.cshtml. Approve posts to an endpoint (Extensions/MemberEndpoints.cs), shared with
+    Home; Reject has its own page (MemberReject.razor); a new invite code is a form on this page.
 *@
 
 @if (model == null)
@@ -28,7 +30,9 @@
         <button type="button" class="btn btn-primary btn-sm invite-copy" data-link="@model.InviteLink">
             <i class="bi bi-link-45deg" aria-hidden="true"></i> <span>Copy invite link</span>
         </button>
-        <form action="admin/@OrganizationId/invite-code" method="post"
+        @* A form without a model: @formname names it, @onsubmit runs on the post. It is rendered inside the heading's
+           aside, through a section, and still posts to this page. *@
+        <form method="post" @formname="invite-code" @onsubmit="NewInviteCodeAsync"
               data-confirm="Make a new code? The current code and link will stop working.">
             <AntiforgeryToken />
             <button class="btn btn-outline-secondary btn-sm invite-new" aria-label="Make a new invite code" title="Make a new invite code">
@@ -192,6 +196,7 @@
 </div>
 
 @code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
     [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     private MembersViewModel? model;
@@ -222,5 +227,13 @@
                 HasStudents: all.Any(m => m.Role == MembershipRole.Student && m.Status == MembershipStatus.Active),
                 HasEnrolments: courseList.Any(c => c.Enrolled > 0)),
         };
+    }
+
+    // The "new invite code" form: the old code and link stop working at once.
+    private async Task NewInviteCodeAsync()
+    {
+        string code = await OrganizationService.RegenerateInviteCodeAsync(OrganizationId);
+        Flash.Success(HttpContext, $"New invite code: {code}. The old code and link no longer work.");
+        Navigation.NavigateTo($"admin/{OrganizationId}/members");
     }
 }
