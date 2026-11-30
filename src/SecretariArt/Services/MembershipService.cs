@@ -146,7 +146,7 @@ public class MembershipService(SecretariArtDbContext db, TimeProvider clock) : I
         await db.SaveChangesAsync();
         return ServiceResult.Ok(
             $"{membership.User!.FullName}'s request to join as a {membership.Role.LowerName()} was rejected. " +
-            "You'll find it under Not approved if you change your mind.");
+            "You'll find it under Turned down recently if you change your mind.");
     }
 
     public Task<bool> IsActiveAdminAsync(string userId, int organizationId) =>

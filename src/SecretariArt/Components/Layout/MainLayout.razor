@@ -5,7 +5,10 @@
     The layout of every page for signed-in people: the Blazor version of Views/Shared/_Layout.cshtml. The navigation is
     its own component (MainNav); the page goes where @Body is.
 *@
-<a class="skip-link" href="#content">Skip to content</a>
+@* The page's own address plus #content, not a bare "#content": App.razor's <base href="/"> makes relative links
+   resolve from the site's root, so "#content" meant "/#content", which is Home (QA, B1). data-enhance-nav="false"
+   keeps Blazor's script out of it, so the browser moves the focus as it does for any in-page link. *@
+<a class="skip-link" href="@SkipTarget" data-enhance-nav="false">Skip to content</a>
 <nav class="navbar navbar-expand-lg app-navbar" aria-label="Main">
     <div class="container">
         <a class="navbar-brand" href="/" aria-label="SecretariArt home"><Logo /></a>
@@ -49,6 +52,20 @@
 
 @code {
     [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // This page's address with #content. An error page is rendered for /error/404 while the address bar still shows
+    // what was asked for, so it uses the original address.
+    private string SkipTarget
+    {
+        get
+        {
+            var reExecuted = HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodeReExecuteFeature>();
+            string address = reExecuted != null
+                ? reExecuted.OriginalPathBase + reExecuted.OriginalPath + reExecuted.OriginalQueryString
+                : HttpContext.Request.PathBase + HttpContext.Request.Path + HttpContext.Request.QueryString;
+            return address + "#content";
+        }
+    }
 
     private string? firstName;
     private string initials = "";

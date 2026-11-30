@@ -52,5 +52,10 @@ public class HostingTests(SecretariArtFactory factory)
         string page = await missing.Content.ReadAsStringAsync();
         Assert.Contains("We couldn&#x27;t find that page", page);
         Assert.Contains("<title>Not found · SecretariArt</title>", page);
+
+        // A form-only address typed in (a GET to a POST endpoint): the same page, keeping the 405 (QA, B5).
+        HttpResponseMessage formOnly = await nikos.GetAsync("/account/logout");
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, formOnly.StatusCode);
+        Assert.Contains("We couldn&#x27;t find that page", await formOnly.Content.ReadAsStringAsync());
     }
 }

@@ -21,7 +21,12 @@
     <link rel="stylesheet" href="css/site.css" />
     <HeadOutlet />
 </head>
-<body>
+@*
+    data-enhance-nav="false": links do ordinary page loads, not Blazor's in-place swaps, while the site is half MVC.
+    A swap to an MVC page fails, and Blazor then loads the page a second time (QA, B3): every click from a Blazor page
+    to an MVC page rendered it twice. Enhanced navigation comes back in step 17, when MVC is gone.
+*@
+<body data-enhance-nav="false">
     <Routes />
     @* Bootstrap (menus, the phone navigation, dismissable messages) and our shared behaviour (site.js). *@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"

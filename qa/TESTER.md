@@ -332,6 +332,43 @@ and "." on narrow screens, and a refused draft that names the deleted group.
 - No page shows a browser console error about a Content Security Policy (`browser_console_messages`), especially pages
   with scripts: Rules, Members (copy link), Payments, Schedule, Generate.
 
+### Milestone 7: the move to Blazor, first part (rounds 28–31)
+The site's pages are being rebuilt in Blazor, a few at a time. **Nothing should look or behave differently**; that is
+what these rounds check. Already moved: the error and "no access" pages; sign in, register, forgot and reset password,
+sign out; Home; Notifications; Payments (a student's); My account; Join (`/join`, `/join/{code}`); Register an
+organisation; the three Platform pages. Everything under Schedule and `/admin/...` is still the old version, so the site
+is half old, half new: moving between the two is part of the test.
+
+Two differences are intended: forms now show their messages after you press the button (no messages while typing),
+and links swap the page in place (the address changes a moment before the content).
+
+28. **Signed-out pages.** Sign in: wrong password ("Wrong email or password."), 5 wrong tries lock the account ("Too
+    many failed attempts"), "Keep me signed in". Register: every field empty, a bad phone, a short password, mismatched
+    passwords, an email already used ("Sign in instead" pre-fills the email). Forgot and reset password as in round 25,
+    quickly. A `/join/{code}` link while signed out → register → you land on the join page for that code. Error pages:
+    a made-up address while signed out and signed in, and another organisation's admin page (no access).
+29. **Personal pages.** Home as a new account (the welcome), an admin with join requests waiting (approve one from
+    "Needs your attention": the message shows on Home), a teacher, a student, and `multi-1`. Notifications: the bell
+    shows the count on other pages and none on Notifications itself. Payments as two students with charges (overdue
+    in red, due soon, paid). My account: change details (the menu shows the new name), then a password change refused
+    by a wrong current password, and one refused by a mismatched confirmation (your details stay as they were).
+30. **Joining and requests.** `/join` with an empty form, a bad code, a lower-case code, a regenerated (old) code, and
+    an organisation you're already in. Register an organisation with each field missing, then for real. As the
+    platform admin: approve one request and reject one (without a reason first: refused). "All organisations" with
+    each status filter, and `?status=nonsense` in the address.
+31. **The mixed site.** Go back and forth between new pages (Home, Notifications, Payments, My account) and old ones
+    (Schedule, Administration, Members): the navigation, the active link, the bell, the account menu and the phone menu
+    (390×844) must look and work the same on both. The organisation switcher shows only on admin pages. Actions on old
+    pages whose message shows on a new page, and the other way round. Browser back and forward across both kinds.
+    `browser_console_messages` on every new page: no errors.
+
+**Milestone 7 probes:**
+- After a refused form (sign in, register, My account password), view the page source if you can
+  (`browser_evaluate` with `document.documentElement.outerHTML`): no password you typed may appear in it.
+- Double-click a submit button; refresh after a post; the back button after signing out.
+- `/account/login?returnUrl=https://example.com`: after signing in you stay on the site.
+- `/account/profile/password` (an old address): goes to My account.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -386,10 +423,15 @@ classes each used draft put in the timetable (replace that organisation's Timeta
 
 ## Retesting
 Before starting new rounds, retest the open findings in the latest run report and mark each one fixed or still
-open. N1 (long emails breaking mid-word on a phone) and the G1 deletion wording were fixed in milestone 6 (round 26, 27).
+open. N1 and the G1 deletion wording were fixed in milestone 6; A1–A5 were fixed and retested. A6 (on admin pages
+"Skip to content" should skip the sidebar too) was fixed after the last run and not yet retested by you: retest it.
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
 
+## Ledger for milestone 7
+Nothing new to record beyond what you change (accounts, requests, memberships): note it as usual, and put back what
+you can.
+
 ## Future milestones (to extend as features land)
-Milestone 6 is the last one planned. If you find a link to something unfinished, note it in the report.
+Milestone 7 continues: the admin pages move next. If you find a link to something unfinished, note it in the report.

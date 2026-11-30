@@ -46,7 +46,8 @@
 
         info = StatusCode switch
         {
-            404 => ("Not found", "bi-signpost-split", "We couldn't find that page", "Check the address, or start again from the home page."),
+            // 405: an address that only takes a form post (/account/logout), typed in: there is no page there (QA, B5).
+            404 or 405 => ("Not found", "bi-signpost-split", "We couldn't find that page", "Check the address, or start again from the home page."),
             403 => ("Something went wrong", "bi-exclamation-triangle", "You don't have access to this page", "Check the address, or start again from the home page."),
             429 => ("Too many attempts", "bi-hourglass-split", "Too many attempts",
                     $"To keep accounts safe, there's a limit on how often this can be tried. Please wait {wait} and try again."),

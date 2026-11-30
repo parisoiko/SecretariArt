@@ -169,12 +169,22 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         int athens = factory.Query(db => db.Organizations.Single(o => o.Name == "Athens Drama School").Id);
 
         string home = await browser.GetStringAsync("/");
+        string account = await browser.GetStringAsync("/account/profile");
         string admin = await browser.GetStringAsync($"/admin/{athens}/courses");
+        HttpResponseMessage missing = await browser.GetAsync("/no-such-page-here");
 
-        Assert.Contains("<a class=\"skip-link\" href=\"#content\">", home);
+        // Blazor pages: the page's own address with #content. With <base href="/">, a bare "#content" meant
+        // "/#content", which is Home: from any other page the skip link opened Home (QA, B1).
+        Assert.Contains("<a class=\"skip-link\" href=\"/#content\" data-enhance-nav=\"false\">", home);
         Assert.Contains("id=\"content\"", home);
+        Assert.Contains("<a class=\"skip-link\" href=\"/account/profile#content\"", account);
+        // An error page is shown at the address that was asked for, so it skips to the content there.
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        Assert.Contains("<a class=\"skip-link\" href=\"/no-such-page-here#content\"", await missing.Content.ReadAsStringAsync());
+        // MVC admin pages (no <base>): their own link, past the sidebar; and the current section is announced (QA, B4).
         Assert.Contains("<a class=\"skip-link\" href=\"#admin-content\">", admin);
         Assert.Contains("id=\"admin-content\"", admin);
+        Assert.Contains("aria-current=\"page\"", admin);
     }
 
     [Fact]

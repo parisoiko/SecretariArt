@@ -403,6 +403,11 @@ under a sub-path by changing one tag. MVC's tag helpers wrote absolute paths, an
 `href="/schedule"`. A "does not contain" check for that string would now pass whatever the page showed, so those tests
 look for the relative form.
 
+*Later (30 Nov, QA finding B1):* the base tag applies to **every** relative link, including a bare `href="#content"`.
+That resolves to `/#content`, which is Home: the "Skip to content" link on every Blazor page opened Home. Same-page
+links must carry the page's own address (`MainLayout` builds `/account/profile#content` from the request). Only `#…`
+and `?…` links are affected.
+
 ### MVC can't link to a page it doesn't know
 `RedirectToAction("Index", "Home")` and `asp-controller="Home"` both need a Home *controller*. Without one, the tag
 helper quietly writes `href=""` and the redirect throws. The MVC code that pointed Home now says `Redirect("/")` and
@@ -503,6 +508,14 @@ Links on Blazor pages are followed by `blazor.web.js`: it fetches the next page 
 browser loading a whole new page. The address bar changes before the new content arrives. A browser script that
 reads the page as soon as the URL changes may read the old heading, so wait for the content you expect. People don't
 notice; it's simply faster.
+
+*Later (30 Nov, QA finding B3): switched off for now.* A swap only works when the next page is a Blazor page. Clicking
+from a Blazor page to an MVC page (Schedule, Administration) made Blazor fetch the page, find it wasn't one of its
+own, log "Enhanced navigation failed … Falling back to full page load" and load it again: every such click rendered
+the page twice. That ran billing twice on the Books and counted twice against rate limits. `App.razor` now has
+`<body data-enhance-nav="false">`: every link is an ordinary page load, as on the MVC site. It comes back in step 17,
+when no MVC page is left. (Marking only the links that lead to MVC pages would also work, but that set changes in every
+step, and a missed link fails silently.)
 
 **Try it:** as Giorgos, open `/join` and send the empty form, then `/join/patras26`. Sign out and open `/join/ATHENS26`.
 As the platform admin, register a request from another account, then reject it without a reason, and with one.
