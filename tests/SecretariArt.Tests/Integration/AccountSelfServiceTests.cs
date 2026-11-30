@@ -194,7 +194,8 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         await browser.SignInAsync("eleni@demo.secretariart.app");
         int athens = factory.Query(db => db.Organizations.Single(o => o.Name == "Athens Drama School").Id);
 
-        HttpResponseMessage response = await browser.GetAsync($"/admin/{athens}/members");
+        // An MVC page with an inline script (the Rules summary): Blazor pages have none; theirs are in site.js.
+        HttpResponseMessage response = await browser.GetAsync($"/admin/{athens}/rules");
 
         string policy = response.Headers.GetValues("Content-Security-Policy").Single();
         string nonce = Regex.Match(policy, "'nonce-([^']+)'").Groups[1].Value;

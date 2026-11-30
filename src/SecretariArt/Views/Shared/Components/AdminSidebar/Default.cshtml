@@ -12,7 +12,7 @@
             {
                 bool current = link.Key == Model.Active;
                 <a class="admin-nav-link @(current ? "active" : "")" aria-current="@(current ? "page" : null)"
-                   asp-controller="@link.Controller" asp-action="@link.Action" asp-route-organizationId="@Model.Organization.Id">
+                   href="@link.Href(Model.Organization.Id)">
                     @link.Label
                     @if (link.Badge > 0)
                     {
@@ -23,7 +23,4 @@
         </div>
     }
 </nav>
-<script>
-    // On a phone the sections become one row that scrolls sideways: bring the current one into view.
-    document.querySelector('.admin-nav-link.active')?.scrollIntoView({ block: 'nearest', inline: 'center' });
-</script>
+@* On a phone the sections become one row that scrolls sideways; site.js brings the current one into view. *@

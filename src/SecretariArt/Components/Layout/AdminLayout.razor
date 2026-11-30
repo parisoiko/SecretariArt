@@ -1,0 +1,26 @@
+@inherits LayoutComponentBase
+@layout MainLayout
+@using Microsoft.AspNetCore.Components.Sections
+
+@*
+    Every administration page of one organisation: the sections on the left (a scrolling row on a phone), the page on
+    the right with its heading. The Blazor version of Views/Shared/_AdminLayout.cshtml. It is itself inside MainLayout
+    (@layout above): layouts nest, as _AdminLayout set Layout = "_Layout".
+
+    The heading, the line under it and anything beside it (Members' invite code) belong to the page, but sit here in the
+    layout. MVC passed them up with ViewData["Heading"] and @section HeadingAside. Blazor's equivalent is a SectionOutlet
+    here, filled by the page's <AdminHeading> (Components/Shared/AdminHeading.razor) through SectionContent.
+*@
+<div class="admin-shell">
+    <AdminSidebar />
+    <div class="admin-main" id="admin-content" tabindex="-1">
+        <div class="admin-heading">
+            <div>
+                <h1><SectionOutlet SectionName="@AdminHeading.TitleSection" /></h1>
+                <SectionOutlet SectionName="@AdminHeading.IntroSection" />
+            </div>
+            <SectionOutlet SectionName="@AdminHeading.AsideSection" />
+        </div>
+        @Body
+    </div>
+</div>

@@ -5,29 +5,35 @@ using SecretariArt.Models;
 
 namespace SecretariArt.ViewComponents;
 
-public record AdminSidebarLink(string Key, string Controller, string Action, string Label, int Badge = 0);
+// One administration section. Its Key is also its address: /admin/{organizationId}/{Key}. Links are written as
+// addresses, not controller and action names, because the sections move to Blazor one by one and MVC can only name
+// its own controllers (a missing one renders an empty href).
+public record AdminSidebarLink(string Key, string Label, int Badge = 0)
+{
+    public string Href(int organizationId) => $"/admin/{organizationId}/{Key}";
+}
 
 public record AdminSidebarModel(Organization Organization, string Active, IReadOnlyList<(string Group, IReadOnlyList<AdminSidebarLink> Links)> Groups);
 
 // The administration sections of one organisation, grouped the way the work goes: people, setting up, running it.
-// Views name their section with ViewData["AdminTab"] (a Key below).
+// MVC views name their section with ViewData["AdminTab"]; Blazor pages are matched by address.
 public static class AdminSections
 {
     public static readonly IReadOnlyList<(string Group, IReadOnlyList<AdminSidebarLink> Links)> Groups =
     [
         ("People", [
-            new("members", "Administration", "Members", "Members"),
-            new("enrolments", "Enrolments", "Index", "Enrolments"),
+            new("members", "Members"),
+            new("enrolments", "Enrolments"),
         ]),
         ("Set-up", [
-            new("rules", "Rules", "Edit", "Rules"),
-            new("classrooms", "Classrooms", "Index", "Classrooms"),
-            new("courses", "Courses", "Index", "Courses"),
-            new("bundles", "Bundles", "Index", "Bundles"),
+            new("rules", "Rules"),
+            new("classrooms", "Classrooms"),
+            new("courses", "Courses"),
+            new("bundles", "Bundles"),
         ]),
         ("Running", [
-            new("schedule", "Schedule", "Index", "Schedule"),
-            new("payments", "Payments", "Index", "Payments"),
+            new("schedule", "Schedule"),
+            new("payments", "Payments"),
         ]),
     ];
 
@@ -36,7 +42,8 @@ public static class AdminSections
         Groups.SelectMany(g => g.Links).FirstOrDefault(l => l.Key == key) ?? Groups[0].Links[0];
 }
 
-// Members carries the number of people waiting for approval, so it's seen from every admin page.
+// The MVC admin pages' sidebar (Components/Layout/AdminSidebar.razor is the Blazor one). Members carries the number of
+// people waiting for approval, so it's seen from every admin page.
 public class AdminSidebarViewComponent(SecretariArtDbContext db) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(Organization organization, string active)

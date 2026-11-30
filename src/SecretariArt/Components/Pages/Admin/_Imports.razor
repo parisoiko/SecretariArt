@@ -1,0 +1,11 @@
+@using SecretariArt.Authorization
+@using SecretariArt.ViewModels
+
+@*
+    Every page in this folder is one organisation's administration: the OrganizationAdmin policy, which reads
+    {organizationId} from the route, and the admin layout. An _Imports.razor applies to its folder and below.
+    (The /admin chooser has no organisation in its address, so it lives outside this folder: the policy would refuse
+    everyone there.)
+*@
+@attribute [Authorize(Policy = Policies.OrganizationAdmin)]
+@layout AdminLayout

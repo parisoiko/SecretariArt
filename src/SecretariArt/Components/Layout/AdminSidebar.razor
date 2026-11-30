@@ -1,0 +1,57 @@
+@using Microsoft.EntityFrameworkCore
+@using Microsoft.Extensions.DependencyInjection
+@using SecretariArt.Data
+@using SecretariArt.ViewComponents
+@inherits OwningComponentBase
+
+@*
+    The administration sections of one organisation: the Blazor version of the AdminSidebar view component. NavLink
+    marks the current section from the address (the MVC version was told it through ViewData["AdminTab"]). Members
+    shows how many people are waiting for approval. It reads the database from the layout, so it has its own DI scope
+    (OwningComponentBase, see MainNav).
+*@
+@if (organization != null)
+{
+    <nav class="admin-nav" aria-label="Administration">
+        <div class="admin-nav-org">
+            <p class="eyebrow">Administration</p>
+            <p class="admin-nav-name" lang="@organization.Name.Language()">@organization.Name</p>
+        </div>
+        @foreach (var group in AdminSections.Groups)
+        {
+            <div class="admin-nav-group">
+                <p class="admin-nav-label">@group.Group</p>
+                @foreach (var link in group.Links)
+                {
+                    <NavLink class="admin-nav-link" href="@link.Href(organization.Id)">
+                        @link.Label
+                        @if (link.Key == "members" && waiting > 0)
+                        {
+                            <span class="count-badge" aria-label="@waiting waiting">@waiting</span>
+                        }
+                    </NavLink>
+                }
+            </div>
+        }
+    </nav>
+    @* On a phone the sections become one row that scrolls sideways; site.js brings the current one into view. *@
+}
+
+@code {
+    // The page's route value: every admin page's address is /admin/{organizationId}/…
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    private Organization? organization;
+    private int waiting;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!int.TryParse(HttpContext.GetRouteValue("organizationId")?.ToString(), out int organizationId))
+        {
+            return;
+        }
+        var db = ScopedServices.GetRequiredService<SecretariArtDbContext>();
+        organization = await db.Organizations.AsNoTracking().FirstOrDefaultAsync(o => o.Id == organizationId);
+        waiting = await db.Memberships.CountAsync(m => m.OrganizationId == organizationId && m.Status == MembershipStatus.Pending);
+    }
+}

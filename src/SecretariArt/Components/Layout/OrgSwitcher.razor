@@ -1,0 +1,54 @@
+@using Microsoft.Extensions.DependencyInjection
+@using SecretariArt.ViewComponents
+@inherits OwningComponentBase
+
+@*
+    On administration pages: the organisation being run, and the others this person administers, opening on the same
+    section there. The Blazor version of Views/Shared/_OrgSwitcher.cshtml. It reads the database from the layout, so
+    it has its own DI scope (OwningComponentBase, see MainNav): the page loads at the same time with its own.
+*@
+@if (current != null)
+{
+    <div class="dropdown org-switcher">
+        <button class="btn org-switcher-button dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
+                aria-label="Organisation: @current.Name. Switch organisation">
+            <i class="bi bi-building" aria-hidden="true"></i>
+            <span class="org-switcher-name" lang="@current.Name.Language()">@current.Name</span>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><span class="dropdown-item-text small text-muted">You're running</span></li>
+            <li><span class="dropdown-item active" aria-current="true" lang="@current.Name.Language()">@current.Name</span></li>
+            @if (others.Count > 0)
+            {
+                <li><hr class="dropdown-divider" /></li>
+                <li><span class="dropdown-item-text small text-muted">Switch to</span></li>
+                @foreach (var other in others)
+                {
+                    <li><a class="dropdown-item" lang="@other.Name.Language()" href="@AdminSections.Find(Section).Href(other.Id)">@other.Name</a></li>
+                }
+            }
+            <li><hr class="dropdown-divider" /></li>
+            <li><a class="dropdown-item" href="/"><i class="bi bi-house me-2" aria-hidden="true"></i>All your organisations</a></li>
+        </ul>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public int OrganizationId { get; set; }
+
+    // The section being shown (members, classrooms…), to open the same one in another organisation.
+    [Parameter] public string? Section { get; set; }
+
+    private Organization? current;
+    private List<Organization> others = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The person's memberships, with their organisations: the one being run, and the others they're admin of.
+        var administered = (await ScopedServices.GetRequiredService<ICurrentUserMemberships>().GetAsync())
+            .Where(m => m.IsLive && m.Role == MembershipRole.Admin)
+            .Select(m => m.Organization!).DistinctBy(o => o.Id).ToList();
+        current = administered.FirstOrDefault(o => o.Id == OrganizationId);
+        others = administered.Where(o => o.Id != OrganizationId).OrderBy(o => o.Name).ToList();
+    }
+}

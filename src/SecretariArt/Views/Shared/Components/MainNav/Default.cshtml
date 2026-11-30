@@ -24,7 +24,7 @@
     }
     @if (Model.Roles.IsAdmin)
     {
-        <li class="nav-item"><a class="@adminCss" aria-current="@Current(adminCss)" asp-controller="Administration" asp-action="Index"><i class="bi bi-sliders" aria-hidden="true"></i> Administration</a></li>
+        <li class="nav-item"><a class="@adminCss" aria-current="@Current(adminCss)" href="/admin"><i class="bi bi-sliders" aria-hidden="true"></i> Administration</a></li>
     }
     @if (Model.IsPlatformAdmin)
     {

@@ -98,18 +98,18 @@ public record SetupProgress(bool RulesSaved, bool HasClassrooms, bool HasCourseW
 {
     public bool IsComplete => RulesSaved && HasClassrooms && HasCourseWithGroup && HasStudents && HasEnrolments;
 
-    // The checklist in order, each step with the admin page that does it.
+    // The checklist in order, each step with the admin section that does it (its key in AdminSections, and its address).
     public IReadOnlyList<SetupStep> Steps =>
     [
-        new(RulesSaved, "Set your timetabling rules", "Rules", "Edit"),
-        new(HasClassrooms, "Add your classrooms", "Classrooms", "Index"),
-        new(HasCourseWithGroup, "Add a course with a group", "Courses", "Index"),
-        new(HasStudents, "Invite and approve students (below)", "Administration", "Members"),
-        new(HasEnrolments, "Enrol students", "Enrolments", "Index"),
+        new(RulesSaved, "Set your timetabling rules", "rules"),
+        new(HasClassrooms, "Add your classrooms", "classrooms"),
+        new(HasCourseWithGroup, "Add a course with a group", "courses"),
+        new(HasStudents, "Invite and approve students (below)", "members"),
+        new(HasEnrolments, "Enrol students", "enrolments"),
     ];
 }
 
-public record SetupStep(bool Done, string Label, string Controller, string Action);
+public record SetupStep(bool Done, string Label, string Section);
 
 // The reject page, for a join request or an organisation request: the reason is shown to the person turned down.
 public class RejectViewModel

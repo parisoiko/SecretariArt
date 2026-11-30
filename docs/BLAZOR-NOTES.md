@@ -19,6 +19,7 @@ has moved, and URLs never change.
 6. [Home: partials become child components](#6-home-partials-become-child-components)
 7. [Joining, requesting an organisation, and the platform pages](#7-joining-requesting-an-organisation-and-the-platform-pages)
 8. [My account: two forms on one page](#8-my-account-two-forms-on-one-page)
+9. [The admin area: a nested layout, sections, and Members](#9-the-admin-area-a-nested-layout-sections-and-members)
 
 ---
 
@@ -382,7 +383,7 @@ until every component has finished. In an interactive component (from step 18) i
 `return;` in the markup, after the welcome, works as it did in the MVC view: the rest of the page isn't rendered.
 
 ### A Blazor page posting to an MVC action
-"Approve" on Home is still answered by the MVC `AdministrationController` (it moves in step 9). The page writes a plain
+"Approve" on Home is still answered by the MVC `AdministrationController` (it moves in step 9b). The page writes a plain
 form, not an `EditForm`:
 ```razor
 <form action="admin/@request.OrganizationId/members/@request.Id/approve?returnUrl=%2F" method="post">
@@ -415,8 +416,8 @@ helper quietly writes `href=""` and the redirect throws. The MVC code that point
 
 ### Deferred: the join-request row
 The plan said to share the join-request row with Members. The two rows differ (Members shows the email, phone,
-Reject and a "turned down before" note), so a shared component now would guess at a shape. It will be made in step 9,
-when there are two real users of it.
+Reject and a "turned down before" note), so a shared component now would guess at a shape. Step 9 looked again with both
+pages in Blazor: the rows still differ in what they show and do, so they stay two pieces of markup.
 
 **Try it:** sign in as a new account to see the welcome and join with `ATHENS26`; then sign in as Eleni and approve the
 request from "Needs your attention".
@@ -428,7 +429,7 @@ request from "Needs your attention".
 **What moved:** `join`, `join/{code}`, `organizations/request` and the three platform pages became components in
 `Components/Pages/Organizations/` and `Components/Pages/Platform/`. `OrganizationsController`, `PlatformController`
 and their views are gone. The rejection form became `Components/Shared/RejectForm.razor`. The MVC `Reject.cshtml` stays
-for Members until step 9.
+for Members until step 9b.
 
 ### Authorisation on pages: `[Authorize(Roles = …)]`, for a whole folder
 `PlatformController` had `[Authorize(Roles = Policies.PlatformAdminRole)]` on the class, so every action needed the
@@ -464,7 +465,7 @@ passes the heading, details and Cancel link as parameters, plus what to do with 
 ```
 `[Parameter] public EventCallback<string> OnReject` is how a child calls its parent. The form validates, then runs
 `OnReject.InvokeAsync(reason)`, which runs the page's `RejectAsync(string reason)`. MVC shared the view but each
-controller had its own POST action; here the form is shared and each page supplies only the decision. Members (step 9)
+controller had its own POST action; here the form is shared and each page supplies only the decision. Members (step 9b)
 will use it with its own `OnReject`.
 
 ### Many buttons, one form: Approve on the waiting list
@@ -569,3 +570,68 @@ test `MyAccount_ChangesThePassword_OnlyWithTheCurrentOne` checks that neither ty
 
 **Try it:** as Giorgos, open My account, post the password form with a wrong current password, and see that your
 details are untouched. View the source for the two `_handler` values.
+
+---
+
+## 9. The admin area: a nested layout, sections, and Members
+
+**What moved:** `/admin` (the chooser) and `/admin/{organizationId}/members` became `Components/Pages/AdminIndex.razor`
+and `Components/Pages/Admin/Members.razor`, with a Blazor admin layout around them. Members' three actions (Approve,
+Reject, a new invite code) are still MVC actions: the page posts to them with plain forms. They move in step 9b. The
+other admin tabs are still MVC pages with the MVC admin layout.
+
+### Layouts nest (`Components/Layout/AdminLayout.razor`)
+`AdminLayout` is a layout with a layout: `@layout MainLayout` at its top, just as `_AdminLayout.cshtml` set
+`Layout = "_Layout"`. A page in `Pages/Admin` gets the sidebar and heading from `AdminLayout`, and the navigation bar
+around that from `MainLayout`. Pages pick it through the folder's `_Imports.razor` (`@layout AdminLayout`), which also
+carries the `OrganizationAdmin` policy for every page in the folder (as the Platform folder does, step 7).
+
+### `/admin` lives outside that folder
+The policy reads `{organizationId}` from the address. `/admin` has none, so the policy would refuse everyone, admins
+included, and the page would still answer 200: nothing would look broken. So `AdminIndex.razor` sits in `Pages/`,
+needs only a signed-in person, and checks who runs what itself. MVC answered "you run none" with `Forbid()`, which the
+cookie sign-in turns into a redirect to the no-access page; the component does that redirect directly.
+
+### Sections: how a page fills part of its layout (`SectionOutlet` / `SectionContent`)
+The heading, the line under it and Members' invite bar belong to the page, but they sit in the layout. MVC passed
+them up with `ViewData["Heading"]`, `ViewData["Intro"]` and `@section HeadingAside { … }`. Blazor's equivalent is
+sections:
+```razor
+@* AdminLayout.razor *@                       @* Members.razor, through AdminHeading *@
+<h1><SectionOutlet SectionName="admin-title" /></h1>     <SectionContent SectionName="admin-title">Members</SectionContent>
+```
+Whatever a page puts in a `SectionContent` is rendered at the `SectionOutlet` with the same name, wherever the outlet
+is. `Components/Shared/AdminHeading.razor` wraps the three, so a page writes one line:
+`<AdminHeading Title="Members" Intro="…">invite bar</AdminHeading>`. The child content (`RenderFragment ChildContent`,
+whatever is written between the tags) is the aside.
+
+### A base class for the pages: `OrganizationPage`
+`Components/Pages/Admin/OrganizationPage.cs` is a plain C# class deriving from `ComponentBase`. A page uses it with
+`@inherits OrganizationPage`. It takes `[Parameter] int OrganizationId` from the route, loads the organisation, then
+calls the page's `LoadAsync()`. It plays the part of `OrganizationAdminController`, the MVC tabs' base class.
+`OnInitializedAsync` is `sealed`, so a page can't skip the loading by mistake; it overrides `LoadAsync` instead.
+
+### The sidebar and the switcher read the database: their own scope again
+`AdminSidebar` (the pending count) and `OrgSwitcher` (the organisations you run) query the database from the layout,
+so like `MainNav` (step 5) they inherit `OwningComponentBase` and use `ScopedServices`. That gives each its own
+`DbContext`, apart from the page's. Thirty loads of Members in a row against SQL Server showed no "second operation"
+error. The sidebar marks the current section with `NavLink`, from the address; the MVC version was told the section
+through `ViewData["AdminTab"]`.
+
+The layout decides "this is an admin page" from the address, `/admin/{id}/…`, and not from a route value alone: the
+teacher's check-in list (`/schedule/check-ins/{organizationId}/…`) has an organisation id too. On admin pages it shows
+the switcher, and the skip link goes to `#admin-content`, past the sidebar.
+
+### MVC links name addresses now
+The MVC sidebar, switcher and two other views linked to Members with `asp-controller="Administration"
+asp-action="Members"`. With that action gone, the tag helper would quietly write `href=""`. `AdminSections` now gives
+every section's address (`/admin/{id}/{key}`), and the MVC views use it. MVC's `RedirectToAction(nameof(Members))` in
+the remaining actions became `Redirect("/admin/{id}/members")`.
+
+### Page scripts in `site.js`, listening on the document
+Copy invite link, the role and search filter of the people list, and "scroll the current section into view" on a
+phone moved from inline scripts to `wwwroot/js/site.js`. They listen on `document` (`e.target.closest('.invite-copy')`),
+not on the elements themselves. That way they work on any page that has those elements, however the page was loaded.
+
+**Try it:** as Eleni, open Administration: you land on Members with the sidebar and switcher. Filter the people,
+search with and without accents, and press Tab then Enter: the skip link lands past the sidebar.

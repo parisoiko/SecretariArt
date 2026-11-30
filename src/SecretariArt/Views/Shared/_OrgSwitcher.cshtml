@@ -26,7 +26,7 @@
             <li><span class="dropdown-item-text small text-muted">Switch to</span></li>
             @foreach (var other in others)
             {
-                <li><a class="dropdown-item" lang="@other.Name.Language()" asp-controller="@target.Controller" asp-action="@target.Action" asp-route-organizationId="@other.Id">@other.Name</a></li>
+                <li><a class="dropdown-item" lang="@other.Name.Language()" href="@target.Href(other.Id)">@other.Name</a></li>
             }
         }
         <li><hr class="dropdown-divider" /></li>

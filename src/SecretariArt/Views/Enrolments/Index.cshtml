@@ -29,7 +29,7 @@
         @if (string.IsNullOrWhiteSpace(Model.Search))
         {
             <p>No approved students yet. Share your invite code on the
-               <a asp-controller="Administration" asp-action="Members" asp-route-organizationId="@organization.Id">Members</a> tab.</p>
+               <a href="/admin/@organization.Id/members">Members</a> tab.</p>
         }
         else
         {

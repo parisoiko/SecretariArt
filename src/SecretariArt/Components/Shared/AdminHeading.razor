@@ -1,0 +1,30 @@
+@using Microsoft.AspNetCore.Components.Sections
+
+@*
+    An admin page's heading, shown by AdminLayout above the page: <AdminHeading Title="Members" Intro="…">beside it</AdminHeading>.
+    SectionContent hands each part to the layout's SectionOutlet of the same name, wherever this component sits on the
+    page. (What MVC did with ViewData["Heading"], ViewData["Intro"] and @section HeadingAside.)
+*@
+<SectionContent SectionName="@TitleSection">@Title</SectionContent>
+@if (Intro != null)
+{
+    <SectionContent SectionName="@IntroSection"><p>@Intro</p></SectionContent>
+}
+@if (ChildContent != null)
+{
+    <SectionContent SectionName="@AsideSection">@ChildContent</SectionContent>
+}
+
+@code {
+    public const string TitleSection = "admin-title";
+    public const string IntroSection = "admin-intro";
+    public const string AsideSection = "admin-aside";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    // The line under the heading.
+    [Parameter] public string? Intro { get; set; }
+
+    // Shown beside the heading (Members: the invite code and its buttons).
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

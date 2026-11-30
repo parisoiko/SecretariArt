@@ -1,34 +1,47 @@
-@model MembersViewModel
-@{
-    ViewData["Title"] = $"Members · {Model.Organization.Name}";
-    Layout = "_AdminLayout";
-    ViewData["AdminTab"] = "members";
-    ViewData["Intro"] = "Everyone who teaches or studies here, and people asking to join.";
-    string me = User.UserId();
-    var people = Model.People;
+@page "/admin/{OrganizationId:int}/members"
+@inherits OrganizationPage
+@using Microsoft.AspNetCore.Components.Authorization
+@using SecretariArt.Extensions
+@inject IMembershipService Memberships
+@inject IRulesService Rules
+@inject IClassroomService Classrooms
+@inject ICourseService Courses
+@inject NavigationManager Navigation
+
+@*
+    Members: who teaches and studies here, who is waiting, and the invite code. Replaces AdministrationController.Members
+    and Views/Administration/Members.cshtml. Approve, Reject and "new invite code" still go to the MVC controller
+    (plain forms with <AntiforgeryToken />); they move in step 9b.
+*@
+
+@if (model == null)
+{
+    return;
 }
 
-@section HeadingAside {
+<PageTitle>Members · @model.Organization.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Members" Intro="Everyone who teaches or studies here, and people asking to join.">
     <div class="invite-bar">
         <span class="invite-bar-label">Invite code</span>
-        <span class="invite-bar-code">@Model.Organization.InviteCode</span>
-        <button type="button" class="btn btn-primary btn-sm invite-copy" data-link="@Model.InviteLink">
+        <span class="invite-bar-code">@model.Organization.InviteCode</span>
+        <button type="button" class="btn btn-primary btn-sm invite-copy" data-link="@model.InviteLink">
             <i class="bi bi-link-45deg" aria-hidden="true"></i> <span>Copy invite link</span>
         </button>
-        <form asp-action="RegenerateInviteCode" asp-route-organizationId="@Model.Organization.Id" method="post"
+        <form action="admin/@OrganizationId/invite-code" method="post"
               data-confirm="Make a new code? The current code and link will stop working.">
+            <AntiforgeryToken />
             <button class="btn btn-outline-secondary btn-sm invite-new" aria-label="Make a new invite code" title="Make a new invite code">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
             </button>
         </form>
     </div>
-}
+</AdminHeading>
 
 <div class="page-stack">
-    @if (!Model.Setup.IsComplete)
+    @if (!model.Setup.IsComplete)
     {
-        int organizationId = Model.Organization.Id;
-        var steps = Model.Setup.Steps;
+        var steps = model.Setup.Steps;
         <section class="setup-card" aria-labelledby="setup-title">
             <h2 class="section-title" id="setup-title">Getting started <span class="text-muted small">@steps.Count(s => s.Done) of @steps.Count done</span></h2>
             <ol class="setup-steps">
@@ -42,7 +55,7 @@
                         }
                         else
                         {
-                            <a asp-controller="@step.Controller" asp-action="@step.Action" asp-route-organizationId="@organizationId">@step.Label</a>
+                            <a href="admin/@OrganizationId/@step.Section">@step.Label</a>
                         }
                     </li>
                 }
@@ -53,31 +66,30 @@
     <section class="panel" aria-labelledby="waiting">
         <div class="panel-head">
             <h2 id="waiting">Waiting for approval</h2>
-            @if (Model.Pending.Count > 0)
+            @if (model.Pending.Count > 0)
             {
-                <span class="count-badge">@Model.Pending.Count</span>
+                <span class="count-badge">@model.Pending.Count</span>
             }
         </div>
-        @if (Model.Pending.Count == 0)
+        @if (model.Pending.Count == 0)
         {
             <p class="panel-body text-muted mb-0">No one is waiting. People who use your invite code or link appear here for you to approve.</p>
         }
-        @foreach (var membership in Model.Pending)
+        @foreach (var membership in model.Pending)
         {
             ApplicationUser user = membership.User!;
-            string role = membership.Role.LowerName();
             <div class="request-row">
                 <div class="request-main">
                     <span class="avatar avatar-lg" aria-hidden="true">@user.Initials</span>
                     <div class="request-who">
-                        <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> <span class="role-badge role-@role ms-1">@membership.Role</span></p>
-                        <p class="request-meta">@Html.Email(user.Email)@(user.PhoneNumber != null ? $" · {user.PhoneNumber}" : "") · asked @membership.RequestedAt.ToLocalTime().ToString("d MMM")</p>
+                        <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> <RoleBadge Role="membership.Role" /></p>
+                        <p class="request-meta"><EmailText Value="@user.Email" />@(user.PhoneNumber != null ? $" · {user.PhoneNumber}" : "") · asked @membership.RequestedAt.ToLocalTime().ToString("d MMM")</p>
                     </div>
                     <div class="request-actions">
                         @* A page of its own: it names the person and asks for the reason they'll see. *@
-                        <a class="btn btn-outline-secondary" asp-action="Reject" asp-route-organizationId="@Model.Organization.Id"
-                           asp-route-membershipId="@membership.Id" aria-label="Reject @user.FullName">Reject</a>
-                        <form asp-action="Approve" asp-route-organizationId="@Model.Organization.Id" asp-route-membershipId="@membership.Id" method="post">
+                        <a class="btn btn-outline-secondary" href="admin/@OrganizationId/members/@membership.Id/reject" aria-label="Reject @user.FullName">Reject</a>
+                        <form action="admin/@OrganizationId/members/@membership.Id/approve" method="post">
+                            <AntiforgeryToken />
                             <button class="btn btn-primary" aria-label="Approve @user.FullName">Approve</button>
                         </form>
                     </div>
@@ -103,11 +115,12 @@
     <section class="panel" aria-labelledby="people">
         <div class="panel-head flex-wrap">
             <h2 id="people">People</h2>
+            @* Filtering happens in the browser (site.js): the buttons and the search box only hide rows. *@
             <div class="segmented" role="group" aria-label="Show">
-                <button type="button" aria-pressed="true" data-role="">All @people.Count</button>
-                <button type="button" aria-pressed="false" data-role="admin">Admins @Model.CountWith(MembershipRole.Admin)</button>
-                <button type="button" aria-pressed="false" data-role="teacher">Teachers @Model.CountWith(MembershipRole.Teacher)</button>
-                <button type="button" aria-pressed="false" data-role="student">Students @Model.CountWith(MembershipRole.Student)</button>
+                <button type="button" aria-pressed="true" data-role="">All @model.People.Count</button>
+                <button type="button" aria-pressed="false" data-role="admin">Admins @model.CountWith(MembershipRole.Admin)</button>
+                <button type="button" aria-pressed="false" data-role="teacher">Teachers @model.CountWith(MembershipRole.Teacher)</button>
+                <button type="button" aria-pressed="false" data-role="student">Students @model.CountWith(MembershipRole.Student)</button>
             </div>
             <div class="flex-grow-1"></div>
             <label class="search-box">
@@ -120,7 +133,7 @@
             <table class="table align-middle mb-0 table-stack people-table">
                 <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Contact</th></tr></thead>
                 <tbody>
-                    @foreach (var person in people)
+                    @foreach (var person in model.People)
                     {
                         ApplicationUser user = person.First().User!;
                         var roles = person.OrderBy(m => m.Role).Select(m => m.Role.LowerName()).ToList();
@@ -134,10 +147,10 @@
                             <td data-label="Role">
                                 @foreach (var membership in person.OrderBy(m => m.Role))
                                 {
-                                    <partial name="_RoleBadge" model="membership.Role" />
+                                    <RoleBadge Role="membership.Role" />
                                 }
                             </td>
-                            <td data-label="Contact">@Html.Email(user.Email)<div class="text-muted small">@user.PhoneNumber</div></td>
+                            <td data-label="Contact"><EmailText Value="@user.Email" /><div class="text-muted small">@user.PhoneNumber</div></td>
                         </tr>
                     }
                 </tbody>
@@ -146,29 +159,30 @@
         <p class="panel-body text-muted mb-0 people-none" hidden>No one matches.</p>
     </section>
 
-    @if (Model.Rejected.Count > 0)
+    @if (model.Rejected.Count > 0)
     {
         <details class="panel turned-down">
             <summary class="panel-head">
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
                 <span class="fw-semibold">Turned down recently</span>
-                <span class="text-muted small">@DisplayNames.Plural(Model.Rejected.Count, "request") · approve one if it was a mistake</span>
+                <span class="text-muted small">@DisplayNames.Plural(model.Rejected.Count, "request") · approve one if it was a mistake</span>
             </summary>
-            @foreach (var membership in Model.Rejected)
+            @foreach (var membership in model.Rejected)
             {
                 ApplicationUser user = membership.User!;
                 <div class="turned-down-row">
                     <div class="turned-down-who">
                         <span class="fw-medium" lang="@user.FullName.Language()">@user.FullName</span>
-                        <partial name="_RoleBadge" model="membership.Role" />
+                        <RoleBadge Role="membership.Role" />
                         @if (membership.RejectionReason != null)
                         {
                             <div class="text-muted small">Reason: “@membership.RejectionReason”</div>
                         }
                     </div>
-                    <span class="text-muted">@Html.Email(user.Email)</span>
+                    <span class="text-muted"><EmailText Value="@user.Email" /></span>
                     <span class="text-muted text-nowrap">@membership.DecidedAt?.ToLocalTime().ToString("d MMM")</span>
-                    <form asp-action="Approve" asp-route-organizationId="@Model.Organization.Id" asp-route-membershipId="@membership.Id" method="post">
+                    <form action="admin/@OrganizationId/members/@membership.Id/approve" method="post">
+                        <AntiforgeryToken />
                         <button class="btn btn-outline-secondary btn-sm" aria-label="Approve @user.FullName after all">Approve after all</button>
                     </form>
                 </div>
@@ -177,39 +191,36 @@
     }
 </div>
 
-@section Scripts {
-    <script>
-        // Copy the invite link to share it; say so on the button for a moment.
-        document.querySelector('.invite-copy')?.addEventListener('click', async e => {
-            const button = e.currentTarget, label = button.querySelector('span');
-            try {
-                await navigator.clipboard.writeText(button.dataset.link);
-                label.textContent = 'Link copied';
-            } catch {
-                window.prompt('Copy this invite link:', button.dataset.link);
-            }
-            setTimeout(() => label.textContent = 'Copy invite link', 2000);
-        });
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
-        // Narrow the people list by role and by name, email or phone (ignoring case and accents, like the server).
-        const rows = [...document.querySelectorAll('.people-table tbody tr')];
-        const search = document.querySelector('.people-search');
-        let role = '';
-        const key = text => text.trim().normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().replace(/ς/g, 'σ');
-        const apply = () => {
-            const term = key(search.value);
-            let shown = 0;
-            rows.forEach(row => {
-                row.hidden = !(role === '' || row.dataset.roles.split(' ').includes(role)) || !row.dataset.name.includes(term);
-                if (!row.hidden) shown++;
-            });
-            document.querySelector('.people-none').hidden = shown > 0;
+    private MembersViewModel? model;
+    private string? me;
+
+    // Runs after OrganizationPage has loaded Organization (the policy guarantees it exists).
+    protected override async Task LoadAsync()
+    {
+        me = (await AuthenticationState).User.UserId();
+        Organization organization = Organization!;
+        List<Membership> all = await Memberships.GetForOrganizationAsync(OrganizationId);
+        List<CourseOverview> courseList = await Courses.GetAllAsync(OrganizationId);
+
+        model = new MembersViewModel
+        {
+            Organization = organization,
+            Pending = all.Where(m => m.Status == MembershipStatus.Pending).OrderBy(m => m.RequestedAt).ToList(),
+            Active = all.Where(m => m.Status == MembershipStatus.Active).ToList(),
+            Rejected = all.Where(m => m.Status == MembershipStatus.Rejected)
+                .OrderByDescending(m => m.DecidedAt).Take(MembersViewModel.RejectedShown).ToList(),
+            // The invite link is a Blazor page (Components/Pages/Organizations/JoinWithCode.razor). BaseUri is this
+            // site's address with a trailing slash, e.g. "https://host/".
+            InviteLink = $"{Navigation.BaseUri}join/{Uri.EscapeDataString(organization.InviteCode!)}",
+            Setup = new SetupProgress(
+                RulesSaved: await Rules.HasSavedAsync(OrganizationId),
+                HasClassrooms: (await Classrooms.GetAllAsync(OrganizationId)).Count > 0,
+                HasCourseWithGroup: courseList.Any(c => c.Course.Groups.Count > 0),
+                HasStudents: all.Any(m => m.Role == MembershipRole.Student && m.Status == MembershipStatus.Active),
+                HasEnrolments: courseList.Any(c => c.Enrolled > 0)),
         };
-        document.querySelectorAll('.segmented button').forEach(button => button.addEventListener('click', () => {
-            document.querySelectorAll('.segmented button').forEach(b => b.setAttribute('aria-pressed', b === button));
-            role = button.dataset.role;
-            apply();
-        }));
-        search.addEventListener('input', apply);
-    </script>
+    }
 }

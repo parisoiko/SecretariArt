@@ -1,0 +1,48 @@
+@page "/admin"
+@inject ICurrentUserMemberships CurrentMemberships
+@inject NavigationManager Navigation
+
+@*
+    "Administration" in the navigation: someone who runs one organisation goes straight to its Members page; several
+    get a chooser; anyone else has no access. Replaces AdministrationController.Index and its view. Not in Pages/Admin:
+    that folder's policy needs an {organizationId} in the address, which this page doesn't have.
+*@
+
+<PageTitle>Administration · SecretariArt</PageTitle>
+
+<header class="page-header">
+    <h1>Administration</h1>
+    <p>Choose the organisation to manage.</p>
+</header>
+
+<div class="org-grid">
+    @foreach (var organization in administered)
+    {
+        <a class="org-card org-card-link" href="admin/@organization.Id/members">
+            <div class="org-type">@organization.Type.Display() · @organization.City</div>
+            <h2>@organization.Name</h2>
+        </a>
+    }
+</div>
+
+@code {
+    private List<Organization> administered = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        administered = (await CurrentMemberships.GetAsync())
+            .Where(m => m.IsLive && m.Role == MembershipRole.Admin)
+            .Select(m => m.Organization!)
+            .ToList();
+
+        // MVC answered "none" with Forbid(), which the cookie sign-in turns into this same redirect.
+        if (administered.Count == 0)
+        {
+            Navigation.NavigateTo("account/access-denied");
+        }
+        else if (administered.Count == 1)
+        {
+            Navigation.NavigateTo($"admin/{administered[0].Id}/members");
+        }
+    }
+}

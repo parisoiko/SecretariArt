@@ -370,4 +370,85 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
 
         Assert.Equal(patrasCode, factory.Query(db => db.Organizations.Single(o => o.Id == patras).InviteCode));
     }
+
+    // "Administration" in the navigation (Components/Pages/AdminIndex.razor): one organisation goes straight to its
+    // Members page; someone who runs none is refused. It sits outside Pages/Admin, whose policy needs an organisation.
+    [Fact]
+    public async Task Administration_TakesAnAdminToTheirMembers_AndRefusesOthers()
+    {
+        HttpClient eleni = factory.CreateBrowser();
+        await eleni.SignInAsync("eleni@demo.secretariart.app");
+        HttpResponseMessage admin = await eleni.GetAsync("/admin");
+        Assert.Equal($"/admin/{OrganizationId("Athens Drama School")}/members", admin.RequestMessage!.RequestUri!.AbsolutePath);
+
+        HttpClient giorgos = factory.CreateBrowser();
+        await giorgos.SignInAsync("giorgos@demo.secretariart.app");
+        HttpResponseMessage refused = await giorgos.GetAsync("/admin");
+        Assert.Equal("/account/access-denied", refused.RequestMessage!.RequestUri!.AbsolutePath);
+    }
+
+    // Someone who runs two organisations (no one in the demo data does): /admin is a chooser listing both, the switcher on
+    // one's Members page offers the other's Members page, and a new invite code posted from Members takes effect.
+    [Fact]
+    public async Task RunningTwoOrganisations_GetsTheChooserAndTheSwitcher_AndANewInviteCodeWorks()
+    {
+        HttpClient owner = factory.CreateBrowser();
+        await owner.RegisterNewUserAsync("Dafni");
+        HttpClient platform = factory.CreateBrowser();
+        await platform.SignInAsync(PlatformAdmin);
+        async Task<int> RequestAndApproveAsync()
+        {
+            string name = $"Atelier {Guid.NewGuid():N}"[..20];
+            await owner.SubmitFormAsync("/organizations/request", "/organizations/request", new()
+            {
+                ["Input.Name"] = name, ["Input.Type"] = nameof(OrganizationType.Atelier), ["Input.City"] = "Chania",
+                ["Input.ContactEmail"] = "office@atelier.example",
+            });
+            int id = OrganizationId(name);
+            await platform.SubmitFormAsync("/platform/organizations", "/platform/organizations", new()
+            {
+                ["_handler"] = "approve", ["ApproveId"] = id.ToString(),
+            });
+            return id;
+        }
+        int first = await RequestAndApproveAsync(), second = await RequestAndApproveAsync();
+
+        HttpResponseMessage chooser = await owner.GetAsync("/admin");
+        Assert.Equal("/admin", chooser.RequestMessage!.RequestUri!.AbsolutePath);
+        string list = await chooser.Content.ReadAsStringAsync();
+        Assert.Contains($"href=\"admin/{first}/members\"", list);
+        Assert.Contains($"href=\"admin/{second}/members\"", list);
+
+        string members = await owner.GetStringAsync($"/admin/{first}/members");
+        Assert.Contains("Switch to", members);
+        Assert.Contains($"href=\"/admin/{second}/members\"", members);
+
+        string oldCode = factory.Query(db => db.Organizations.Single(o => o.Id == first).InviteCode)!;
+        HttpResponseMessage renewed = await owner.SubmitFormAsync($"/admin/{first}/members", $"/admin/{first}/invite-code", []);
+        string newCode = factory.Query(db => db.Organizations.Single(o => o.Id == first).InviteCode)!;
+        Assert.NotEqual(oldCode, newCode);
+        Assert.Contains($"New invite code: {newCode}.", await renewed.Content.ReadAsStringAsync());
+    }
+
+    // The Blazor admin layout (Components/Layout/AdminLayout.razor) on Members: the heading and intro come from the page
+    // through sections, the invite bar sits beside them, the sidebar marks Members as current, the organisation switcher
+    // shows, and "Skip to content" skips the sidebar too. Home has no switcher.
+    [Fact]
+    public async Task Members_HasTheAdminLayout()
+    {
+        int athens = OrganizationId("Athens Drama School");
+        HttpClient eleni = factory.CreateBrowser();
+        await eleni.SignInAsync("eleni@demo.secretariart.app");
+
+        string members = await eleni.GetStringAsync($"/admin/{athens}/members");
+
+        Assert.Contains("<h1>Members</h1>", members);
+        Assert.Contains("<p>Everyone who teaches or studies here, and people asking to join.</p>", members);
+        Assert.Contains("class=\"invite-bar\"", members);
+        Assert.Matches($"<a href=\"/admin/{athens}/members\" class=\"admin-nav-link active\" aria-current=\"page\">", members);
+        Assert.Contains("class=\"dropdown org-switcher\"", members);
+        Assert.Contains($"<a class=\"skip-link\" href=\"/admin/{athens}/members#admin-content\"", members);
+        Assert.Contains("id=\"admin-content\"", members);
+        Assert.DoesNotContain("org-switcher", await eleni.GetStringAsync("/"));
+    }
 }

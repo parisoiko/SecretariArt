@@ -1,5 +1,6 @@
 @inherits LayoutComponentBase
 @using System.Security.Claims
+@using System.Text.RegularExpressions
 
 @*
     The layout of every page for signed-in people: the Blazor version of Views/Shared/_Layout.cshtml. The navigation is
@@ -18,6 +19,11 @@
         </button>
         <div class="collapse navbar-collapse" id="mainNav">
             <MainNav />
+            @if (adminOrganizationId is int organizationId)
+            {
+                @* On an organisation's admin pages: which one is being run, and a quick way to the others. *@
+                <OrgSwitcher OrganizationId="organizationId" Section="@adminSection" />
+            }
             <div class="dropdown ms-lg-2">
                 <button class="btn user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
                         aria-label="Account menu for @firstName">
@@ -63,9 +69,16 @@
             string address = reExecuted != null
                 ? reExecuted.OriginalPathBase + reExecuted.OriginalPath + reExecuted.OriginalQueryString
                 : HttpContext.Request.PathBase + HttpContext.Request.Path + HttpContext.Request.QueryString;
-            return address + "#content";
+            // On admin pages, past the sidebar too (QA, A6): AdminLayout's content is #admin-content.
+            return address + (adminOrganizationId != null ? "#admin-content" : "#content");
         }
     }
+
+    // /admin/{organizationId}/{section}…: the organisation's admin pages. Decided by the address, not by a route value
+    // alone: a teacher's roster (/schedule/check-ins/{organizationId}/…) has one too.
+    private static readonly Regex AdminAddress = new(@"^/admin/(\d+)(?:/([^/?#]+))?", RegexOptions.CultureInvariant);
+    private int? adminOrganizationId;
+    private string? adminSection;
 
     private string? firstName;
     private string initials = "";
@@ -75,5 +88,12 @@
         // The name comes from the sign-in cookie (Services/AppClaimsPrincipalFactory.cs): no database query.
         firstName = HttpContext.User.FindFirstValue(ClaimTypes.GivenName);
         initials = $"{firstName?.FirstOrDefault()}{HttpContext.User.FindFirstValue(ClaimTypes.Surname)?.FirstOrDefault()}";
+
+        Match admin = AdminAddress.Match(HttpContext.Request.Path.Value ?? "");
+        if (admin.Success)
+        {
+            adminOrganizationId = int.Parse(admin.Groups[1].Value);
+            adminSection = admin.Groups[2].Success ? admin.Groups[2].Value : null;
+        }
     }
 }
