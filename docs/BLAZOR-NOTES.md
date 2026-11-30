@@ -18,6 +18,7 @@ has moved, and URLs never change.
 5. [Pages that load data: Notifications and My payments](#5-pages-that-load-data-notifications-and-my-payments)
 6. [Home: partials become child components](#6-home-partials-become-child-components)
 7. [Joining, requesting an organisation, and the platform pages](#7-joining-requesting-an-organisation-and-the-platform-pages)
+8. [My account: two forms on one page](#8-my-account-two-forms-on-one-page)
 
 ---
 
@@ -505,3 +506,53 @@ notice; it's simply faster.
 
 **Try it:** as Giorgos, open `/join` and send the empty form, then `/join/patras26`. Sign out and open `/join/ATHENS26`.
 As the platform admin, register a request from another account, then reject it without a reason, and with one.
+
+---
+
+## 8. My account: two forms on one page
+
+**What moved:** `/account/profile` became `Components/Pages/Account/MyAccount.razor`. `ProfileController`, its view and
+`AccountPageViewModel` are gone. The page has two forms, "Your details" and "Change password".
+
+### Each form names its model: `[SupplyParameterFromForm(FormName = …)]`
+```csharp
+[SupplyParameterFromForm(FormName = "profile")]  private ProfileViewModel? Profile { get; set; }
+[SupplyParameterFromForm(FormName = "password")] private ChangePasswordViewModel? Password { get; set; }
+```
+and in the markup `<EditForm Model="Profile" FormName="profile" …>` and `<EditForm EditContext="passwordContext"
+FormName="password" …>`. On a post, the hidden `_handler` field says which form was sent. Blazor fills only the
+property with that `FormName` and runs only that form's `OnValidSubmit`. The other property stays null, so
+`OnInitializedAsync` fills it from the database:
+```csharp
+Profile ??= new ProfileViewModel { FirstName = user.FirstName, … };   // posted values win; otherwise what's stored
+Password ??= new ChangePasswordViewModel();
+```
+So when the password form is refused, the details form still shows the stored name, and the other way round. MVC did
+this with two actions and `[Bind(Prefix = "Profile")]` to read the prefixed fields. Here the prefix comes free.
+
+### Field names come from the property's name
+The fields are `Profile.FirstName` and `Password.NewPassword` because the properties are called `Profile` and
+`Password`, the same names as the MVC page's prefixes, so the field names in the tests stayed. What the tests do add is
+`["_handler"] = "profile"` or `"password"`: both forms post to the same address, so that hidden field is what picks
+the form, and the password form now posts to `/account/profile`. That's also why the file isn't
+`Profile.razor`: a component compiles to a class named after its file, and a class `Profile` can't have a member
+called `Profile` (CS0542).
+
+### One address for both forms
+MVC posted the password form to `/account/profile/password`; a refused change left that address in the bar, and the
+A2 fix made a GET there redirect. Both Blazor forms post back to `/account/profile`, so the problem can't happen. The
+old address stays as a one-line redirect (`MapGet` in `Extensions/AccountEndpoints.cs`) for old links.
+
+### The first render, and why the success path redirects
+The user loads in `OnInitializedAsync`, so the markup starts with `@if (user == null) { return; }`: `EditForm`
+refuses a null model (step 6 explains the first render). After a successful save, `RefreshSignInAsync` writes a new
+cookie with the new name, but this request is still signed in with the old one. So the page redirects to itself
+(`NavigateTo`, with a flash message), and the menu shows the new name on that next request.
+
+### The same password rule
+Both forms reuse step 4's lessons: Identity's errors go into a `ValidationMessageStore` (the wrong current password
+lands under "Current password"), and all three password fields are emptied before a refused form is shown again. The
+test `MyAccount_ChangesThePassword_OnlyWithTheCurrentOne` checks that neither typed password is in the page.
+
+**Try it:** as Giorgos, open My account, post the password form with a wrong current password, and see that your
+details are untouched. View the source for the two `_handler` values.

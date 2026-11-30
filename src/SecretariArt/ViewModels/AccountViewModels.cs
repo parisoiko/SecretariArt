@@ -62,14 +62,7 @@ public class ResetPasswordViewModel
     public string ConfirmPassword { get; set; } = "";
 }
 
-// "My account": the two forms on one page, posted separately (each with its own field prefix).
-public class AccountPageViewModel
-{
-    public string Email { get; set; } = "";
-    public ProfileViewModel Profile { get; set; } = new();
-    public ChangePasswordViewModel Password { get; set; } = new();
-}
-
+// "My account" (Components/Pages/Account/MyAccount.razor) has two forms: the details and the password.
 public class ProfileViewModel
 {
     [Required, StringLength(100), Display(Name = "First name")]

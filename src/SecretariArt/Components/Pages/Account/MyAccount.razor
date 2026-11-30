@@ -1,0 +1,160 @@
+@page "/account/profile"
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Identity
+@using SecretariArt.Extensions
+@using SecretariArt.ViewModels
+@inject UserManager<ApplicationUser> Users
+@inject SignInManager<ApplicationUser> SignIn
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    "My account": the signed-in person's own details and password, two forms on one page. Replaces ProfileController
+    and Views/Profile/Index.cshtml. (Not called Profile.razor: the class would then be Profile, and a class can't have
+    a property with its own name; the property Profile is what names the fields "Profile.FirstName".)
+*@
+
+<PageTitle>My account · SecretariArt</PageTitle>
+
+@if (user == null)
+{
+    return;
+}
+
+<div class="narrow">
+    <header class="page-header">
+        <h1>My account</h1>
+        <p>Signed in as <span><EmailText Value="@user.Email" /></span>. Your details are the same in every organisation you belong to.</p>
+    </header>
+
+    <section class="mb-4" aria-labelledby="details-heading">
+        <h2 id="details-heading" class="h5">Your details</h2>
+        @* Two forms on one page: each has its own FormName, and a post binds only the model of the form it came from. *@
+        <EditForm Model="Profile" FormName="profile" OnValidSubmit="SaveDetailsAsync" method="post" class="form-card" novalidate>
+            <DataAnnotationsValidator />
+            <div class="row g-3 mb-3">
+                <div class="col-sm-6">
+                    <label for="Profile_FirstName" class="form-label">First name</label>
+                    <InputText id="Profile_FirstName" @bind-Value="Profile!.FirstName" class="form-control" autocomplete="given-name" />
+                    <ValidationMessage For="() => Profile!.FirstName" class="invalid-feedback d-block" />
+                </div>
+                <div class="col-sm-6">
+                    <label for="Profile_LastName" class="form-label">Last name</label>
+                    <InputText id="Profile_LastName" @bind-Value="Profile!.LastName" class="form-control" autocomplete="family-name" />
+                    <ValidationMessage For="() => Profile!.LastName" class="invalid-feedback d-block" />
+                </div>
+            </div>
+            <div class="mb-4">
+                <label for="Profile_PhoneNumber" class="form-label">Phone number</label>
+                <InputText id="Profile_PhoneNumber" type="tel" @bind-Value="Profile!.PhoneNumber" class="form-control" autocomplete="tel" />
+                <ValidationMessage For="() => Profile!.PhoneNumber" class="invalid-feedback d-block" />
+            </div>
+            <button type="submit" class="btn btn-primary">Save details</button>
+        </EditForm>
+    </section>
+
+    <section aria-labelledby="password-heading">
+        <h2 id="password-heading" class="h5">Change password</h2>
+        <EditForm EditContext="passwordContext" FormName="password" OnValidSubmit="ChangePasswordAsync" OnInvalidSubmit="ForgetPasswords"
+                  method="post" class="form-card" novalidate>
+            <DataAnnotationsValidator />
+            @* Lets password managers save the new password against the right account. *@
+            <input type="hidden" autocomplete="username" value="@user.Email" />
+            <div class="mb-3">
+                <label for="Password_CurrentPassword" class="form-label">Current password</label>
+                <InputText id="Password_CurrentPassword" type="password" @bind-Value="Password!.CurrentPassword" class="form-control" autocomplete="current-password" />
+                <ValidationMessage For="() => Password!.CurrentPassword" class="invalid-feedback d-block" />
+            </div>
+            <div class="mb-3">
+                <label for="Password_NewPassword" class="form-label">New password</label>
+                <InputText id="Password_NewPassword" type="password" @bind-Value="Password!.NewPassword" class="form-control" autocomplete="new-password"
+                           aria-describedby="password-hint" />
+                <div id="password-hint" class="form-text">At least 8 characters, with an upper-case letter, a lower-case letter and a digit. Other devices will be signed out.</div>
+                <ValidationMessage For="() => Password!.NewPassword" class="invalid-feedback d-block" />
+            </div>
+            <div class="mb-4">
+                <label for="Password_ConfirmPassword" class="form-label">Confirm new password</label>
+                <InputText id="Password_ConfirmPassword" type="password" @bind-Value="Password!.ConfirmPassword" class="form-control" autocomplete="new-password" />
+                <ValidationMessage For="() => Password!.ConfirmPassword" class="invalid-feedback d-block" />
+            </div>
+            <button type="submit" class="btn btn-primary">Change password</button>
+        </EditForm>
+    </section>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    // One per form. The FormName ties each to its form: a post of "profile" fills Profile and leaves Password null,
+    // and the other way round. The property names give the fields their names: Profile.FirstName, Password.NewPassword.
+    [SupplyParameterFromForm(FormName = "profile")] private ProfileViewModel? Profile { get; set; }
+    [SupplyParameterFromForm(FormName = "password")] private ChangePasswordViewModel? Password { get; set; }
+
+    private ApplicationUser? user;
+    private EditContext passwordContext = default!;
+    private ValidationMessageStore passwordErrors = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // The fallback policy guarantees someone is signed in; their account can only be missing if it was just deleted.
+        user = await Users.GetUserAsync((await AuthenticationState).User)
+               ?? throw new InvalidOperationException("The signed-in user no longer exists.");
+
+        // The form that wasn't posted (or both, on a plain visit) starts from what's stored.
+        Profile ??= new ProfileViewModel { FirstName = user.FirstName, LastName = user.LastName, PhoneNumber = user.PhoneNumber ?? "" };
+        Password ??= new ChangePasswordViewModel();
+        passwordContext = new EditContext(Password);
+        passwordErrors = new ValidationMessageStore(passwordContext);
+    }
+
+    private async Task SaveDetailsAsync()
+    {
+        user!.FirstName = Profile!.FirstName.Trim();
+        user.LastName = Profile.LastName.Trim();
+        user.PhoneNumber = Profile.PhoneNumber.Trim();
+        await Users.UpdateAsync(user);
+        // The name is in the sign-in cookie (AppClaimsPrincipalFactory): issue a new one. The menu shows the new name
+        // only on the next request, since this one was signed in with the old cookie, hence the redirect.
+        await SignIn.RefreshSignInAsync(user);
+
+        Flash.Success(HttpContext, "Your details have been saved.");
+        Navigation.NavigateTo("account/profile");
+    }
+
+    private async Task ChangePasswordAsync()
+    {
+        IdentityResult result = await Users.ChangePasswordAsync(user!, Password!.CurrentPassword, Password.NewPassword);
+        if (result.Succeeded)
+        {
+            // Changing the password changes the security stamp, which signs out every other device within the
+            // validation interval; this one gets a fresh cookie and stays signed in.
+            await SignIn.RefreshSignInAsync(user!);
+            Flash.Success(HttpContext, "Your password has been changed.");
+            Navigation.NavigateTo("account/profile");
+            return;
+        }
+
+        foreach (IdentityError error in result.Errors)
+        {
+            if (error.Code == "PasswordMismatch")
+            {
+                passwordErrors.Add(() => Password.CurrentPassword, "That isn't your current password.");
+            }
+            else
+            {
+                passwordErrors.Add(() => Password.NewPassword, error.Description);
+            }
+        }
+        passwordContext.NotifyValidationStateChanged();
+        ForgetPasswords();
+    }
+
+    // InputText writes the field's value into the page, password fields included: never send a password back.
+    private void ForgetPasswords()
+    {
+        Password!.CurrentPassword = "";
+        Password.NewPassword = "";
+        Password.ConfirmPassword = "";
+    }
+}

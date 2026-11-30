@@ -99,8 +99,10 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         HttpClient browser = factory.CreateBrowser();
         string email = await browser.RegisterNewUserAsync("Petra");
 
+        // "_handler" picks which of the page's two forms is posted (its FormName).
         HttpResponseMessage saved = await browser.SubmitFormAsync("/account/profile", "/account/profile", new()
         {
+            ["_handler"] = "profile",
             ["Profile.FirstName"] = "Petroula",
             ["Profile.LastName"] = "Nikolaou",
             ["Profile.PhoneNumber"] = "+30 210 123 4567",
@@ -119,10 +121,25 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         HttpClient browser = factory.CreateBrowser();
         string email = await browser.RegisterNewUserAsync("Kostas");
 
-        HttpResponseMessage wrong = await browser.SubmitFormAsync("/account/profile", "/account/profile/password", PasswordFields("Wrong!2026"));
-        Assert.Contains("That isn&#x27;t your current password.", await wrong.Content.ReadAsStringAsync());
+        HttpResponseMessage wrong = await browser.SubmitFormAsync("/account/profile", "/account/profile", PasswordFields("Wrong!2026"));
+        string refused = await wrong.Content.ReadAsStringAsync();
+        Assert.Contains("That isn&#x27;t your current password.", refused);
+        // Neither typed password comes back in the page (InputText would write them as values).
+        Assert.DoesNotContain("Wrong!2026", refused);
+        Assert.DoesNotContain(NewPassword, refused);
+        // Only the posted form was bound: the details form still shows what's stored.
+        Assert.Contains("value=\"Kostas\"", refused);
 
-        HttpResponseMessage changed = await browser.SubmitFormAsync("/account/profile", "/account/profile/password", PasswordFields(DbInitializer.DemoPassword));
+        // Refused by the form's own validation (OnInvalidSubmit) rather than by Identity: no echo either.
+        var mismatched = PasswordFields(DbInitializer.DemoPassword);
+        mismatched["Password.ConfirmPassword"] = "Other!Typed2026";
+        string invalid = await (await browser.SubmitFormAsync("/account/profile", "/account/profile", mismatched)).Content.ReadAsStringAsync();
+        Assert.Contains("The passwords don&#x27;t match.", invalid);
+        Assert.DoesNotContain(DbInitializer.DemoPassword, invalid);
+        Assert.DoesNotContain(NewPassword, invalid);
+        Assert.DoesNotContain("Other!Typed2026", invalid);
+
+        HttpResponseMessage changed = await browser.SubmitFormAsync("/account/profile", "/account/profile", PasswordFields(DbInitializer.DemoPassword));
         Assert.Contains("Your password has been changed.", await changed.Content.ReadAsStringAsync());
         Assert.Contains("Welcome, Kostas", await (await factory.CreateBrowser().SignInAsync(email, NewPassword)).Content.ReadAsStringAsync());
 
@@ -191,6 +208,7 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
 
     private static Dictionary<string, string> PasswordFields(string current) => new()
     {
+        ["_handler"] = "password",
         ["Password.CurrentPassword"] = current,
         ["Password.NewPassword"] = NewPassword,
         ["Password.ConfirmPassword"] = NewPassword,
