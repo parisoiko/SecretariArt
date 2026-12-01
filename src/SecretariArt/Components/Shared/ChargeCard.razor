@@ -1,0 +1,122 @@
+@using System.Globalization
+@using SecretariArt.Extensions
+@using SecretariArt.ViewModels
+
+@*
+    One charge on a student's page: amounts, payments, and recording a payment, changing or waiving it. Replaces
+    Views/Payments/_ChargeCard.cshtml. Record payment, Change and Waive are small forms posting to endpoints
+    (Extensions/PaymentEndpoints.cs), each with its own token; removing a payment is a button of the page's form
+    (DeleteFormId), as the roster's buttons are.
+*@
+<article class="charge-card @(Charge.CancelledAt != null ? "waived" : "") @(Charge.IsOverdue(Today) ? "overdue" : "")" id="charge-@Charge.Id">
+    <div class="charge-head">
+        <div>
+            <h3>@Charge.Description</h3>
+            <div class="text-muted small">
+                @if (Charge.DiscountAmount > 0)
+                {
+                    @($"{DisplayNames.Money(Charge.BaseAmount)} − {DisplayNames.Money(Charge.DiscountAmount)} ({Charge.DiscountNote}) = ")
+                }
+                <strong>@DisplayNames.Money(Charge.Amount)</strong>
+                @if (Charge.Amount != Charge.BaseAmount - Charge.DiscountAmount)
+                {
+                    <text> (adjusted)</text>
+                }
+                · due @DisplayNames.LongDate(Charge.DueOn)
+            </div>
+            @if (Charge.CancelledAt != null)
+            {
+                <div class="small">Waived: @Charge.CancelReason</div>
+            }
+        </div>
+        <div class="text-end">
+            <span class="status-pill @state.Css">@state.Text</span>
+            @if (Charge.Balance > 0 && Charge.Paid > 0)
+            {
+                <div class="small mt-1">@DisplayNames.Money(Charge.Balance) to pay</div>
+            }
+        </div>
+    </div>
+
+    @if (Charge.Payments.Count > 0)
+    {
+        <ul class="payment-list">
+            @foreach (var payment in Charge.Payments.OrderBy(p => p.PaidOn).ThenBy(p => p.Id))
+            {
+                <li>
+                    <i class="bi bi-check2-circle text-success" aria-hidden="true"></i>
+                    @PaymentLine(payment)
+                    <span class="text-muted small">· recorded by @(payment.RecordedBy?.FullName ?? "an admin")</span>
+                    <button type="submit" form="@DeleteFormId" name="DeletePaymentId" value="@payment.Id" class="btn btn-link btn-sm text-danger p-0 ms-1"
+                            data-confirm="@RemoveQuestion(payment)" aria-label="Remove the payment of @DisplayNames.Money(payment.Amount)"><i class="bi bi-x-circle" aria-hidden="true"></i></button>
+                </li>
+            }
+        </ul>
+    }
+
+    @if (Charge.CancelledAt == null)
+    {
+        <div class="charge-actions">
+            @if (Charge.Balance > 0)
+            {
+                <RecordPayment OrganizationId="OrganizationId" Charge="Charge" Today="Today" ReturnUrl="@ReturnUrl" />
+            }
+            <details class="inline-form">
+                <summary class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil" aria-hidden="true"></i> Change</summary>
+                <form action="@Address" method="post" class="inline-form-body">
+                    <AntiforgeryToken />
+                    <div class="mb-2">
+                        <label class="form-label small mb-1" for="amount-@Charge.Id">Amount (€)</label>
+                        <input class="form-control form-control-sm" id="amount-@Charge.Id" name="Amount" type="text" inputmode="decimal" autocomplete="off"
+                               value="@MoneyText.Field(Charge.Amount, "0.00")" required />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small mb-1" for="due-@Charge.Id">Due on</label>
+                        <input class="form-control form-control-sm" id="due-@Charge.Id" name="DueOn" type="date"
+                               value="@Charge.DueOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">Save</button>
+                </form>
+            </details>
+            @if (Charge.Balance > 0)
+            {
+                <details class="inline-form">
+                    <summary class="btn btn-sm btn-outline-danger"><i class="bi bi-slash-circle" aria-hidden="true"></i> Waive</summary>
+                    <form action="@Address/waive" method="post" class="inline-form-body">
+                        <AntiforgeryToken />
+                        <p class="small mb-2">Waive the @DisplayNames.Money(Charge.Balance) still owed. It stays in the books, crossed out.</p>
+                        <label class="form-label small mb-1" for="reason-@Charge.Id">Reason (the student sees it)</label>
+                        <input class="form-control form-control-sm mb-2" id="reason-@Charge.Id" name="Reason" maxlength="@RejectionReasons.MaxLength" required
+                               placeholder="e.g. Missed classes through illness" />
+                        <button type="submit" class="btn btn-sm btn-danger w-100">Waive @DisplayNames.Money(Charge.Balance)</button>
+                    </form>
+                </details>
+            }
+        </div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public int OrganizationId { get; set; }
+    [Parameter, EditorRequired] public Charge Charge { get; set; } = default!;
+    [Parameter, EditorRequired] public DateOnly Today { get; set; }
+
+    // The student's page at this charge, for Record payment to come back to.
+    [Parameter, EditorRequired] public string ReturnUrl { get; set; } = "";
+
+    // The id of the page's form that the "remove payment" buttons send.
+    [Parameter, EditorRequired] public string DeleteFormId { get; set; } = "";
+
+    private (string Text, string Css) state;
+
+    private string Address => $"admin/{OrganizationId}/payments/charges/{Charge.Id}";
+
+    protected override void OnParametersSet() => state = PaymentDisplay.State(Charge, Today);
+
+    private static string PaymentLine(Payment payment) =>
+        $"{DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)}, {payment.Method.Display().ToLowerInvariant()}"
+        + (payment.Reference != null ? $", ref. {payment.Reference}" : "");
+
+    private static string RemoveQuestion(Payment payment) =>
+        $"Remove the payment of {DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)}? It will be owed again.";
+}

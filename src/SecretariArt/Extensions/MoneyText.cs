@@ -6,7 +6,7 @@ namespace SecretariArt.Extensions;
 // as the decimal point, never as a thousands separator, so "12,50" can't silently become €1,250 (QA, P4). Anything
 // else ambiguous ("1.250,00", "1,2,3") is refused with a message instead of being guessed.
 // Blazor forms keep money fields as the text that was typed and read them with this, so a refused form shows back
-// exactly what was typed; MVC's DecimalModelBinder uses it too.
+// exactly what was typed.
 public static class MoneyText
 {
     // True with the amount, or with null when nothing was typed. False when it isn't an amount; `unclear` then says
@@ -14,7 +14,7 @@ public static class MoneyText
     public static bool TryParse(string? typed, out decimal? value, out string? unclear)
     {
         (value, unclear) = (null, null);
-        string text = (typed ?? "").Replace("€", "").Replace(' ', ' ').Replace(" ", "").Trim();
+        string text = (typed ?? "").Replace("€", "").Replace((char)0xA0, ' ').Replace(" ", "").Trim();
         if (text.Length == 0)
         {
             return true;

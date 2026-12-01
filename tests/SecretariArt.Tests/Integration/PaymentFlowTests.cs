@@ -129,9 +129,9 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         string stavros = factory.Query(db => db.Users.Single(u => u.Email == "stavros@demo.secretariart.app").Id);
         string page = $"/admin/{Athens}/payments/students/{stavros}";
 
-        HttpResponseMessage refused = await admin.SubmitFormAsync(page, $"/admin/{Athens}/payments/students/{stavros}/charges", new()
+        HttpResponseMessage refused = await admin.SubmitFormAsync(page, page, new()
         {
-            ["NewCharge.Description"] = "", ["NewCharge.Amount"] = "20,5", ["NewCharge.DueOn"] = "",
+            ["_handler"] = "charge", ["NewCharge.Description"] = "", ["NewCharge.Amount"] = "20,5", ["NewCharge.DueOn"] = "",
         });
         string html = await PageAsync(refused);
         Assert.Contains("Say what the charge is for.", html);
@@ -147,9 +147,9 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         string ioanna = factory.Query(db => db.Users.Single(u => u.Email == "ioanna@demo.secretariart.app").Id);
         string page = $"/admin/{Athens}/payments/students/{ioanna}";
 
-        HttpResponseMessage refused = await admin.SubmitFormAsync(page, $"{page}/discounts", new()
+        HttpResponseMessage refused = await admin.SubmitFormAsync(page, page, new()
         {
-            ["Kind"] = "custom", ["Percent"] = "15", ["Reason"] = "   ", ["Scope"] = "all",
+            ["_handler"] = "discount", ["GiveDiscount.Kind"] = "custom", ["GiveDiscount.Percent"] = "15", ["GiveDiscount.Reason"] = "   ", ["GiveDiscount.Scope"] = "all",
         });
 
         string html = await PageAsync(refused);
@@ -329,5 +329,61 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         Assert.Contains("Enter a name, e.g. Siblings.", await PageAsync(missing));
         Assert.Contains("Enter the percentage.", await PageAsync(missing));
         Assert.Equal(discounts, factory.Query(db => db.Discounts.Count(d => d.OrganizationId == patras)));
+    }
+
+    // Step 15b: a charge's Change and Waive post to endpoints (Extensions/PaymentEndpoints.cs) and come back to the
+    // charge on the student's page; removing a payment is a form of the page. Yannis' fee is moved a day and back.
+    [Fact]
+    public async Task ChangingAndWaivingACharge_ComeBackToTheCharge_NeedTheToken_AndStayInTheOrganisation()
+    {
+        int athens = Athens, patras = Patras;
+        string yannis = factory.Query(db => db.Users.Single(u => u.Email == "yannis@demo.secretariart.app").Id);
+        string month = Today.FirstOfMonth().ToString("yyyy-MM");
+        string page = $"/admin/{athens}/payments/students/{yannis}";
+        HttpClient admin = await SignedInAsync(Eleni);
+        await admin.GetStringAsync(page); // opening the page makes this month's fee, if no test has yet
+        Charge fee = factory.Query(db => db.Charges.Single(c => c.StudentId == yannis && c.Key!.EndsWith(month)));
+        string change = $"/admin/{athens}/payments/charges/{fee.Id}";
+        string amount = fee.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+
+        HttpResponseMessage unreadable = await admin.SubmitFormAsync(page, change, new() { ["Amount"] = "12,50,0", ["DueOn"] = fee.DueOn.ToString("yyyy-MM-dd") });
+        Assert.Contains("Enter the amount as a number, e.g. 12.50.", await PageAsync(unreadable));
+        Assert.Equal(page, unreadable.RequestMessage!.RequestUri!.AbsolutePath);
+
+        try
+        {
+            HttpResponseMessage moved = await admin.SubmitFormAsync(page, change, new() { ["Amount"] = amount, ["DueOn"] = fee.DueOn.AddDays(1).ToString("yyyy-MM-dd") });
+            Assert.Contains($"due on {DisplayNames.LongDate(fee.DueOn.AddDays(1))}", await PageAsync(moved));
+        }
+        finally
+        {
+            await admin.SubmitFormAsync(page, change, new() { ["Amount"] = amount, ["DueOn"] = fee.DueOn.ToString("yyyy-MM-dd") });
+        }
+        Assert.Equal(fee.DueOn, factory.Query(db => db.Charges.Single(c => c.Id == fee.Id).DueOn));
+
+        HttpResponseMessage noReason = await admin.SubmitFormAsync(page, $"{change}/waive", new() { ["Reason"] = "  " });
+        Assert.Contains("Say why it's waived: the student sees it.", await PageAsync(noReason));
+
+        HttpResponseMessage tokenless = await admin.PostAsync($"{change}/waive", new FormUrlEncodedContent(new Dictionary<string, string> { ["Reason"] = "Illness" }));
+        Assert.Equal(HttpStatusCode.BadRequest, tokenless.StatusCode);
+
+        HttpResponseMessage gone = await admin.SubmitFormAsync(page, page, new() { ["_handler"] = "delete-payment", ["DeletePaymentId"] = "999999" });
+        Assert.Contains("That payment was already removed.", await PageAsync(gone));
+
+        // Nikos, through his own school's address: no such charge there. Through Athens': access denied.
+        HttpClient nikos = await SignedInAsync(Nikos);
+        HttpResponseMessage own = await nikos.SubmitFormAsync($"/admin/{patras}/payments", $"/admin/{patras}/payments/charges/{fee.Id}/waive", new() { ["Reason"] = "Illness" });
+        Assert.Contains("That charge doesn't exist any more.", await PageAsync(own));
+        HttpResponseMessage theirs = await nikos.SubmitFormAsync($"/admin/{patras}/payments", $"{change}/waive", new() { ["Reason"] = "Illness" });
+        Assert.Contains("/account/access-denied", theirs.RequestMessage!.RequestUri!.ToString());
+        Assert.Null(factory.Query(db => db.Charges.Single(c => c.Id == fee.Id).CancelledAt));
+    }
+
+    [Fact]
+    public async Task AStudentsPage_IsNotFound_ForSomeoneWhoIsntAStudentThere()
+    {
+        HttpClient admin = await SignedInAsync(Nikos);
+        string giorgos = factory.Query(db => db.Users.Single(u => u.Email == "giorgos@demo.secretariart.app").Id);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/admin/{Patras}/payments/students/{giorgos}")).StatusCode);
     }
 }

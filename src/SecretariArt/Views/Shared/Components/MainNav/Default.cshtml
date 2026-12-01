@@ -3,9 +3,6 @@
     string Active(string controller, string? action = null) =>
         Model.CurrentController == controller && (action == null || ViewContext.RouteData.Values["action"]?.ToString() == action)
             ? "nav-link active" : "nav-link";
-    // Every administration tab has its own controller; all of them belong to "Administration".
-    string[] adminControllers = ["Administration", "Payments"];
-    string adminCss = adminControllers.Contains(Model.CurrentController) ? "nav-link active" : "nav-link";
     // Screen readers announce the link of the current page, as Blazor's NavLink marks it on the new pages (QA, B4).
     string? Current(string css) => css.Contains("active") ? "page" : null;
     string bellLabel = Model.UnreadNotifications == 0 ? "Notifications" : $"Notifications, {Model.UnreadNotifications} new";
@@ -24,7 +21,7 @@
     }
     @if (Model.Roles.IsAdmin)
     {
-        <li class="nav-item"><a class="@adminCss" aria-current="@Current(adminCss)" href="/admin"><i class="bi bi-sliders" aria-hidden="true"></i> Administration</a></li>
+        <li class="nav-item"><a class="nav-link" href="/admin"><i class="bi bi-sliders" aria-hidden="true"></i> Administration</a></li>
     }
     @if (Model.IsPlatformAdmin)
     {

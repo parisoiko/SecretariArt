@@ -1121,3 +1121,57 @@ shows in the students view:
 **Try it:** on the books, choose Overdue and record a payment of "12,50,0". You come back to the same filtered page,
 with the reason. On Prices, choose "No price yet" and watch the box switch off. On Settings, add a discount of
 "1,250".
+
+## 15b. A student's page in the books: the last MVC admin page
+`Components/Pages/Admin/PaymentsStudent.razor` (`/admin/{id}/payments/students/{studentId}`) replaces
+`PaymentsController` and the rest of `Views/Payments`: `Student`, `_ChargeCard`, `_StudentDiscounts`, `_AddCharge`
+and `_RecordPayment`. Each charge is drawn by the new `Components/Shared/ChargeCard.razor`.
+
+With it, **no administration page is MVC any more**, so the MVC admin plumbing goes too: `OrganizationAdminController`,
+`_AdminLayout`, `_OrgSwitcher`, the MVC sidebar (its view component and view), `_ValidationScripts`, and
+`DecimalModelBinder` with its registration. `AdminSections`, which the Blazor sidebar and switcher use, moved to
+`Components/Layout/AdminSections.cs`. The only MVC page left is My schedule (step 16).
+
+### Four kinds of form on one page
+| What | How | Why |
+| --- | --- | --- |
+| A one-off charge, a discount | `EditForm`s "charge" and "discount" (`NewCharge.*`, `GiveDiscount.*`) | one form each; refused, they stay filled in with the problem |
+| Remove a payment, remove a discount | one form each ("delete-payment", "remove-discount"), a button per row | step 10's pattern; `ChargeCard` gets the form's id (`DeleteFormId`) |
+| Record payment, Change, Waive (per charge) | plain forms posting to endpoints (`PaymentEndpoints.cs`) | each charge's form has its *own fields* (amount, date, reason): one shared form would post them all |
+
+The endpoints are a `MapGroup` (`/admin/{organizationId}/payments/charges/{chargeId}`) with the policy on the group,
+and the anti-forgery check on each post. All three come back to the charge on the student's page
+(`…/students/{id}#charge-12`), so the page opens where the admin was.
+
+One thing is lost: when Waive was refused, the MVC page opened its form again with the reason typed. Now it says why
+at the top. The only refusals left are an empty reason, which the browser already prevents (`required`), and a charge
+that was paid or waived meanwhile, where there's nothing to retype.
+
+### The one-off discount fields
+The percentage and reason show only for "One-off…". The server writes `hidden` and `required` from
+`GiveDiscount.Kind`, so the first paint and a refused post are right without scripts. `site.js` follows the select
+after that (WebAssembly from step 21). A refused one-off discount comes back with its fields showing.
+
+### No inline scripts left
+The last inline `<script>` blocks were on this page and in `_ValidationScripts`. Every script is now a file:
+`site.js`, Bootstrap, Blazor. The CSP nonce and its tag helper no longer have anything to do; step 17 removes them.
+The security-headers test now checks that pages *have no* inline script, which the policy would block anyway.
+
+### Tests
+- The one-off charge and the discount post to the page with `_handler` "charge" / "discount" and the new field names.
+- `ChangingAndWaivingACharge_…`:
+  - an unreadable amount comes back to the student's page;
+  - Yannis' fee is moved a day and back (in a `finally`);
+  - an empty reason is refused;
+  - a waive without the token: 400. With the waive's `.RequireAntiforgeryToken()` removed once, this failed; with it
+    back, it passed;
+  - "delete-payment" with an unknown id: "That payment was already removed.";
+  - Nikos can't waive Athens' charge through either address.
+- `AStudentsPage_IsNotFound_…`: Giorgos' page under Patras is a 404.
+- The skip-link test: Blazor admin pages, plus My schedule as the last MVC page (a bare `#content`, since MVC has no
+  `<base>`).
+- One test of mine failed for an odd reason. Yannis' fee for this month exists only once a page has opened (billing
+  runs when pages open), so the test opens his page first.
+
+**Try it:** open a student from the books and press Change on a charge, then save "12,50,0". You land back on that
+charge with the reason. Choose "One-off…" as a discount and watch the two fields appear.

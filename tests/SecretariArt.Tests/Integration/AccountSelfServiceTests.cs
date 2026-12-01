@@ -170,9 +170,6 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
 
         string home = await browser.GetStringAsync("/");
         string account = await browser.GetStringAsync("/account/profile");
-        // The last MVC admin page, until step 15b: a student's page in the books.
-        string giorgos = factory.Query(db => db.Users.Single(u => u.Email == "giorgos@demo.secretariart.app").Id);
-        string admin = await browser.GetStringAsync($"/admin/{athens}/payments/students/{giorgos}");
         string blazorAdmin = await browser.GetStringAsync($"/admin/{athens}/courses");
         HttpResponseMessage missing = await browser.GetAsync("/no-such-page-here");
 
@@ -184,33 +181,38 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         // An error page is shown at the address that was asked for, so it skips to the content there.
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         Assert.Contains("<a class=\"skip-link\" href=\"/no-such-page-here#content\"", await missing.Content.ReadAsStringAsync());
-        // MVC admin pages (no <base>): their own link, past the sidebar; and the current section is announced (QA, B4).
-        Assert.Contains("<a class=\"skip-link\" href=\"#admin-content\">", admin);
-        Assert.Contains("id=\"admin-content\"", admin);
-        Assert.Contains("aria-current=\"page\"", admin);
         // Blazor admin pages: their own address, past the sidebar.
         Assert.Contains($"<a class=\"skip-link\" href=\"/admin/{athens}/courses#admin-content\"", blazorAdmin);
         Assert.Contains("id=\"admin-content\"", blazorAdmin);
+        // The section is announced in the sidebar (QA, B4).
+        Assert.Contains("aria-current=\"page\"", blazorAdmin);
+
+        // The last MVC page, My schedule (until step 16): no <base>, so a bare "#content" is this page.
+        HttpClient student = factory.CreateBrowser();
+        await student.SignInAsync("giorgos@demo.secretariart.app");
+        string schedule = await student.GetStringAsync("/schedule");
+        Assert.Contains("<a class=\"skip-link\" href=\"#content\">", schedule);
+        Assert.Contains("id=\"content\"", schedule);
     }
 
     [Fact]
-    public async Task Pages_SendSecurityHeaders_AndOurInlineScriptsCarryTheNonce()
+    public async Task Pages_SendSecurityHeaders_AndHaveNoInlineScripts()
     {
         HttpClient browser = factory.CreateBrowser();
-        await browser.SignInAsync("eleni@demo.secretariart.app");
-        int athens = factory.Query(db => db.Organizations.Single(o => o.Name == "Athens Drama School").Id);
+        await browser.SignInAsync("giorgos@demo.secretariart.app");
 
-        // An MVC page with an inline script (a student's page in the books, until step 15b): Blazor pages have none;
-        // theirs are in site.js.
-        string giorgos = factory.Query(db => db.Users.Single(u => u.Email == "giorgos@demo.secretariart.app").Id);
-        HttpResponseMessage response = await browser.GetAsync($"/admin/{athens}/payments/students/{giorgos}");
-
-        string policy = response.Headers.GetValues("Content-Security-Policy").Single();
-        string nonce = Regex.Match(policy, "'nonce-([^']+)'").Groups[1].Value;
-        Assert.Contains("frame-ancestors 'none'", policy);
-        Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
-        Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
-        Assert.Contains($"<script nonce=\"{nonce}\"", await response.Content.ReadAsStringAsync());
+        // An MVC page (My schedule, until step 16) and a Blazor one. Since step 15b no page has an inline script: they
+        // are all in site.js, so the policy's nonce is only a fallback, removed in step 17.
+        foreach (string address in new[] { "/schedule", "/payments" })
+        {
+            HttpResponseMessage response = await browser.GetAsync(address);
+            string policy = response.Headers.GetValues("Content-Security-Policy").Single();
+            Assert.Contains("frame-ancestors 'none'", policy);
+            Assert.Contains("script-src 'self'", policy);
+            Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
+            Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+            Assert.DoesNotMatch(@"<script(?![^>]*src=)[^>]*>", await response.Content.ReadAsStringAsync());
+        }
     }
 
     private static string ResetLink(EmailMessage message) =>

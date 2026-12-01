@@ -1,0 +1,306 @@
+@page "/admin/{OrganizationId:int}/payments/students/{StudentId}"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IBillingService Billing
+@inject IPaymentSetupService Setup
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    One student's account in the books: what they take and owe, every charge (ChargeCard), their discounts and a one-off
+    charge. Replaces PaymentsController and Views/Payments/Student.cshtml, _ChargeCard, _StudentDiscounts and
+    _AddCharge. Four forms of this page: "charge" and "discount" (EditForms), and "delete-payment" and "remove-discount"
+    (one form each for every row's button). A charge's own small forms post to endpoints (Extensions/PaymentEndpoints.cs).
+*@
+
+@if (statement == null)
+{
+    return;
+}
+
+<PageTitle>@student.FullName · Payments · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Payments" />
+
+<form id="delete-payment" method="post" @formname="delete-payment" @onsubmit="DeletePaymentAsync">
+    <AntiforgeryToken />
+</form>
+<form id="remove-discount" method="post" @formname="remove-discount" @onsubmit="RemoveDiscountAsync">
+    <AntiforgeryToken />
+</form>
+
+<a class="back-link" href="admin/@OrganizationId/payments"><i class="bi bi-arrow-left" aria-hidden="true"></i> Books</a>
+
+<section class="detail-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+            <h2 class="mb-1" lang="@student.FullName.Language()">@student.FullName</h2>
+            <div class="text-muted small"><EmailText Value="@student.Email" />@(student.PhoneNumber != null ? $" · {student.PhoneNumber}" : "")</div>
+        </div>
+        <div class="money-cards compact">
+            <div class="money-card"><span>To pay</span><strong>@DisplayNames.Money(statement.Owed)</strong></div>
+            <div class="money-card @(statement.Overdue > 0 ? "alert-tone" : "")"><span>Overdue</span><strong>@DisplayNames.Money(statement.Overdue)</strong></div>
+        </div>
+    </div>
+    <dl class="facts">
+        <div>
+            <dt>Takes</dt>
+            <dd>
+                @if (statement.Enrolments.Count == 0)
+                {
+                    <span class="text-muted">No courses at the moment</span>
+                }
+                @foreach (var enrolment in statement.Enrolments)
+                {
+                    <div><span lang="@enrolment.Course!.Name.Language()">@enrolment.Course.Name</span> <span class="text-muted small">· @PriceOf(enrolment)</span></div>
+                }
+            </dd>
+        </div>
+        @if (statement.SoFar.Count > 0)
+        {
+            <div>
+                <dt>Classes so far this month</dt>
+                <dd>
+                    @foreach (var item in statement.SoFar)
+                    {
+                        <div>@item.Course.Name: @DisplayNames.Plural(item.Classes, "class", "classes"), @DisplayNames.Money(item.Amount) <span class="text-muted small">(billed after the month ends)</span></div>
+                    }
+                </dd>
+            </div>
+        }
+    </dl>
+    <a class="small" href="admin/@OrganizationId/enrolments/students/@student.Id">Change enrolments</a>
+</section>
+
+<h2 class="section-title">Charges</h2>
+@if (statement.Charges.Count == 0)
+{
+    <div class="empty-state small mb-4">
+        <i class="bi bi-journal" aria-hidden="true"></i>
+        <p>No charges yet. Monthly fees appear at the start of each month for courses with a price; per-class charges after each month ends.</p>
+    </div>
+}
+else
+{
+    <div class="charge-list mb-4">
+        @foreach (var charge in statement.Charges)
+        {
+            <ChargeCard OrganizationId="OrganizationId" Charge="charge" Today="statement.Today" ReturnUrl="@($"/{Address}#charge-{charge.Id}")" DeleteFormId="delete-payment" />
+        }
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <section class="form-card h-100" aria-labelledby="discounts-title">
+            <h2 class="section-title" id="discounts-title">Discounts</h2>
+            @if (statement.Discounts.Count == 0)
+            {
+                <p class="text-muted small">None.</p>
+            }
+            else
+            {
+                <ul class="slot-list mb-3">
+                    @foreach (var discount in statement.Discounts)
+                    {
+                        <li>
+                            <span>
+                                <strong>@discount.Label</strong> @discount.EffectivePercent.ToString("0.##")%
+                                <span class="text-muted small">on @discount.AppliesTo</span>
+                            </span>
+                            <button type="submit" form="remove-discount" name="RemoveDiscountId" value="@discount.Id" class="btn btn-sm btn-link text-danger p-0"
+                                    data-confirm="@($"Remove the {discount.Label} discount from {student.FullName}?")" aria-label="Remove the @discount.Label discount">
+                                <i class="bi bi-x-circle" aria-hidden="true"></i> Remove
+                            </button>
+                        </li>
+                    }
+                </ul>
+                <p class="text-muted small">Several discounts apply one after the other: 25% then 10% is 32.5% off.</p>
+            }
+
+            <EditForm Model="GiveDiscount" FormName="discount" OnValidSubmit="GiveDiscountAsync" method="post" class="discount-form" novalidate>
+                <DataAnnotationsValidator />
+                @if (discountError != null)
+                {
+                    <div class="alert alert-danger py-2 small" role="alert">@discountError</div>
+                }
+                <div class="row g-2">
+                    <div class="col-sm-6">
+                        <label class="form-label small mb-1" for="discount-kind">Discount</label>
+                        <InputSelect id="discount-kind" @bind-Value="GiveDiscount!.Kind" class="form-select form-select-sm">
+                            <option value="">Choose…</option>
+                            @foreach (var named in namedDiscounts)
+                            {
+                                <option value="@named.Id">@named.Name (@named.Percent.ToString("0.##")%)</option>
+                            }
+                            <option value="custom">One-off…</option>
+                        </InputSelect>
+                        <ValidationMessage For="() => GiveDiscount.Kind" class="invalid-feedback d-block" />
+                    </div>
+                    <div class="col-sm-6">
+                        <label class="form-label small mb-1" for="discount-scope">On</label>
+                        <InputSelect id="discount-scope" @bind-Value="GiveDiscount.Scope" class="form-select form-select-sm">
+                            <option value="all">Everything</option>
+                            @foreach (var enrolment in statement.Enrolments.Where(e => e.Course!.Pricing != CoursePricing.NotSet && !statement.Bundled.ContainsKey(e.CourseId)))
+                            {
+                                <option value="course-@enrolment.CourseId">@enrolment.Course!.Name</option>
+                            }
+                            @foreach (var bundle in statement.Bundled.Values.DistinctBy(b => b.Id))
+                            {
+                                <option value="bundle-@bundle.Id">@bundle.Name (bundle)</option>
+                            }
+                        </InputSelect>
+                    </div>
+                    @* For a one-off discount only: hidden here for the first paint, then by site.js as the choice changes. *@
+                    <div class="col-4 custom-only" hidden="@(!Custom)">
+                        <label class="form-label small mb-1" for="discount-percent">%</label>
+                        <InputText id="discount-percent" @bind-Value="GiveDiscount.Percent" inputmode="decimal" autocomplete="off" required="@Custom" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-8 custom-only" hidden="@(!Custom)">
+                        <label class="form-label small mb-1" for="discount-reason">Reason</label>
+                        <InputText id="discount-reason" @bind-Value="GiveDiscount.Reason" maxlength="@StudentDiscount.ReasonMaxLength" required="@Custom"
+                                   placeholder="e.g. Teacher's child" class="form-control form-control-sm" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary mt-2">Give discount</button>
+                @if (namedDiscounts.Count == 0)
+                {
+                    <p class="text-muted small mt-2 mb-0">Discounts you give often (siblings, scholarships) can be named on
+                        <a href="admin/@OrganizationId/payments/settings">Settings &amp; discounts</a>.</p>
+                }
+            </EditForm>
+        </section>
+    </div>
+
+    <div class="col-lg-6">
+        <section class="form-card h-100" aria-labelledby="charge-title">
+            <h2 class="section-title" id="charge-title">Add a one-off charge</h2>
+            <p class="text-muted small">E.g. a registration fee, materials or an exam fee. The student is told.</p>
+            <EditForm Model="NewCharge" FormName="charge" OnValidSubmit="AddChargeAsync" method="post" novalidate>
+                <DataAnnotationsValidator />
+                @if (chargeError != null)
+                {
+                    <div class="alert alert-danger py-2 small" role="alert">@chargeError</div>
+                }
+                <div class="mb-2">
+                    <label for="charge-description" class="form-label small mb-1">What for</label>
+                    <InputText id="charge-description" @bind-Value="NewCharge!.Description" placeholder="e.g. Registration fee 2026–27" class="form-control form-control-sm" />
+                    <ValidationMessage For="() => NewCharge.Description" class="invalid-feedback d-block" />
+                </div>
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label for="charge-amount" class="form-label small mb-1">Amount (€)</label>
+                        <InputText id="charge-amount" @bind-Value="NewCharge.Amount" inputmode="decimal" autocomplete="off" class="form-control form-control-sm" />
+                        <ValidationMessage For="() => NewCharge.Amount" class="invalid-feedback d-block" />
+                    </div>
+                    <div class="col-6">
+                        <label for="charge-due" class="form-label small mb-1">Due on</label>
+                        <InputDate id="charge-due" @bind-Value="NewCharge.DueOn" class="form-control form-control-sm" />
+                        <ValidationMessage For="() => NewCharge.DueOn" class="invalid-feedback d-block" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary mt-2">Add charge</button>
+            </EditForm>
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter] public string StudentId { get; set; } = "";
+
+    // Each form fills its own model or field; LoadAsync sets the ones that weren't posted.
+    [SupplyParameterFromForm(FormName = "charge")] private ChargeFormViewModel? NewCharge { get; set; }
+    [SupplyParameterFromForm(FormName = "discount")] private GiveDiscountViewModel? GiveDiscount { get; set; }
+    [SupplyParameterFromForm(FormName = "delete-payment")] private int? DeletePaymentId { get; set; }
+    [SupplyParameterFromForm(FormName = "remove-discount")] private int? RemoveDiscountId { get; set; }
+
+    private Statement? statement;
+    private ApplicationUser student = default!;
+    private List<Discount> namedDiscounts = [];
+    private string? chargeError, discountError;
+
+    private bool Custom => GiveDiscount?.Kind == "custom";
+
+    // This page's address, for coming back to it.
+    private string Address => $"admin/{OrganizationId}/payments/students/{StudentId}";
+
+    protected override async Task LoadAsync()
+    {
+        statement = await Billing.GetStatementAsync(OrganizationId, StudentId);
+        if (statement == null)
+        {
+            // Not an approved student here (or not anyone): the same "not found" for both.
+            Navigation.NotFound();
+            return;
+        }
+        student = statement.Student;
+        namedDiscounts = await Setup.GetDiscountsAsync(OrganizationId);
+        NewCharge ??= new() { DueOn = statement.Today.AddDays(PaymentDefaults.LateChargeDays) };
+        GiveDiscount ??= new();
+    }
+
+    // A refused charge stays in its form, with what was typed and the problem (QA, P6).
+    private async Task AddChargeAsync()
+    {
+        if (!MoneyText.TryParse(NewCharge!.Amount, out decimal? amount, out string? unclear) || amount is null)
+        {
+            chargeError = unclear ?? "Enter the amount as a number, e.g. 12.50.";
+            return;
+        }
+        ServiceResult result = await Billing.AddChargeAsync(OrganizationId, StudentId, new ChargeInput(NewCharge.Description, amount.Value, NewCharge.DueOn!.Value));
+        if (!result.Succeeded)
+        {
+            chargeError = result.Error;
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(Address);
+    }
+
+    private async Task GiveDiscountAsync()
+    {
+        decimal? percent = null;
+        if (Custom && !MoneyText.TryParse(GiveDiscount!.Percent, out percent, out string? unclear))
+        {
+            discountError = unclear ?? "Enter the percentage as a number, e.g. 25 or 12.5.";
+            return;
+        }
+        ServiceResult result = await Setup.GiveDiscountAsync(OrganizationId, StudentId, GiveDiscount!.ToInput(percent));
+        if (!result.Succeeded)
+        {
+            discountError = result.Error;
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(Address);
+    }
+
+    private async Task DeletePaymentAsync()
+    {
+        Flash.Report(HttpContext, DeletePaymentId is int id
+            ? await Billing.DeletePaymentAsync(OrganizationId, id)
+            : ServiceResult.Fail("That payment was already removed."));
+        Navigation.NavigateTo(Address);
+    }
+
+    private async Task RemoveDiscountAsync()
+    {
+        Flash.Report(HttpContext, RemoveDiscountId is int id
+            ? await Setup.RemoveStudentDiscountAsync(OrganizationId, id)
+            : ServiceResult.Fail("That discount doesn't exist any more."));
+        Navigation.NavigateTo(Address);
+    }
+
+    // What a course costs this student: through their bundle, or the course's own price.
+    private string PriceOf(Enrolment enrolment) =>
+        statement!.Bundled.TryGetValue(enrolment.CourseId, out Bundle? bundle)
+            ? $"in {bundle.Name} ({DisplayNames.Money(bundle.MonthlyPrice!.Value)} a month)"
+            : enrolment.Course!.Pricing switch
+            {
+                CoursePricing.Monthly => $"{DisplayNames.Money(enrolment.Course.Price)} a month",
+                CoursePricing.PerClass => $"{DisplayNames.Money(enrolment.Course.Price)} a class attended",
+                _ => "no price yet",
+            };
+}

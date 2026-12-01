@@ -95,9 +95,6 @@ public static class ServiceCollectionExtensions
         {
             options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
 
-            // Money and percentages accept a decimal comma ("12,50"), as people in Greece type them.
-            options.ModelBinderProviders.Insert(0, new DecimalModelBinderProvider());
-
             // The framework's wording when a value can't be read at all ("The value '2.5' is not valid for
             // Capacity (people)."). The numeric fields on our forms are whole numbers.
             var messages = options.ModelBindingMessageProvider;

@@ -1,91 +1,32 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using SecretariArt.Extensions;
 using SecretariArt.Models;
 using SecretariArt.Services;
 
 namespace SecretariArt.ViewModels;
 
-// One student's account, with everything the admin can do on it.
-public class StatementViewModel
-{
-    public required Statement Statement { get; init; }
-    public required IReadOnlyList<Discount> NamedDiscounts { get; init; }
-    public required IReadOnlyList<Course> Courses { get; init; }
-    public required IReadOnlyList<Bundle> Bundles { get; init; }
-    public ChargeFormViewModel NewCharge { get; set; } = new();
-    public GiveDiscountViewModel Discount { get; set; } = new();
-
-    // After a refused form: which one ("charge", "discount", "waive-12"), why, and what was typed, so it opens
-    // again with the problem next to it (QA, P6).
-    public string? FormKey { get; set; }
-    public string? FormError { get; set; }
-    public string? WaiveReason { get; set; }
-
-    // What a course costs this student: through their bundle, or the course's own price.
-    public string PriceOf(Enrolment enrolment) =>
-        Statement.Bundled.TryGetValue(enrolment.CourseId, out Bundle? bundle)
-            ? $"in {bundle.Name} ({DisplayNames.Money(bundle.MonthlyPrice!.Value)} a month)"
-            : enrolment.Course!.Pricing switch
-            {
-                CoursePricing.Monthly => $"{DisplayNames.Money(enrolment.Course.Price)} a month",
-                CoursePricing.PerClass => $"{DisplayNames.Money(enrolment.Course.Price)} a class attended",
-                _ => "no price yet",
-            };
-}
-
-// One charge on a student's page, with its payments and what can be done to it. ReturnUrl brings the admin back to it.
-public record ChargeCardModel(Charge Charge, StatementViewModel Page, string ReturnUrl)
-{
-    // The waive form was just refused: open it again with the reason typed.
-    public bool WaiveRefused => Page.FormKey == $"waive-{Charge.Id}";
-}
-
+// A one-off charge on a student's page (Components/Pages/Admin/PaymentsStudent.razor). The amount is text, read with
+// MoneyText; the service checks it's between €0.01 and the most a price can be.
 public class ChargeFormViewModel
 {
     [Required(ErrorMessage = "Say what the charge is for.")]
-    [StringLength(200)]
-    [Display(Name = "What for")]
+    [StringLength(200, ErrorMessage = "Keep it to 200 characters.")]
     public string Description { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the amount.")]
-    [Range(0.01, 100000, ErrorMessage = "Enter an amount between €0.01 and €100,000.")]
-    [Display(Name = "Amount (€)")]
-    public decimal? Amount { get; set; }
+    public string Amount { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the due date.")]
-    [Display(Name = "Due on")]
-    public DateOnly? DueOn { get; set; }
-
-    public ChargeInput ToInput() => new(Description, Amount!.Value, DueOn!.Value);
-}
-
-public class EditChargeViewModel
-{
-    [Required(ErrorMessage = "Enter the amount.")]
-    [Display(Name = "Amount (€)")]
-    public decimal? Amount { get; set; }
-
-    [Required(ErrorMessage = "Enter the due date.")]
-    [Display(Name = "Due on")]
     public DateOnly? DueOn { get; set; }
 }
 
-public class WaiveViewModel
-{
-    [Required(ErrorMessage = "Say why it's waived: the student sees it.")]
-    [StringLength(RejectionReasons.MaxLength)]
-    public string Reason { get; set; } = "";
-}
-
+// Giving a student a discount: a named one, or "custom" with Percent (text, read with MoneyText) and Reason.
 public class GiveDiscountViewModel
 {
-    // A named discount, or "custom" with Percent and Reason.
     [Required(ErrorMessage = "Choose a discount.")]
     public string Kind { get; set; } = "";
 
-    [Display(Name = "Percentage")]
-    public decimal? Percent { get; set; }
+    public string? Percent { get; set; }
 
     [StringLength(StudentDiscount.ReasonMaxLength)]
     public string? Reason { get; set; }
@@ -94,9 +35,9 @@ public class GiveDiscountViewModel
     [Required(ErrorMessage = "Choose what it applies to.")]
     public string Scope { get; set; } = "all";
 
-    public StudentDiscountInput ToInput() => new(
+    public StudentDiscountInput ToInput(decimal? percent) => new(
         int.TryParse(Kind, out int id) ? id : null,
-        Kind == "custom" ? Percent : null,
+        Kind == "custom" ? percent : null,
         Kind == "custom" ? Reason : null,
         Scope.StartsWith("course-") && int.TryParse(Scope["course-".Length..], out int course) ? course : null,
         Scope.StartsWith("bundle-") && int.TryParse(Scope["bundle-".Length..], out int bundle) ? bundle : null);
@@ -212,7 +153,3 @@ public static class PaymentDisplay
         : charge.Paid > 0 ? ($"Part paid, due {DisplayNames.ShortDate(charge.DueOn)}", "status-pending")
         : ($"Due {DisplayNames.ShortDate(charge.DueOn)}", "status-pending");
 }
-
-
-// The "Record payment" form for one charge, on the books or a student's page.
-public record RecordPaymentModel(Charge Charge, DateOnly Today, string? ReturnUrl);

@@ -124,3 +124,13 @@ document.addEventListener('change', e => {
     if (!e.target.matches?.('.bill-no-shows')) return;
     e.target.closest('form').querySelector('.cancel-hours').hidden = !e.target.checked;
 });
+
+// A student's page in the books: the percentage and reason are for a one-off discount only. (Step 21 too.)
+document.addEventListener('change', e => {
+    if (e.target.id !== 'discount-kind') return;
+    const custom = e.target.value === 'custom';
+    e.target.closest('form').querySelectorAll('.custom-only').forEach(el => {
+        el.hidden = !custom;
+        el.querySelector('input').required = custom;
+    });
+});
