@@ -1,0 +1,218 @@
+@page "/admin/{OrganizationId:int}/enrolments/students/{StudentId}"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IEnrolmentService EnrolmentService
+@inject ICourseService CourseService
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    One student's courses: enrol them in a group or a whole bundle, or take them off a course. Replaces
+    EnrolmentsController.Student, EnrolInGroup and EnrolInBundle, and Views/Enrolments/Student.cshtml.
+    The two enrol forms are forms of this page ("group", "bundle"). Remove posts to an endpoint shared with the course
+    page (Extensions/EnrolmentEndpoints.cs), which comes back here.
+*@
+
+@if (model == null)
+{
+    return;
+}
+
+@{
+    var student = model.Student.Student;
+    var taking = model.Student.Enrolments.ToDictionary(e => e.CourseId);
+    int weeklyMinutes = model.Student.Enrolments.Sum(e => e.Course!.SessionMinutes * e.Course.SessionsPerWeek);
+    var choices = model.Courses.Where(c => c.Course.Groups.Count > 0).ToList();
+    var groupNames = model.SharedGroupNames.ToList();
+}
+
+<PageTitle>@student.FullName · Enrolments · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Enrolments" />
+
+<a class="back-link" href="admin/@OrganizationId/enrolments"><i class="bi bi-arrow-left" aria-hidden="true"></i> All students</a>
+
+<section class="detail-card mb-4">
+    <h2 class="mb-1" lang="@student.FullName.Language()">@student.FullName</h2>
+    <div class="text-muted"><EmailText Value="@student.Email" /> @(student.PhoneNumber != null ? $"· {student.PhoneNumber}" : "")</div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h2 class="section-title">Courses <span class="badge text-bg-secondary">@model.Student.Enrolments.Count</span></h2>
+        @if (model.Student.Enrolments.Count == 0)
+        {
+            <div class="empty-state small"><i class="bi bi-journal" aria-hidden="true"></i><p>Not enrolled in anything yet.</p></div>
+        }
+        else
+        {
+            <div class="table-responsive table-card">
+                <table class="table align-middle mb-0 table-stack">
+                    <thead><tr><th>Course</th><th>Group</th><th>Teacher</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var enrolment in model.Student.Enrolments)
+                        {
+                            <tr>
+                                <td data-label="Course">
+                                    <a href="admin/@OrganizationId/courses/@enrolment.CourseId">@enrolment.Course!.Name</a>
+                                    @if (enrolment.Bundle != null)
+                                    {
+                                        <div class="text-muted small">via @enrolment.Bundle.Name</div>
+                                    }
+                                </td>
+                                <td data-label="Group">@enrolment.Group!.Name</td>
+                                <td data-label="Teacher">@(enrolment.Group.Teacher?.FullName ?? "Not decided yet")</td>
+                                <td class="text-end text-nowrap table-actions">
+                                    <form action="admin/@OrganizationId/enrolments/@enrolment.Id/remove?returnUrl=@Uri.EscapeDataString(HereUrl)"
+                                          method="post" class="d-inline" data-confirm="Remove @student.FullName from @enrolment.Course!.Name?">
+                                        <AntiforgeryToken />
+                                        <button class="btn btn-sm btn-outline-danger" aria-label="Remove from @enrolment.Course.Name"><i class="bi bi-x-lg" aria-hidden="true"></i> Remove</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-muted small mt-2">@DisplayNames.Minutes(weeklyMinutes) of classes a week.</p>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <section class="form-card mb-4">
+            <h2 class="section-title">Enrol in a course</h2>
+            @if (choices.Count == 0)
+            {
+                <p class="text-muted mb-0">No course has a group yet. Add groups on the
+                    <a href="admin/@OrganizationId/courses">Courses</a> tab.</p>
+            }
+            else
+            {
+                @* A form without a model: its one field binds to GroupId below, by name. *@
+                <form method="post" @formname="group" @onsubmit="EnrolInGroupAsync">
+                    <AntiforgeryToken />
+                    <label for="GroupId" class="form-label">Course and group</label>
+                    <select id="GroupId" name="GroupId" class="form-select mb-2" required>
+                        <option value="">Choose…</option>
+                        @foreach (var overview in choices)
+                        {
+                            taking.TryGetValue(overview.Course.Id, out var current);
+                            <optgroup label="@overview.Course.Name">
+                                @foreach (var group in overview.Course.Groups)
+                                {
+                                    <option value="@group.Id" disabled="@(!CanJoin(group, current, student.Id))">@GroupLabel(group, current, student.Id)</option>
+                                }
+                            </optgroup>
+                        }
+                    </select>
+                    <div class="form-text mb-2">Choosing another group of a course they already take moves them there.</div>
+                    <button type="submit" class="btn btn-primary">Enrol</button>
+                </form>
+            }
+        </section>
+
+        <section class="form-card">
+            <h2 class="section-title">Enrol in a bundle</h2>
+            @if (model.Bundles.Count == 0)
+            {
+                <p class="text-muted mb-0">No bundles yet. Make one on the
+                    <a href="admin/@OrganizationId/bundles">Bundles</a> tab.</p>
+            }
+            else
+            {
+                <form method="post" @formname="bundle" @onsubmit="EnrolInBundleAsync">
+                    <AntiforgeryToken />
+                    <label for="BundleId" class="form-label">Bundle</label>
+                    <select id="BundleId" name="BundleId" class="form-select mb-2" required>
+                        <option value="">Choose…</option>
+                        @foreach (var bundle in model.Bundles)
+                        {
+                            <option value="@bundle.Id">@bundle.Name (@DisplayNames.Plural(bundle.Courses.Count, "course"))</option>
+                        }
+                    </select>
+                    @if (groupNames.Count > 0)
+                    {
+                        <label for="PreferredGroup" class="form-label">Keep them in group</label>
+                        <select id="PreferredGroup" name="PreferredGroup" class="form-select mb-2">
+                            <option value="">Whichever has room</option>
+                            @foreach (string name in groupNames)
+                            {
+                                <option value="@name">@name</option>
+                            }
+                        </select>
+                    }
+                    <div class="form-text mb-2">Courses they already take are left as they are. Where the chosen group is full,
+                        they go to the group with the most free places.</div>
+                    <button type="submit" class="btn btn-primary">Enrol in bundle</button>
+                </form>
+            }
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // A user id (a GUID string), so no :int constraint in the route.
+    [Parameter] public string StudentId { get; set; } = "";
+
+    // The posted fields, each filled only when its own form was sent (FormName). They keep the MVC names, GroupId,
+    // BundleId and PreferredGroup, which are the selects' names.
+    [SupplyParameterFromForm(FormName = "group")] private int? GroupId { get; set; }
+    [SupplyParameterFromForm(FormName = "bundle")] private int? BundleId { get; set; }
+    [SupplyParameterFromForm(FormName = "bundle")] private string? PreferredGroup { get; set; }
+
+    private StudentEnrolmentsViewModel? model;
+
+    private string HereUrl => $"/admin/{OrganizationId}/enrolments/students/{StudentId}";
+
+    protected override async Task LoadAsync()
+    {
+        // Only this organisation's approved students: anyone else is a 404.
+        StudentEnrolments? student = await EnrolmentService.GetStudentAsync(OrganizationId, StudentId);
+        if (student == null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        model = new StudentEnrolmentsViewModel
+        {
+            Student = student,
+            Courses = await CourseService.GetAllAsync(OrganizationId),
+            Bundles = await CourseService.GetBundlesAsync(OrganizationId),
+        };
+    }
+
+    // Full groups, their current group and groups they teach are listed but can't be picked.
+    private static bool CanJoin(CourseGroup group, Enrolment? current, string studentId) =>
+        group.Capacity - group.Enrolments.Count > 0 && current?.GroupId != group.Id && group.TeacherId != studentId;
+
+    private static string GroupLabel(CourseGroup group, Enrolment? current, string studentId)
+    {
+        int free = group.Capacity - group.Enrolments.Count;
+        // They can't be a student in a group they teach: shown, but not offered.
+        if (group.TeacherId == studentId)
+        {
+            return $"Group {group.Name} · they teach it";
+        }
+        string room = free > 0 ? $"{free} free" : "full";
+        string where = current?.GroupId == group.Id ? " · current" : current != null ? " · move here" : "";
+        return $"Group {group.Name} · {room}{where}";
+    }
+
+    private async Task EnrolInGroupAsync()
+    {
+        Flash.Report(HttpContext, GroupId is int groupId
+            ? await EnrolmentService.EnrolAsync(OrganizationId, StudentId, groupId)
+            : ServiceResult.Fail("Choose a course and group."));
+        Navigation.NavigateTo(HereUrl);
+    }
+
+    private async Task EnrolInBundleAsync()
+    {
+        Flash.Report(HttpContext, BundleId is int bundleId
+            ? await EnrolmentService.EnrolInBundleAsync(OrganizationId, StudentId, bundleId, string.IsNullOrEmpty(PreferredGroup) ? null : PreferredGroup)
+            : ServiceResult.Fail("Choose a bundle."));
+        Navigation.NavigateTo(HereUrl);
+    }
+}

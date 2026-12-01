@@ -40,6 +40,7 @@ app.MapSecretariArtHealthChecks();
 app.MapAccountEndpoints();
 app.MapMemberEndpoints();
 app.MapCourseEndpoints();
+app.MapEnrolmentEndpoints();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");

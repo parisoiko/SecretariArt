@@ -1,0 +1,103 @@
+@page "/admin/{OrganizationId:int}/enrolments"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IEnrolmentService EnrolmentService
+@inject ICourseService CourseService
+
+@*
+    Every approved student and what they take, with a search. Replaces EnrolmentsController.Index and
+    Views/Enrolments/Index.cshtml. Each student opens their own page (EnrolmentStudent.razor) to enrol them.
+*@
+
+<PageTitle>Enrolments · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Enrolments" />
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <p class="text-muted mb-0">Every approved student and the courses they take. Open a student to enrol them in a course or a whole bundle.</p>
+    @* A GET form: the search goes into the address (?search=…), which [SupplyParameterFromQuery] reads. It needs no
+       anti-forgery token, as it changes nothing. *@
+    <form method="get" action="admin/@OrganizationId/enrolments" class="d-flex gap-2" role="search">
+        <input type="search" name="search" value="@Search" class="form-control" placeholder="Name or email" aria-label="Search students" />
+        <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
+    </form>
+</div>
+
+@if (courseCount == 0)
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-2" aria-hidden="true"></i>There are no courses to enrol in yet.
+        <a href="admin/@OrganizationId/courses/new">Add a course</a> first.
+    </div>
+}
+
+@if (students.Count == 0)
+{
+    <div class="empty-state small">
+        <i class="bi bi-person-check" aria-hidden="true"></i>
+        @if (string.IsNullOrWhiteSpace(Search))
+        {
+            <p>No approved students yet. Share your invite code on the
+               <a href="admin/@OrganizationId/members">Members</a> tab.</p>
+        }
+        else
+        {
+            <p>No student matches “@Search”. <a href="admin/@OrganizationId/enrolments">Show everyone</a></p>
+        }
+    </div>
+}
+else
+{
+    <div class="table-responsive table-card">
+        <table class="table align-middle mb-0 table-stack">
+            <thead><tr><th>Student</th><th>Courses</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var entry in students)
+                {
+                    <tr>
+                        <td data-label="Student">
+                            <strong lang="@entry.Student.FullName.Language()">@entry.Student.FullName</strong>
+                            <div class="text-muted small"><EmailText Value="@entry.Student.Email" /></div>
+                        </td>
+                        <td data-label="Courses">
+                            @if (entry.Enrolments.Count == 0)
+                            {
+                                <span class="text-muted">Not enrolled yet</span>
+                            }
+                            @foreach (var enrolment in entry.Enrolments)
+                            {
+                                <span class="course-chip">@enrolment.Course!.Name <span class="text-muted">· @enrolment.Group!.Name</span></span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap table-actions">
+                            <a class="btn btn-sm btn-outline-primary" href="admin/@OrganizationId/enrolments/students/@entry.Student.Id"
+                               aria-label="Enrol @entry.Student.FullName"><i class="bi bi-pencil-square" aria-hidden="true"></i> Enrol</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    // ?search=… from the address. The name matches the input's name, which is how the GET form fills it.
+    [SupplyParameterFromQuery] public string? Search { get; set; }
+
+    private List<StudentEnrolments> students = [];
+    private int courseCount;
+
+    protected override async Task LoadAsync()
+    {
+        students = (await EnrolmentService.GetStudentsAsync(OrganizationId)).ToList();
+        if (!string.IsNullOrWhiteSpace(Search))
+        {
+            // Names ignore case and accents (TextMatch); emails ignore case.
+            string term = Search.Trim();
+            students = students.Where(s =>
+                TextMatch.Contains(s.Student.FullName, term) ||
+                (s.Student.Email ?? "").Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+        courseCount = (await CourseService.GetAllAsync(OrganizationId)).Count;
+    }
+}

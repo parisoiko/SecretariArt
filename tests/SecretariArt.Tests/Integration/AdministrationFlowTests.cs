@@ -82,7 +82,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
 
         string giorgos = factory.Query(db => db.Users.Single(u => u.Email == Giorgos).Id);
         HttpResponseMessage enrolled = await admin.SubmitFormAsync($"{root}/enrolments/students/{giorgos}",
-            $"{root}/enrolments/students/{giorgos}/group", new() { ["GroupId"] = groupId.ToString() });
+            $"{root}/enrolments/students/{giorgos}", new() { ["_handler"] = "group", ["GroupId"] = groupId.ToString() });
         Assert.Contains($"Giorgos Alexiou enrolled in {courseName}, group A.", await enrolled.Content.ReadAsStringAsync());
         AssertLandedOn($"{root}/enrolments/students/{giorgos}", enrolled);
 
@@ -372,5 +372,85 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         Assert.Contains("have access to this page", await theirs.Content.ReadAsStringAsync());
 
         Assert.Equal(before, factory.Query(db => db.Enrolments.Count(e => e.GroupId == athensGroup)));
+    }
+
+    // Enrolments since step 12: the search (a GET form, read with [SupplyParameterFromQuery]), the student page's two
+    // forms, and the remove endpoint coming back to the student. On a fresh course and bundle, removed at the end, so
+    // the demo enrolments stay as they are.
+    [Fact]
+    public async Task AStudentsEnrolments_AreSearchedAddedAndRemoved_ThroughTheForms()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        int athens = Athens;
+        string root = $"/admin/{athens}";
+
+        string found = await admin.GetStringAsync($"{root}/enrolments?search=GIORGOS");
+        Assert.Contains("Giorgos Alexiou", found);
+        Assert.DoesNotContain("Maria Vlachou", found);
+        Assert.Contains("value=\"GIORGOS\"", found);
+        Assert.Contains("No student matches “nobody”", await admin.GetStringAsync($"{root}/enrolments?search=nobody"));
+
+        string name = $"Clowning {Guid.NewGuid().ToString("N")[..6]}";
+        await admin.SubmitFormAsync($"{root}/courses/new", $"{root}/courses/new", new()
+        {
+            ["_handler"] = "course", ["Input.Name"] = name, ["Input.SessionMinutes"] = "60", ["Input.SessionsPerWeek"] = "1",
+        });
+        int courseId = factory.Query(db => db.Courses.Single(c => c.Name == name).Id);
+        await admin.SubmitFormAsync($"{root}/courses/{courseId}/groups/new", $"{root}/courses/{courseId}/groups/new", new()
+        {
+            ["_handler"] = "group", ["Input.Name"] = "A", ["Input.Capacity"] = "5",
+        });
+        await admin.SubmitFormAsync($"{root}/bundles/new", $"{root}/bundles/new", new()
+        {
+            ["_handler"] = "bundle", ["Input.Name"] = name, ["Input.CourseIds"] = courseId.ToString(),
+        });
+        int bundleId = factory.Query(db => db.Bundles.Single(b => b.Name == name).Id);
+
+        string giorgos = factory.Query(db => db.Users.Single(u => u.Email == Giorgos).Id);
+        string studentPage = $"{root}/enrolments/students/{giorgos}";
+
+        HttpResponseMessage nothing = await admin.SubmitFormAsync(studentPage, studentPage, new() { ["_handler"] = "bundle" });
+        Assert.Contains("Choose a bundle.", await nothing.Content.ReadAsStringAsync());
+        AssertLandedOn(studentPage, nothing);
+
+        // The bundle form: the courses he already takes stay as they are; the new one is added, through the bundle.
+        HttpResponseMessage enrolled = await admin.SubmitFormAsync(studentPage, studentPage, new()
+        {
+            ["_handler"] = "bundle", ["BundleId"] = bundleId.ToString(), ["PreferredGroup"] = "A",
+        });
+        AssertLandedOn(studentPage, enrolled);
+        int enrolment = factory.Query(db => db.Enrolments.Single(e => e.CourseId == courseId && e.StudentId == giorgos && e.BundleId == bundleId).Id);
+
+        // Remove: the endpoint, back to his page.
+        HttpResponseMessage removed = await admin.SubmitFormAsync(studentPage,
+            $"{root}/enrolments/{enrolment}/remove?returnUrl={Uri.EscapeDataString(studentPage)}", []);
+        Assert.Contains($"Giorgos Alexiou is no longer enrolled in {name}", await removed.Content.ReadAsStringAsync());
+        AssertLandedOn(studentPage, removed);
+        Assert.False(factory.Query(db => db.Enrolments.Any(e => e.Id == enrolment)));
+
+        await admin.SubmitFormAsync($"{root}/bundles", $"{root}/bundles", new() { ["_handler"] = "delete", ["DeleteId"] = bundleId.ToString() });
+        await admin.SubmitFormAsync($"{root}/courses/{courseId}", $"{root}/courses/{courseId}", new() { ["_handler"] = "delete-course" });
+        Assert.False(factory.Query(db => db.Courses.Any(c => c.Id == courseId) || db.Bundles.Any(b => b.Id == bundleId)));
+    }
+
+    // The remove endpoint: a plain endpoint, so it refuses a missing token itself, and another school's admin can't use
+    // it on Athens' enrolments through his own address.
+    [Fact]
+    public async Task RemovingAnEnrolment_NeedsTheFormsToken_AndStaysInTheOrganisation()
+    {
+        int athens = Athens, patras = Patras;
+        int enrolment = factory.Query(db => db.Enrolments.First(e => e.OrganizationId == athens).Id);
+
+        HttpClient eleni = await SignedInAsync(Eleni);
+        HttpResponseMessage tokenless = await eleni.PostAsync($"/admin/{athens}/enrolments/{enrolment}/remove",
+            new FormUrlEncodedContent(new Dictionary<string, string>()));
+        Assert.Equal(HttpStatusCode.BadRequest, tokenless.StatusCode);
+
+        HttpClient nikos = await SignedInAsync(Nikos);
+        HttpResponseMessage own = await nikos.SubmitFormAsync($"/admin/{patras}/enrolments", $"/admin/{patras}/enrolments/{enrolment}/remove", []);
+        Assert.Contains("We couldn&#x27;t find that enrolment.", await own.Content.ReadAsStringAsync());
+        AssertLandedOn($"/admin/{patras}/enrolments", own);
+
+        Assert.True(factory.Query(db => db.Enrolments.Any(e => e.Id == enrolment)));
     }
 }

@@ -170,7 +170,7 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
 
         string home = await browser.GetStringAsync("/");
         string account = await browser.GetStringAsync("/account/profile");
-        string admin = await browser.GetStringAsync($"/admin/{athens}/enrolments");
+        string admin = await browser.GetStringAsync($"/admin/{athens}/rules");
         string blazorAdmin = await browser.GetStringAsync($"/admin/{athens}/courses");
         HttpResponseMessage missing = await browser.GetAsync("/no-such-page-here");
 

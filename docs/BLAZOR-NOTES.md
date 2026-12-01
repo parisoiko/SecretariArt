@@ -23,6 +23,7 @@ has moved, and URLs never change.
 9b. [Members' actions: an endpoint, a page and a form](#9b-members-actions-an-endpoint-a-page-and-a-form)
 10. [Classrooms and Bundles: one page for "new" and "edit"](#10-classrooms-and-bundles-one-page-for-new-and-edit)
 11. [Courses: a page with four kinds of form](#11-courses-a-page-with-four-kinds-of-form)
+12. [Enrolments: a search in the address, and an endpoint two pages share](#12-enrolments-a-search-in-the-address-and-an-endpoint-two-pages-share)
 
 ---
 
@@ -855,3 +856,63 @@ uses the timetable's darker red there.
 **Try it:** add a course with a room need and a teacher, then add two groups (the second suggests "B"). Add students
 to A and use the name filter. Remove one: you come back to group A. Delete group B, then the course: each
 confirmation says what goes with it.
+
+## 12. Enrolments: a search in the address, and an endpoint two pages share
+
+**What moved:** the Enrolments tab became `Components/Pages/Admin/Enrolments.razor` (every student, with a search) and
+`EnrolmentStudent.razor` (one student's courses, with two enrol forms). "Remove" became an endpoint
+(`Extensions/EnrolmentEndpoints.cs`). `EnrolmentsController` and its two views are gone, along with
+`EnrolInGroupViewModel` and `EnrolInBundleViewModel`. The addresses are the same.
+
+### A GET form and `[SupplyParameterFromQuery]`
+The search box is an ordinary `<form method="get">`. The browser puts what you typed in the address,
+`/admin/1/enrolments?search=stavros`, and the page reads it:
+```csharp
+[SupplyParameterFromQuery] public string? Search { get; set; }
+```
+The property's name matches the input's name (`search`, ignoring case). This is a different thing from
+`[SupplyParameterFromForm]`. A GET form changes nothing, so it needs no anti-forgery token or `@formname`, and the
+result is an address you can bookmark or share. The form names its `action` (`admin/1/enrolments`), because with
+`<base href="/">` a relative address is read from the site's root (the skip-link lesson, QA B1).
+
+### Small forms bound field by field
+The two enrol forms are model-free forms of the page (`@formname="group"` and `@formname="bundle"`). Each posted field
+binds to its own property, filled only when its own form was sent:
+```csharp
+[SupplyParameterFromForm(FormName = "group")]  private int? GroupId { get; set; }
+[SupplyParameterFromForm(FormName = "bundle")] private int? BundleId { get; set; }
+[SupplyParameterFromForm(FormName = "bundle")] private string? PreferredGroup { get; set; }
+```
+The field names are the MVC ones (`GroupId`, `BundleId`, `PreferredGroup`), so the tests only had to add `_handler`.
+Two one-field view models existed only to carry these, and they're gone. The selects are `required`, so the browser
+stops an empty submit. If one gets through anyway, the page says "Choose a course and group." as MVC did.
+
+### Remove: one endpoint, two pages, `returnUrl`
+A student's page and a course's page both take a student off a course, and each wants you back where you were. So
+remove is an endpoint at the MVC address, `/admin/{organizationId}/enrolments/{enrolmentId}/remove`, like approve
+(step 9b), with the same `RequireAuthorization(OrganizationAdmin)` and `RequireAntiforgeryToken()`. Where to go back to
+comes in the query:
+- the course page sends `?returnUrl=/admin/1/courses/5#group-12` (back to the group);
+- the student page sends its own address.
+
+`LocalUrls.IsLocal` keeps it inside the site. Anything else goes to the Enrolments list.
+
+### The student id is a string
+`@page ".../students/{StudentId}"` has no constraint: user ids are GUID strings, and `[Parameter] public string
+StudentId`. A student of another school, or no student at all, is a 404 (`Navigation.NotFound()`), as before.
+
+### Tests
+- The group form posts to the page with `["_handler"] = "group"`.
+- `AStudentsEnrolments_AreSearchedAddedAndRemoved_ThroughTheForms`, on a fresh course and bundle that it deletes
+  afterwards:
+  - the search, in capitals, keeps the term in the box, and "nobody" says no one matches;
+  - "Choose a bundle." when nothing is chosen;
+  - Giorgos enrolled through the bundle form;
+  - removed again from his page, landing back on it.
+- `RemovingAnEnrolment_NeedsTheFormsToken_AndStaysInTheOrganisation`:
+  - Without the token: 400. With the check removed once, the test failed; with it back, it passed.
+  - Patras's admin through his own address: "couldn't find that enrolment", and the enrolment is still there.
+- The skip-link test's MVC example moved again, to Rules.
+
+**Try it:** search for "STAVROS" (capitals are fine) and look at the address. Open him, enrol him in a course he
+doesn't take, then remove it. Remove someone from a course's page: you come back to their group there.

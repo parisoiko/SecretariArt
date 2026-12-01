@@ -51,7 +51,7 @@
             </div>
         }
     </dl>
-    <a class="small" asp-controller="Enrolments" asp-action="Student" asp-route-organizationId="@organization.Id" asp-route-studentId="@student.Id">Change enrolments</a>
+    <a class="small" href="/admin/@organization.Id/enrolments/students/@student.Id">Change enrolments</a>
 </section>
 
 <h2 class="section-title">Charges</h2>

@@ -14,7 +14,8 @@
     - Add students to a group: a form per group, posting to an endpoint (Extensions/CourseEndpoints.cs). Each group
       has its own list of checkboxes, so one shared form won't do, and a page form per group would need a name per
       group: a post for a group deleted in the meantime would find no form of that name and fail.
-    - Remove a student: still the MVC enrolments action until step 12; it comes back here, to the group.
+    - Remove a student: an endpoint shared with the student's enrolments page (Extensions/EnrolmentEndpoints.cs);
+      it comes back here, to the group.
 *@
 
 @if (overview == null)
@@ -152,7 +153,7 @@
                         {
                             <span class="text-muted small">via @enrolment.Bundle.Name</span>
                         }
-                        @* Still an MVC action (step 12 moves it). returnUrl brings the admin back to this group. *@
+                        @* The endpoint shared with a student's enrolments page; returnUrl brings the admin back to this group. *@
                         <form action="admin/@OrganizationId/enrolments/@enrolment.Id/remove?returnUrl=@Uri.EscapeDataString(groupUrl)" method="post" class="d-inline"
                               data-confirm="Remove @enrolment.Student.FullName from @course.Name?">
                             <AntiforgeryToken />

@@ -223,17 +223,3 @@ public class StudentEnrolmentsViewModel
         .GroupBy(n => n, StringComparer.OrdinalIgnoreCase)
         .Where(g => g.Count() > 1).Select(g => g.Key).Order();
 }
-
-public class EnrolInGroupViewModel
-{
-    [Required(ErrorMessage = "Choose a course and group.")]
-    public int? GroupId { get; set; }
-}
-
-public class EnrolInBundleViewModel
-{
-    [Required(ErrorMessage = "Choose a bundle.")]
-    public int? BundleId { get; set; }
-
-    public string? PreferredGroup { get; set; }
-}
