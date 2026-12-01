@@ -1,0 +1,32 @@
+@*
+    The Payments section's own pages, as a row of pills above each of them: <PaymentsNav OrganizationId="…" Current="prices" />.
+    Replaces Views/Payments/_PaymentsNav.cshtml. Its inline script (on a phone, scroll the current pill into view) is in
+    site.js now.
+*@
+<nav aria-label="Payments pages" class="mb-4">
+    <ul class="nav nav-pills sub-pills">
+        @foreach (var item in Pages)
+        {
+            bool active = item.Key == Current;
+            <li class="nav-item">
+                <a class="nav-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)"
+                   href="admin/@OrganizationId/payments@(item.Path)"><i class="bi @item.Icon" aria-hidden="true"></i> @item.Label</a>
+            </li>
+        }
+    </ul>
+</nav>
+
+@code {
+    private static readonly (string Key, string Path, string Icon, string Label)[] Pages =
+    [
+        ("books", "", "bi-journal-text", "Books"),
+        ("check-ins", "/check-ins", "bi-clipboard-check", "Check-ins"),
+        ("prices", "/prices", "bi-tag", "Prices"),
+        ("settings", "/settings", "bi-gear", "Settings & discounts"),
+    ];
+
+    [Parameter, EditorRequired] public int OrganizationId { get; set; }
+
+    // "books", "check-ins", "prices" or "settings".
+    [Parameter, EditorRequired] public string Current { get; set; } = "";
+}

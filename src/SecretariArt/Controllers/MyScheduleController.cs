@@ -108,7 +108,7 @@ public class MyScheduleController(
     public async Task<IActionResult> Roster(int organizationId, int sessionId, DateOnly date)
     {
         ClassRoster? roster = await bookings.GetRosterAsync(organizationId, sessionId, date, UserId);
-        return roster == null ? NotFound() : View("~/Views/Shared/Roster.cshtml", new RosterViewModel { Roster = roster, AsAdmin = false });
+        return roster == null ? NotFound() : View("~/Views/Shared/Roster.cshtml", new RosterViewModel { Roster = roster });
     }
 
     [HttpPost("check-ins/{organizationId:int}/bookings/{bookingId:int}")]

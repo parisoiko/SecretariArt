@@ -1,16 +1,18 @@
-@model ClassDatesModel
 @inject TimeProvider Clock
-@{
-    var now = Clock.SchoolNow();
-}
-@if (Model.Classes.Count == 0)
+
+@*
+    Dated classes of per-class courses, day by day, with how many have checked in; each opens its roster. The admin's
+    Check-ins page and the teacher's "Who's coming" tab use it, each with its own link (Link). Replaces
+    Views/Shared/_ClassDates.cshtml; My schedule, still MVC until step 16, renders it with the component tag helper.
+*@
+@if (Classes.Count == 0)
 {
     <div class="empty-state small">
         <i class="bi bi-clipboard-check" aria-hidden="true"></i>
         <p>No per-class classes in these weeks. Classes of courses priced per class attended appear here.</p>
     </div>
 }
-@foreach (var day in Model.Classes.GroupBy(c => c.Date))
+@foreach (var day in Classes.GroupBy(c => c.Date))
 {
     bool today = day.Key == DateOnly.FromDateTime(now);
     <h2 class="section-title mt-4">@DisplayNames.LongDate(day.Key)@(today ? " (today)" : "")</h2>
@@ -18,9 +20,8 @@
         @foreach (var item in day)
         {
             var session = item.Session;
-            bool past = item.Starts <= now;
             <li>
-                <a class="class-row @(past ? "past" : "")" href="@Model.Link(item)">
+                <a class="class-row @(item.Starts <= now ? "past" : "")" href="@Link(item)">
                     <div class="class-time">@session.Starts.ToString("HH:mm")<span>–@session.Ends.ToString("HH:mm")</span></div>
                     <div class="class-what">
                         <strong lang="@session.Group!.Course!.Name.Language()">@session.Group.Course.Name</strong> · group @session.Group.Name
@@ -33,4 +34,15 @@
             </li>
         }
     </ul>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ClassDate> Classes { get; set; } = [];
+
+    // Where each class's roster is: the admin's address, or the teacher's.
+    [Parameter, EditorRequired] public Func<ClassDate, string> Link { get; set; } = default!;
+
+    private DateTime now;
+
+    protected override void OnParametersSet() => now = Clock.SchoolNow();
 }

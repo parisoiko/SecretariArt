@@ -75,7 +75,7 @@
         @if (Model.NamedDiscounts.Count == 0)
         {
             <p class="text-muted small mt-2 mb-0">Discounts you give often (siblings, scholarships) can be named on
-                <a asp-action="Settings" asp-route-organizationId="@organization.Id">Settings &amp; discounts</a>.</p>
+                <a href="/admin/@organization.Id/payments/settings">Settings &amp; discounts</a>.</p>
         }
     </form>
 </section>

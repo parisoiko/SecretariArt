@@ -1,0 +1,98 @@
+@*
+    Who checked in to one dated class, for the admins (Payments › Check-ins) and, from step 16, its teacher (My schedule).
+    Replaces the body of Views/Shared/Roster.cshtml. The "Didn't come" buttons belong to a form of the page that shows
+    this (FormId): one always-present form for every row, as on Classrooms, so a component needn't know where it posts.
+    Each button sends NoShow = "{booking id}|true" or "|false".
+*@
+<section class="detail-card mb-4">
+    <h2 class="mb-1" lang="@Session.Group!.Course!.Name.Language()">@Session.Group.Course.Name · group @Session.Group.Name</h2>
+    <p class="text-muted mb-2">
+        @DisplayNames.LongDate(Item.Date), @Session.Starts.ToString("HH:mm")–@Session.Ends.ToString("HH:mm") · @Session.Classroom!.Name ·
+        <span lang="@Item.Organization.Name.Language()">@Item.Organization.Name</span>
+    </p>
+    <p class="mb-0">
+        <strong>@Item.Taken of @Item.Places</strong> places taken.
+        @if (!Class.Started)
+        {
+            <span class="text-muted">Once the class has started, you can mark anyone who didn't come.</span>
+        }
+        else if (BillNoShows)
+        {
+            <span class="text-muted">Check-ins that weren't cancelled in time are billed, so marking someone as not there keeps the record straight but doesn't change their bill.</span>
+        }
+        else
+        {
+            <span class="text-muted">Anyone marked as not there isn't billed for this class.</span>
+        }
+    </p>
+</section>
+
+@if (Class.Bookings.Count == 0)
+{
+    <div class="empty-state small">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        <p>Nobody has checked in to this class@(Class.Started ? "" : " yet").</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive table-card">
+        <table class="table align-middle mb-0 table-stack">
+            <thead><tr><th>Student</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var booking in Class.Bookings)
+                {
+                    string name = booking.Student!.FullName;
+                    <tr>
+                        <td data-label="Student"><strong lang="@name.Language()">@name</strong></td>
+                        <td data-label="Status">
+                            @if (booking.CancelledAt != null)
+                            {
+                                <span class="status-pill status-pending">Cancelled late@(BillNoShows ? ", billed" : "")</span>
+                            }
+                            else if (booking.NoShow)
+                            {
+                                <span class="status-pill status-rejected">Didn't come@(BillNoShows ? ", billed" : "")</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill status-active">@(Class.Started ? "There" : "Checked in")</span>
+                            }
+                            @if (booking.ChargeId != null)
+                            {
+                                <span class="text-muted small">· in the month's bill</span>
+                            }
+                        </td>
+                        <td class="text-end table-actions">
+                            @if (booking.CancelledAt == null && Class.Started && booking.ChargeId == null)
+                            {
+                                <button type="submit" form="@FormId" name="NoShow" value="@($"{booking.Id}|{(!booking.NoShow).ToString().ToLowerInvariant()}")"
+                                        class="btn btn-sm @(booking.NoShow ? "btn-outline-success" : "btn-outline-secondary")"
+                                        aria-label="@(booking.NoShow ? $"{name} was there after all" : $"{name} didn't come")">
+                                    @(booking.NoShow ? "Was there after all" : "Didn't come")
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public ClassRoster Class { get; set; } = default!;
+
+    // The id of the page's form that the "Didn't come" buttons send.
+    [Parameter, EditorRequired] public string FormId { get; set; } = "";
+
+    private ClassDate Item => Class.Class;
+    private ClassSession Session => Class.Class.Session;
+    private bool BillNoShows => Class.Settings.BillNoShows;
+
+    // "12|true" → (12, true): the booking and whether to mark them as not there.
+    public static (int BookingId, bool NoShow)? Parse(string? value) =>
+        value?.Split('|') is [string id, string flag] && int.TryParse(id, out int bookingId) && bool.TryParse(flag, out bool noShow)
+            ? (bookingId, noShow)
+            : null;
+}

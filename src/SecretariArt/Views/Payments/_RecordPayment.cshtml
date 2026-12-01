@@ -7,7 +7,8 @@
 @* A small form that opens in place, prefilled with what's still owed and today's date. *@
 <details class="inline-form text-start">
     <summary class="btn btn-sm btn-primary"><i class="bi bi-cash-coin" aria-hidden="true"></i> Record payment</summary>
-    <form asp-action="RecordPayment" asp-route-organizationId="@organization.Id" asp-route-chargeId="@charge.Id" method="post" class="inline-form-body">
+    @* Posts to an endpoint now (Extensions/PaymentEndpoints.cs): a hand-written action needs asp-antiforgery for its token. *@
+    <form action="/admin/@organization.Id/payments/charges/@charge.Id/payments" asp-antiforgery="true" method="post" class="inline-form-body">
         <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl" />
         <p class="small mb-2"><strong>@charge.Description</strong><br />@DisplayNames.Money(charge.Balance) to pay</p>
         <div class="mb-2">

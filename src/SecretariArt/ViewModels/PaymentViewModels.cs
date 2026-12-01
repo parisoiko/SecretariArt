@@ -1,20 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using SecretariArt.Extensions;
 using SecretariArt.Models;
 using SecretariArt.Services;
 
 namespace SecretariArt.ViewModels;
-
-// The admin's Payments tab: the books.
-public class BooksViewModel
-{
-    public required Books Books { get; init; }
-    public BooksFilter Filter { get; init; }
-    public string? Search { get; init; }
-
-    // "charges" (one line per charge) or "students" (one line per student, with what they owe).
-    public string View { get; init; } = "charges";
-}
 
 // One student's account, with everything the admin can do on it.
 public class StatementViewModel
@@ -49,31 +39,6 @@ public record ChargeCardModel(Charge Charge, StatementViewModel Page, string Ret
 {
     // The waive form was just refused: open it again with the reason typed.
     public bool WaiveRefused => Page.FormKey == $"waive-{Charge.Id}";
-}
-
-public class PaymentFormViewModel
-{
-    [Required(ErrorMessage = "Enter the amount received.")]
-    [Range(0.01, 100000, ErrorMessage = "Enter the amount received.")]
-    [Display(Name = "Amount (€)")]
-    public decimal? Amount { get; set; }
-
-    [Required(ErrorMessage = "Enter the date it was paid.")]
-    [Display(Name = "Paid on")]
-    public DateOnly? PaidOn { get; set; }
-
-    [Required(ErrorMessage = "Choose how it was paid.")]
-    [Display(Name = "Paid by")]
-    public PaymentMethod? Method { get; set; }
-
-    [StringLength(100)]
-    [Display(Name = "Receipt or reference")]
-    public string? Reference { get; set; }
-
-    // Where to go back to (the student's page or the books).
-    [ValidateNever] public string? ReturnUrl { get; set; }
-
-    public PaymentInput ToInput() => new(Amount!.Value, PaidOn!.Value, Method!.Value, Reference);
 }
 
 public class ChargeFormViewModel
@@ -137,39 +102,44 @@ public class GiveDiscountViewModel
         Scope.StartsWith("bundle-") && int.TryParse(Scope["bundle-".Length..], out int bundle) ? bundle : null);
 }
 
+// The Prices form (Components/Pages/Admin/PaymentsPrices.razor): one row per course and bundle, posted as
+// Input.Courses[0].Price and so on. Amounts are kept as typed and read with MoneyText when saving, so a refused form
+// shows back exactly what was typed, even what isn't an amount at all (QA, P13).
 public class PricesViewModel
 {
-    public List<CoursePriceRow> Courses { get; set; } = [];
-    public List<BundlePriceRow> Bundles { get; set; } = [];
+    // A list with no rows posted binds to null, not empty (as for checkbox lists, step 10).
+    public List<CoursePriceRow> Courses { get; set => field = value ?? []; } = [];
+    public List<BundlePriceRow> Bundles { get; set => field = value ?? []; } = [];
 
     public static PricesViewModel From(PriceList prices) => new()
     {
         Courses = prices.Courses.Select(c => new CoursePriceRow
         {
-            Id = c.Id, Name = c.Name, Pricing = c.Pricing, Price = c.Pricing == CoursePricing.NotSet ? null : c.Price,
+            Id = c.Id, Name = c.Name, Pricing = c.Pricing, Price = c.Pricing == CoursePricing.NotSet ? null : MoneyText.Field(c.Price),
         }).ToList(),
         Bundles = prices.Bundles.Select(b => new BundlePriceRow
         {
-            Id = b.Id, Name = b.Name, MonthlyPrice = b.MonthlyPrice,
+            Id = b.Id, Name = b.Name, MonthlyPrice = MoneyText.Field(b.MonthlyPrice),
             CourseNames = string.Join(", ", b.Courses.Select(l => l.Course!.Name).Order()),
         }).ToList(),
     };
 }
 
+// Name (and a bundle's CourseNames) are for showing only: the form doesn't post them.
 public class CoursePriceRow
 {
     public int Id { get; set; }
-    [ValidateNever] public string Name { get; set; } = "";
+    public string Name { get; set; } = "";
     public CoursePricing Pricing { get; set; }
-    public decimal? Price { get; set; }
+    public string? Price { get; set; }
 }
 
 public class BundlePriceRow
 {
     public int Id { get; set; }
-    [ValidateNever] public string Name { get; set; } = "";
-    [ValidateNever] public string CourseNames { get; set; } = "";
-    public decimal? MonthlyPrice { get; set; }
+    public string Name { get; set; } = "";
+    public string CourseNames { get; set; } = "";
+    public string? MonthlyPrice { get; set; }
 }
 
 public class PaymentSettingsViewModel
@@ -192,42 +162,29 @@ public class PaymentSettingsViewModel
     [Display(Name = "Free cancellation until this many hours before the class")]
     public int? CancelHours { get; set; }
 
-    [ValidateNever] public IReadOnlyList<Discount> Discounts { get; set; } = [];
-
-    public static PaymentSettingsViewModel From(PaymentSettings settings, IReadOnlyList<Discount> discounts) => new()
+    public static PaymentSettingsViewModel From(PaymentSettings settings) => new()
     {
-        DueDay = settings.DueDay, ReminderDays = settings.ReminderDays, BillNoShows = settings.BillNoShows,
-        CancelHours = settings.CancelHours, Discounts = discounts,
+        DueDay = settings.DueDay, ReminderDays = settings.ReminderDays, BillNoShows = settings.BillNoShows, CancelHours = settings.CancelHours,
     };
 
     public PaymentSettingsInput ToInput() => new(DueDay!.Value, ReminderDays!.Value, BillNoShows, CancelHours!.Value);
 }
 
+// A named discount (Siblings 10%). The percentage is text, read with MoneyText; the service checks it's 1 to 100.
 public class DiscountFormViewModel
 {
     [Required(ErrorMessage = "Enter a name, e.g. Siblings.")]
-    [StringLength(100)]
+    [StringLength(100, ErrorMessage = "Keep the name to 100 characters.")]
     public string Name { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the percentage.")]
-    [Range(1, 100, ErrorMessage = "Enter a percentage between 1 and 100.")]
-    [Display(Name = "Percentage")]
-    public decimal? Percent { get; set; }
-
-    public DiscountInput ToInput() => new(Name, Percent!.Value);
+    public string Percent { get; set; } = "";
 }
 
-// Per-class classes around today, for the Check-ins page (admin) or tab (teacher).
-public class CheckInsViewModel
-{
-    public required IReadOnlyList<ClassDate> Classes { get; init; }
-    public required DateOnly Today { get; init; }
-}
-
+// The teacher's roster in My schedule (still MVC until step 16).
 public class RosterViewModel
 {
     public required ClassRoster Roster { get; init; }
-    public required bool AsAdmin { get; init; }
 }
 
 public static class PaymentDisplay
@@ -256,8 +213,6 @@ public static class PaymentDisplay
         : ($"Due {DisplayNames.ShortDate(charge.DueOn)}", "status-pending");
 }
 
-// A list of dated per-class classes with how many checked in, each linking to its roster (admin or teacher route).
-public record ClassDatesModel(IReadOnlyList<ClassDate> Classes, Func<ClassDate, string> Link);
 
 // The "Record payment" form for one charge, on the books or a student's page.
 public record RecordPaymentModel(Charge Charge, DateOnly Today, string? ReturnUrl);

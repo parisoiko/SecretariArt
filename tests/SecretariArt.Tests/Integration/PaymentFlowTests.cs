@@ -87,7 +87,7 @@ public class PaymentFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage refused = await admin.SubmitFormAsync(prices, prices, new()
         {
-            ["Courses[0].Id"] = ballet.ToString(), ["Courses[0].Pricing"] = nameof(CoursePricing.Monthly), ["Courses[0].Price"] = "",
+            ["Input.Courses[0].Id"] = ballet.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[0].Price"] = "",
         });
         Assert.Contains("Ballet for beginners: enter the price, or choose “No price yet”.", await PageAsync(refused));
         Assert.Equal(60m, factory.Query(db => db.Courses.Single(c => c.Id == ballet).Price));
@@ -102,21 +102,21 @@ public class PaymentFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage wrong = await admin.SubmitFormAsync(prices, prices, new()
         {
-            ["Courses[0].Id"] = contemporary.ToString(), ["Courses[0].Pricing"] = nameof(CoursePricing.PerClass), ["Courses[0].Price"] = "1.250,00",
+            ["Input.Courses[0].Id"] = contemporary.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.PerClass), ["Input.Courses[0].Price"] = "1.250,00",
         });
         Assert.Contains("Contemporary: “1.250,00” isn't an amount. Write it like 45 or 12.50.", await PageAsync(wrong));
         Assert.Contains("value=\"1.250,00\"", await PageAsync(wrong)); // shown back as typed
 
         HttpResponseMessage unclear = await admin.SubmitFormAsync(prices, prices, new()
         {
-            ["Courses[0].Id"] = contemporary.ToString(), ["Courses[0].Pricing"] = nameof(CoursePricing.PerClass), ["Courses[0].Price"] = "1.250",
+            ["Input.Courses[0].Id"] = contemporary.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.PerClass), ["Input.Courses[0].Price"] = "1.250",
         });
         Assert.Contains("“1.250” could mean 1250 or 1.25. Write whichever you mean, with no thousands separator.", await PageAsync(unclear));
 
         // "15,00" is €15, the price it already has, so the shared demo data stays as it was.
         HttpResponseMessage saved = await admin.SubmitFormAsync(prices, prices, new()
         {
-            ["Courses[0].Id"] = contemporary.ToString(), ["Courses[0].Pricing"] = nameof(CoursePricing.PerClass), ["Courses[0].Price"] = "15,00",
+            ["Input.Courses[0].Id"] = contemporary.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.PerClass), ["Input.Courses[0].Price"] = "15,00",
         });
         Assert.Contains("Prices saved.", await PageAsync(saved));
         Assert.Equal(15m, factory.Query(db => db.Courses.Single(c => c.Id == contemporary).Price));
@@ -192,7 +192,8 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         HttpClient admin = await SignedInAsync(Nikos);
         string settings = WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/{Patras}/payments/settings"));
         Assert.Contains("Bill students who check in but don't come", settings);
-        Assert.Contains("checked=\"checked\"", settings);
+        // Ticked: Blazor writes a bare "checked" attribute (MVC wrote checked="checked").
+        Assert.Matches(@"<input(?=[^>]*id=""bill-no-shows"")(?=[^>]*\bchecked\b)[^>]*>", settings);
 
         string checkIns = WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/{Patras}/payments/check-ins"));
         Assert.Contains("Contemporary", checkIns);
@@ -218,5 +219,115 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         HttpClient otherAdmin = await SignedInAsync(Nikos);
         Assert.Contains("/account/access-denied",
             (await otherAdmin.GetAsync($"/admin/{Athens}/payments/settings")).RequestMessage!.RequestUri!.ToString());
+    }
+
+    // Step 15: "Record payment" is a plain endpoint (Extensions/PaymentEndpoints.cs) behind forms on the books and the
+    // student's page. It goes back to the page it came from, only inside the site; it refuses a post without the form's
+    // token itself; and it never reaches another school's charge. Nothing here is saved, so the demo data stays.
+    [Fact]
+    public async Task RecordingAPayment_ComesBackToTheBooks_NeedsTheToken_AndStaysInTheOrganisation()
+    {
+        int athens = Athens, patras = Patras;
+        string eleftheria = factory.Query(db => db.Users.Single(u => u.Email == "eleftheria@demo.secretariart.app").Id);
+        int charge = factory.Query(db => db.Charges.Where(c => c.StudentId == eleftheria && c.OrganizationId == athens)
+            .OrderBy(c => c.DueOn).First().Id);
+        string books = $"/admin/{athens}/payments?filter=Overdue";
+        string endpoint = $"/admin/{athens}/payments/charges/{charge}/payments";
+        int payments = factory.Query(db => db.Payments.Count());
+
+        HttpClient admin = await SignedInAsync(Eleni);
+        // The books' own form: an amount that isn't one, and back to the books with their filter.
+        HttpResponseMessage unreadable = await admin.SubmitFormAsync(books, endpoint, new()
+        {
+            ["Amount"] = "12,50,0", ["PaidOn"] = Today.ToString("yyyy-MM-dd"), ["Method"] = nameof(PaymentMethod.Cash), ["ReturnUrl"] = books,
+        });
+        Assert.Contains("Enter the amount as a number, e.g. 12.50.", await PageAsync(unreadable));
+        Assert.Equal(books, unreadable.RequestMessage!.RequestUri!.PathAndQuery);
+
+        // A returnUrl to another site is ignored: back to the student's page instead.
+        HttpResponseMessage elsewhere = await admin.SubmitFormAsync(books, endpoint, new()
+        {
+            ["Amount"] = "1.250", ["PaidOn"] = Today.ToString("yyyy-MM-dd"), ["Method"] = nameof(PaymentMethod.Cash), ["ReturnUrl"] = "//evil.example/",
+        });
+        Assert.Contains("“1.250” could mean 1250 or 1.25.", await PageAsync(elsewhere));
+        Assert.Equal($"/admin/{athens}/payments/students/{eleftheria}", elsewhere.RequestMessage!.RequestUri!.AbsolutePath);
+
+        // Without the form's token: refused before anything is read.
+        HttpResponseMessage tokenless = await admin.PostAsync(endpoint, new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Amount"] = "1", ["PaidOn"] = Today.ToString("yyyy-MM-dd"), ["Method"] = nameof(PaymentMethod.Cash),
+        }));
+        Assert.Equal(HttpStatusCode.BadRequest, tokenless.StatusCode);
+
+        HttpClient nikos = await SignedInAsync(Nikos);
+        // Through his own school's address, the charge isn't there; through Athens', the policy turns him away.
+        HttpResponseMessage own = await nikos.SubmitFormAsync($"/admin/{patras}/payments", $"/admin/{patras}/payments/charges/{charge}/payments", new()
+        {
+            ["Amount"] = "1", ["PaidOn"] = Today.ToString("yyyy-MM-dd"), ["Method"] = nameof(PaymentMethod.Cash),
+        });
+        Assert.Contains("That charge doesn't exist any more.", await PageAsync(own));
+        Assert.Equal($"/admin/{patras}/payments", own.RequestMessage!.RequestUri!.AbsolutePath);
+        HttpResponseMessage theirs = await nikos.SubmitFormAsync($"/admin/{patras}/payments", endpoint, new()
+        {
+            ["Amount"] = "1", ["PaidOn"] = Today.ToString("yyyy-MM-dd"), ["Method"] = nameof(PaymentMethod.Cash),
+        });
+        Assert.Contains("/account/access-denied", theirs.RequestMessage!.RequestUri!.ToString());
+        Assert.Equal(payments, factory.Query(db => db.Payments.Count()));
+    }
+
+    [Fact]
+    public async Task TheRoster_SaysWhenACheckInCantBeMarked_AndStaysOnTheClass()
+    {
+        int patras = Patras;
+        int session = factory.Query(db => db.ClassSessions.Single(s => s.OrganizationId == patras && s.Group!.Course!.Name == "Contemporary").Id);
+        DateOnly booked = factory.Query(db => db.Bookings.Where(b => b.SessionId == session && b.Date > Today).Min(b => b.Date));
+        int booking = factory.Query(db => db.Bookings.First(b => b.SessionId == session && b.Date == booked).Id);
+        string roster = $"/admin/{patras}/payments/check-ins/{session}/{booked:yyyy-MM-dd}";
+
+        HttpClient admin = await SignedInAsync(Nikos);
+        HttpResponseMessage early = await admin.SubmitFormAsync(roster, roster, new() { ["_handler"] = "no-show", ["NoShow"] = $"{booking}|true" });
+        Assert.Contains("The class hasn't started yet", await PageAsync(early));
+        Assert.Equal(roster, early.RequestMessage!.RequestUri!.AbsolutePath);
+        Assert.False(factory.Query(db => db.Bookings.Single(b => b.Id == booking).NoShow));
+
+        HttpResponseMessage garbled = await admin.SubmitFormAsync(roster, roster, new() { ["_handler"] = "no-show", ["NoShow"] = "nonsense" });
+        Assert.Contains("We couldn't find that check-in.", await PageAsync(garbled));
+
+        // A date that isn't one is a missing page, not an error.
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/admin/{patras}/payments/check-ins/{session}/not-a-date")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Settings_RefuseADayThatIsntInEveryMonth_AndARefusedDiscountKeepsWhatWasTyped()
+    {
+        int patras = Patras;
+        string settings = $"/admin/{patras}/payments/settings";
+        int dueDay = factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras).DueDay);
+        int discounts = factory.Query(db => db.Discounts.Count(d => d.OrganizationId == patras));
+        HttpClient admin = await SignedInAsync(Nikos);
+
+        HttpResponseMessage day = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "settings", ["Input.DueDay"] = "31", ["Input.ReminderDays"] = "3", ["Input.BillNoShows"] = "true", ["Input.CancelHours"] = "12",
+        });
+        Assert.Contains("Choose a day from 1 to 28, so it exists in every month.", await PageAsync(day));
+        Assert.Equal(dueDay, factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras).DueDay));
+
+        HttpResponseMessage unclear = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "discount", ["NewDiscount.Name"] = "Early bird", ["NewDiscount.Percent"] = "1,250",
+        });
+        string html = await PageAsync(unclear);
+        Assert.Contains("“1,250” could mean 1250 or 1.25.", html);
+        Assert.Contains("value=\"Early bird\"", html);
+        Assert.Contains("value=\"1,250\"", html);
+
+        HttpResponseMessage missing = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "discount", ["NewDiscount.Name"] = "", ["NewDiscount.Percent"] = "",
+        });
+        Assert.Contains("Enter a name, e.g. Siblings.", await PageAsync(missing));
+        Assert.Contains("Enter the percentage.", await PageAsync(missing));
+        Assert.Equal(discounts, factory.Query(db => db.Discounts.Count(d => d.OrganizationId == patras)));
     }
 }

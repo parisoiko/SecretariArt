@@ -11,7 +11,7 @@
     string here = Url.Action("Student", new { organizationId = organization.Id, studentId = student.Id })!;
 }
 
-<a class="back-link" asp-action="Index" asp-route-organizationId="@organization.Id"><i class="bi bi-arrow-left" aria-hidden="true"></i> Books</a>
+<a class="back-link" href="/admin/@organization.Id/payments"><i class="bi bi-arrow-left" aria-hidden="true"></i> Books</a>
 
 <section class="detail-card mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">

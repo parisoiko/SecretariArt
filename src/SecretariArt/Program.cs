@@ -41,6 +41,7 @@ app.MapAccountEndpoints();
 app.MapMemberEndpoints();
 app.MapCourseEndpoints();
 app.MapEnrolmentEndpoints();
+app.MapPaymentEndpoints();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");

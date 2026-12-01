@@ -1037,3 +1037,87 @@ page. The handler never runs, and the class is still there.
 
 **Try it:** choose a classroom and press Show, then look at the address. Open "Suggest times" for a group, and view the
 source: one form, many buttons. Open a class and try to move it to 03:00.
+
+## 15. Payments: amounts typed as text, a shared roster, an endpoint for many forms
+The Payments section is big, so it moves in two parts. **Step 15:** the books, check-ins and a class's roster, prices,
+and settings. **Step 15b:** a student's page in the books (charge cards, discounts, a one-off charge), which is still
+MVC for now. Five pages in `Components/Pages/Admin/`, at the MVC addresses:
+- `PaymentsBooks.razor` (`/admin/{id}/payments`): the money cards, charges or students, the filter and the search.
+  Not `Books.razor`: the page's class would have the same name as the service's `Books` record.
+- `PaymentsCheckIns.razor` (`.../payments/check-ins`) and `PaymentsRoster.razor` (`.../check-ins/{sessionId}/{date}`).
+- `PaymentsPrices.razor` (`.../payments/prices`) and `PaymentsSettings.razor` (`.../payments/settings`).
+
+Deleted: the five views, `_PaymentsNav`, `Views/Shared/_ClassDates.cshtml`, the admin half of `Roster.cshtml`, and
+`BooksViewModel`, `CheckInsViewModel`, `ClassDatesModel` and `PaymentFormViewModel`. `PaymentsController` keeps only
+the student page's actions until 15b.
+
+### Amounts are text: `MoneyText`
+MVC read amounts with a model binder (`DecimalModelBinder`): "12,50" is 12.50, and "1.250" is refused as unclear.
+Blazor's form binding has no such hook. So in Blazor the money fields are `string`s, and the page reads them with
+`Extensions/MoneyText.cs` (`TryParse(typed, out amount, out unclear)`). The parsing rules moved there unchanged, and
+the MVC binder now calls it too. A side effect: a refused form shows back exactly what was typed with no extra work.
+MVC needed `ViewData["Typed"]` and a long controller action for that.
+
+### Indexed rows: `Input.Courses[0].Price`
+Prices is one form with a row per course and bundle. Blazor's form binding fills `List<CoursePriceRow>` from
+`Input.Courses[0].Id`, `Input.Courses[0].Pricing`, … as MVC did from `Courses[0].Id`. Two catches:
+- A list with no rows posted (Patras has no bundles) binds to **null**, as the checkbox lists did in step 10. Same fix:
+  `{ get; set => field = value ?? []; }`.
+- The typed rows are matched to the saved ones **by id**, not by position. A course added in the meantime mustn't move
+  the prices onto other rows.
+
+The price box starts disabled for "No price yet". That's written by the server, so it's right before any script runs.
+`site.js` only reacts to changes. A disabled field isn't posted, so the course saves with no price.
+
+### "Record payment": one endpoint for many forms
+Every unpaid charge on the books has its own little form. They all post to one minimal-API endpoint,
+`Extensions/PaymentEndpoints.cs`, at the old address (`.../charges/{chargeId}/payments`), and not to a form of the
+page. The books can list dozens of charges, and the same form sits on the student's page. `ReturnUrl` brings the admin
+back to the page they were on, with its filter, and only inside the site (`LocalUrls`). The form,
+`Components/Shared/RecordPayment.razor`, is plain HTML with its own `<AntiforgeryToken />`. It has no `@formname`
+because Blazor doesn't handle it. The student page's MVC partial posts to the same endpoint for now, with a written
+`action` and `asp-antiforgery="true"`.
+
+### The roster: a component whose buttons belong to the page
+`Components/Shared/Roster.razor` lists who checked in to one class, for the admin now and the teacher in step 16. The
+"Didn't come" buttons send `NoShow = "12|true"` to a form *of the page* (`FormId`). That's the step 10 / step 14
+pattern: the component doesn't need to know where its buttons post. The date in the address is a `string` parameter,
+read with `TryParseExact`, so `/check-ins/12/not-a-date` is a 404 and not an error.
+
+`ClassDates.razor`, the list of dated classes, is shared the same way. My schedule (MVC) renders it with the component
+tag helper, as it does the week grid. Its `Link` parameter is a `Func<ClassDate, string>`: each page decides where a
+class leads.
+
+### Two forms, one page: Settings
+The settings (`FormName="settings"`, `Input.*`) and a new named discount (`FormName="discount"`, `NewDiscount.*`) are
+two `EditForm`s. Each has its own `[SupplyParameterFromForm]` model, and `LoadAsync` fills in whichever one wasn't
+posted. The property isn't called `Discount`, so it can't be confused with the `Discount` model type. A refused
+discount now stays in its form, with what was typed and why. The MVC page lost both on its redirect.
+
+### The first render, again
+The books page crashed in the browser but not in the tests. A page renders once *before* `LoadAsync` finishes
+(step 6). `books` was still null, and the aborted render then closed a query midway ("The connection is closed"). On
+SQLite the query finishes before that first render, so the tests never saw it. Pages whose data can be missing begin
+with `@if (books == null) { return; }`.
+
+### Also found in the browser
+Two contrast problems that axe hadn't seen before. The crawl doesn't sign in as Nikos, and the overdue column only
+shows in the students view:
+- the overdue amounts (Bootstrap red on the page background, 4.2:1) now use the darker red from step 11's fix;
+- past classes were drawn at 75 % opacity, which put their small grey text below 4.5:1. Now they get a paler card.
+
+### Tests
+- Prices post `Input.Courses[0].*`. The settings checkbox is matched by a regex: Blazor writes a bare `checked`.
+- `RecordingAPayment_ComesBackToTheBooks_NeedsTheToken_AndStaysInTheOrganisation`:
+  - from the filtered books with an unreadable amount: back to the same address, with the message;
+  - a `ReturnUrl` to another site is ignored;
+  - no token: 400. With `.RequireAntiforgeryToken()` removed once, this failed; with it back, it passed;
+  - Nikos through Patras' address: "That charge doesn't exist any more." Through Athens': access denied. No
+    payment is saved.
+- `TheRoster_…`: a class that hasn't started, a garbled button value, a date that isn't one.
+- `Settings_…`: day 31 refused under its field; "1,250" and empty fields refused with what was typed kept.
+- The skip-link and nonce tests use a student's page in the books as their MVC example until 15b.
+
+**Try it:** on the books, choose Overdue and record a payment of "12,50,0". You come back to the same filtered page,
+with the reason. On Prices, choose "No price yet" and watch the box switch off. On Settings, add a discount of
+"1,250".

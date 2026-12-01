@@ -1,0 +1,207 @@
+@page "/admin/{OrganizationId:int}/payments"
+@inherits OrganizationPage
+@inject IBillingService Billing
+@inject NavigationManager Navigation
+
+@*
+    The books: what's owed, overdue and received, as one line per charge or per student, with a filter and a search, all
+    in the address (?filter=Overdue&search=…&view=students). Replaces PaymentsController.Index and
+    Views/Payments/Index.cshtml. (Not "Books.razor": the page's class would share its name with the service's Books.)
+*@
+
+@* Not loaded yet: the first render runs before LoadAsync finishes (see notes, step 6). *@
+@if (books == null)
+{
+    return;
+}
+
+<PageTitle>Payments · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Payments" />
+<PaymentsNav OrganizationId="OrganizationId" Current="books" />
+
+<div class="money-cards mb-4">
+    <div class="money-card @(books.Overdue > 0 ? "alert-tone" : "")">
+        <span>Overdue</span>
+        <strong>@DisplayNames.Money(books.Overdue)</strong>
+        <small>@DisplayNames.Plural(books.OverdueCount, "charge")</small>
+    </div>
+    <div class="money-card">
+        <span>Due in the next 2 weeks</span>
+        <strong>@DisplayNames.Money(books.DueSoon)</strong>
+    </div>
+    <div class="money-card">
+        <span>Received in @DisplayNames.MonthName(books.Today.FirstOfMonth())</span>
+        <strong>@DisplayNames.Money(books.CollectedThisMonth)</strong>
+    </div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="btn-group" role="group" aria-label="Show">
+        <a class="btn btn-sm @(students ? "btn-outline-primary" : "btn-primary")" aria-current="@(students ? null : "page")"
+           href="@Url(filter, Search, "charges")">Charges</a>
+        <a class="btn btn-sm @(students ? "btn-primary" : "btn-outline-primary")" aria-current="@(students ? "page" : null)"
+           href="@Url(BooksFilter.Open, Search, "students")">Students</a>
+    </div>
+    @* A GET form: the search goes into the address with the filter and view kept, and needs no anti-forgery token. *@
+    <form method="get" action="admin/@OrganizationId/payments" class="d-flex gap-2" role="search">
+        <input type="hidden" name="filter" value="@filter" />
+        <input type="hidden" name="view" value="@(students ? "students" : "charges")" />
+        <input type="search" name="search" value="@Search" class="form-control form-control-sm" placeholder="Student or course" aria-label="Search the books" />
+        <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
+    </form>
+</div>
+
+@if (students)
+{
+    @if (books.Students.Count == 0)
+    {
+        <div class="empty-state small">
+            <i class="bi bi-people" aria-hidden="true"></i>
+            <p>@(string.IsNullOrWhiteSpace(Search) ? "No approved students yet." : $"No student matches “{Search}”.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive table-card">
+            <table class="table align-middle mb-0 table-stack">
+                <thead><tr><th>Student</th><th class="text-end">To pay</th><th class="text-end">Overdue</th><th>Next due</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach (var row in books.Students)
+                    {
+                        <tr>
+                            <td data-label="Student">
+                                <strong lang="@row.Student.FullName.Language()">@row.Student.FullName</strong>
+                                @if (row.HasDiscount) { <span class="feature-badge ms-1">Discount</span> }
+                            </td>
+                            <td data-label="To pay" class="text-end money">@DisplayNames.Money(row.Owed)</td>
+                            <td data-label="Overdue" class="text-end money @(row.Overdue > 0 ? "text-danger fw-semibold" : "text-muted")">@(row.Overdue > 0 ? DisplayNames.Money(row.Overdue) : "–")</td>
+                            <td data-label="Next due">@(row.NextDue is DateOnly next ? DisplayNames.ShortDate(next) : "–")</td>
+                            <td class="text-end table-actions">
+                                <a class="btn btn-sm btn-outline-primary" href="admin/@OrganizationId/payments/students/@row.Student.Id"
+                                   aria-label="Open @row.Student.FullName">Open</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+else
+{
+    <nav aria-label="Filter charges" class="mb-3">
+        <ul class="nav nav-underline small">
+            @foreach (var option in Filters())
+            {
+                bool active = option.Filter == filter;
+                <li class="nav-item">
+                    <a class="nav-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)" href="@Url(option.Filter, Search, "charges")">@option.Label</a>
+                </li>
+            }
+        </ul>
+    </nav>
+
+    @if (books.Charges.Count == 0)
+    {
+        <div class="empty-state small">
+            <i class="bi bi-journal-check" aria-hidden="true"></i>
+            @if (!string.IsNullOrWhiteSpace(Search))
+            {
+                <p>Nothing matches “@Search”. <a href="@Url(filter, null, "charges")">Show everything</a></p>
+            }
+            else if (filter == BooksFilter.Overdue)
+            {
+                <p>Nothing is overdue.</p>
+            }
+            else if (filter == BooksFilter.Open)
+            {
+                <p>Nothing to pay right now. Charges appear here once courses have <a href="admin/@OrganizationId/payments/prices">prices</a>:
+                   monthly fees at the start of each month, per-class charges after each month ends.</p>
+            }
+            else
+            {
+                <p>No charges yet.</p>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive table-card">
+            <table class="table align-middle mb-0 table-stack">
+                <thead><tr><th>Student</th><th>For</th><th class="text-end">Amount</th><th class="text-end">To pay</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach (var charge in books.Charges)
+                    {
+                        var state = PaymentDisplay.State(charge, books.Today);
+                        <tr class="@(charge.CancelledAt != null ? "waived" : "")">
+                            <td data-label="Student">
+                                <a href="admin/@OrganizationId/payments/students/@charge.StudentId" lang="@charge.Student!.FullName.Language()">@charge.Student.FullName</a>
+                            </td>
+                            <td data-label="For">
+                                @charge.Description
+                                @if (charge.DiscountNote != null) { <div class="text-muted small">@charge.DiscountNote</div> }
+                            </td>
+                            <td data-label="Amount" class="text-end money">@DisplayNames.Money(charge.Amount)</td>
+                            <td data-label="To pay" class="text-end money">@(charge.Balance > 0 ? DisplayNames.Money(charge.Balance) : "–")</td>
+                            <td data-label="Status"><span class="status-pill @state.Css">@state.Text</span></td>
+                            <td class="text-end table-actions">
+                                @if (charge.Balance > 0)
+                                {
+                                    <RecordPayment OrganizationId="OrganizationId" Charge="charge" Today="books.Today" ReturnUrl="@here" />
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}
+
+@code {
+    // From the address, named like the GET form's fields. Strings, not enums: a GET form sends "" for an empty field,
+    // and a filter that isn't one of ours should show the default rather than fail.
+    [SupplyParameterFromQuery(Name = "filter")] public string? FilterText { get; set; }
+    [SupplyParameterFromQuery] public string? Search { get; set; }
+    [SupplyParameterFromQuery] public string? View { get; set; }
+
+    private Books? books;
+    private BooksFilter filter;
+    private bool students;
+
+    // This page with its query, for "Record payment" to come back to.
+    private string here = "";
+
+    protected override async Task LoadAsync()
+    {
+        filter = Enum.TryParse(FilterText, ignoreCase: true, out BooksFilter parsed) && Enum.IsDefined(parsed) ? parsed : BooksFilter.Open;
+        students = View == "students";
+        books = await Billing.GetBooksAsync(OrganizationId, filter, Search);
+        here = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+    }
+
+    private (BooksFilter Filter, string Label)[] Filters() =>
+    [
+        (BooksFilter.Open, "To pay"), (BooksFilter.Overdue, $"Overdue ({books!.OverdueCount})"), (BooksFilter.Paid, "Paid or waived"), (BooksFilter.All, "All"),
+    ];
+
+    // The books' address with these choices; the defaults are left out.
+    private string Url(BooksFilter show, string? search, string view)
+    {
+        var query = new List<string>();
+        if (view == "students")
+        {
+            query.Add("view=students");
+        }
+        else if (show != BooksFilter.Open)
+        {
+            query.Add($"filter={show}");
+        }
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            query.Add($"search={Uri.EscapeDataString(search)}");
+        }
+        return $"admin/{OrganizationId}/payments" + (query.Count > 0 ? "?" + string.Join("&", query) : "");
+    }
+}

@@ -1,0 +1,26 @@
+@page "/admin/{OrganizationId:int}/payments/check-ins"
+@inherits OrganizationPage
+@inject IBookingService Bookings
+
+@*
+    Classes of per-class courses around today, with how many checked in. Replaces PaymentsController.CheckIns and
+    Views/Payments/CheckIns.cshtml. Each class opens its roster (PaymentsRoster.razor).
+*@
+
+<PageTitle>Check-ins · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Payments" />
+<PaymentsNav OrganizationId="OrganizationId" Current="check-ins" />
+
+<p class="text-muted">Classes of per-class courses, from last week to two weeks ahead, with how many students checked in.
+   Open one to see who, and to mark anyone who didn't come. Their teachers can do the same from their Schedule.</p>
+
+<ClassDates Classes="classes" Link="RosterLink" />
+
+@code {
+    private List<ClassDate> classes = [];
+
+    protected override async Task LoadAsync() => classes = await Bookings.GetForOrganizationAsync(OrganizationId);
+
+    private string RosterLink(ClassDate item) => PaymentsRoster.Address(OrganizationId, item.Session.Id, item.Date);
+}

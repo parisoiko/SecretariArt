@@ -417,7 +417,9 @@ tr.waived td:not(.table-actions), .charge-card.waived h3 { text-decoration: line
 }
 a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inherit; }
 .class-row.booked { background: var(--tone-bg, var(--sa-violet-100)); }
-.class-row.past { opacity: 0.75; }
+/* Past classes: a paler card and greyed times, not opacity, which took the small grey text below 4.5:1 (step 15, axe). */
+.class-row.past { background: var(--sa-paper); }
+.class-row.past .class-time { color: var(--sa-muted); }
 .class-time { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 3.5rem; }
 .class-time span { display: block; font-weight: 400; color: var(--sa-muted); font-size: 0.85rem; }
 .class-what { flex: 1; min-width: 0; }
@@ -615,6 +617,8 @@ a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inheri
 /* Bootstrap's text-danger is too light on this pink (about 4:1); the darker red the timetable uses passes. Only seen on a
    day with a clash, which is why a crawl on a Tuesday found it. */
 .coming-list li.clash .text-danger { color: #b42318 !important; }
+/* Overdue amounts in the books: Bootstrap's red on the page background is 4.2:1; the same darker red passes. */
+.money.text-danger { color: #b42318 !important; }
 .coming-list small { display: block; color: var(--sa-muted); }
 .coming-time { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 3rem; }
 

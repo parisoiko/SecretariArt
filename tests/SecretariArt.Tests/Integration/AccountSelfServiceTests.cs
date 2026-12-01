@@ -170,7 +170,9 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
 
         string home = await browser.GetStringAsync("/");
         string account = await browser.GetStringAsync("/account/profile");
-        string admin = await browser.GetStringAsync($"/admin/{athens}/payments");
+        // The last MVC admin page, until step 15b: a student's page in the books.
+        string giorgos = factory.Query(db => db.Users.Single(u => u.Email == "giorgos@demo.secretariart.app").Id);
+        string admin = await browser.GetStringAsync($"/admin/{athens}/payments/students/{giorgos}");
         string blazorAdmin = await browser.GetStringAsync($"/admin/{athens}/courses");
         HttpResponseMessage missing = await browser.GetAsync("/no-such-page-here");
 
@@ -198,8 +200,10 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         await browser.SignInAsync("eleni@demo.secretariart.app");
         int athens = factory.Query(db => db.Organizations.Single(o => o.Name == "Athens Drama School").Id);
 
-        // An MVC page with an inline script (Prices): Blazor pages have none; theirs are in site.js.
-        HttpResponseMessage response = await browser.GetAsync($"/admin/{athens}/payments/prices");
+        // An MVC page with an inline script (a student's page in the books, until step 15b): Blazor pages have none;
+        // theirs are in site.js.
+        string giorgos = factory.Query(db => db.Users.Single(u => u.Email == "giorgos@demo.secretariart.app").Id);
+        HttpResponseMessage response = await browser.GetAsync($"/admin/{athens}/payments/students/{giorgos}");
 
         string policy = response.Headers.GetValues("Content-Security-Policy").Single();
         string nonce = Regex.Match(policy, "'nonce-([^']+)'").Groups[1].Value;

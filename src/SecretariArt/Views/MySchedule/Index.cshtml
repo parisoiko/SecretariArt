@@ -144,7 +144,9 @@ else if (Model.Tab == ScheduleTabs.CheckIns)
 {
     <p class="text-muted">Your per-class classes, from last week to two weeks ahead. Open one to see who checked in, and after
        the class, mark anyone who didn't come.</p>
-    <partial name="_ClassDates" model="@(new ClassDatesModel(Model.Classes, c => Url.Action("Roster", "MySchedule", new { organizationId = c.Organization.Id, sessionId = c.Session.Id, date = c.Date.ToString("yyyy-MM-dd") })!))" />
+    @* The Blazor list of class dates, as static HTML, until step 16 (as the week grid above). *@
+    <component type="typeof(SecretariArt.Components.Shared.ClassDates)" render-mode="Static" param-Classes="Model.Classes"
+               param-Link="@(new Func<ClassDate, string>(c => Url.Action("Roster", "MySchedule", new { organizationId = c.Organization.Id, sessionId = c.Session.Id, date = c.Date.ToString("yyyy-MM-dd") })!))" />
 }
 else @* Availability *@
 {

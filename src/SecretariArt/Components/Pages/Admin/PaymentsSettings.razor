@@ -1,0 +1,166 @@
+@page "/admin/{OrganizationId:int}/payments/settings"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IPaymentSetupService Setup
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Due dates, reminders and the no-show rule, and the named discounts: two forms on one page (FormName "settings" and
+    "discount"), plus one shared form for the Delete buttons. Replaces PaymentsController.Settings, AddDiscount and
+    DeleteDiscount, and Views/Payments/Settings.cshtml. site.js shows the cancellation hours only while no-shows are
+    billed (WebAssembly does that from step 21).
+*@
+
+@if (Input == null)
+{
+    return;
+}
+
+<PageTitle>Payment settings · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Payments" />
+<PaymentsNav OrganizationId="OrganizationId" Current="settings" />
+
+<form id="delete-discount" method="post" @formname="delete-discount" @onsubmit="DeleteDiscountAsync">
+    <AntiforgeryToken />
+</form>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <EditForm Model="Input" FormName="settings" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
+            <DataAnnotationsValidator />
+            <h2 class="section-title">Due dates and reminders</h2>
+
+            <div class="mb-3">
+                <label for="due-day" class="form-label">Fees are due on day</label>
+                <InputNumber id="due-day" @bind-Value="Input!.DueDay" min="1" max="28" class="form-control w-auto" aria-describedby="due-day-help" />
+                <ValidationMessage For="() => Input.DueDay" class="invalid-feedback d-block" />
+                <div class="form-text" id="due-day-help">Monthly fees are due on this day of their month; per-class charges on this day of the next month.</div>
+            </div>
+            <div class="mb-4">
+                <label for="reminder-days" class="form-label">Remind students this many days before</label>
+                <InputNumber id="reminder-days" @bind-Value="Input.ReminderDays" min="0" max="30" class="form-control w-auto" aria-describedby="reminder-help" />
+                <ValidationMessage For="() => Input.ReminderDays" class="invalid-feedback d-block" />
+                <div class="form-text" id="reminder-help">Students get a notification before a charge is due. 0: no reminders.</div>
+            </div>
+
+            <h2 class="section-title">Per-class courses</h2>
+            <div class="form-check mb-2">
+                <InputCheckbox id="bill-no-shows" @bind-Value="Input.BillNoShows" class="form-check-input bill-no-shows" />
+                <label for="bill-no-shows" class="form-check-label">Bill students who check in but don't come</label>
+            </div>
+            @* Only matters when no-shows are billed: hidden for the first paint here, then by site.js as the box changes. *@
+            <div class="mb-3 cancel-hours" hidden="@(!Input.BillNoShows)">
+                <label for="cancel-hours" class="form-label">Free cancellation until this many hours before the class</label>
+                <InputNumber id="cancel-hours" @bind-Value="Input.CancelHours" min="0" max="72" class="form-control w-auto" aria-describedby="cancel-help" />
+                <ValidationMessage For="() => Input.CancelHours" class="invalid-feedback d-block" />
+                <div class="form-text" id="cancel-help">Students who cancel later than this, or don't come, are billed for the class. They're told when they check in.</div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save settings</button>
+        </EditForm>
+    </div>
+
+    <div class="col-lg-5">
+        <section class="form-card" aria-labelledby="named-title">
+            <h2 class="section-title" id="named-title">Discounts</h2>
+            <p class="text-muted small">Discounts you give often. Give one to a student from their page in the books; you can also give one-off discounts there.</p>
+            @if (discounts.Count == 0)
+            {
+                <p><em>None yet.</em></p>
+            }
+            else
+            {
+                <ul class="slot-list mb-3">
+                    @foreach (var discount in discounts)
+                    {
+                        <li>
+                            <span><strong>@discount.Name</strong> @discount.Percent.ToString("0.##")%</span>
+                            <button type="submit" form="delete-discount" name="DeleteId" value="@discount.Id" class="btn btn-sm btn-link text-danger p-0"
+                                    data-confirm="@DeleteQuestion(discount)" aria-label="Delete @discount.Name"><i class="bi bi-x-circle" aria-hidden="true"></i> Delete</button>
+                        </li>
+                    }
+                </ul>
+            }
+            <EditForm Model="NewDiscount" FormName="discount" OnValidSubmit="AddDiscountAsync" method="post" class="row g-2 align-items-end" novalidate>
+                <DataAnnotationsValidator />
+                @if (discountError != null)
+                {
+                    <div class="col-12"><div class="alert alert-danger py-2 small mb-0" role="alert">@discountError</div></div>
+                }
+                <div class="col-7">
+                    <label class="form-label small mb-1" for="discount-name">Name</label>
+                    <InputText id="discount-name" @bind-Value="NewDiscount!.Name" maxlength="100" placeholder="e.g. Siblings" class="form-control form-control-sm" />
+                </div>
+                <div class="col-5">
+                    <label class="form-label small mb-1" for="discount-percent">%</label>
+                    @* Text, not a number field: "12,5" is how a percentage is written in Greek. *@
+                    <InputText id="discount-percent" @bind-Value="NewDiscount.Percent" inputmode="decimal" autocomplete="off" class="form-control form-control-sm" />
+                </div>
+                <div class="col-12">
+                    <ValidationMessage For="() => NewDiscount.Name" class="invalid-feedback d-block" />
+                    <ValidationMessage For="() => NewDiscount.Percent" class="invalid-feedback d-block" />
+                    <button type="submit" class="btn btn-sm btn-primary">Add discount</button>
+                </div>
+            </EditForm>
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // Each form fills its own model; the other is set in LoadAsync. (Field names Input.DueDay…, NewDiscount.Name…)
+    [SupplyParameterFromForm(FormName = "settings")] private PaymentSettingsViewModel? Input { get; set; }
+    [SupplyParameterFromForm(FormName = "discount")] private DiscountFormViewModel? NewDiscount { get; set; }
+    [SupplyParameterFromForm(FormName = "delete-discount")] private int? DeleteId { get; set; }
+
+    private List<Discount> discounts = [];
+    private string? discountError;
+
+    private string Address => $"admin/{OrganizationId}/payments/settings";
+
+    protected override async Task LoadAsync()
+    {
+        Input ??= PaymentSettingsViewModel.From(await Setup.GetSettingsAsync(OrganizationId));
+        NewDiscount ??= new();
+        discounts = await Setup.GetDiscountsAsync(OrganizationId);
+    }
+
+    private async Task SaveAsync()
+    {
+        Flash.Report(HttpContext, await Setup.SaveSettingsAsync(OrganizationId, Input!.ToInput()));
+        Navigation.NavigateTo(Address);
+    }
+
+    // A refused discount stays in its form, with what was typed and why (the MVC page lost both on a redirect).
+    private async Task AddDiscountAsync()
+    {
+        if (!MoneyText.TryParse(NewDiscount!.Percent, out decimal? percent, out string? unclear) || percent is null)
+        {
+            discountError = unclear ?? "Enter the percentage as a number, e.g. 25 or 12.5.";
+            return;
+        }
+        ServiceResult result = await Setup.AddDiscountAsync(OrganizationId, new DiscountInput(NewDiscount.Name, percent.Value));
+        if (!result.Succeeded)
+        {
+            discountError = result.Error;
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(Address);
+    }
+
+    private async Task DeleteDiscountAsync()
+    {
+        ServiceResult result = DeleteId is int id
+            ? await Setup.DeleteDiscountAsync(OrganizationId, id)
+            : ServiceResult.Fail("That discount doesn't exist any more.");
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(Address);
+    }
+
+    private static string DeleteQuestion(Discount discount) =>
+        $"Delete the {discount.Name} discount? Students who have it lose it, and this month's unpaid fees are worked out again. Paid and earlier charges keep their amounts.";
+}

@@ -1,0 +1,208 @@
+@page "/admin/{OrganizationId:int}/payments/prices"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IPaymentSetupService Setup
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Every course's and bundle's price, in one form of indexed rows (Input.Courses[0].Price…). Replaces
+    PaymentsController.Prices and Views/Payments/Prices.cshtml. Amounts are posted as text and read with MoneyText, so a
+    refused form shows back exactly what was typed and names the course that's wrong. site.js changes "a month"/"a class"
+    and switches the price box off when "No price yet" is chosen (WebAssembly does that from step 21).
+*@
+
+<PageTitle>Prices · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Payments" />
+<PaymentsNav OrganizationId="OrganizationId" Current="prices" />
+
+<p class="text-muted">
+    A course is paid either with a <strong>monthly fee</strong>, billed automatically each month of the term, or
+    <strong>per class attended</strong>: students check in to each class beforehand (which also keeps classes within their
+    places) and are billed for them after the month ends. A bundle can have its own monthly price, which replaces its
+    courses' prices for students who take the whole bundle.
+</p>
+
+@if (shown.Courses.Count == 0)
+{
+    <div class="empty-state small">
+        <i class="bi bi-tag" aria-hidden="true"></i>
+        <p>No courses yet. <a href="admin/@OrganizationId/courses/new">Add a course</a>, then give it a price here.</p>
+    </div>
+}
+else
+{
+    @* A plain form rather than an EditForm: the rows are plain inputs named by index, and the checks are MoneyText's
+       and the service's, not data annotations. *@
+    <form method="post" @formname="prices" @onsubmit="SaveAsync" novalidate>
+        <AntiforgeryToken />
+        @if (problems.Count > 0)
+        {
+            <div class="alert alert-danger" role="alert">
+                <ul class="mb-0">
+                    @foreach (string problem in problems)
+                    {
+                        <li>@problem</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <h2 class="section-title">Courses</h2>
+        <div class="table-responsive table-card mb-4">
+            <table class="table align-middle mb-0 table-stack">
+                <thead><tr><th>Course</th><th>Paid</th><th>Price (€)</th></tr></thead>
+                <tbody>
+                    @for (int i = 0; i < shown.Courses.Count; i++)
+                    {
+                        var row = shown.Courses[i];
+                        <tr>
+                            <td data-label="Course">
+                                <input type="hidden" name="Input.Courses[@i].Id" value="@row.Id" />
+                                <strong lang="@row.Name.Language()">@row.Name</strong>
+                            </td>
+                            <td data-label="Paid">
+                                <select class="form-select form-select-sm pricing-select" name="Input.Courses[@i].Pricing" aria-label="How @row.Name is paid" data-row="@i">
+                                    @foreach (var option in Options)
+                                    {
+                                        <option value="@option" selected="@(row.Pricing == option)">@option.Display()</option>
+                                    }
+                                </select>
+                            </td>
+                            <td data-label="Price (€)">
+                                <div class="input-group input-group-sm price-input">
+                                    <span class="input-group-text">€</span>
+                                    @* Off while the course has no way to be paid: a disabled field isn't posted, so it saves as no price. *@
+                                    <input class="form-control" type="text" inputmode="decimal" autocomplete="off" name="Input.Courses[@i].Price" id="price-@i"
+                                           value="@row.Price" disabled="@(row.Pricing == CoursePricing.NotSet)" aria-label="Price of @row.Name" />
+                                    <span class="input-group-text price-unit" id="unit-@i">@(row.Pricing == CoursePricing.PerClass ? "a class" : "a month")</span>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (shown.Bundles.Count > 0)
+        {
+            <h2 class="section-title">Bundles</h2>
+            <div class="table-responsive table-card mb-4">
+                <table class="table align-middle mb-0 table-stack">
+                    <thead><tr><th>Bundle</th><th>Monthly price (€)</th></tr></thead>
+                    <tbody>
+                        @for (int i = 0; i < shown.Bundles.Count; i++)
+                        {
+                            var row = shown.Bundles[i];
+                            <tr>
+                                <td data-label="Bundle">
+                                    <input type="hidden" name="Input.Bundles[@i].Id" value="@row.Id" />
+                                    <strong lang="@row.Name.Language()">@row.Name</strong>
+                                    <div class="text-muted small">@row.CourseNames</div>
+                                </td>
+                                <td data-label="Monthly price (€)">
+                                    <div class="input-group input-group-sm price-input">
+                                        <span class="input-group-text">€</span>
+                                        <input class="form-control" type="text" inputmode="decimal" autocomplete="off" name="Input.Bundles[@i].MonthlyPrice"
+                                               value="@row.MonthlyPrice" placeholder="Courses' own prices" aria-label="Monthly price of @row.Name" />
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        <button type="submit" class="btn btn-primary">Save prices</button>
+        <p class="form-text mt-2">Unpaid fees for this month follow the new prices. Anything already paid, or from earlier months, stays as it was.</p>
+    </form>
+}
+
+@code {
+    private static readonly CoursePricing[] Options = [CoursePricing.NotSet, CoursePricing.Monthly, CoursePricing.PerClass];
+
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // Filled from the post: Input.Courses[i].Id, .Pricing, .Price and Input.Bundles[i].Id, .MonthlyPrice. Null on a GET.
+    [SupplyParameterFromForm(FormName = "prices")] private PricesViewModel? Input { get; set; }
+
+    // What the page shows: the saved prices, with what was just typed on top after a refused post (QA, P3).
+    private PricesViewModel shown = new();
+    private List<string> problems = [];
+
+    protected override async Task LoadAsync()
+    {
+        shown = PricesViewModel.From(await Setup.GetPricesAsync(OrganizationId));
+        if (Input == null)
+        {
+            return;
+        }
+        // Matched by id, not position: a course added or deleted meanwhile mustn't shift the prices onto other rows.
+        foreach (CoursePriceRow row in shown.Courses)
+        {
+            if (Input.Courses.FirstOrDefault(c => c.Id == row.Id) is CoursePriceRow typed)
+            {
+                (row.Pricing, row.Price) = (typed.Pricing, typed.Price);
+            }
+        }
+        foreach (BundlePriceRow row in shown.Bundles)
+        {
+            if (Input.Bundles.FirstOrDefault(b => b.Id == row.Id) is BundlePriceRow typed)
+            {
+                row.MonthlyPrice = typed.MonthlyPrice;
+            }
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        // An amount that isn't one is named with its course; otherwise the service checks every price.
+        var courses = new List<CoursePriceInput>();
+        foreach (CoursePriceRow row in Input!.Courses)
+        {
+            if (TryRead(row.Price, NameOf(row.Id, shown.Courses.Select(c => (c.Id, c.Name)), "A course"), out decimal? price))
+            {
+                courses.Add(new CoursePriceInput(row.Id, row.Pricing, price ?? 0));
+            }
+        }
+        var bundles = new List<BundlePriceInput>();
+        foreach (BundlePriceRow row in Input.Bundles)
+        {
+            string name = $"{NameOf(row.Id, shown.Bundles.Select(b => (b.Id, b.Name)), "A bundle")} (bundle)";
+            if (TryRead(row.MonthlyPrice, name, out decimal? price))
+            {
+                bundles.Add(new BundlePriceInput(row.Id, price));
+            }
+        }
+        if (problems.Count > 0)
+        {
+            return;
+        }
+
+        ServiceResult result = await Setup.SavePricesAsync(OrganizationId, courses, bundles);
+        if (!result.Succeeded)
+        {
+            // One problem per line; the page shows them all, with what was typed (LoadAsync).
+            problems = result.Error!.Split('\n').ToList();
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo($"admin/{OrganizationId}/payments/prices");
+    }
+
+    // The amount (null when empty); or false, with the problem noted against the course or bundle.
+    private bool TryRead(string? typed, string name, out decimal? amount)
+    {
+        if (MoneyText.TryParse(typed, out amount, out string? unclear))
+        {
+            return true;
+        }
+        problems.Add(unclear != null ? $"{name}: {unclear}" : $"{name}: “{typed}” isn't an amount. Write it like 45 or 12.50.");
+        return false;
+    }
+
+    private static string NameOf(int id, IEnumerable<(int Id, string Name)> rows, string otherwise) =>
+        rows.FirstOrDefault(r => r.Id == id).Name ?? otherwise;
+}
