@@ -1,0 +1,125 @@
+@page "/admin/{OrganizationId:int}/bundles/new"
+@page "/admin/{OrganizationId:int}/bundles/{BundleId:int}/edit"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject ICourseService Courses
+@inject NavigationManager Navigation
+@inject FlashMessageService Flash
+
+@*
+    Adding a bundle and editing one, as ClassroomEdit does for rooms. Replaces BundlesController.Create and Edit
+    (GET and POST) and Views/Bundles/Edit.cshtml.
+*@
+
+@if (Input == null)
+{
+    return;
+}
+
+<PageTitle>@heading · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Bundles" />
+
+<div class="narrow">
+    <h2 class="section-title">@heading</h2>
+    @if (availableCourses.Count == 0)
+    {
+        <div class="empty-state small">
+            <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
+            <p>A bundle is made of courses, and there are none yet.
+               <a href="admin/@OrganizationId/courses/new">Add a course</a> first.</p>
+        </div>
+    }
+    else
+    {
+        <EditForm Model="Input" FormName="bundle" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
+            <DataAnnotationsValidator />
+            @if (error != null)
+            {
+                <div class="alert alert-danger" role="alert">@error</div>
+            }
+
+            <div class="mb-3">
+                <label for="name" class="form-label">Name</label>
+                <InputText id="name" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Year 1, Foundation, Summer intensive" autofocus />
+                <ValidationMessage For="() => Input.Name" class="invalid-feedback d-block" />
+            </div>
+            <div class="mb-3">
+                <label for="description" class="form-label">Description (optional)</label>
+                <InputTextArea id="description" @bind-Value="Input.Description" class="form-control" rows="2" maxlength="500" />
+                <ValidationMessage For="() => Input.Description" class="invalid-feedback d-block" />
+            </div>
+            <fieldset class="mb-4">
+                <legend class="form-label">Courses</legend>
+                @* Plain checkboxes named Input.CourseIds, one value per ticked course (see ClassroomEdit's features). *@
+                <div class="check-grid">
+                    @foreach (var course in availableCourses)
+                    {
+                        <label class="check-chip">
+                            <input type="checkbox" name="Input.CourseIds" value="@course.Id" checked="@Input.CourseIds.Contains(course.Id)" />
+                            <span lang="@course.Name.Language()">@course.Name</span>
+                        </label>
+                    }
+                </div>
+                <ValidationMessage For="() => Input.CourseIds" class="invalid-feedback d-block" />
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary">@(BundleId == null ? "Add bundle" : "Save")</button>
+            <a class="btn btn-link" href="@ListUrl">Cancel</a>
+        </EditForm>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // From the route on ".../{BundleId}/edit"; null on ".../new".
+    [Parameter] public int? BundleId { get; set; }
+
+    [SupplyParameterFromForm] private BundleViewModel? Input { get; set; }
+
+    // The courses to choose from. Not part of the form's model: the form binding would otherwise try to fill them
+    // from the post.
+    private List<Course> availableCourses = [];
+    private string heading = "";
+    private string? error;
+
+    private string ListUrl => $"admin/{OrganizationId}/bundles";
+
+    protected override async Task LoadAsync()
+    {
+        availableCourses = (await Courses.GetAllAsync(OrganizationId)).Select(o => o.Course).ToList();
+        if (BundleId is not int id)
+        {
+            Input ??= new BundleViewModel();
+            heading = "Add a bundle";
+            return;
+        }
+
+        Bundle? bundle = await Courses.FindBundleAsync(OrganizationId, id);
+        if (bundle == null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        Input ??= new BundleViewModel
+        {
+            Name = bundle.Name, Description = bundle.Description, CourseIds = bundle.Courses.Select(l => l.CourseId).ToList(),
+        };
+        heading = $"Edit {bundle.Name}";
+    }
+
+    private async Task SaveAsync()
+    {
+        ServiceResult result = BundleId is int id
+            ? await Courses.UpdateBundleAsync(OrganizationId, id, Input!.ToInput())
+            : await Courses.CreateBundleAsync(OrganizationId, Input!.ToInput());
+        if (!result.Succeeded)
+        {
+            error = result.Error;
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(ListUrl);
+    }
+}

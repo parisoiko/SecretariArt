@@ -21,6 +21,7 @@ has moved, and URLs never change.
 8. [My account: two forms on one page](#8-my-account-two-forms-on-one-page)
 9. [The admin area: a nested layout, sections, and Members](#9-the-admin-area-a-nested-layout-sections-and-members)
 9b. [Members' actions: an endpoint, a page and a form](#9b-members-actions-an-endpoint-a-page-and-a-form)
+10. [Classrooms and Bundles: one page for "new" and "edit"](#10-classrooms-and-bundles-one-page-for-new-and-edit)
 
 ---
 
@@ -692,3 +693,85 @@ changed. The working case, where a new code takes effect, is tested on a fresh o
 
 **Try it:** with a join request waiting, approve it from Home (you come back Home) and reject another from Members
 (the reject page has the sidebar). Making a new invite code asks first.
+
+## 10. Classrooms and Bundles: one page for "new" and "edit"
+
+**What moved:** the Classrooms and Bundles tabs, each with its add/edit form and Delete buttons, became four components
+in `Components/Pages/Admin/`: `Classrooms.razor`, `ClassroomEdit.razor`, `Bundles.razor` and `BundleEdit.razor`.
+`ClassroomsController`, `BundlesController` and their four views are gone. The addresses are the same.
+
+### One component, two addresses
+MVC had two actions per form, `Create` and `Edit`, and both rendered the same `Edit.cshtml`. A component can claim
+several addresses, one `@page` line each:
+```razor
+@page "/admin/{OrganizationId:int}/classrooms/new"
+@page "/admin/{OrganizationId:int}/classrooms/{ClassroomId:int}/edit"
+...
+[Parameter] public int? ClassroomId { get; set; }
+```
+On `.../new` the route has no `ClassroomId`, so the parameter stays `null`. The page asks "is there an id?" to choose
+the heading ("Add a classroom" / "Edit Main stage"), the button ("Add classroom" / "Save") and the service call
+(`CreateAsync` / `UpdateAsync`).
+
+**The id comes from the address, never from the form.** The MVC view model had an `Id` property marked
+`[ValidateNever]`, and the controller overwrote it from the route. The form model is filled from whatever is posted,
+so it shouldn't carry anything the person mustn't choose. `Id` is gone from `ClassroomViewModel` and `BundleViewModel`.
+The same goes for the list of courses to tick (`AvailableCourses`): it's a field of the page now, not part of the
+model, so the form binding never tries to fill it from the post.
+
+### Loading the form: `Input ??= ...`
+`[SupplyParameterFromForm] Input` is filled by Blazor when the form is posted. On a plain GET it's `null`, and
+`LoadAsync` fills it: a blank model for "new", or `ClassroomViewModel.From(classroom)` for "edit". On a post, `??=`
+keeps what was typed, so a refused form comes back as the person left it.
+
+### A 404 from a component: `NavigationManager.NotFound()`
+Another school's room, or a deleted one, must answer 404 with the friendly page, as `return NotFound()` did. In .NET
+10 a component calls `Navigation.NotFound()`. In static rendering that sets the status code before anything is sent,
+and the status-code middleware re-executes `/error/404` (step 1). The existing test
+(`ErrorPages_ShowTheFriendlyPage_ForVisitorsAndSignedInPeople`) didn't change and still passes.
+
+### Refusals from the service
+Validation attributes give messages next to the fields (`<ValidationMessage>`). A service refusal is different: "There's
+already a classroom called Main stage." MVC put it in `ModelState` and showed the summary. Here the page keeps it in
+a field (`error`) and shows it above the form. Not redirecting means the typed values stay.
+
+### A list of checkboxes
+Room features and a bundle's courses are "tick any number". Blazor has `InputCheckbox` for a single true/false box,
+but nothing for "several boxes, one list". So these are plain inputs, all with the same name:
+```razor
+<input type="checkbox" name="Input.Features" value="@feature" checked="@Input.Features.Contains(feature)" />
+```
+The browser sends `Input.Features=Piano&Input.Features=Mirrors`, and the form binding collects them into the
+`List<RoomFeatures>`.
+
+**The trap:** with no box ticked, the browser sends no `Input.Features` at all, and the list came back `null`, not
+empty. The page then crashed with a NullReferenceException (a 500), whether you unticked every feature or saved a
+bundle with no course. A new test found it. The fix is in the view models: the setter turns `null` into an empty list,
+using C# 14's `field` keyword:
+```csharp
+public List<RoomFeatures> Features { get; set => field = value ?? []; } = [];
+```
+`MinLength(1)` on `CourseIds` then says "Choose at least one course." as before. Courses and Rules have lists like
+this too (steps 11 and 13).
+
+### Delete: one form, a button per row, a confirmation per button
+This is the platform page's pattern (step 7): one always-present `<form id="delete" @formname="delete">`, and each
+row's button posts it with its own id (`form="delete" name="DeleteId" value="@classroom.Id"`). The service looks the
+id up within this organisation, so another school's id gets "We couldn't find that classroom."
+
+MVC put `data-confirm` on each row's form. There's one form now, so each button carries its own text, and `site.js`
+reads it from the button that sent the form: `e.submitter?.dataset.confirm ?? e.target.dataset.confirm`. The dialog
+still names what will go ("Delete Studio 2?").
+
+### Tests
+- The classroom form fields are `Input.*` now, plus `_handler` naming the form.
+- `SubmitFormPairsAsync` (`SecretariArtFactory.cs`) posts a name several times. A dictionary can't hold two
+  `Input.Features`, and posting just one would never show whether the list binds.
+- New tests: a room added with two features, edited down to none, refused for a duplicate name, then deleted. A bundle
+  refused with no course, added with two, edited to one, then deleted. Another school's bundle is a 404.
+- MVC links: `Views/Enrolments/Student.cshtml` linked to the Bundles tab with `asp-controller`. MVC can't name a Blazor
+  page and would render `href=""`, so it's a plain address now.
+
+**Try it:** add a classroom with a piano and mirrors, edit it and untick both, then delete it (cancel the
+confirmation once). Try deleting Main stage: it's in the timetable, so you get a message instead. Make a bundle
+without ticking a course.

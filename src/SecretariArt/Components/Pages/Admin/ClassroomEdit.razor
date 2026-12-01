@@ -1,0 +1,136 @@
+@page "/admin/{OrganizationId:int}/classrooms/new"
+@page "/admin/{OrganizationId:int}/classrooms/{ClassroomId:int}/edit"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IClassroomService ClassroomService
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Adding a classroom and editing one: the same form, so one component with two addresses. On "new" the route has no
+    ClassroomId, so it stays null. Replaces ClassroomsController.Create and Edit (GET and POST) and
+    Views/Classrooms/Edit.cshtml.
+*@
+
+@if (Input == null)
+{
+    return;
+}
+
+<PageTitle>@heading · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Classrooms" />
+
+<div class="narrow">
+    <h2 class="section-title">@heading</h2>
+    <EditForm Model="Input" FormName="classroom" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
+        <DataAnnotationsValidator />
+        @if (error != null)
+        {
+            @* A refusal from the service (e.g. a name already in use), shown above the form with what was typed kept. *@
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
+
+        <div class="row g-3 mb-3">
+            <div class="col-sm-8">
+                <label for="name" class="form-label">Name</label>
+                <InputText id="name" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Studio 2, Black box, Room 104" autofocus />
+                <ValidationMessage For="() => Input.Name" class="invalid-feedback d-block" />
+            </div>
+            <div class="col-sm-4">
+                <label for="capacity" class="form-label">Capacity (people)</label>
+                <InputNumber id="capacity" @bind-Value="Input.Capacity" min="1" class="form-control" />
+                <ValidationMessage For="() => Input.Capacity" class="invalid-feedback d-block" />
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="floor" class="form-label">Floor</label>
+            <InputSelect id="floor" @bind-Value="Input.Floor" class="form-select">
+                @foreach (var floor in Enum.GetValues<FloorType>())
+                {
+                    <option value="@floor">@floor.Display()</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => Input.Floor" class="invalid-feedback d-block" />
+        </div>
+        <fieldset class="mb-3">
+            <legend class="form-label">Features</legend>
+            @*
+                A list of ticked values. Blazor has no input component for "several checkboxes, one list", so these are
+                plain inputs named after the property (Input.Features); the browser sends one value per ticked box and
+                the form binding collects them into the list.
+            *@
+            <div class="check-grid">
+                @foreach (var feature in DisplayNames.AllFeatures)
+                {
+                    <label class="check-chip">
+                        <input type="checkbox" name="Input.Features" value="@feature" checked="@Input.Features.Contains(feature)" />
+                        <span>@feature.Display()</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+        <div class="form-check mb-3">
+            <InputCheckbox id="step-free" @bind-Value="Input.StepFreeAccess" class="form-check-input" />
+            <label for="step-free" class="form-check-label">Step-free access</label>
+        </div>
+        <div class="mb-4">
+            <label for="notes" class="form-label">Notes (optional)</label>
+            <InputTextArea id="notes" @bind-Value="Input.Notes" class="form-control" rows="2" maxlength="500" placeholder="e.g. Second floor, no lift; key at reception" />
+            <ValidationMessage For="() => Input.Notes" class="invalid-feedback d-block" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">@(ClassroomId == null ? "Add classroom" : "Save")</button>
+        <a class="btn btn-link" href="@ListUrl">Cancel</a>
+    </EditForm>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // From the route on ".../{ClassroomId}/edit"; null on ".../new". It is never a form field, so a posted form can't
+    // point the save at another room.
+    [Parameter] public int? ClassroomId { get; set; }
+
+    // Filled from the post when the form is sent; otherwise set in LoadAsync (blank, or the room as it is).
+    [SupplyParameterFromForm] private ClassroomViewModel? Input { get; set; }
+
+    private string heading = "";
+    private string? error;
+
+    private string ListUrl => $"admin/{OrganizationId}/classrooms";
+
+    protected override async Task LoadAsync()
+    {
+        if (ClassroomId is not int id)
+        {
+            Input ??= new ClassroomViewModel();
+            heading = "Add a classroom";
+            return;
+        }
+
+        // Only this organisation's rooms: another school's id (or a deleted room) is a 404, as in MVC.
+        Classroom? classroom = await ClassroomService.FindAsync(OrganizationId, id);
+        if (classroom == null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        Input ??= ClassroomViewModel.From(classroom);
+        heading = $"Edit {classroom.Name}";
+    }
+
+    private async Task SaveAsync()
+    {
+        ServiceResult result = ClassroomId is int id
+            ? await ClassroomService.UpdateAsync(OrganizationId, id, Input!.ToInput())
+            : await ClassroomService.CreateAsync(OrganizationId, Input!.ToInput());
+        if (!result.Succeeded)
+        {
+            error = result.Error;
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(ListUrl);
+    }
+}

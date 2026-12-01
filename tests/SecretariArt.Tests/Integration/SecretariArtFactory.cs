@@ -88,8 +88,13 @@ public static class BrowserExtensions
     // (anti-forgery token, and for a Blazor form its name, "_handler") with the given fields.
     // The form is the one named by a "_handler" field, if given (several Blazor forms post to the same page), or else
     // the one whose action is postUrl. A page with neither falls back to its first token.
-    public static async Task<HttpResponseMessage> SubmitFormAsync(
-        this HttpClient client, string pageUrl, string postUrl, Dictionary<string, string> fields)
+    public static Task<HttpResponseMessage> SubmitFormAsync(
+        this HttpClient client, string pageUrl, string postUrl, Dictionary<string, string> fields) =>
+        client.SubmitFormPairsAsync(pageUrl, postUrl, fields);
+
+    // The same, for a form that sends one name several times (a list of checkboxes: Input.Features=Piano&Input.Features=Mirrors).
+    public static async Task<HttpResponseMessage> SubmitFormPairsAsync(
+        this HttpClient client, string pageUrl, string postUrl, IEnumerable<KeyValuePair<string, string>> fields)
     {
         string page = await client.GetStringAsync(pageUrl);
         string postPath = PathOf(postUrl);
@@ -97,7 +102,9 @@ public static class BrowserExtensions
             .Select(m => (Action: Attr(m.Groups[1].Value, "action"), Hidden: HiddenFields(m.Groups[2].Value)))
             .Where(f => f.Hidden.ContainsKey(TokenField))  // only POST forms carry one; GET forms (filters) can share an action
             .ToList();
-        var chosen = fields.TryGetValue(HandlerField, out string? handler)
+        List<KeyValuePair<string, string>> form = fields.ToList();
+        string? handler = form.FirstOrDefault(f => f.Key == HandlerField).Value;
+        var chosen = handler != null
             ? forms.FirstOrDefault(f => f.Hidden.GetValueOrDefault(HandlerField) == handler)
             : forms.FirstOrDefault(f => PathOf(f.Action ?? pageUrl) == postPath);
 
@@ -105,12 +112,11 @@ public static class BrowserExtensions
             ?? HiddenFields(page).Where(h => h.Key == TokenField).ToDictionary();
         Assert.True(hidden.ContainsKey(TokenField), $"No anti-forgery token for {postUrl} on {pageUrl}.");
 
-        var form = new Dictionary<string, string>(fields);
         foreach (string name in new[] { TokenField, HandlerField })
         {
-            if (hidden.TryGetValue(name, out string? value))
+            if (hidden.TryGetValue(name, out string? value) && form.All(f => f.Key != name))
             {
-                form.TryAdd(name, value);
+                form.Add(new(name, value));
             }
         }
         return await client.PostAsync(postUrl, new FormUrlEncodedContent(form));

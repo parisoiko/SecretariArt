@@ -1,0 +1,90 @@
+@page "/admin/{OrganizationId:int}/bundles"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject ICourseService Courses
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Sets of courses taken together. Replaces BundlesController.Index and Delete, and Views/Bundles/Index.cshtml.
+    Adding and editing is one page, BundleEdit.razor. Delete works as on Classrooms: one form, a button per bundle.
+*@
+
+<PageTitle>Bundles · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Bundles" />
+
+<form id="delete" method="post" @formname="delete" @onsubmit="DeleteAsync">
+    <AntiforgeryToken />
+</form>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <p class="text-muted mb-0">Sets of courses taken together, such as a year of a programme. Enrol a student in a bundle to give them all its courses at once.</p>
+    <a class="btn btn-primary" href="admin/@OrganizationId/bundles/new"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add bundle</a>
+</div>
+
+@if (bundles.Count == 0)
+{
+    <div class="empty-state small">
+        <i class="bi bi-collection" aria-hidden="true"></i>
+        <p>No bundles yet. Make one (e.g. "Year 1") from courses you've already added.</p>
+    </div>
+}
+else
+{
+    <div class="org-grid">
+        @foreach (var bundle in bundles)
+        {
+            var courses = bundle.Courses.Select(l => l.Course!).OrderBy(c => c.Name).ToList();
+            int weeklyMinutes = courses.Sum(c => c.SessionMinutes * c.SessionsPerWeek);
+            <article class="org-card">
+                <div class="org-type">@DisplayNames.Plural(courses.Count, "course") · @DisplayNames.Minutes(weeklyMinutes) a week</div>
+                <h2 lang="@bundle.Name.Language()">@bundle.Name</h2>
+                @if (bundle.Description != null)
+                {
+                    <p class="text-muted small">@bundle.Description</p>
+                }
+                <ul class="bundle-courses">
+                    @foreach (var course in courses)
+                    {
+                        <li>
+                            <a href="admin/@OrganizationId/courses/@course.Id">@course.Name</a>
+                            @if (course.Groups.Count == 0)
+                            {
+                                <span class="text-warning-emphasis small"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> no groups</span>
+                            }
+                        </li>
+                    }
+                </ul>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-sm btn-outline-secondary" href="admin/@OrganizationId/bundles/@bundle.Id/edit"
+                       aria-label="Edit @bundle.Name"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
+                    <button type="submit" form="delete" name="DeleteId" value="@bundle.Id" class="btn btn-sm btn-outline-danger"
+                            data-confirm="Delete the bundle @bundle.Name? Students enrolled through it keep their courses."
+                            aria-label="Delete @bundle.Name">
+                        <i class="bi bi-trash" aria-hidden="true"></i> Delete
+                    </button>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "delete")] private int? DeleteId { get; set; }
+
+    private List<Bundle> bundles = [];
+
+    protected override async Task LoadAsync() => bundles = await Courses.GetBundlesAsync(OrganizationId);
+
+    private async Task DeleteAsync()
+    {
+        ServiceResult result = DeleteId is int id
+            ? await Courses.DeleteBundleAsync(OrganizationId, id)
+            : ServiceResult.Fail("We couldn't find that bundle.");
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo($"admin/{OrganizationId}/bundles");
+    }
+}

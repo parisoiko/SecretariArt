@@ -57,7 +57,8 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage room = await admin.SubmitFormAsync($"{root}/classrooms/new", $"{root}/classrooms/new", new()
         {
-            ["Name"] = $"Piano room {suffix}", ["Capacity"] = "6", ["Floor"] = nameof(FloorType.Carpet), ["Features"] = nameof(RoomFeatures.Piano),
+            ["Input.Name"] = $"Piano room {suffix}", ["Input.Capacity"] = "6", ["Input.Floor"] = nameof(FloorType.Carpet),
+            ["Input.Features"] = nameof(RoomFeatures.Piano), ["_handler"] = "classroom",
         });
         Assert.Contains($"Piano room {suffix} added.", await room.Content.ReadAsStringAsync());
         // The message alone isn't proof: the error page shows it too. Check where the redirect landed.
@@ -148,14 +149,119 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         int athensCourse = factory.Query(db => db.Courses.First(c => c.OrganizationId == Athens).Id);
 
         Assert.Equal(HttpStatusCode.NotFound, (await nikos.GetAsync($"{ownRoot}/classrooms/{athensRoom}/edit")).StatusCode);
+        int athensBundle = factory.Query(db => db.Bundles.First(b => b.OrganizationId == Athens).Id);
+        Assert.Equal(HttpStatusCode.NotFound, (await nikos.GetAsync($"{ownRoot}/bundles/{athensBundle}/edit")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await nikos.GetAsync($"{ownRoot}/courses/{athensCourse}")).StatusCode);
 
-        HttpResponseMessage delete = await nikos.SubmitFormAsync($"{ownRoot}/classrooms", $"{ownRoot}/classrooms/{athensRoom}/delete", []);
+        // The delete form names the room in a field (DeleteId); the page looks it up in its own organisation only.
+        HttpResponseMessage delete = await nikos.SubmitFormAsync($"{ownRoot}/classrooms", $"{ownRoot}/classrooms", new()
+        {
+            ["_handler"] = "delete", ["DeleteId"] = athensRoom.ToString(),
+        });
         Assert.Contains("We couldn&#x27;t find that classroom.", await delete.Content.ReadAsStringAsync());
         AssertLandedOn($"{ownRoot}/classrooms", delete);
         Assert.True(factory.Query(db => db.Classrooms.Any(c => c.Id == athensRoom)));
 
         string athensStudent = factory.Query(db => db.Users.Single(u => u.Email == Giorgos).Id);
         Assert.Equal(HttpStatusCode.NotFound, (await nikos.GetAsync($"{ownRoot}/enrolments/students/{athensStudent}")).StatusCode);
+    }
+
+    // Classrooms are a Blazor page since step 10: the form's fields are Input.*, and the features are plain checkboxes
+    // that send one value each, collected into a list.
+    [Fact]
+    public async Task AClassroom_IsAddedEditedAndDeleted_ThroughTheForms()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        string root = $"/admin/{Athens}";
+        string name = $"Studio {Guid.NewGuid().ToString("N")[..6]}";
+
+        HttpResponseMessage added = await admin.SubmitFormPairsAsync($"{root}/classrooms/new", $"{root}/classrooms/new",
+        [
+            new("_handler", "classroom"), new("Input.Name", name), new("Input.Capacity", "12"), new("Input.Floor", nameof(FloorType.SprungDanceFloor)),
+            new("Input.Features", nameof(RoomFeatures.Piano)), new("Input.Features", nameof(RoomFeatures.Mirrors)),
+        ]);
+        AssertLandedOn($"{root}/classrooms", added);
+        Classroom room = factory.Query(db => db.Classrooms.Single(c => c.Name == name));
+        Assert.Equal(RoomFeatures.Piano | RoomFeatures.Mirrors, room.Features);
+        Assert.Equal(FloorType.SprungDanceFloor, room.Floor);
+
+        // The edit page shows the room as it is.
+        string edit = await admin.GetStringAsync($"{root}/classrooms/{room.Id}/edit");
+        Assert.Contains($"value=\"{name}\"", edit);
+        Assert.Matches("""value="Piano"[^>]*checked""", edit);
+
+        // Unticking every feature sends no Input.Features at all: the list is empty, and the room loses them.
+        HttpResponseMessage saved = await admin.SubmitFormAsync($"{root}/classrooms/{room.Id}/edit", $"{root}/classrooms/{room.Id}/edit", new()
+        {
+            ["_handler"] = "classroom", ["Input.Name"] = name, ["Input.Capacity"] = "14", ["Input.Floor"] = nameof(FloorType.SprungDanceFloor),
+            ["Input.StepFreeAccess"] = "true",
+        });
+        Assert.Contains($"{name} saved.", await saved.Content.ReadAsStringAsync());
+        AssertLandedOn($"{root}/classrooms", saved);
+        room = factory.Query(db => db.Classrooms.Single(c => c.Id == room.Id));
+        Assert.Equal((RoomFeatures.None, 14, true), (room.Features, room.Capacity, room.StepFreeAccess));
+
+        // A name already in use: the service refuses, and the form comes back with what was typed.
+        HttpResponseMessage duplicate = await admin.SubmitFormAsync($"{root}/classrooms/new", $"{root}/classrooms/new", new()
+        {
+            ["_handler"] = "classroom", ["Input.Name"] = "Main stage", ["Input.Capacity"] = "77", ["Input.Floor"] = nameof(FloorType.Standard),
+        });
+        string refused = WebUtility.HtmlDecode(await duplicate.Content.ReadAsStringAsync());
+        Assert.Contains("There's already a classroom called Main stage.", refused);
+        Assert.Contains("value=\"77\"", refused);
+        AssertLandedOn($"{root}/classrooms/new", duplicate);
+
+        HttpResponseMessage deleted = await admin.SubmitFormAsync($"{root}/classrooms", $"{root}/classrooms", new()
+        {
+            ["_handler"] = "delete", ["DeleteId"] = room.Id.ToString(),
+        });
+        Assert.Contains($"{name} deleted.", await deleted.Content.ReadAsStringAsync());
+        AssertLandedOn($"{root}/classrooms", deleted);
+        Assert.False(factory.Query(db => db.Classrooms.Any(c => c.Id == room.Id)));
+    }
+
+    [Fact]
+    public async Task ABundle_IsAddedEditedAndDeleted_ThroughTheForms()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        string root = $"/admin/{Athens}";
+        string name = $"Summer {Guid.NewGuid().ToString("N")[..6]}";
+        int athens = Athens;
+        int[] courses = factory.Query(db => db.Courses.Where(c => c.OrganizationId == athens).OrderBy(c => c.Id).Select(c => c.Id).Take(2).ToArray());
+
+        // No course ticked: refused on the form, with the name kept.
+        HttpResponseMessage empty = await admin.SubmitFormAsync($"{root}/bundles/new", $"{root}/bundles/new", new()
+        {
+            ["_handler"] = "bundle", ["Input.Name"] = name,
+        });
+        string emptyPage = await empty.Content.ReadAsStringAsync();
+        Assert.Contains("Choose at least one course.", emptyPage);
+        Assert.Contains($"value=\"{name}\"", emptyPage);
+
+        HttpResponseMessage added = await admin.SubmitFormPairsAsync($"{root}/bundles/new", $"{root}/bundles/new",
+        [
+            new("_handler", "bundle"), new("Input.Name", name),
+            new("Input.CourseIds", courses[0].ToString()), new("Input.CourseIds", courses[1].ToString()),
+        ]);
+        Assert.Contains($"{name} added, with 2 courses.", await added.Content.ReadAsStringAsync());
+        AssertLandedOn($"{root}/bundles", added);
+        int bundleId = factory.Query(db => db.Bundles.Single(b => b.Name == name).Id);
+        Assert.Equal(courses, factory.Query(db => db.BundleCourses.Where(l => l.BundleId == bundleId).OrderBy(l => l.CourseId).Select(l => l.CourseId).ToArray()));
+
+        HttpResponseMessage saved = await admin.SubmitFormAsync($"{root}/bundles/{bundleId}/edit", $"{root}/bundles/{bundleId}/edit", new()
+        {
+            ["_handler"] = "bundle", ["Input.Name"] = name, ["Input.Description"] = "Four weeks in July", ["Input.CourseIds"] = courses[1].ToString(),
+        });
+        AssertLandedOn($"{root}/bundles", saved);
+        Assert.Equal([courses[1]], factory.Query(db => db.BundleCourses.Where(l => l.BundleId == bundleId).Select(l => l.CourseId).ToArray()));
+        Assert.Contains("Four weeks in July", await admin.GetStringAsync($"{root}/bundles"));
+
+        HttpResponseMessage deleted = await admin.SubmitFormAsync($"{root}/bundles", $"{root}/bundles", new()
+        {
+            ["_handler"] = "delete", ["DeleteId"] = bundleId.ToString(),
+        });
+        Assert.Contains($"{name} deleted.", await deleted.Content.ReadAsStringAsync());
+        AssertLandedOn($"{root}/bundles", deleted);
+        Assert.False(factory.Query(db => db.Bundles.Any(b => b.Id == bundleId)));
     }
 }

@@ -2,9 +2,10 @@
 // navigation swaps the page content without reloading scripts, so everything here listens on the document, which
 // stays the same.
 
-// Forms marked data-confirm (deletes, removals) ask first; the text names what will go.
+// Forms marked data-confirm (deletes, removals) ask first; the text names what will go. When one form serves a button
+// per row (Classrooms, Bundles), each button carries its own text: e.submitter is the button that sent the form.
 document.addEventListener('submit', e => {
-    const message = e.target.dataset?.confirm;
+    const message = e.submitter?.dataset?.confirm ?? e.target.dataset?.confirm;
     if (message && !confirm(message)) {
         e.preventDefault();
         e.stopImmediatePropagation();

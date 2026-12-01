@@ -1,0 +1,101 @@
+@page "/admin/{OrganizationId:int}/classrooms"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IClassroomService ClassroomService
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    The rooms classes can take place in. Replaces ClassroomsController.Index and Delete, and Views/Classrooms/Index.cshtml.
+    Adding and editing is one page, ClassroomEdit.razor.
+*@
+
+<PageTitle>Classrooms · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Classrooms" />
+
+@*
+    One form for every row's Delete button (as on the platform's waiting list, step 7): it is always there, so a post
+    for a room deleted in the meantime still finds its form, and the service answers "couldn't find". Each button
+    carries its own confirmation text (data-confirm), which site.js reads from the button that sent the form.
+*@
+<form id="delete" method="post" @formname="delete" @onsubmit="DeleteAsync">
+    <AntiforgeryToken />
+</form>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <p class="text-muted mb-0">The rooms sessions can take place in. Courses say what they need; the schedule only uses rooms that have it.</p>
+    <a class="btn btn-primary" href="admin/@OrganizationId/classrooms/new"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add classroom</a>
+</div>
+
+@if (classrooms.Count == 0)
+{
+    <div class="empty-state small">
+        <i class="bi bi-door-open" aria-hidden="true"></i>
+        <p>No classrooms yet. Add the rooms you teach in, with how many people they hold and what they have
+           (a piano, mirrors, a sprung floor…).</p>
+    </div>
+}
+else
+{
+    <div class="table-responsive table-card">
+        <table class="table align-middle mb-0 table-stack">
+            <thead><tr><th>Classroom</th><th>Capacity</th><th>Floor</th><th>Features</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody>
+                @foreach (var classroom in classrooms)
+                {
+                    <tr>
+                        <td data-label="Classroom">
+                            <strong lang="@classroom.Name.Language()">@classroom.Name</strong>
+                            @if (classroom.StepFreeAccess)
+                            {
+                                <span class="feature-badge" title="Step-free access"><i class="bi bi-universal-access" aria-hidden="true"></i> Step-free</span>
+                            }
+                            @if (classroom.Notes != null)
+                            {
+                                <div class="text-muted small">@classroom.Notes</div>
+                            }
+                        </td>
+                        <td data-label="Capacity">@classroom.Capacity</td>
+                        <td data-label="Floor">@classroom.Floor.Display()</td>
+                        <td data-label="Features">
+                            @foreach (var feature in classroom.Features.Split())
+                            {
+                                <span class="feature-badge">@feature.Display()</span>
+                            }
+                        </td>
+                        <td class="text-end text-nowrap table-actions">
+                            <a class="btn btn-sm btn-outline-secondary" href="admin/@OrganizationId/classrooms/@classroom.Id/edit"
+                               aria-label="Edit @classroom.Name"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
+                            <button type="submit" form="delete" name="DeleteId" value="@classroom.Id" class="btn btn-sm btn-outline-danger"
+                                    data-confirm="Delete @classroom.Name?" aria-label="Delete @classroom.Name">
+                                <i class="bi bi-trash" aria-hidden="true"></i> Delete
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // The clicked row's id; only filled when the "delete" form was posted.
+    [SupplyParameterFromForm(FormName = "delete")] private int? DeleteId { get; set; }
+
+    private List<Classroom> classrooms = [];
+
+    protected override async Task LoadAsync() => classrooms = await ClassroomService.GetAllAsync(OrganizationId);
+
+    // The service only finds rooms of this organisation, so another school's id is "couldn't find".
+    private async Task DeleteAsync()
+    {
+        ServiceResult result = DeleteId is int id
+            ? await ClassroomService.DeleteAsync(OrganizationId, id)
+            : ServiceResult.Fail("We couldn't find that classroom.");
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo($"admin/{OrganizationId}/classrooms");
+    }
+}

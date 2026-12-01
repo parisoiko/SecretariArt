@@ -115,7 +115,8 @@ public class ClassroomViewModel
     public FloorType? Floor { get; set; } = FloorType.Standard;
 
     [Display(Name = "Features")]
-    public List<RoomFeatures> Features { get; set; } = [];
+    // Never null: with no box ticked the browser sends nothing, and Blazor's form binding then sets the list to null.
+    public List<RoomFeatures> Features { get; set => field = value ?? []; } = [];
 
     [Display(Name = "Step-free access")]
     public bool StepFreeAccess { get; set; }
@@ -123,12 +124,9 @@ public class ClassroomViewModel
     [StringLength(500, ErrorMessage = "Keep the notes under 500 characters."), Display(Name = "Notes (optional)")]
     public string? Notes { get; set; }
 
-    // Null when adding a new classroom.
-    [ValidateNever] public int? Id { get; set; }
-
     public static ClassroomViewModel From(Classroom classroom) => new()
     {
-        Id = classroom.Id, Name = classroom.Name, Capacity = classroom.Capacity, Floor = classroom.Floor,
+        Name = classroom.Name, Capacity = classroom.Capacity, Floor = classroom.Floor,
         Features = classroom.Features.Split().ToList(), StepFreeAccess = classroom.StepFreeAccess, Notes = classroom.Notes,
     };
 
@@ -216,10 +214,8 @@ public class BundleViewModel
     public string? Description { get; set; }
 
     [Required(ErrorMessage = "Choose at least one course."), MinLength(1, ErrorMessage = "Choose at least one course."), Display(Name = "Courses")]
-    public List<int> CourseIds { get; set; } = [];
-
-    [ValidateNever] public int? Id { get; set; }
-    [ValidateNever] public IReadOnlyList<Course> AvailableCourses { get; set; } = [];
+    // Never null, as ClassroomViewModel.Features: MinLength then says "choose at least one".
+    public List<int> CourseIds { get; set => field = value ?? []; } = [];
 
     public BundleInput ToInput() => new(Name, Description, CourseIds);
 }
