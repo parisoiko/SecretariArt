@@ -22,6 +22,7 @@ has moved, and URLs never change.
 9. [The admin area: a nested layout, sections, and Members](#9-the-admin-area-a-nested-layout-sections-and-members)
 9b. [Members' actions: an endpoint, a page and a form](#9b-members-actions-an-endpoint-a-page-and-a-form)
 10. [Classrooms and Bundles: one page for "new" and "edit"](#10-classrooms-and-bundles-one-page-for-new-and-edit)
+11. [Courses: a page with four kinds of form](#11-courses-a-page-with-four-kinds-of-form)
 
 ---
 
@@ -775,3 +776,82 @@ still names what will go ("Delete Studio 2?").
 **Try it:** add a classroom with a piano and mirrors, edit it and untick both, then delete it (cancel the
 confirmation once). Try deleting Main stage: it's in the timetable, so you get a message instead. Make a bundle
 without ticking a course.
+
+## 11. Courses: a page with four kinds of form
+
+**What moved:** the Courses tab became four components in `Components/Pages/Admin/`: `Courses.razor` (the list),
+`CourseEdit.razor` (new and edit), `CourseDetails.razor` (one course, its groups and students) and `GroupEdit.razor`
+(new and edit group). "Add students" became an endpoint (`Extensions/CourseEndpoints.cs`). `CoursesController` and its
+four views are gone. The addresses are the same.
+
+### Two addresses with different ids (`GroupEdit.razor`)
+```razor
+@page "/admin/{OrganizationId:int}/courses/{CourseId:int}/groups/new"
+@page "/admin/{OrganizationId:int}/courses/groups/{GroupId:int}/edit"
+```
+Step 10's pages had one optional id. Here "new" names the course and "edit" names the group, so the component has two
+nullable parameters and exactly one of them is set. For "edit" the course comes from the group. Either way, a course
+or group of another school is a 404.
+
+### Choosing a form for each action
+The course page has four actions, and each uses the form that fits it:
+
+| Action | How | Why |
+|---|---|---|
+| Delete the course | a page form, `@formname="delete-course"` | one per page, nothing to choose |
+| Delete a group | one page form, a button per group (`form="delete-group" name="DeleteGroupId"`) | step 10's pattern: the form is always there, so a group already deleted gets "couldn't find" |
+| Add students | a form per group posting to an endpoint | see below |
+| Remove a student | the MVC enrolments action, for now | it belongs to Enrolments (step 12); `returnUrl` brings you back to the group |
+
+**Why "Add students" is an endpoint.** Each group has its own list of checkboxes:
+- One shared form would mix the ticks of every group.
+- A page form per group would need a name per group (`add-students-12`). If someone deleted the group in another
+  tab, the post would name a form that no longer exists, and Blazor would answer with an error page.
+
+An endpoint at the old address (`/admin/{organizationId}/courses/groups/{groupId}/students`) avoids both. It uses
+the same `.RequireAuthorization(OrganizationAdmin)` and `.RequireAntiforgeryToken()` as approve (step 9b). It reads the
+ticked `StudentIds` from the form, and the service answers "Tick the students to add." when there are none.
+
+### Attributes Razor components can't parse
+The MVC delete button had this attribute:
+```razor
+data-confirm="Delete @course.Name@(groupCount > 0 ? $", with its {…}" : "")?@OffTimetable(…) This can't be undone."
+```
+That's text and several expressions, with quotes inside the expressions. MVC views accept it, but the component
+compiler stops with "Unexpected token". The text is now built in C#, in `DeleteCourseConfirmation()` and
+`DeleteGroupConfirmation(group)`, and the attribute is just `data-confirm="@DeleteCourseConfirmation()"`. It's easier
+to read too.
+
+### The student filter moves to `site.js`
+The details view had its own inline script for "Filter by name". Like the people filter (step 9), it now sits in
+`site.js`, listening on the document and using the same accent-insensitive key (`peopleKey`). Inline scripts on
+Blazor pages don't run again after enhanced navigation, so this matters in step 17.
+
+### View models: only what the form posts
+Like step 10: `CourseViewModel` lost `Id`, `AvailableTeachers` and `Rules`, and `GroupViewModel` lost `Id`, `Course`,
+`CourseTeachers` and `Enrolled`. Those are now fields of the page. `RequiredFeatures` and `TeacherIds` got the
+never-null setter. `CourseDetailsViewModel` and `AddStudentsViewModel` are gone.
+
+### Tests
+- The course and group forms post `Input.*` with `_handler` ("course", "group").
+- `ACoursesPage_RunsItsGroups_ThroughTheForms` runs the whole page on a fresh course:
+  - two room needs, edited down to none;
+  - groups A and B, with the next free letter suggested;
+  - adding students: none ticked is refused, two are added;
+  - removing one, back to the group's address;
+  - deleting group B, then the course.
+- `AddingStudents_NeedsTheFormsToken_AndStaysInTheOrganisation` has three cases:
+  - Without the form's token: 400. I removed the check once and the test failed, then passed with it back.
+  - Patras's admin through his own address: "couldn't find that group".
+  - Patras's admin through Athens' address: the no-access page.
+  - In every case the group's enrolments are unchanged.
+- The skip-link test used Courses as its example MVC admin page. It now uses Enrolments, and also checks the Blazor
+  admin skip link on Courses.
+
+**Also fixed:** on a Tuesday, Dimitra's Home shows her clashing classes under "Today" in Bootstrap's red on a pink row,
+which is about 4:1 contrast (axe wants 4.5:1). The crawl only found it because it ran on a Tuesday. `site.css` now
+uses the timetable's darker red there.
+
+**Try it:** add a course with a room need and a teacher, then add two groups (the second suggests "B"). Add students
+to A and use the name filter. Remove one: you come back to group A. Delete group B, then the course: each
+confirmation says what goes with it.

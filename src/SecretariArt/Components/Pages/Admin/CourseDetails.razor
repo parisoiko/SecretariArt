@@ -1,0 +1,256 @@
+@page "/admin/{OrganizationId:int}/courses/{CourseId:int}"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject ICourseService CourseService
+@inject IMembershipService Memberships
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    One course: what it is, its groups and who is in them. Replaces CoursesController.Details, Delete, DeleteGroup and
+    AddStudents, and Views/Courses/Details.cshtml. Four kinds of form:
+    - Delete the course: a form of this page (@formname="delete-course").
+    - Delete a group: one form of this page, a button per group (as on Classrooms, step 10).
+    - Add students to a group: a form per group, posting to an endpoint (Extensions/CourseEndpoints.cs). Each group
+      has its own list of checkboxes, so one shared form won't do, and a page form per group would need a name per
+      group: a post for a group deleted in the meantime would find no form of that name and fail.
+    - Remove a student: still the MVC enrolments action until step 12; it comes back here, to the group.
+*@
+
+@if (overview == null)
+{
+    return;
+}
+
+@{
+    var course = overview.Course;
+    int groupCount = course.Groups.Count;
+}
+
+<PageTitle>@course.Name · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Courses" />
+
+<form id="delete-group" method="post" @formname="delete-group" @onsubmit="DeleteGroupAsync">
+    <AntiforgeryToken />
+</form>
+
+<a class="back-link" href="admin/@OrganizationId/courses"><i class="bi bi-arrow-left" aria-hidden="true"></i> All courses</a>
+
+<section class="detail-card mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+        <div>
+            <h2 class="mb-1" lang="@course.Name.Language()">@course.Name</h2>
+            @if (course.Description != null)
+            {
+                <p class="text-muted mb-2">@course.Description</p>
+            }
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-sm btn-outline-secondary" href="admin/@OrganizationId/courses/@course.Id/edit"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
+            <form method="post" @formname="delete-course" @onsubmit="DeleteCourseAsync"
+                  data-confirm="@DeleteCourseConfirmation()">
+                <AntiforgeryToken />
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> Delete</button>
+            </form>
+        </div>
+    </div>
+    <dl class="facts">
+        <div><dt>Meets</dt><dd>@course.SessionsPerWeek × @DisplayNames.Minutes(course.SessionMinutes) a week</dd></div>
+        <div>
+            <dt>Room needs</dt>
+            <dd>
+                @if (course.RequiredFeatures == RoomFeatures.None)
+                {
+                    <span class="text-muted">Any room</span>
+                }
+                @foreach (var feature in course.RequiredFeatures.Split())
+                {
+                    <span class="feature-badge">@feature.Display()</span>
+                }
+            </dd>
+        </div>
+        <div>
+            <dt>Teachers</dt>
+            <dd>@(course.Teachers.Count == 0 ? "None yet" : string.Join(", ", course.Teachers.Select(t => t.Teacher!.FullName)))</dd>
+        </div>
+        @if (course.Bundles.Count > 0)
+        {
+            <div><dt>In bundles</dt><dd>@string.Join(", ", course.Bundles.Select(b => b.Bundle!.Name))</dd></div>
+        }
+    </dl>
+    @if (overview.Warnings.Count > 0)
+    {
+        <ul class="warning-list mb-0">
+            @foreach (var warning in overview.Warnings)
+            {
+                <li><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @warning</li>
+            }
+        </ul>
+    }
+</section>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h2 class="section-title mb-0">Groups</h2>
+    <a class="btn btn-primary btn-sm" href="admin/@OrganizationId/courses/@course.Id/groups/new"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add group</a>
+</div>
+
+@if (groupCount == 0)
+{
+    <div class="empty-state small">
+        <i class="bi bi-people" aria-hidden="true"></i>
+        <p>No groups yet. A group is one class of this course (e.g. A, B, Evening) with its own places and teacher.</p>
+    </div>
+}
+
+@foreach (var group in course.Groups)
+{
+    int free = group.Capacity - group.Enrolments.Count;
+    // Per-class courses: places are per class (students check in), so enrolling isn't limited by them.
+    bool perClass = course.Pricing == CoursePricing.PerClass;
+    string groupUrl = $"/admin/{OrganizationId}/courses/{course.Id}#group-{group.Id}";
+    // A group's own teacher can't also be one of its students.
+    var candidates = studentsNotTaking.Where(s => s.Id != group.TeacherId).ToList();
+    <section class="group-card mb-3" id="group-@group.Id">
+        <div class="group-head">
+            <div>
+                <h3>Group @group.Name</h3>
+                <div class="text-muted small">
+                    @(group.Teacher?.FullName ?? "No teacher yet") ·
+                    @(perClass ? $"{DisplayNames.Plural(group.Enrolments.Count, "student")} · {group.Capacity} places per class" : $"{group.Enrolments.Count} of {group.Capacity} places taken")
+                </div>
+                @if (overview.GroupWarnings.TryGetValue(group.Id, out string? groupWarning))
+                {
+                    <div class="text-warning-emphasis small"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @groupWarning</div>
+                }
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-secondary" href="admin/@OrganizationId/courses/groups/@group.Id/edit"
+                   aria-label="Edit group @group.Name"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
+                <button type="submit" form="delete-group" name="DeleteGroupId" value="@group.Id" class="btn btn-sm btn-outline-danger"
+                        aria-label="Delete group @group.Name"
+                        data-confirm="@DeleteGroupConfirmation(group)">
+                    <i class="bi bi-trash" aria-hidden="true"></i> Delete
+                </button>
+            </div>
+        </div>
+        @if (!perClass)
+        {
+            <div class="capacity-bar" role="img" aria-label="@group.Enrolments.Count of @group.Capacity places taken">
+                <span style="width: @(group.Capacity == 0 ? 0 : Math.Min(100, group.Enrolments.Count * 100 / group.Capacity))%"></span>
+            </div>
+        }
+
+        @if (group.Enrolments.Count > 0)
+        {
+            <ul class="roster">
+                @foreach (var enrolment in group.Enrolments.OrderBy(e => e.Student!.LastName).ThenBy(e => e.Student!.FirstName))
+                {
+                    <li>
+                        <a lang="@enrolment.Student!.FullName.Language()" href="admin/@OrganizationId/enrolments/students/@enrolment.StudentId">@enrolment.Student!.FullName</a>
+                        @if (enrolment.Bundle != null)
+                        {
+                            <span class="text-muted small">via @enrolment.Bundle.Name</span>
+                        }
+                        @* Still an MVC action (step 12 moves it). returnUrl brings the admin back to this group. *@
+                        <form action="admin/@OrganizationId/enrolments/@enrolment.Id/remove?returnUrl=@Uri.EscapeDataString(groupUrl)" method="post" class="d-inline"
+                              data-confirm="Remove @enrolment.Student.FullName from @course.Name?">
+                            <AntiforgeryToken />
+                            <button class="btn btn-link btn-sm text-danger p-0 ms-1" aria-label="Remove @enrolment.Student.FullName"><i class="bi bi-x-circle" aria-hidden="true"></i></button>
+                        </form>
+                    </li>
+                }
+            </ul>
+        }
+
+        @if ((perClass || free > 0) && candidates.Count > 0)
+        {
+            <details class="add-students">
+                <summary><i class="bi bi-person-plus" aria-hidden="true"></i> Add students@(perClass ? "" : $" ({DisplayNames.Plural(free, "free place")})")</summary>
+                <form action="admin/@OrganizationId/courses/groups/@group.Id/students" method="post">
+                    <AntiforgeryToken />
+                    @* The name filter is in site.js: it only hides chips. *@
+                    <input type="search" class="form-control form-control-sm mb-2 student-filter" placeholder="Filter by name" aria-label="Filter students by name" />
+                    <div class="check-grid students">
+                        @foreach (var student in candidates)
+                        {
+                            <label class="check-chip" data-name="@TextMatch.Key(student.FullName)">
+                                <input type="checkbox" name="StudentIds" value="@student.Id" />
+                                <span lang="@student.FullName.Language()">@student.FullName</span>
+                            </label>
+                        }
+                    </div>
+                    <button type="submit" class="btn btn-sm btn-primary mt-2">Add to group @group.Name</button>
+                </form>
+            </details>
+        }
+        else if ((perClass || free > 0) && group.Enrolments.Count == 0)
+        {
+            <p class="text-muted small mb-0 mt-2">No approved students yet: share your invite code on the Members tab.</p>
+        }
+    </section>
+}
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter] public int CourseId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "delete-group")] private int? DeleteGroupId { get; set; }
+
+    private CourseOverview? overview;
+    // Approved students not yet taking the course, for "Add students" on each group.
+    private List<ApplicationUser> studentsNotTaking = [];
+
+    private string DetailsUrl => $"admin/{OrganizationId}/courses/{CourseId}";
+
+    protected override async Task LoadAsync()
+    {
+        overview = await CourseService.GetAsync(OrganizationId, CourseId);
+        if (overview == null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+
+        var taking = overview.Course.Groups.SelectMany(g => g.Enrolments).Select(e => e.StudentId).ToHashSet();
+        studentsNotTaking = (await Memberships.GetActivePeopleAsync(OrganizationId, MembershipRole.Student))
+            .Where(s => !taking.Contains(s.Id)).ToList();
+    }
+
+    // The confirmations say what goes with it. (Built here: an attribute mixing text and several expressions with
+    // quotes inside is more than a Razor component attribute can parse.)
+    private string DeleteCourseConfirmation()
+    {
+        Course course = overview!.Course;
+        int groups = course.Groups.Count;
+        string with = groups > 0 ? $", with its {DisplayNames.Plural(groups, "group")} and {DisplayNames.Plural(overview.Enrolled, "enrolment")}" : "";
+        return $"Delete {course.Name}{with}?{OffTimetable(course.Groups.Sum(g => g.Sessions.Count))} This can't be undone.";
+    }
+
+    private string DeleteGroupConfirmation(CourseGroup group)
+    {
+        int students = group.Enrolments.Count;
+        string unenrolled = students > 0 ? $" {DisplayNames.Plural(students, "student")} will no longer be enrolled in it." : "";
+        return $"Delete group {group.Name} of {overview!.Course.Name}?{unenrolled}{OffTimetable(group.Sessions.Count)}";
+    }
+
+    // Deleting takes classes off the timetable too; the confirmation says so, as the result does (QA, S5).
+    private static string OffTimetable(int classes) => classes == 0 ? "" :
+        $" {DisplayNames.Plural(classes, "weekly class", "weekly classes")} will come off the timetable, and the people in them will be told.";
+
+    private async Task DeleteCourseAsync()
+    {
+        Flash.Report(HttpContext, await CourseService.DeleteAsync(OrganizationId, CourseId));
+        Navigation.NavigateTo($"admin/{OrganizationId}/courses");
+    }
+
+    private async Task DeleteGroupAsync()
+    {
+        ServiceResult result = DeleteGroupId is int id
+            ? await CourseService.DeleteGroupAsync(OrganizationId, id)
+            : ServiceResult.Fail("We couldn't find that group.");
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(DetailsUrl);
+    }
+}

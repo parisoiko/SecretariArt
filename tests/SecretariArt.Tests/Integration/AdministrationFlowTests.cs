@@ -67,7 +67,8 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         string courseName = $"Singing {suffix}";
         HttpResponseMessage created = await admin.SubmitFormAsync($"{root}/courses/new", $"{root}/courses/new", new()
         {
-            ["Name"] = courseName, ["SessionMinutes"] = "60", ["SessionsPerWeek"] = "1", ["RequiredFeatures"] = nameof(RoomFeatures.Piano),
+            ["_handler"] = "course", ["Input.Name"] = courseName, ["Input.SessionMinutes"] = "60", ["Input.SessionsPerWeek"] = "1",
+            ["Input.RequiredFeatures"] = nameof(RoomFeatures.Piano),
         });
         string coursePage = await created.Content.ReadAsStringAsync();
         Assert.Contains($"{courseName} added. Add a group to it", coursePage); // lands on the new course's page
@@ -75,7 +76,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         AssertLandedOn($"{root}/courses/{courseId}", created);
 
         HttpResponseMessage group = await admin.SubmitFormAsync($"{root}/courses/{courseId}/groups/new", $"{root}/courses/{courseId}/groups/new",
-            new() { ["Name"] = "A", ["Capacity"] = "6" });
+            new() { ["_handler"] = "group", ["Input.Name"] = "A", ["Input.Capacity"] = "6" });
         AssertLandedOn($"{root}/courses/{courseId}", group);
         int groupId = factory.Query(db => db.CourseGroups.Single(g => g.CourseId == courseId).Id);
 
@@ -115,7 +116,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage course = await admin.SubmitFormAsync($"{root}/courses/new", $"{root}/courses/new", new()
         {
-            ["Name"] = "Marathon rehearsal", ["SessionMinutes"] = "600", ["SessionsPerWeek"] = "1",
+            ["_handler"] = "course", ["Input.Name"] = "Marathon rehearsal", ["Input.SessionMinutes"] = "600", ["Input.SessionsPerWeek"] = "1",
         });
         string page = await course.Content.ReadAsStringAsync();
         Assert.Contains("Sessions must last between 45 min and 3 h", page);
@@ -263,5 +264,113 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         Assert.Contains($"{name} deleted.", await deleted.Content.ReadAsStringAsync());
         AssertLandedOn($"{root}/bundles", deleted);
         Assert.False(factory.Query(db => db.Bundles.Any(b => b.Id == bundleId)));
+    }
+
+    // The course page since step 11: its own forms (delete the course, delete a group), the add-students endpoint and
+    // the remove-a-student MVC action, all on a fresh course.
+    [Fact]
+    public async Task ACoursesPage_RunsItsGroups_ThroughTheForms()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        int athens = Athens;
+        string root = $"/admin/{athens}";
+        string name = $"Mime {Guid.NewGuid().ToString("N")[..6]}";
+
+        // Two room needs (repeated Input.RequiredFeatures), then edited down to none.
+        HttpResponseMessage created = await admin.SubmitFormPairsAsync($"{root}/courses/new", $"{root}/courses/new",
+        [
+            new("_handler", "course"), new("Input.Name", name), new("Input.SessionMinutes", "60"), new("Input.SessionsPerWeek", "1"),
+            new("Input.RequiredFeatures", nameof(RoomFeatures.Mirrors)), new("Input.RequiredFeatures", nameof(RoomFeatures.SoundSystem)),
+        ]);
+        int courseId = factory.Query(db => db.Courses.Single(c => c.Name == name).Id);
+        string details = $"{root}/courses/{courseId}";
+        AssertLandedOn(details, created);
+        Assert.Equal(RoomFeatures.Mirrors | RoomFeatures.SoundSystem, factory.Query(db => db.Courses.Single(c => c.Id == courseId).RequiredFeatures));
+
+        HttpResponseMessage edited = await admin.SubmitFormAsync($"{details}/edit", $"{details}/edit", new()
+        {
+            ["_handler"] = "course", ["Input.Name"] = name, ["Input.SessionMinutes"] = "90", ["Input.SessionsPerWeek"] = "1",
+        });
+        AssertLandedOn(details, edited);
+        Assert.Equal((RoomFeatures.None, 90), factory.Query(db => db.Courses.Where(c => c.Id == courseId).Select(c => new ValueTuple<RoomFeatures, int>(c.RequiredFeatures, c.SessionMinutes)).Single()));
+
+        // Two groups; the form suggests the next free letter.
+        foreach (string group in new[] { "A", "B" })
+        {
+            string form = await admin.GetStringAsync($"{details}/groups/new");
+            Assert.Contains($"value=\"{group}\"", form);
+            await admin.SubmitFormAsync($"{details}/groups/new", $"{details}/groups/new", new()
+            {
+                ["_handler"] = "group", ["Input.Name"] = group, ["Input.Capacity"] = "5",
+            });
+        }
+        int groupA = factory.Query(db => db.CourseGroups.Single(g => g.CourseId == courseId && g.Name == "A").Id);
+        int groupB = factory.Query(db => db.CourseGroups.Single(g => g.CourseId == courseId && g.Name == "B").Id);
+
+        // Add students: none ticked is refused; two ticked are enrolled, and the post comes back to the course.
+        string addUrl = $"{root}/courses/groups/{groupA}/students";
+        HttpResponseMessage none = await admin.SubmitFormAsync(details, addUrl, []);
+        Assert.Contains("Tick the students to add.", await none.Content.ReadAsStringAsync());
+        AssertLandedOn(details, none);
+
+        string[] students = factory.Query(db => db.Memberships
+            .Where(m => m.OrganizationId == athens && m.Role == MembershipRole.Student && m.Status == MembershipStatus.Active)
+            .OrderBy(m => m.UserId).Select(m => m.UserId).Take(2).ToArray());
+        HttpResponseMessage added = await admin.SubmitFormPairsAsync(details, addUrl,
+            [new("StudentIds", students[0]), new("StudentIds", students[1])]);
+        AssertLandedOn(details, added);
+        Assert.Equal(2, factory.Query(db => db.Enrolments.Count(e => e.GroupId == groupA)));
+
+        // Remove one: the MVC action, which returns to the course page.
+        int enrolment = factory.Query(db => db.Enrolments.First(e => e.GroupId == groupA).Id);
+        HttpResponseMessage removed = await admin.SubmitFormAsync(details,
+            $"{root}/enrolments/{enrolment}/remove?returnUrl={Uri.EscapeDataString($"{details}#group-{groupA}")}", []);
+        Assert.Contains("is no longer enrolled in", await removed.Content.ReadAsStringAsync());
+        AssertLandedOn(details, removed);
+
+        // Delete group B: the page's one delete-group form, naming the group in a field.
+        HttpResponseMessage groupDeleted = await admin.SubmitFormAsync(details, details, new()
+        {
+            ["_handler"] = "delete-group", ["DeleteGroupId"] = groupB.ToString(),
+        });
+        Assert.Contains($"Group B of {name} deleted", await groupDeleted.Content.ReadAsStringAsync());
+        AssertLandedOn(details, groupDeleted);
+        Assert.False(factory.Query(db => db.CourseGroups.Any(g => g.Id == groupB)));
+
+        HttpResponseMessage deleted = await admin.SubmitFormAsync(details, details, new() { ["_handler"] = "delete-course" });
+        Assert.Contains($"{name} deleted", await deleted.Content.ReadAsStringAsync());
+        AssertLandedOn($"{root}/courses", deleted);
+        Assert.False(factory.Query(db => db.Courses.Any(c => c.Id == courseId)));
+    }
+
+    // The add-students endpoint is a plain endpoint, so it must refuse a missing token itself (see step 9b), and it
+    // must not reach another school's group, through either school's address.
+    [Fact]
+    public async Task AddingStudents_NeedsTheFormsToken_AndStaysInTheOrganisation()
+    {
+        int athens = Athens, patras = Patras;
+        int athensGroup = factory.Query(db => db.CourseGroups.First(g => g.OrganizationId == athens).Id);
+        string student = factory.Query(db => db.Memberships
+            .First(m => m.OrganizationId == athens && m.Role == MembershipRole.Student && m.Status == MembershipStatus.Active
+                        && !db.Enrolments.Any(e => e.StudentId == m.UserId && e.GroupId == athensGroup)).UserId);
+        int before = factory.Query(db => db.Enrolments.Count(e => e.GroupId == athensGroup));
+
+        HttpClient eleni = await SignedInAsync(Eleni);
+        HttpResponseMessage tokenless = await eleni.PostAsync($"/admin/{athens}/courses/groups/{athensGroup}/students",
+            new FormUrlEncodedContent([new("StudentIds", student)]));
+        Assert.Equal(HttpStatusCode.BadRequest, tokenless.StatusCode);
+
+        HttpClient nikos = await SignedInAsync(Nikos);
+        // Through his own school's address: the group isn't found there.
+        HttpResponseMessage own = await nikos.SubmitFormPairsAsync($"/admin/{patras}/courses", $"/admin/{patras}/courses/groups/{athensGroup}/students",
+            [new("StudentIds", student)]);
+        Assert.Contains("We couldn&#x27;t find that group.", await own.Content.ReadAsStringAsync());
+        AssertLandedOn($"/admin/{patras}/courses", own);
+        // Through Athens' address: the policy turns him away.
+        HttpResponseMessage theirs = await nikos.SubmitFormPairsAsync($"/admin/{patras}/courses", $"/admin/{athens}/courses/groups/{athensGroup}/students",
+            [new("StudentIds", student)]);
+        Assert.Contains("have access to this page", await theirs.Content.ReadAsStringAsync());
+
+        Assert.Equal(before, factory.Query(db => db.Enrolments.Count(e => e.GroupId == athensGroup)));
     }
 }

@@ -170,7 +170,8 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
 
         string home = await browser.GetStringAsync("/");
         string account = await browser.GetStringAsync("/account/profile");
-        string admin = await browser.GetStringAsync($"/admin/{athens}/courses");
+        string admin = await browser.GetStringAsync($"/admin/{athens}/enrolments");
+        string blazorAdmin = await browser.GetStringAsync($"/admin/{athens}/courses");
         HttpResponseMessage missing = await browser.GetAsync("/no-such-page-here");
 
         // Blazor pages: the page's own address with #content. With <base href="/">, a bare "#content" meant
@@ -185,6 +186,9 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         Assert.Contains("<a class=\"skip-link\" href=\"#admin-content\">", admin);
         Assert.Contains("id=\"admin-content\"", admin);
         Assert.Contains("aria-current=\"page\"", admin);
+        // Blazor admin pages: their own address, past the sidebar.
+        Assert.Contains($"<a class=\"skip-link\" href=\"/admin/{athens}/courses#admin-content\"", blazorAdmin);
+        Assert.Contains("id=\"admin-content\"", blazorAdmin);
     }
 
     [Fact]

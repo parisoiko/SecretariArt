@@ -51,6 +51,13 @@ document.addEventListener('input', e => {
     if (e.target.matches?.('.people-search')) filterPeople();
 });
 
+// Course page, "Add students": narrow a group's long list of students by typing part of a name (same rule as above).
+document.addEventListener('input', e => {
+    if (!e.target.matches?.('.student-filter')) return;
+    const term = peopleKey(e.target.value);
+    e.target.closest('form').querySelectorAll('[data-name]').forEach(chip => chip.hidden = !chip.dataset.name.includes(term));
+});
+
 // Admin pages on a phone: the sections become one row that scrolls sideways; bring the current one into view.
 // (Run once per page load. When enhanced navigation comes back in step 17, this needs Blazor's 'enhancedload' too.)
 document.addEventListener('DOMContentLoaded', () =>

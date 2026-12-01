@@ -18,7 +18,7 @@
 {
     <div class="alert alert-info">
         <i class="bi bi-info-circle me-2" aria-hidden="true"></i>There are no courses to enrol in yet.
-        <a asp-controller="Courses" asp-action="Create" asp-route-organizationId="@organization.Id">Add a course</a> first.
+        <a href="/admin/@organization.Id/courses/new">Add a course</a> first.
     </div>
 }
 

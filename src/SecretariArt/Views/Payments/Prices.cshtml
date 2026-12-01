@@ -22,7 +22,7 @@
 {
     <div class="empty-state small">
         <i class="bi bi-tag" aria-hidden="true"></i>
-        <p>No courses yet. <a asp-controller="Courses" asp-action="Create" asp-route-organizationId="@organization.Id">Add a course</a>, then give it a price here.</p>
+        <p>No courses yet. <a href="/admin/@organization.Id/courses/new">Add a course</a>, then give it a price here.</p>
     </div>
 }
 else

@@ -34,7 +34,7 @@
                         {
                             <tr>
                                 <td data-label="Course">
-                                    <a asp-controller="Courses" asp-action="Details" asp-route-organizationId="@organization.Id" asp-route-courseId="@enrolment.CourseId">@enrolment.Course!.Name</a>
+                                    <a href="/admin/@organization.Id/courses/@enrolment.CourseId">@enrolment.Course!.Name</a>
                                     @if (enrolment.Bundle != null)
                                     {
                                         <div class="text-muted small">via @enrolment.Bundle.Name</div>
@@ -67,7 +67,7 @@
             @if (choices.Count == 0)
             {
                 <p class="text-muted mb-0">No course has a group yet. Add groups on the
-                    <a asp-controller="Courses" asp-action="Index" asp-route-organizationId="@organization.Id">Courses</a> tab.</p>
+                    <a href="/admin/@organization.Id/courses">Courses</a> tab.</p>
             }
             else
             {

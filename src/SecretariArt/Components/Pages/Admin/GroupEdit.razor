@@ -1,0 +1,142 @@
+@page "/admin/{OrganizationId:int}/courses/{CourseId:int}/groups/new"
+@page "/admin/{OrganizationId:int}/courses/groups/{GroupId:int}/edit"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject ICourseService CourseService
+@inject IMembershipService Memberships
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Adding a group to a course and editing one. The two addresses carry different ids: "new" names the course, "edit"
+    names the group (whose course is looked up). Replaces CoursesController.CreateGroup and EditGroup (GET and POST)
+    and Views/Courses/EditGroup.cshtml.
+*@
+
+@if (Input == null || course == null)
+{
+    return;
+}
+
+<PageTitle>@heading · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Courses" />
+
+<div class="narrow">
+    <h2 class="section-title">@heading</h2>
+    <EditForm Model="Input" FormName="group" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
+        <DataAnnotationsValidator />
+        @if (error != null)
+        {
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
+
+        <div class="row g-3 mb-3">
+            <div class="col-sm-6">
+                <label for="name" class="form-label">Group name</label>
+                <InputText id="name" @bind-Value="Input.Name" class="form-control" placeholder="e.g. A, B, Evening" autofocus />
+                <ValidationMessage For="() => Input.Name" class="invalid-feedback d-block" />
+            </div>
+            <div class="col-sm-6">
+                <label for="capacity" class="form-label">Places</label>
+                <InputNumber id="capacity" @bind-Value="Input.Capacity" min="@Math.Max(1, enrolled)" class="form-control" />
+                <ValidationMessage For="() => Input.Capacity" class="invalid-feedback d-block" />
+                @if (enrolled > 0)
+                {
+                    <div class="form-text">@enrolled already enrolled.</div>
+                }
+            </div>
+        </div>
+        <div class="mb-4">
+            <label for="teacher" class="form-label">Teacher</label>
+            <InputSelect id="teacher" @bind-Value="Input.TeacherId" class="form-select">
+                <option value="">Not decided yet</option>
+                @foreach (var teacher in courseTeachers)
+                {
+                    <option value="@teacher.Id">@teacher.FullName</option>
+                }
+            </InputSelect>
+            <div class="form-text">
+                @if (courseTeachers.Count == 0)
+                {
+                    <text>The course has no teachers yet. </text>
+                }
+                Choose from the course's teachers;
+                <a href="admin/@OrganizationId/courses/@course.Id/edit">add teachers to the course</a>
+                to see more here.
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">@(GroupId == null ? "Add group" : "Save")</button>
+        <a class="btn btn-link" href="@CourseUrl">Cancel</a>
+    </EditForm>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // One or the other, depending on the address: CourseId on ".../{CourseId}/groups/new", GroupId on ".../groups/{GroupId}/edit".
+    [Parameter] public int? CourseId { get; set; }
+    [Parameter] public int? GroupId { get; set; }
+
+    [SupplyParameterFromForm] private GroupViewModel? Input { get; set; }
+
+    private Course? course;
+    private List<ApplicationUser> courseTeachers = [];
+    private int enrolled;
+    private string heading = "";
+    private string? error;
+
+    private string CourseUrl => $"admin/{OrganizationId}/courses/{course!.Id}";
+
+    protected override async Task LoadAsync()
+    {
+        if (GroupId is int groupId)
+        {
+            CourseGroup? group = await CourseService.FindGroupAsync(OrganizationId, groupId);
+            if (group == null)
+            {
+                Navigation.NotFound();
+                return;
+            }
+            course = group.Course!;
+            enrolled = group.Enrolments.Count;
+            Input ??= new GroupViewModel { Name = group.Name, Capacity = group.Capacity, TeacherId = group.TeacherId };
+            heading = $"Edit group {group.Name} of {course.Name}";
+        }
+        else
+        {
+            CourseOverview? overview = await CourseService.GetAsync(OrganizationId, CourseId!.Value);
+            if (overview == null)
+            {
+                Navigation.NotFound();
+                return;
+            }
+            course = overview.Course;
+            // A sensible first suggestion: the next free letter. The teacher starts as "Not decided yet": pre-selecting
+            // the course's teacher assigned them to groups by accident when several groups were added in a row (QA, M3).
+            var taken = course.Groups.Select(g => g.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            Input ??= new GroupViewModel { Name = Enumerable.Range('A', 26).Select(c => ((char)c).ToString()).FirstOrDefault(n => !taken.Contains(n)) ?? "" };
+            heading = $"Add a group to {course.Name}";
+        }
+
+        // Only the course's own teachers can take a group.
+        var teacherIds = course.Teachers.Select(t => t.TeacherId).ToHashSet();
+        courseTeachers = (await Memberships.GetActivePeopleAsync(OrganizationId, MembershipRole.Teacher))
+            .Where(t => teacherIds.Contains(t.Id)).ToList();
+    }
+
+    private async Task SaveAsync()
+    {
+        ServiceResult result = GroupId is int groupId
+            ? await CourseService.UpdateGroupAsync(OrganizationId, groupId, Input!.ToInput())
+            : await CourseService.CreateGroupAsync(OrganizationId, course!.Id, Input!.ToInput());
+        if (!result.Succeeded)
+        {
+            error = result.Error;
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(CourseUrl);
+    }
+}

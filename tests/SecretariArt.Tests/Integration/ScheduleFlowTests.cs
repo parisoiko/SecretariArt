@@ -74,7 +74,7 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         // Stage combat has no group in the demo data: add one through the form, as an admin would.
         int course = factory.Query(db => db.Courses.Single(c => c.OrganizationId == Athens && c.Name == "Stage combat").Id);
         string groups = $"/admin/{Athens}/courses/{course}/groups/new";
-        await admin.SubmitFormAsync(groups, groups, new() { ["Name"] = "Fri", ["Capacity"] = "10" });
+        await admin.SubmitFormAsync(groups, groups, new() { ["_handler"] = "group", ["Input.Name"] = "Fri", ["Input.Capacity"] = "10" });
         int stageCombat = factory.Query(db => db.CourseGroups.Single(g => g.CourseId == course && g.Name == "Fri").Id);
         int studioA = factory.Query(db => db.Classrooms.Single(c => c.OrganizationId == Athens && c.Name == "Studio A").Id);
 

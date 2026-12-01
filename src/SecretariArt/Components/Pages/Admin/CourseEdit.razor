@@ -1,0 +1,153 @@
+@page "/admin/{OrganizationId:int}/courses/new"
+@page "/admin/{OrganizationId:int}/courses/{CourseId:int}/edit"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject ICourseService CourseService
+@inject IRulesService RulesService
+@inject IMembershipService Memberships
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Adding a course and editing one (as ClassroomEdit, step 10). Replaces CoursesController.Create and Edit (GET and
+    POST) and Views/Courses/Edit.cshtml. A new course opens on its own page, where its first group is added.
+*@
+
+@if (Input == null)
+{
+    return;
+}
+
+<PageTitle>@heading · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Courses" />
+
+<div class="narrow">
+    <h2 class="section-title">@heading</h2>
+    <EditForm Model="Input" FormName="course" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
+        <DataAnnotationsValidator />
+        @if (error != null)
+        {
+            @* A refusal from the service: a name in use, or a length the rules don't allow. *@
+            <div class="alert alert-danger" role="alert">@error</div>
+        }
+
+        <div class="mb-3">
+            <label for="name" class="form-label">Name</label>
+            <InputText id="name" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Acting I, Ballet for beginners, Life drawing" autofocus />
+            <ValidationMessage For="() => Input.Name" class="invalid-feedback d-block" />
+        </div>
+        <div class="mb-3">
+            <label for="description" class="form-label">Description (optional)</label>
+            <InputTextArea id="description" @bind-Value="Input.Description" class="form-control" rows="2" maxlength="500" />
+            <ValidationMessage For="() => Input.Description" class="invalid-feedback d-block" />
+        </div>
+        <div class="row g-3 mb-1">
+            <div class="col-sm-6">
+                <label for="minutes" class="form-label">Session length (minutes)</label>
+                <InputNumber id="minutes" @bind-Value="Input.SessionMinutes" step="@rules.SlotMinutes" class="form-control" />
+                <ValidationMessage For="() => Input.SessionMinutes" class="invalid-feedback d-block" />
+            </div>
+            <div class="col-sm-6">
+                <label for="per-week" class="form-label">Sessions per week</label>
+                <InputNumber id="per-week" @bind-Value="Input.SessionsPerWeek" class="form-control" />
+                <ValidationMessage For="() => Input.SessionsPerWeek" class="invalid-feedback d-block" />
+            </div>
+        </div>
+        <p class="form-text mb-3">
+            Your rules allow sessions of @DisplayNames.Minutes(rules.MinSessionMinutes)–@DisplayNames.Minutes(rules.MaxSessionMinutes)
+            in steps of @rules.SlotMinutes minutes, @rules.MinSessionsPerWeek–@rules.MaxSessionsPerWeek times a week.
+            <a href="admin/@OrganizationId/rules">Change the rules</a>
+        </p>
+        <fieldset class="mb-3">
+            <legend class="form-label">The room needs</legend>
+            @* Plain checkboxes, one value per ticked box (see ClassroomEdit). *@
+            <div class="check-grid">
+                @foreach (var feature in DisplayNames.AllFeatures)
+                {
+                    <label class="check-chip">
+                        <input type="checkbox" name="Input.RequiredFeatures" value="@feature" checked="@Input.RequiredFeatures.Contains(feature)" />
+                        <span>@feature.Display()</span>
+                    </label>
+                }
+            </div>
+        </fieldset>
+        <fieldset class="mb-4">
+            <legend class="form-label">Teachers who can teach it</legend>
+            @if (teachers.Count == 0)
+            {
+                <p class="text-muted small mb-0">
+                    No approved teachers yet. Share your invite code on the
+                    <a href="admin/@OrganizationId/members">Members</a>
+                    tab; you can add teachers to the course later.
+                </p>
+            }
+            else
+            {
+                <div class="check-grid">
+                    @foreach (var teacher in teachers)
+                    {
+                        <label class="check-chip">
+                            <input type="checkbox" name="Input.TeacherIds" value="@teacher.Id" checked="@Input.TeacherIds.Contains(teacher.Id)" />
+                            <span lang="@teacher.FullName.Language()">@teacher.FullName</span>
+                        </label>
+                    }
+                </div>
+            }
+        </fieldset>
+
+        <button type="submit" class="btn btn-primary">@(CourseId == null ? "Add course" : "Save")</button>
+        <a class="btn btn-link" href="@(CourseId == null ? $"admin/{OrganizationId}/courses" : $"admin/{OrganizationId}/courses/{CourseId}")">Cancel</a>
+    </EditForm>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // From the route on ".../{CourseId}/edit"; null on ".../new".
+    [Parameter] public int? CourseId { get; set; }
+
+    [SupplyParameterFromForm] private CourseViewModel? Input { get; set; }
+
+    // What the form shows besides the model: the rules (for the hint and the step) and the teachers to tick.
+    private OrganizationRules rules = new();
+    private List<ApplicationUser> teachers = [];
+    private string heading = "";
+    private string? error;
+
+    protected override async Task LoadAsync()
+    {
+        rules = await RulesService.GetAsync(OrganizationId);
+        teachers = (await Memberships.GetActivePeopleAsync(OrganizationId, MembershipRole.Teacher)).ToList();
+        if (CourseId is not int id)
+        {
+            Input ??= new CourseViewModel();
+            heading = "Add a course";
+            return;
+        }
+
+        Course? course = await CourseService.FindAsync(OrganizationId, id);
+        if (course == null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        Input ??= CourseViewModel.From(course);
+        heading = $"Edit {course.Name}";
+    }
+
+    private async Task SaveAsync()
+    {
+        ServiceResult result = CourseId is int id
+            ? await CourseService.UpdateAsync(OrganizationId, id, Input!.ToInput())
+            : await CourseService.CreateAsync(OrganizationId, Input!.ToInput());
+        if (!result.Succeeded)
+        {
+            error = result.Error;
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        // Both go to the course's page: a new one to add its first group.
+        Navigation.NavigateTo($"admin/{OrganizationId}/courses/{CourseId ?? result.CreatedId}");
+    }
+}

@@ -154,19 +154,16 @@ public class CourseViewModel
     [Display(Name = "Sessions per week")]
     public int? SessionsPerWeek { get; set; }
 
+    // Never null, as ClassroomViewModel.Features.
     [Display(Name = "The room needs")]
-    public List<RoomFeatures> RequiredFeatures { get; set; } = [];
+    public List<RoomFeatures> RequiredFeatures { get; set => field = value ?? []; } = [];
 
     [Display(Name = "Teachers who can teach it")]
-    public List<string> TeacherIds { get; set; } = [];
-
-    [ValidateNever] public int? Id { get; set; }
-    [ValidateNever] public IReadOnlyList<ApplicationUser> AvailableTeachers { get; set; } = [];
-    [ValidateNever] public OrganizationRules Rules { get; set; } = new();
+    public List<string> TeacherIds { get; set => field = value ?? []; } = [];
 
     public static CourseViewModel From(Course course) => new()
     {
-        Id = course.Id, Name = course.Name, Description = course.Description, SessionMinutes = course.SessionMinutes,
+        Name = course.Name, Description = course.Description, SessionMinutes = course.SessionMinutes,
         SessionsPerWeek = course.SessionsPerWeek, RequiredFeatures = course.RequiredFeatures.Split().ToList(),
         TeacherIds = course.Teachers.Select(t => t.TeacherId).ToList(),
     };
@@ -188,20 +185,7 @@ public class GroupViewModel
     [Display(Name = "Teacher")]
     public string? TeacherId { get; set; }
 
-    [ValidateNever] public int? Id { get; set; }
-    [ValidateNever] public Course Course { get; set; } = new();
-    [ValidateNever] public IReadOnlyList<ApplicationUser> CourseTeachers { get; set; } = [];
-    [ValidateNever] public int Enrolled { get; set; }
-
     public GroupInput ToInput() => new(Name, Capacity!.Value, string.IsNullOrEmpty(TeacherId) ? null : TeacherId);
-}
-
-public class CourseDetailsViewModel
-{
-    public required CourseOverview Overview { get; init; }
-
-    // Approved students not yet taking the course, for "Add students" on each group.
-    public required IReadOnlyList<ApplicationUser> StudentsNotTaking { get; init; }
 }
 
 public class BundleViewModel
@@ -252,10 +236,4 @@ public class EnrolInBundleViewModel
     public int? BundleId { get; set; }
 
     public string? PreferredGroup { get; set; }
-}
-
-public class AddStudentsViewModel
-{
-    [Required(ErrorMessage = "Tick the students to add."), MinLength(1, ErrorMessage = "Tick the students to add.")]
-    public List<string> StudentIds { get; set; } = [];
 }

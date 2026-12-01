@@ -161,7 +161,7 @@
             <h2 class="section-title" id="groups-title">Groups</h2>
             @if (schedule.Groups.Count == 0)
             {
-                <p class="text-muted">No groups yet: add them on the <a asp-controller="Courses" asp-action="Index" asp-route-organizationId="@organization.Id">Courses</a> tab.</p>
+                <p class="text-muted">No groups yet: add them on the <a href="/admin/@organization.Id/courses">Courses</a> tab.</p>
             }
             <ul class="group-progress">
                 @foreach (var progress in schedule.Groups)

@@ -612,6 +612,9 @@ a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inheri
 .coming-list { list-style: none; margin: 0 0 0.35rem; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.875rem; }
 .coming-list li { display: flex; gap: 0.75rem; padding: 0.5rem 0.75rem; border-radius: 0.5rem; background: var(--sa-card); border: 1px solid var(--sa-line); }
 .coming-list li.clash { border-color: #e9b4b4; background: #fdf3f3; }
+/* Bootstrap's text-danger is too light on this pink (about 4:1); the darker red the timetable uses passes. Only seen on a
+   day with a clash, which is why a crawl on a Tuesday found it. */
+.coming-list li.clash .text-danger { color: #b42318 !important; }
 .coming-list small { display: block; color: var(--sa-muted); }
 .coming-time { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 3rem; }
 
