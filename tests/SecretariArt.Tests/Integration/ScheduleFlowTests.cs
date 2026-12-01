@@ -25,6 +25,13 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
     private static async Task<string> PageAsync(HttpResponseMessage response) =>
         WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
+    // A message alone isn't proof: the error page shows it too. Where the redirect landed is.
+    private static void AssertLandedOn(string path, HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(path, response.RequestMessage!.RequestUri!.AbsolutePath, ignoreCase: true);
+    }
+
     [Fact]
     public async Task AnAdmin_GeneratesADraft_LooksAtIt_AndDiscardsIt_WithoutChangingTheTimetable()
     {
@@ -34,10 +41,10 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         Assert.Contains("Generate a timetable", WebUtility.HtmlDecode(await admin.GetStringAsync(root)));
 
         // Every Athens group already has its classes: filling gaps has nothing to do, and says so.
-        HttpResponseMessage nothing = await admin.SubmitFormAsync($"{root}/generate", $"{root}/generate", new() { ["mode"] = nameof(GenerationMode.FillGaps) });
+        HttpResponseMessage nothing = await admin.SubmitFormAsync($"{root}/generate", $"{root}/generate", new() { ["_handler"] = "generate", ["Mode"] = nameof(GenerationMode.FillGaps) });
         Assert.Contains("Every group already has all its classes", await PageAsync(nothing));
 
-        HttpResponseMessage generated = await admin.SubmitFormAsync($"{root}/generate", $"{root}/generate", new() { ["mode"] = nameof(GenerationMode.StartOver) });
+        HttpResponseMessage generated = await admin.SubmitFormAsync($"{root}/generate", $"{root}/generate", new() { ["_handler"] = "generate", ["Mode"] = nameof(GenerationMode.StartOver) });
         string draft = await PageAsync(generated);
         Assert.Contains("Draft timetable", draft);
         Assert.Contains("Draft ready in", draft);
@@ -45,7 +52,7 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         Assert.Contains("New: Acting I · A", draft);
         Assert.Equal(before, factory.Query(db => db.ClassSessions.Count(s => s.OrganizationId == Athens)));
 
-        HttpResponseMessage discarded = await admin.SubmitFormAsync($"{root}/draft", $"{root}/draft/discard", []);
+        HttpResponseMessage discarded = await admin.SubmitFormAsync($"{root}/draft", $"{root}/draft", new() { ["_handler"] = "discard" });
         Assert.Contains("Draft discarded. The timetable is as it was.", await PageAsync(discarded));
         Assert.False(factory.Query(db => db.ScheduleDrafts.Any(d => d.OrganizationId == Athens)));
     }
@@ -81,14 +88,17 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         // Studio A has Movement for actors on Tuesday 18:00–19:30.
         HttpResponseMessage clash = await admin.SubmitFormAsync(root, root, new()
         {
-            ["GroupId"] = stageCombat.ToString(), ["Day"] = nameof(DayOfWeek.Tuesday), ["Starts"] = "18:00", ["ClassroomId"] = studioA.ToString(),
+            ["_handler"] = "add-class", ["Input.GroupId"] = stageCombat.ToString(), ["Input.Day"] = nameof(DayOfWeek.Tuesday), ["Input.Starts"] = "18:00", ["Input.ClassroomId"] = studioA.ToString(),
         });
-        Assert.Contains("Studio A is taken by Movement for actors (group A) on Tuesday 18:00–19:30.", await PageAsync(clash));
+        string clashPage = await PageAsync(clash);
+        Assert.Contains("Studio A is taken by Movement for actors (group A) on Tuesday 18:00–19:30.", clashPage);
+        // Refused: the form comes back as it was filled in.
+        Assert.Contains($"<option value=\"{stageCombat}\" selected>", clashPage);
         Assert.Equal(root, clash.RequestMessage!.RequestUri!.AbsolutePath);
 
         HttpResponseMessage added = await admin.SubmitFormAsync(root, root, new()
         {
-            ["GroupId"] = stageCombat.ToString(), ["Day"] = nameof(DayOfWeek.Friday), ["Starts"] = "14:00", ["ClassroomId"] = studioA.ToString(),
+            ["_handler"] = "add-class", ["Input.GroupId"] = stageCombat.ToString(), ["Input.Day"] = nameof(DayOfWeek.Friday), ["Input.Starts"] = "14:00", ["Input.ClassroomId"] = studioA.ToString(),
         });
         Assert.Contains("Stage combat (group Fri) added on Friday 14:00–16:00 in Studio A.", await PageAsync(added));
         Assert.Equal(root, added.RequestMessage!.RequestUri!.AbsolutePath);
@@ -107,7 +117,7 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage moved = await admin.SubmitFormAsync(edit, edit, new()
         {
-            ["Day"] = nameof(DayOfWeek.Wednesday), ["Starts"] = "11:00", ["ClassroomId"] = seminar.ToString(),
+            ["_handler"] = "move", ["Input.Day"] = nameof(DayOfWeek.Wednesday), ["Input.Starts"] = "11:00", ["Input.ClassroomId"] = seminar.ToString(),
         });
         Assert.Contains("Theatre history (group A) moved to Wednesday 11:00–12:30 in Seminar room.", await PageAsync(moved));
 
@@ -143,6 +153,8 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
     [Theory]
     [InlineData(Eleni, "/admin/{athens}/schedule")]
     [InlineData(Eleni, "/admin/{athens}/schedule/{session}/edit")]
+    [InlineData(Eleni, "/admin/{athens}/schedule/generate")]
+    [InlineData(Eleni, "/admin/{athens}/schedule?suggest={group}")]
     [InlineData(Eleni, "/admin/{athens}/courses/{course}")]
     [InlineData(Eleni, "/admin/{athens}/members")]
     [InlineData(Dimitra, "/schedule?tab=availability")]
@@ -153,6 +165,7 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         int athens = Athens;
         string url = path.Replace("{athens}", athens.ToString())
             .Replace("{session}", factory.Query(db => db.ClassSessions.First(s => s.OrganizationId == athens).Id).ToString())
+            .Replace("{group}", factory.Query(db => db.CourseGroups.First(g => g.Course!.OrganizationId == athens).Id).ToString())
             .Replace("{course}", factory.Query(db => db.Courses.First(c => c.OrganizationId == athens && c.Name == "Acting I").Id).ToString());
         string page = await (await SignedInAsync(email)).GetStringAsync(url);
 
@@ -176,12 +189,56 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         // Through his own organisation's address, Athens' class is simply not there.
         string ownRoot = $"/admin/{Patras}/schedule";
         Assert.Equal(HttpStatusCode.NotFound, (await otherAdmin.GetAsync($"{ownRoot}/{athensSession}/edit")).StatusCode);
-        HttpResponseMessage delete = await otherAdmin.SubmitFormAsync(ownRoot, $"{ownRoot}/{athensSession}/delete", []);
-        Assert.Contains("We couldn't find that class in the timetable.", await PageAsync(delete));
+        // Remove is a form of the class's page. For him the page stops at NotFound, so it never draws its "delete" form,
+        // and Blazor refuses a post to a form that isn't on the page: 400, and the handler never runs.
+        HttpResponseMessage delete = await otherAdmin.SubmitFormAsync(ownRoot, $"{ownRoot}/{athensSession}/edit", new() { ["_handler"] = "delete" });
+        Assert.Equal(HttpStatusCode.BadRequest, delete.StatusCode);
         Assert.True(factory.Query(db => db.ClassSessions.Any(s => s.Id == athensSession)));
 
         // An admin-only account has no personal schedule.
         HttpResponseMessage adminSchedule = await (await SignedInAsync(Eleni)).GetAsync("/schedule");
         Assert.Equal("/", adminSchedule.RequestMessage!.RequestUri!.AbsolutePath);
+    }
+
+    // Since step 14: a group's free times, used with one click (one "use" form, a button per slot), and the grid
+    // narrowed to one group through the address. On a fresh Stage combat group, removed at the end.
+    [Fact]
+    public async Task ASuggestedTime_IsUsedWithOneClick_AndTheGridShowsOneGroup()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        int athens = Athens;
+        string root = $"/admin/{athens}/schedule";
+        int course = factory.Query(db => db.Courses.Single(c => c.OrganizationId == athens && c.Name == "Stage combat").Id);
+        string name = $"S{Guid.NewGuid().ToString("N")[..4]}";
+        string newGroup = $"/admin/{athens}/courses/{course}/groups/new";
+        await admin.SubmitFormAsync(newGroup, newGroup, new() { ["_handler"] = "group", ["Input.Name"] = name, ["Input.Capacity"] = "10" });
+        int group = factory.Query(db => db.CourseGroups.Single(g => g.CourseId == course && g.Name == name).Id);
+
+        string suggest = $"{root}?suggest={group}";
+        string page = await admin.GetStringAsync(suggest);
+        Assert.Contains($"Free times for Stage combat · {name}", WebUtility.HtmlDecode(page));
+        string slot = WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Match(page, "name=\"Use\" value=\"([^\"]+)\"").Groups[1].Value);
+        Assert.StartsWith($"{group}|", slot);
+
+        HttpResponseMessage nonsense = await admin.SubmitFormAsync(suggest, suggest, new() { ["_handler"] = "use", ["Use"] = "nonsense" });
+        Assert.Contains("Choose one of the suggested times.", await PageAsync(nonsense));
+
+        HttpResponseMessage used = await admin.SubmitFormAsync(suggest, suggest, new() { ["_handler"] = "use", ["Use"] = slot });
+        Assert.Contains($"Stage combat (group {name}) added on", await PageAsync(used));
+        AssertLandedOn(root, used);
+        int session = factory.Query(db => db.ClassSessions.Single(s => s.GroupId == group).Id);
+
+        // ?groupId= narrows the grid to that group: one block, its class.
+        // As the filter form sends it: every field, the unchosen ones empty.
+        string one = WebUtility.HtmlDecode(await admin.GetStringAsync($"{root}?roomId=&teacherId=&groupId={group}"));
+        Assert.Contains("aria-label=\"Timetable of one group\"", one);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(one, "class=\"week-block "));
+        Assert.Contains($"href=\"admin/{athens}/schedule/{session}/edit\"", one);
+
+        string edit = $"{root}/{session}/edit";
+        AssertLandedOn(root, await admin.SubmitFormAsync(edit, edit, new() { ["_handler"] = "delete" }));
+        string details = $"/admin/{athens}/courses/{course}";
+        await admin.SubmitFormAsync(details, details, new() { ["_handler"] = "delete-group", ["DeleteGroupId"] = group.ToString() });
+        Assert.False(factory.Query(db => db.ClassSessions.Any(s => s.Id == session) || db.CourseGroups.Any(g => g.Id == group)));
     }
 }

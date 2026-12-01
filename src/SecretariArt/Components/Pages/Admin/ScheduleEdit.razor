@@ -1,0 +1,121 @@
+@page "/admin/{OrganizationId:int}/schedule/{SessionId:int}/edit"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IScheduleService ScheduleService
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    One class in the timetable: what's wrong with it, moving it, or taking it off. Replaces ScheduleController.Edit
+    (GET and POST) and Delete, and Views/Schedule/Edit.cshtml. Two forms: "move" (SessionForm, without the group,
+    which never changes) and "delete". Remove used to post to .../{id}/delete; it's a form of this page now.
+*@
+
+@if (current == null)
+{
+    return;
+}
+
+<PageTitle>@title · Schedule · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Schedule" />
+
+<a class="back-link" href="@ScheduleUrl"><i class="bi bi-arrow-left" aria-hidden="true"></i> Whole timetable</a>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <section class="detail-card">
+            <h2 class="mb-1">@title</h2>
+            <dl class="facts">
+                <div><dt>Now</dt><dd>@current.Session.Day @current.Session.Starts.ToString("HH:mm")–@current.Session.Ends.ToString("HH:mm")</dd></div>
+                <div><dt>Room</dt><dd>@current.Room.Name</dd></div>
+                <div><dt>Teacher</dt><dd>@(current.Group.Teacher?.FullName ?? "Not decided yet")</dd></div>
+                <div><dt>Students</dt><dd>@current.Group.Enrolments.Count of @current.Group.Capacity</dd></div>
+            </dl>
+            @if (current.Problems.Count > 0 || current.Warnings.Count > 0)
+            {
+                <ul class="issue-list mt-3 mb-0">
+                    @foreach (var problem in current.Problems)
+                    {
+                        <li class="problem"><span class="visually-hidden">Clash:</span> @problem</li>
+                    }
+                    @foreach (var warning in current.Warnings)
+                    {
+                        <li class="warning"><span class="visually-hidden">Check:</span> @warning</li>
+                    }
+                </ul>
+            }
+            <form method="post" @formname="delete" @onsubmit="DeleteAsync" class="mt-3" data-confirm="@DeleteConfirmation()">
+                <AntiforgeryToken />
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> Remove from timetable</button>
+            </form>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="form-card">
+            <h2 class="section-title">Move it</h2>
+            <SessionForm Input="Input" FormName="move" OnValidSubmit="MoveAsync" SubmitText="Move class" Error="@error"
+                         Rooms="rooms" Rules="rules" />
+            <p class="form-text mt-2 mb-0">Its teacher and students get a notification when it moves.</p>
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // From the route only: a posted form can't point the move at another class.
+    [Parameter] public int SessionId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "move")] private SessionFormViewModel? Input { get; set; }
+
+    private SessionView? current;
+    private string title = "";
+    private List<Classroom> rooms = [];
+    private OrganizationRules rules = new();
+    private string? error;
+
+    private string ScheduleUrl => $"admin/{OrganizationId}/schedule";
+
+    protected override async Task LoadAsync()
+    {
+        // Only this organisation's classes: another school's (or a removed one) is a 404, for the page and its forms.
+        current = await ScheduleService.FindAsync(OrganizationId, SessionId);
+        if (current == null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        title = $"{current.Group.Course!.Name} · group {current.Group.Name}";
+
+        OrganizationSchedule schedule = await ScheduleService.GetAsync(OrganizationId);
+        rooms = schedule.Rooms.OrderBy(r => r.Name).ToList();
+        rules = schedule.Rules;
+
+        Input ??= new SessionFormViewModel { Day = current.Session.Day, Starts = current.Session.Starts, ClassroomId = current.Room.Id };
+        // The group never changes, and the form has no field for it: set here, before the form is checked, so the
+        // required group is there whatever was posted.
+        Input.GroupId = current.Group.Id;
+    }
+
+    private string DeleteConfirmation() =>
+        $"Take {title} on {current!.Session.Day} {current.Session.Starts:HH:mm} off the timetable? Its teacher and students will be told.";
+
+    private async Task MoveAsync()
+    {
+        ServiceResult result = await ScheduleService.UpdateAsync(OrganizationId, SessionId, Input!.ToInput());
+        if (!result.Succeeded)
+        {
+            error = result.Error;
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(ScheduleUrl);
+    }
+
+    private async Task DeleteAsync()
+    {
+        Flash.Report(HttpContext, await ScheduleService.DeleteAsync(OrganizationId, SessionId));
+        Navigation.NavigateTo(ScheduleUrl);
+    }
+}

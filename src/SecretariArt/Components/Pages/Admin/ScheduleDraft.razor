@@ -1,0 +1,205 @@
+@page "/admin/{OrganizationId:int}/schedule/draft"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject ITimetableDraftService Drafts
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    The generated draft, looked over before anything changes: use it or discard it. Replaces
+    TimetableDraftController.Draft, Use and Discard, and Views/TimetableDraft/Draft.cshtml. Use and Discard used to post
+    to .../draft/use and .../draft/discard; they're two forms of this page now ("use", "discard").
+*@
+
+@if (draft == null)
+{
+    return;
+}
+
+<PageTitle>Draft timetable · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Draft timetable" Intro="@Intro()" />
+
+<a class="back-link" href="@Root"><i class="bi bi-arrow-left" aria-hidden="true"></i> Schedule</a>
+
+<div class="page-stack">
+    <div class="schedule-summary">
+        <div><strong>@draft.NewCount</strong> <span>@(startOver ? (draft.NewCount == 1 ? "class planned" : "classes planned") : (draft.NewCount == 1 ? "new class" : "new classes"))</span></div>
+        @if (!startOver)
+        {
+            <div><strong>@kept</strong> <span>kept as they are</span></div>
+        }
+        <div class="@(missing > 0 ? "text-danger" : "")"><strong>@missing</strong> <span>couldn't be placed</span></div>
+        <div class="@(notes > 0 ? "text-warning-emphasis" : "")"><strong>@notes</strong> <span>with a note</span></div>
+        <div class="text-muted small align-self-center">
+            Worked out @draft.Draft.CreatedAt.ToLocalTime().ToString("d MMM, HH:mm") in @((draft.Draft.Milliseconds / 1000.0).ToString("0.#")) s.
+            @(draft.Draft.Optimal ? "No noticeably better timetable exists with your rules and the generator's preferences." : "Good, though a better one may exist: generating again can find it.")
+        </div>
+    </div>
+
+    @if (draft.OutOfDate.Count > 0)
+    {
+        <div class="alert alert-danger mb-0" role="alert">
+            <i class="bi bi-exclamation-octagon me-2" aria-hidden="true"></i>
+            <strong>The timetable has changed since this draft was made</strong>, so it can't be used as it is:
+            <ul class="mb-0 mt-2">
+                @foreach (var reason in draft.OutOfDate.Take(5))
+                {
+                    <li>@reason</li>
+                }
+            </ul>
+            Generate a new draft.
+        </div>
+    }
+
+    @if (draft.CheckInsCancelled > 0)
+    {
+        <div class="note-amber">
+            <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+            <p class="mb-0">Using this draft cancels <strong>@DisplayNames.Plural(draft.CheckInsCancelled, "upcoming check-in")</strong> to today's classes: they're for
+               classes that go. Each student is told, isn't billed for it, and can check in to the new classes.</p>
+        </div>
+    }
+
+    <div class="draft-actions">
+        @if (draft.CanUse)
+        {
+            <form method="post" @formname="use" @onsubmit="UseAsync" data-confirm="@UseConfirmation()">
+                <AntiforgeryToken />
+                <button class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> @(startOver ? "Use this timetable" : (draft.NewCount == 1 ? "Add this class" : $"Add these {draft.NewCount} classes"))</button>
+            </form>
+        }
+        <a class="btn btn-outline-secondary" href="@Root/generate"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Generate again</a>
+        <form method="post" @formname="discard" @onsubmit="DiscardAsync" data-confirm="Discard this draft? The timetable stays as it is.">
+            <AntiforgeryToken />
+            <button class="btn btn-outline-danger">Discard</button>
+        </form>
+    </div>
+
+    @if (draft.Gaps.Count > 0)
+    {
+        <section class="panel" aria-labelledby="gaps">
+            <div class="panel-head">
+                <h2 id="gaps">Couldn't be placed</h2>
+                <span class="count-badge">@missing</span>
+            </div>
+            @foreach (var gap in draft.Gaps)
+            {
+                <div class="request-row">
+                    <p class="mb-0"><strong>@gap.Group.Course!.Name · @gap.Group.Name</strong>: @DisplayNames.Plural(gap.Missing, "class", "classes") a week.</p>
+                    <p class="request-meta mb-0">@gap.Reason</p>
+                </div>
+            }
+        </section>
+    }
+
+    <section aria-labelledby="week">
+        <h2 id="week" class="section-title">The week</h2>
+        <ul class="legend mb-3" aria-label="Key">
+            <li><span class="legend-swatch tone-1" aria-hidden="true"></span> New (marked “New:”)</li>
+            @if (!startOver)
+            {
+                <li><span class="legend-swatch tone-0" aria-hidden="true"></span> Kept as it is</li>
+            }
+        </ul>
+        <WeekGrid Grid="grid" />
+    </section>
+
+    @if (notes > 0)
+    {
+        <section class="panel" aria-labelledby="notes">
+            <div class="panel-head">
+                <h2 id="notes">Notes on new classes</h2>
+                <span class="count-badge">@notes</span>
+            </div>
+            @foreach (var item in draft.Classes.Where(c => c.IsNew && c.Warnings.Count > 0))
+            {
+                <div class="request-row">
+                    <p class="mb-0"><strong>@item.Group.Course!.Name · @item.Group.Name</strong>, @item.Session.Day @item.Session.Starts.ToString("HH:mm")–@item.Session.Ends.ToString("HH:mm"), @item.Room.Name</p>
+                    <p class="request-meta mb-0">@string.Join(" ", item.Warnings)</p>
+                </div>
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    private DraftView? draft;
+    private bool startOver;
+    private int missing, notes, kept;
+    private WeekGridModel grid = default!;
+
+    private string Root => $"admin/{OrganizationId}/schedule";
+
+    protected override async Task LoadAsync()
+    {
+        draft = await Drafts.GetAsync(OrganizationId);
+        if (draft == null)
+        {
+            Flash.Report(HttpContext, ServiceResult.Fail("There's no draft at the moment: generate one."));
+            Navigation.NavigateTo($"{Root}/generate");
+            return;
+        }
+        startOver = draft.Draft.Mode == GenerationMode.StartOver;
+        missing = draft.Gaps.Sum(g => g.Missing);
+        notes = draft.Classes.Count(c => c.IsNew && c.Warnings.Count > 0);
+        kept = draft.Classes.Count(c => !c.IsNew);
+
+        // New classes stand out (tone 1); kept ones are in the usual colour. Every block says it in words too.
+        var blocks = draft.Classes.Select(c => new WeekBlock(
+            c.Session.Day, c.Session.Starts, c.Session.Ends,
+            $"{(c.IsNew ? "New: " : "")}{c.Group.Course!.Name} · {c.Group.Name}",
+            c.Room.Name, c.Group.Teacher?.FullName ?? "No teacher yet", null,
+            c.IsNew ? 1 : 0,
+            c.Problems.Count > 0 ? string.Join(" ", c.Problems) : null,
+            c.Warnings.Count > 0 ? string.Join(" ", c.Warnings) : null,
+            $"{c.Group.Teacher?.FirstName ?? "No teacher"} · {c.Room.Name}")).ToList();
+        var rules = draft.Context.Rules;
+        grid = WeekGridModel.Fit(blocks, rules.TeachingDays.Days(), rules.DayStarts, rules.DayEnds, "Draft timetable");
+        grid.EmptyText = "The draft has no classes.";
+    }
+
+    private string Intro() => startOver
+        ? "The whole week, planned again. Nothing has changed yet: use it to replace the timetable, or discard it."
+        : "Your timetable with the missing classes filled in. Nothing has changed yet: use it to add them, or discard it.";
+
+    private string UseConfirmation()
+    {
+        string plural(int n) => DisplayNames.Plural(n, "class", "classes");
+        if (!startOver)
+        {
+            return $"Add {plural(draft!.NewCount)} to the timetable? Their teachers and students get a notification.";
+        }
+        string confirm = draft!.CurrentCount == 0
+            ? $"Put this timetable in place? {plural(draft.NewCount)} will be added. Every teacher and student concerned gets a notification."
+            : $"Replace the timetable with this draft? Today's {plural(draft.CurrentCount)} are removed and {plural(draft.NewCount)} put in their place. Every teacher and student concerned gets a notification.";
+        return draft.CheckInsCancelled > 0
+            ? $"{confirm} {DisplayNames.Plural(draft.CheckInsCancelled, "upcoming check-in")} to today's classes will be cancelled, and the students told."
+            : confirm;
+    }
+
+    private async Task UseAsync()
+    {
+        ServiceResult result = await Drafts.UseAsync(OrganizationId);
+        if (result.Succeeded)
+        {
+            Flash.Report(HttpContext, result);
+            Navigation.NavigateTo(Root);
+            return;
+        }
+        // A draft that no longer fits: its page lists why already, so no banner saying it again (QA, A4).
+        if ((await Drafts.GetAsync(OrganizationId))?.OutOfDate.Count is not > 0)
+        {
+            Flash.Report(HttpContext, result);
+        }
+        Navigation.NavigateTo($"{Root}/draft");
+    }
+
+    private async Task DiscardAsync()
+    {
+        Flash.Report(HttpContext, await Drafts.DiscardAsync(OrganizationId));
+        Navigation.NavigateTo(Root);
+    }
+}

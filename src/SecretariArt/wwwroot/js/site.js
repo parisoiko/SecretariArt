@@ -97,3 +97,11 @@ for (const type of ['input', 'change']) {
         if (form) updateRulesSummary(form);
     });
 }
+
+// Generate a timetable: a few seconds of work, so say so, and don't let a second click start it again.
+document.addEventListener('submit', e => {
+    const button = e.target.matches?.('.generate-form') && e.target.querySelector('.generate-button');
+    if (!button) return;
+    button.disabled = true;
+    button.querySelector('span').textContent = 'Working it out…';
+});

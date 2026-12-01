@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using SecretariArt.Models;
 using SecretariArt.Services;
 
@@ -94,26 +93,6 @@ public class WeekGridModel
     }
 }
 
-// The admin's Schedule tab.
-public class ScheduleViewModel
-{
-    public required OrganizationSchedule Schedule { get; init; }
-    public required WeekGridModel Grid { get; init; }
-    public required SessionFormViewModel Form { get; init; }
-
-    // What the grid shows: everything, or one room, teacher or group.
-    public string? View { get; init; }
-    public int? RoomId { get; init; }
-    public string? TeacherId { get; init; }
-    public int? GroupId { get; init; }
-
-    public IReadOnlyList<Suggestion>? Suggestions { get; init; }
-    public CourseGroup? SuggestionsFor { get; init; }
-
-    public int ProblemCount => Schedule.Sessions.Count(s => s.Problems.Count > 0);
-    public int WarningCount => Schedule.Sessions.Count(s => s.Problems.Count == 0 && s.Warnings.Count > 0);
-}
-
 public class SessionFormViewModel
 {
     [Required(ErrorMessage = "Choose the group.")]
@@ -131,14 +110,6 @@ public class SessionFormViewModel
     [Required(ErrorMessage = "Choose the classroom.")]
     [Display(Name = "Classroom")]
     public int? ClassroomId { get; set; }
-
-    [ValidateNever] public int? SessionId { get; set; }
-    [ValidateNever] public IReadOnlyList<CourseGroup> Groups { get; set; } = [];
-    [ValidateNever] public IReadOnlyList<Classroom> Rooms { get; set; } = [];
-    [ValidateNever] public OrganizationRules Rules { get; set; } = new();
-
-    // When editing: what's wrong with the session as it stands.
-    [ValidateNever] public SessionView? Current { get; set; }
 
     public SessionInput ToInput() => new(GroupId!.Value, ClassroomId!.Value, Day!.Value, Starts!.Value);
 }
@@ -189,12 +160,4 @@ public class AvailabilityFormViewModel
     public TimeOnly? To { get; set; }
 
     public AvailabilityInput ToInput() => new(OrganizationId!.Value, Day!.Value, From!.Value, To!.Value);
-}
-
-// The "Generate a timetable" page.
-public class GenerateViewModel
-{
-    public required OrganizationSchedule Schedule { get; init; }
-    public bool HasDraft { get; init; }
-    public GenerationMode Mode { get; init; }
 }

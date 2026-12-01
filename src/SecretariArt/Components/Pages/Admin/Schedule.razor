@@ -1,0 +1,312 @@
+@page "/admin/{OrganizationId:int}/schedule"
+@inherits OrganizationPage
+@using SecretariArt.Extensions
+@inject IScheduleService ScheduleService
+@inject ITimetableDraftService Drafts
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    The timetable editor: a week grid of every class, the groups still to place, and a form that checks for clashes
+    before saving (ScheduleChecker). Free slots can be suggested for a group and used with one click. Replaces
+    ScheduleController.Index and Create, and Views/Schedule/Index.cshtml.
+    Two forms: "add-class" (SessionForm) and "use" (one form for every suggestion's Use button).
+*@
+
+@if (schedule == null)
+{
+    return;
+}
+
+<PageTitle>Schedule · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Schedule">
+    <div class="d-flex gap-2 flex-wrap">
+        @if (hasDraft)
+        {
+            <a class="btn btn-outline-secondary" href="@Root/draft"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Draft waiting</a>
+        }
+        <a class="btn btn-primary" href="@Root/generate"><i class="bi bi-magic" aria-hidden="true"></i> Generate a timetable</a>
+    </div>
+</AdminHeading>
+
+<div class="schedule-summary mb-3">
+    <div><strong>@placedCount of @neededCount</strong> <span>weekly classes placed</span></div>
+    <div class="@(problemCount > 0 ? "text-danger" : "")"><strong>@problemCount</strong> <span>with a clash</span></div>
+    <div class="@(warningCount > 0 ? "text-warning-emphasis" : "")"><strong>@warningCount</strong> <span>to check</span></div>
+    <div class="text-muted small align-self-center">
+        @rules.TeachingDays.Display(), @rules.DayStarts.ToString("HH:mm")–@rules.DayEnds.ToString("HH:mm")
+        @if (rules.TermStarts is DateOnly termStarts && rules.TermEnds is DateOnly termEnds)
+        {
+            <span>· every week from @termStarts.ToString("d MMM yyyy") to @termEnds.ToString("d MMM yyyy")</span>
+        }
+    </div>
+</div>
+
+<div class="schedule-layout">
+    <div class="schedule-main">
+        @* A GET form, like the Enrolments search: the choice goes into the address, read by [SupplyParameterFromQuery]. *@
+        <form method="get" action="@Root" class="d-flex flex-wrap gap-2 align-items-end mb-3" aria-label="Show part of the timetable">
+            <div>
+                <label for="roomId" class="form-label small mb-1">Classroom</label>
+                <select id="roomId" name="roomId" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    @foreach (var room in schedule.Rooms.OrderBy(r => r.Name))
+                    {
+                        <option value="@room.Id" selected="@(RoomId == room.Id)">@room.Name</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="teacherId" class="form-label small mb-1">Teacher</label>
+                <select id="teacherId" name="teacherId" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    @foreach (var teacher in teachers)
+                    {
+                        <option value="@teacher.Id" selected="@(TeacherId == teacher.Id)">@teacher.FullName</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label for="groupId" class="form-label small mb-1">Group</label>
+                <select id="groupId" name="groupId" class="form-select form-select-sm">
+                    <option value="">All</option>
+                    @foreach (var progress in schedule.Groups.OrderBy(g => g.Group.Course!.Name).ThenBy(g => g.Group.Name))
+                    {
+                        <option value="@progress.Group.Id" selected="@(GroupId == progress.Group.Id)">@progress.Group.Course!.Name · @progress.Group.Name</option>
+                    }
+                </select>
+            </div>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">Show</button>
+            @if (RoomId != null || Teacher != null || GroupId != null)
+            {
+                <a class="btn btn-sm btn-link" href="@Root">Show everything</a>
+            }
+        </form>
+
+        @if (schedule.Sessions.Count == 0)
+        {
+            <div class="empty-state small">
+                <i class="bi bi-calendar-week" aria-hidden="true"></i>
+                <p>No classes in the timetable yet. Add one with the form, or press <strong>Suggest times</strong> next to a group
+                   to see free slots that fit the rules, the rooms and the teacher.</p>
+            </div>
+        }
+        else
+        {
+            <WeekGrid Grid="grid" />
+        }
+
+        @if (flagged.Count > 0)
+        {
+            <section class="mt-4" aria-labelledby="flagged-title">
+                <h2 class="section-title" id="flagged-title">Needs attention</h2>
+                <ul class="issue-list">
+                    @foreach (var view in flagged)
+                    {
+                        <li class="@(view.Problems.Count > 0 ? "problem" : "warning")">
+                            <a href="@EditUrl(view.Session.Id)">
+                                @view.Group.Course!.Name · @view.Group.Name, @view.Session.Day @view.Session.Starts.ToString("HH:mm")
+                            </a>
+                            <span class="visually-hidden">@(view.Problems.Count > 0 ? "Clash:" : "Check:")</span>
+                            @string.Join(" ", view.Problems.Concat(view.Warnings))
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+    </div>
+
+    <div class="schedule-side">
+        <section class="form-card mb-4" id="add-class" aria-labelledby="add-title">
+            <h2 class="section-title" id="add-title">Add a class</h2>
+            <SessionForm Input="Input" FormName="add-class" OnValidSubmit="AddAsync" SubmitText="Add class" Error="@error"
+                         Groups="groups" Rooms="rooms" Rules="rules" />
+        </section>
+
+        @if (suggestionsFor != null)
+        {
+            <section class="form-card mb-4" id="suggestions" aria-labelledby="suggest-title">
+                <h2 class="section-title" id="suggest-title">Free times for @suggestionsFor.Course!.Name · @suggestionsFor.Name</h2>
+                @if (suggestions.Count == 0)
+                {
+                    <p class="text-muted mb-0">No free slot fits: every time clashes with a room, the teacher or a student, or there's no
+                       suitable room. Check the Rules and Classrooms tabs.</p>
+                }
+                else
+                {
+                    <p class="text-muted small">The best times on each teaching day, those without notes first. Days when the group already meets come last. One click adds the class.</p>
+                    @*
+                        One form for every Use button (a page can't have two forms of the same name). Each button sends
+                        its own slot as Use=group|day|start|room: the button that's pressed is the one value posted.
+                    *@
+                    <form id="use-suggestion" method="post" @formname="use" @onsubmit="UseAsync">
+                        <AntiforgeryToken />
+                    </form>
+                    <ul class="suggestion-list">
+                        @foreach (var suggestion in suggestions)
+                        {
+                            <li>
+                                <button type="submit" form="use-suggestion" name="Use" value="@SuggestionKey(suggestion)" class="btn btn-sm btn-outline-primary"
+                                        aria-label="Use @suggestion.Day @suggestion.Starts.ToString("HH:mm") in @suggestion.Room.Name">Use</button>
+                                <div>
+                                    <strong>@suggestion.Day.Short() @suggestion.Starts.ToString("HH:mm")–@suggestion.Ends.ToString("HH:mm")</strong>
+                                    <span class="text-muted">· @suggestion.Room.Name</span>
+                                    @foreach (var warning in suggestion.Warnings)
+                                    {
+                                        <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @warning</div>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </section>
+        }
+
+        <section aria-labelledby="groups-title">
+            <h2 class="section-title" id="groups-title">Groups</h2>
+            @if (schedule.Groups.Count == 0)
+            {
+                <p class="text-muted">No groups yet: add them on the <a href="admin/@OrganizationId/courses">Courses</a> tab.</p>
+            }
+            <ul class="group-progress">
+                @foreach (var progress in schedule.Groups)
+                {
+                    <li class="@(progress.Done ? "done" : "")">
+                        <div>
+                            <strong>@progress.Group.Course!.Name · @progress.Group.Name</strong>
+                            <span class="d-block small text-muted">@progress.Placed of @progress.Needed a week @(progress.Done ? "✓" : "")</span>
+                        </div>
+                        @if (!progress.Done)
+                        {
+                            <a class="btn btn-sm btn-outline-primary" href="@Root?suggest=@progress.Group.Id#suggestions">Suggest times</a>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // What the grid shows (?roomId=, ?teacherId=, ?groupId=), and which group's free times to suggest (?suggest=).
+    [SupplyParameterFromQuery(Name = "roomId")] public int? RoomId { get; set; }
+    [SupplyParameterFromQuery(Name = "teacherId")] public string? TeacherId { get; set; }
+    [SupplyParameterFromQuery(Name = "groupId")] public int? GroupId { get; set; }
+    [SupplyParameterFromQuery(Name = "suggest")] public int? Suggest { get; set; }
+
+    // The filter form sends every field, chosen or not: "All" arrives as teacherId= (empty). A number that's empty
+    // binds as null, but a string binds as "", which would mean "the teacher with no id". MVC turned "" into null.
+    private string? Teacher => string.IsNullOrEmpty(TeacherId) ? null : TeacherId;
+
+    [SupplyParameterFromForm(FormName = "add-class")] private SessionFormViewModel? Input { get; set; }
+    [SupplyParameterFromForm(FormName = "use")] private string? Use { get; set; }
+
+    private OrganizationSchedule? schedule;
+    private OrganizationRules rules = new();
+    private WeekGridModel grid = default!;
+    private List<ApplicationUser> teachers = [];
+    private List<CourseGroup> groups = [];
+    private List<Classroom> rooms = [];
+    private List<SessionView> flagged = [];
+    private CourseGroup? suggestionsFor;
+    private IReadOnlyList<Suggestion> suggestions = [];
+    private bool hasDraft;
+    private int placedCount, neededCount, problemCount, warningCount;
+    private string? error;
+
+    private string Root => $"admin/{OrganizationId}/schedule";
+    private string EditUrl(int sessionId) => $"{Root}/{sessionId}/edit";
+
+    protected override async Task LoadAsync()
+    {
+        schedule = await ScheduleService.GetAsync(OrganizationId);
+        rules = schedule.Rules;
+        hasDraft = await Drafts.ExistsAsync(OrganizationId);
+        Input ??= new SessionFormViewModel { GroupId = Suggest ?? GroupId };
+
+        placedCount = schedule.Groups.Sum(g => Math.Min(g.Placed, g.Needed));
+        neededCount = schedule.Groups.Sum(g => g.Needed);
+        problemCount = schedule.Sessions.Count(s => s.Problems.Count > 0);
+        warningCount = schedule.Sessions.Count(s => s.Problems.Count == 0 && s.Warnings.Count > 0);
+        flagged = schedule.Sessions.Where(s => s.Problems.Count > 0 || s.Warnings.Count > 0).ToList();
+        teachers = schedule.Groups.Select(g => g.Group.Teacher).OfType<ApplicationUser>().DistinctBy(t => t.Id).OrderBy(t => t.LastName).ToList();
+        groups = schedule.Groups.Select(g => g.Group).OrderBy(g => g.Course!.Name).ThenBy(g => g.Name).ToList();
+        rooms = schedule.Rooms.OrderBy(r => r.Name).ToList();
+        grid = BuildGrid(schedule);
+
+        suggestionsFor = Suggest == null ? null : schedule.Groups.Select(g => g.Group).FirstOrDefault(g => g.Id == Suggest);
+        if (suggestionsFor != null)
+        {
+            suggestions = await ScheduleService.SuggestAsync(OrganizationId, suggestionsFor.Id);
+        }
+    }
+
+    private WeekGridModel BuildGrid(OrganizationSchedule current)
+    {
+        // A stable colour per course, so the same course looks the same wherever it appears.
+        var courseTone = current.Groups.Select(g => g.Group.CourseId).Distinct().Order()
+            .Select((id, index) => (id, index)).ToDictionary(x => x.id, x => x.index);
+
+        IEnumerable<SessionView> shown = current.Sessions;
+        if (RoomId != null) { shown = shown.Where(s => s.Room.Id == RoomId); }
+        if (Teacher != null) { shown = shown.Where(s => s.Group.TeacherId == Teacher); }
+        if (GroupId != null) { shown = shown.Where(s => s.Group.Id == GroupId); }
+
+        var blocks = shown.Select(s => new WeekBlock(
+            s.Session.Day, s.Session.Starts, s.Session.Ends,
+            $"{s.Group.Course!.Name} · {s.Group.Name}",
+            s.Room.Name,
+            s.Group.Teacher?.FullName ?? "No teacher yet",
+            EditUrl(s.Session.Id),
+            courseTone.GetValueOrDefault(s.Group.CourseId),
+            // All of them, not just the first: the hover text and the phone list show every note (QA, S4).
+            s.Problems.Count > 0 ? string.Join(" ", s.Problems) : null,
+            s.Warnings.Count > 0 ? string.Join(" ", s.Warnings) : null,
+            // Short blocks: who teaches it first, since that's what's looked for (QA, G6, G10).
+            $"{s.Group.Teacher?.FirstName ?? "No teacher"} · {s.Room.Name}")).ToList();
+
+        string label = RoomId != null ? $"Timetable of {current.Rooms.FirstOrDefault(r => r.Id == RoomId)?.Name}"
+            : Teacher != null ? $"Timetable of {teachers.FirstOrDefault(t => t.Id == Teacher)?.FullName}"
+            : GroupId != null ? "Timetable of one group" : $"Timetable of {Organization?.Name}";
+        return WeekGridModel.Fit(blocks, current.Rules.TeachingDays.Days(), current.Rules.DayStarts, current.Rules.DayEnds, label);
+    }
+
+    private string SuggestionKey(Suggestion s) => $"{suggestionsFor!.Id}|{s.Day}|{s.Starts:HH:mm}|{s.Room.Id}";
+
+    private Task AddAsync() => SaveAsync(Input!);
+
+    // A suggestion's Use: the same as filling in the form with its slot, so a refusal shows there, filled in.
+    private Task UseAsync()
+    {
+        string[] parts = (Use ?? "").Split('|');
+        Input = parts.Length == 4
+                && int.TryParse(parts[0], out int groupId) && Enum.TryParse(parts[1], out DayOfWeek day)
+                && TimeOnly.TryParse(parts[2], out TimeOnly starts) && int.TryParse(parts[3], out int roomId)
+            ? new SessionFormViewModel { GroupId = groupId, Day = day, Starts = starts, ClassroomId = roomId }
+            : null;
+        if (Input == null)
+        {
+            Input = new SessionFormViewModel { GroupId = Suggest };
+            error = "Choose one of the suggested times.";
+            return Task.CompletedTask;
+        }
+        return SaveAsync(Input);
+    }
+
+    private async Task SaveAsync(SessionFormViewModel form)
+    {
+        ServiceResult result = await ScheduleService.CreateAsync(OrganizationId, form.ToInput());
+        if (!result.Succeeded)
+        {
+            // Refused (a clash): the same page, the form as typed, the reasons above it.
+            error = result.Error;
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(Root);
+    }
+}

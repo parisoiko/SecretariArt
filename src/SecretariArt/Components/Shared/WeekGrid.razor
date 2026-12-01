@@ -1,0 +1,127 @@
+@using SecretariArt.ViewModels
+@*
+    A week calendar. Wide screens get a time grid (one column per day, blocks placed by time); phones get the same
+    classes as a list per day. Clashes say so in words as well as in red. Replaces Views/Shared/_WeekGrid.cshtml and
+    _WeekBlockBody.cshtml. My schedule (still MVC until step 16) renders this same component from its view.
+*@
+
+@if (Grid.Blocks.Count == 0)
+{
+    <div class="empty-state small"><i class="bi bi-calendar3" aria-hidden="true"></i><p>@Grid.EmptyText</p></div>
+}
+else
+{
+    <div class="week-grid" role="group" aria-label="@Grid.Label" tabindex="0" style="--day-count: @Grid.Days.Count">
+        <div class="week-head">
+            <div></div>
+            @foreach (var day in Grid.Days)
+            {
+                <div class="week-day-name">@day</div>
+            }
+        </div>
+        <div class="week-body" style="height: @((totalMinutes * PxPerMinute + 8).ToString("0"))px">
+            <div class="week-hours">
+                @foreach (var hour in hours)
+                {
+                    <span style="top: @Top(hour)">@hour.ToString("HH:mm")</span>
+                }
+            </div>
+            @foreach (var day in Grid.Days)
+            {
+                <div class="week-col">
+                    @foreach (var hour in hours)
+                    {
+                        <div class="week-line" style="top: @Top(hour)"></div>
+                    }
+                    @foreach (var (block, lane, lanes) in placed.Where(p => p.Block.Day == day))
+                    {
+                        string css = $"week-block {block.StateClasses}{block.SizeClass}";
+                        string style = $"top: {Top(block.Starts)}; height: {Height(block)}; left: calc({lane} * 100% / {lanes}); width: calc(100% / {lanes} - 3px);";
+                        if (block.Url != null)
+                        {
+                            <a class="@css" style="@style" href="@block.Url" title="@block.Tooltip">@BlockBody(block)</a>
+                        }
+                        else
+                        {
+                            <div class="@css" style="@style" title="@block.Tooltip">@BlockBody(block)</div>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="week-agenda" aria-label="@Grid.Label">
+        @foreach (var day in Grid.Days.Where(d => Grid.Blocks.Any(b => b.Day == d)))
+        {
+            <h3 class="agenda-day">@day</h3>
+            <ul class="agenda-list">
+                @foreach (var block in Grid.Blocks.Where(b => b.Day == day).OrderBy(b => b.Starts))
+                {
+                    <li class="agenda-item @block.StateClasses">
+                        <span class="agenda-time">@block.Starts.ToString("HH:mm")–@block.Ends.ToString("HH:mm")</span>
+                        <span class="agenda-text">
+                            @if (block.Url != null)
+                            {
+                                <a href="@block.Url"><strong>@block.Title</strong></a>
+                            }
+                            else
+                            {
+                                <strong>@block.Title</strong>
+                            }
+                            @if (block.Line2 != null) { <span class="d-block small">@block.Line2</span> }
+                            @if (block.Line3 != null) { <span class="d-block small text-muted">@block.Line3</span> }
+                            @if (block.Alert != null) { <span class="d-block small text-danger"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> @block.Alert</span> }
+                            else if (block.Note != null) { <span class="d-block small text-warning-emphasis"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @block.Note</span> }
+                        </span>
+                    </li>
+                }
+            </ul>
+        }
+    </div>
+}
+
+@code {
+    private const double PxPerMinute = 1.1;
+
+    [Parameter, EditorRequired] public WeekGridModel Grid { get; set; } = default!;
+
+    private int totalMinutes;
+    private List<TimeOnly> hours = [];
+    private IReadOnlyList<(WeekBlock Block, int Lane, int Lanes)> placed = [];
+
+    // Worked out again whenever the grid changes (a parameter), not on every render.
+    protected override void OnParametersSet()
+    {
+        totalMinutes = (int)(Grid.To - Grid.From).TotalMinutes;
+        if (totalMinutes <= 0) { totalMinutes = 60; }
+        placed = Grid.Lanes();
+        hours = Enumerable.Range(0, totalMinutes / 60 + 1).Select(h => Grid.From.AddHours(h)).Where(h => h <= Grid.To && h >= Grid.From).ToList();
+    }
+
+    private string Top(TimeOnly t) => $"{(t - Grid.From).TotalMinutes * PxPerMinute:0}px";
+
+    private static string Height(WeekBlock b) => $"{Math.Max(22, (b.Ends - b.Starts).TotalMinutes * PxPerMinute - 2):0}px";
+
+    // What _WeekBlockBody.cshtml was: a piece of markup written in C#, a RenderFragment<WeekBlock>, used for both the
+    // link and the plain block. Under 90 minutes there's room for one detail line: the calendar's choice (Compact), or
+    // the first line (QA, G6).
+    private static readonly RenderFragment<WeekBlock> BlockBody = block => @<text>
+        <span class="wb-time">@block.Starts.ToString("HH:mm")–@block.Ends.ToString("HH:mm")</span>
+        <span class="wb-title">
+            @if (block.Alert != null)
+            {
+                <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i><span class="visually-hidden">Clash: </span>
+            }
+            else if (block.Note != null)
+            {
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><span class="visually-hidden">Check: </span>
+            }
+            @block.Title
+        </span>
+        @if (block.Line2 != null) { <span class="wb-line">@block.Line2</span> }
+        @if (block.Line3 != null) { <span class="wb-line">@block.Line3</span> }
+        <span class="wb-line wb-both">@(block.Compact ?? block.Line2)</span>
+        @if (block.Alert != null) { <span class="visually-hidden">@block.Alert</span> }
+    </text>;
+}

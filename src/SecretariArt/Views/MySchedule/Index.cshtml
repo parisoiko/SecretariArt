@@ -67,7 +67,8 @@
         </div>
     }
 
-    <partial name="_WeekGrid" model="Model.Grid" />
+    @* The Blazor week grid, rendered into this MVC view as static HTML (the component tag helper), until step 16. *@
+    <component type="typeof(SecretariArt.Components.Shared.WeekGrid)" render-mode="Static" param-Grid="Model.Grid" />
 }
 else if (Model.Tab == ScheduleTabs.Book)
 {

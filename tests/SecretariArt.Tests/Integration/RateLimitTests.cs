@@ -104,3 +104,30 @@ public class RecoveryLimitTests(RecoveryLimitFactory factory) : IClassFixture<Re
         Assert.Contains("Too many attempts", await stopped.Content.ReadAsStringAsync());
     }
 }
+
+public class GenerationLimitFactory() : TinyLimitFactory("Generation", 2);
+
+// Generating a timetable costs seconds of CPU. The limit is on the Blazor page; opening it doesn't count, posting does.
+public class GenerationLimitTests(GenerationLimitFactory factory) : IClassFixture<GenerationLimitFactory>
+{
+    [Fact]
+    public async Task GeneratingOverAndOver_IsStopped_ButOpeningThePageIsNot()
+    {
+        HttpClient admin = factory.CreateBrowser();
+        await admin.SignInAsync("eleni@demo.secretariart.app");
+        int athens = factory.Query(db => db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id);
+        string page = $"/admin/{athens}/schedule/generate";
+
+        for (int i = 0; i < 4; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(page)).StatusCode);
+        }
+        // "Fill the gaps" with nothing to fill: quick, and still a post that counts.
+        Dictionary<string, string> fillGaps = new() { ["_handler"] = "generate", ["Mode"] = "FillGaps" };
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await admin.SubmitFormAsync(page, page, fillGaps)).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await admin.SubmitFormAsync(page, page, fillGaps)).StatusCode);
+    }
+}

@@ -25,6 +25,7 @@ has moved, and URLs never change.
 11. [Courses: a page with four kinds of form](#11-courses-a-page-with-four-kinds-of-form)
 12. [Enrolments: a search in the address, and an endpoint two pages share](#12-enrolments-a-search-in-the-address-and-an-endpoint-two-pages-share)
 13. [Rules: one big EditForm, with a script beside it](#13-rules-one-big-editform-with-a-script-beside-it)
+14. [Schedule and drafts: shared components, one form for many buttons](#14-schedule-and-drafts-shared-components-one-form-for-many-buttons)
 
 ---
 
@@ -961,3 +962,78 @@ component that shares one C# summary with the server.
 
 **Try it:** change "Day ends" and watch "In short" and the bar. Untick every day and save: the message is under the
 days and everything else is as you left it.
+
+## 14. Schedule and drafts: shared components, one form for many buttons
+Four pages in `Components/Pages/Admin/`, at the MVC addresses:
+- `Schedule.razor` (`/admin/{id}/schedule`): the grid, the filters, "Add a class", suggestions, the groups.
+- `ScheduleEdit.razor` (`.../schedule/{sessionId}/edit`): one class, "Move it" and "Remove from timetable".
+- `ScheduleGenerate.razor` (`.../schedule/generate`) and `ScheduleDraft.razor` (`.../schedule/draft`).
+
+Deleted: `ScheduleController`, `TimetableDraftController`, `Views/Schedule`, `Views/TimetableDraft`, the
+`_WeekGrid` and `_WeekBlockBody` partials, `ScheduleViewModel` and `GenerateViewModel`. `SessionFormViewModel` keeps
+only its four fields.
+
+### Two shared components (`Components/Shared/`)
+- **`WeekGrid.razor`** takes a `WeekGridModel` and draws the grid and the phone list. The block's inside, once a
+  partial, is a `RenderFragment<WeekBlock>` in the component's `@code`: markup written in C#, used for both the link
+  and the plain block. The lanes and hour lines are worked out in `OnParametersSet`, once per grid.
+- **`SessionForm.razor`** is the class form, shared by "Add a class" and "Move it". The page owns the model (its
+  `[SupplyParameterFromForm(FormName = "add-class")] Input`) and the handler; the component draws an `EditForm` with
+  the fields, `FormName` and `OnValidSubmit` given to it. Its parameter is called `Input` too, so the fields are named
+  `Input.Day` and so on, which is what the page's binding reads. Moving passes no `Groups`, so there's no group field.
+
+### A Blazor component inside an MVC view
+My schedule is still MVC until step 16, and it shows the same grid. Its view renders the component with the
+component tag helper:
+`<component type="typeof(SecretariArt.Components.Shared.WeekGrid)" render-mode="Static" param-Grid="Model.Grid" />`.
+`Static` means plain HTML, no interactivity: exactly what the partial gave. So the grid exists once, and the partials
+could go now rather than in step 16.
+
+### String parameters need `@`
+`<SessionForm Error="error" />` passed the word "error", not the field. For a parameter of type `string`, an attribute
+value is text unless it starts with `@`: `Error="@error"`. Other types (`Input="Input"`, `Rooms="rooms"`) are read as
+C#. The tests caught it: the clash message never showed.
+
+### One form, many buttons: the suggestions' Use
+Every suggestion had its own little form. In Blazor a page can't have two forms of the same name. So there is one
+empty form, `<form id="use-suggestion" @formname="use">`, and each Use button points at it with `form="use-suggestion"`,
+as Delete does on Classrooms (step 10). Each button sends its own slot, `name="Use" value="12|Tuesday|18:00|3"`, and
+only the pressed button's value is posted. The handler parses it and saves it exactly as the form would. A refusal
+shows on the form, filled in with that slot.
+
+### Query strings: an empty field is "", not null
+The filter is a GET form, so choosing a room sends `?roomId=1&teacherId=&groupId=`. An empty `int?` binds as null, but
+an empty `string?` binds as `""`. The page then looked for "the teacher whose id is empty" and showed an empty grid.
+MVC turned `""` into null. Now `Teacher` treats empty as no filter. Found in the browser; the test now asks for the
+address the way the form sends it.
+
+### Where the MVC actions went
+- Add, Use and Move are forms of their pages. Remove (`.../{id}/delete`) is the "delete" form of the class page.
+  Use and Discard of a draft (`.../draft/use`, `.../draft/discard`) are its forms "use" and "discard".
+- **Generate** keeps its rate limit: `@attribute [EnableRateLimiting(RateLimitPolicies.Generation)]` on the page.
+  Opening it doesn't count; posting does (step 3).
+- "Working it out…" moved from an inline script to `site.js`, on any `.generate-form`.
+- No draft: the draft page reports it and goes to Generate, as before.
+
+### Another school's class
+Nikos posting "delete" to Athens' class through his own address gets **400**, not 404. The page stops at
+`Navigation.NotFound()`, so it never draws its "delete" form, and Blazor refuses a post naming a form that isn't on the
+page. The handler never runs, and the class is still there.
+
+### Tests
+- The schedule posts are `Input.X` with `_handler` "add-class" or "move"; generate is `_handler=generate, Mode=...`;
+  discard posts to the draft page with `_handler=discard`.
+- `ASuggestedTime_IsUsedWithOneClick_AndTheGridShowsOneGroup`, on a fresh Stage combat group:
+  - the Use buttons;
+  - "nonsense" is refused;
+  - one slot used, landing on Schedule;
+  - the grid narrowed to the group, as the filter form sends it;
+  - the class removed from its page and the group deleted.
+- `GenerationLimitTests`: four GETs are free, two posts pass, the third gets 429.
+- `EveryPostForm_CarriesItsOwnAntiforgeryToken` covers Generate and the suggestions' form.
+- Proven able to fail: without the rate-limit attribute, and without the "use" form's token, those tests failed; with
+  them back, they passed. The filter test failed with the old empty-string behaviour.
+- The skip-link test's old-style example page is now Payments.
+
+**Try it:** choose a classroom and press Show, then look at the address. Open "Suggest times" for a group, and view the
+source: one form, many buttons. Open a class and try to move it to 03:00.

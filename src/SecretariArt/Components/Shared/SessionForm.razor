@@ -1,0 +1,87 @@
+@using SecretariArt.ViewModels
+@*
+    The class form: which group (when adding), the day, the start and the room. The Schedule page uses it to add a class
+    and the class's own page to move one, as _SessionForm.cshtml was shared. The page owns the model (its
+    [SupplyParameterFromForm] Input) and what saving does; this only draws the fields. The parameter is called Input
+    too, so the fields are named Input.GroupId and so on, which is what the page's binding reads.
+*@
+
+<EditForm Model="Input" FormName="@FormName" OnValidSubmit="OnValidSubmit" method="post" novalidate>
+    <DataAnnotationsValidator />
+    @if (Error != null)
+    {
+        <div class="alert alert-danger small" role="alert">@Error</div>
+    }
+    @if (Groups != null)
+    {
+        <div class="mb-2">
+            <label for="@($"{FormName}-group")" class="form-label">Group</label>
+            <InputSelect id="@($"{FormName}-group")" @bind-Value="Input.GroupId" class="form-select">
+                <option value="">Choose…</option>
+                @foreach (var group in Groups)
+                {
+                    <option value="@group.Id">@group.Course!.Name · @group.Name (@DisplayNames.Minutes(group.Course.SessionMinutes))</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => Input.GroupId" class="invalid-feedback d-block" />
+        </div>
+    }
+    <div class="row g-2 mb-2">
+        <div class="col-6">
+            <label for="@($"{FormName}-day")" class="form-label">Day</label>
+            <InputSelect id="@($"{FormName}-day")" @bind-Value="Input.Day" class="form-select">
+                <option value="">Choose…</option>
+                @foreach (var day in days)
+                {
+                    <option value="@day">@day</option>
+                }
+            </InputSelect>
+            <ValidationMessage For="() => Input.Day" class="invalid-feedback d-block" />
+        </div>
+        <div class="col-6">
+            <label for="@($"{FormName}-starts")" class="form-label">Starts at</label>
+            <InputDate Type="InputDateType.Time" id="@($"{FormName}-starts")" @bind-Value="Input.Starts" class="form-control" />
+            <ValidationMessage For="() => Input.Starts" class="invalid-feedback d-block" />
+        </div>
+    </div>
+    <div class="mb-3">
+        <label for="@($"{FormName}-room")" class="form-label">Classroom</label>
+        <InputSelect id="@($"{FormName}-room")" @bind-Value="Input.ClassroomId" class="form-select">
+            <option value="">Choose…</option>
+            @foreach (var room in Rooms)
+            {
+                <option value="@room.Id">@room.Name (@room.Capacity)</option>
+            }
+        </InputSelect>
+        <ValidationMessage For="() => Input.ClassroomId" class="invalid-feedback d-block" />
+    </div>
+    <p class="form-text">The class lasts as long as its course's sessions. Clashes are checked before anything is saved.</p>
+    <button type="submit" class="btn btn-primary">@SubmitText</button>
+</EditForm>
+
+@code {
+    [Parameter, EditorRequired] public SessionFormViewModel Input { get; set; } = default!;
+    [Parameter, EditorRequired] public string FormName { get; set; } = "";
+    [Parameter, EditorRequired] public EventCallback OnValidSubmit { get; set; }
+    [Parameter, EditorRequired] public string SubmitText { get; set; } = "";
+
+    // The groups to choose from; null when moving a class, whose group never changes.
+    [Parameter] public IReadOnlyList<CourseGroup>? Groups { get; set; }
+    [Parameter] public IReadOnlyList<Classroom> Rooms { get; set; } = [];
+    [Parameter] public OrganizationRules Rules { get; set; } = new();
+
+    // What the service refused, above the fields.
+    [Parameter] public string? Error { get; set; }
+
+    private List<DayOfWeek> days = [];
+
+    protected override void OnParametersSet()
+    {
+        // The teaching days, and the class's own day if the rules have since dropped it, so it still shows.
+        days = Rules.TeachingDays.Days().ToList();
+        if (Input.Day is DayOfWeek chosen && !days.Contains(chosen))
+        {
+            days.Add(chosen);
+        }
+    }
+}
