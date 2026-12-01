@@ -1,0 +1,71 @@
+@page "/schedule/check-ins/{OrganizationId:int}/{SessionId:int}/{Date}"
+@using System.Globalization
+@using SecretariArt.Extensions
+@inject IBookingService Bookings
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    A teacher's own class: who checked in, and marking who didn't come. Replaces MyScheduleController.Roster and
+    SetNoShow, and Views/Shared/Roster.cshtml. The list is the shared Roster component, as on the admin's page
+    (Components/Pages/Admin/PaymentsRoster.razor); only someone who teaches the class gets it (teacherId).
+*@
+
+@if (roster == null)
+{
+    return;
+}
+
+<PageTitle>@roster.Class.Session.Group!.Course!.Name, @DisplayNames.LongDate(roster.Class.Date) · SecretariArt</PageTitle>
+
+@* The page's own heading (axe: every page has an h1; the MVC page had none). *@
+<header class="page-header">
+    <h1>Who's coming</h1>
+</header>
+<a class="back-link" href="schedule?tab=@ViewModels.ScheduleTabs.CheckIns"><i class="bi bi-arrow-left" aria-hidden="true"></i> Who's coming</a>
+
+<form id="no-show" method="post" @formname="no-show" @onsubmit="SetNoShowAsync">
+    <AntiforgeryToken />
+</form>
+<Roster Class="roster" FormId="no-show" />
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    [Parameter] public int OrganizationId { get; set; }
+    [Parameter] public int SessionId { get; set; }
+
+    // "2026-12-03": a string, read below, so a malformed date is "not found" rather than an error.
+    [Parameter] public string Date { get; set; } = "";
+
+    [SupplyParameterFromForm(FormName = "no-show")] private string? NoShow { get; set; }
+
+    private ClassRoster? roster;
+    private string userId = "";
+
+    public static string Address(int organizationId, int sessionId, DateOnly date) =>
+        $"schedule/check-ins/{organizationId}/{sessionId}/{date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        userId = (await AuthenticationState).User.UserId();
+        if (DateOnly.TryParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date))
+        {
+            // Null unless this person teaches the class, in that organisation: anyone else gets "not found".
+            roster = await Bookings.GetRosterAsync(OrganizationId, SessionId, date, userId);
+        }
+        if (roster == null)
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    private async Task SetNoShowAsync()
+    {
+        Flash.Report(HttpContext, Roster.Parse(NoShow) is (int bookingId, bool noShow)
+            ? await Bookings.SetNoShowAsync(OrganizationId, bookingId, noShow, userId)
+            : ServiceResult.Fail("We couldn't find that check-in."));
+        Navigation.NavigateTo(Address(OrganizationId, SessionId, roster!.Class.Date));
+    }
+}

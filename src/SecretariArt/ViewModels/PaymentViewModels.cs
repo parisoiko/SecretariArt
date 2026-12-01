@@ -122,12 +122,6 @@ public class DiscountFormViewModel
     public string Percent { get; set; } = "";
 }
 
-// The teacher's roster in My schedule (still MVC until step 16).
-public class RosterViewModel
-{
-    public required ClassRoster Roster { get; init; }
-}
-
 public static class PaymentDisplay
 {
     public static string Display(this PaymentMethod method) => method switch

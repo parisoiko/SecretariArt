@@ -187,12 +187,11 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         // The section is announced in the sidebar (QA, B4).
         Assert.Contains("aria-current=\"page\"", blazorAdmin);
 
-        // The last MVC page, My schedule (until step 16): no <base>, so a bare "#content" is this page.
+        // A page with a query string: the skip link keeps it, so it stays on the tab it's on.
         HttpClient student = factory.CreateBrowser();
         await student.SignInAsync("giorgos@demo.secretariart.app");
-        string schedule = await student.GetStringAsync("/schedule");
-        Assert.Contains("<a class=\"skip-link\" href=\"#content\">", schedule);
-        Assert.Contains("id=\"content\"", schedule);
+        string schedule = await student.GetStringAsync("/schedule?tab=week");
+        Assert.Contains("<a class=\"skip-link\" href=\"/schedule?tab=week#content\"", schedule);
     }
 
     [Fact]
@@ -201,8 +200,8 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         HttpClient browser = factory.CreateBrowser();
         await browser.SignInAsync("giorgos@demo.secretariart.app");
 
-        // An MVC page (My schedule, until step 16) and a Blazor one. Since step 15b no page has an inline script: they
-        // are all in site.js, so the policy's nonce is only a fallback, removed in step 17.
+        // Since step 15b no page has an inline script: they are all files (site.js), so the policy's nonce is only a
+        // fallback, removed in step 17.
         foreach (string address in new[] { "/schedule", "/payments" })
         {
             HttpResponseMessage response = await browser.GetAsync(address);

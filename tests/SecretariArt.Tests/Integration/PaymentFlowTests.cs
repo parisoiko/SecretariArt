@@ -169,9 +169,9 @@ public class PaymentFlowTests(SecretariArtFactory factory)
 
         int session = factory.Query(db => db.ClassSessions.Single(s => s.OrganizationId == Patras && s.Group!.Course!.Name == "Contemporary").Id);
         DateOnly booked = factory.Query(db => db.Bookings.Where(b => b.SessionId == session && b.Date > Today).Min(b => b.Date));
-        HttpResponseMessage response = await dancer.SubmitFormAsync("/schedule?tab=book", "/schedule/book", new()
+        HttpResponseMessage response = await dancer.SubmitFormAsync("/schedule?tab=book", "/schedule?tab=book", new()
         {
-            ["sessionId"] = session.ToString(), ["date"] = booked.AddDays(7).ToString("yyyy-MM-dd"),
+            ["_handler"] = "book", ["Book"] = $"{session}|{booked.AddDays(7):yyyy-MM-dd}",
         });
         Assert.Contains("You're checked in to Contemporary", await PageAsync(response));
 

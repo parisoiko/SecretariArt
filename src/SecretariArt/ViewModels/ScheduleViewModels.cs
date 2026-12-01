@@ -114,7 +114,6 @@ public class SessionFormViewModel
     public SessionInput ToInput() => new(GroupId!.Value, ClassroomId!.Value, Day!.Value, Starts!.Value);
 }
 
-// The personal Schedule page (students and teachers).
 // The tabs of My schedule (the ?tab= value).
 public static class ScheduleTabs
 {
@@ -124,40 +123,3 @@ public static class ScheduleTabs
     public const string CheckIns = "check-ins";
 }
 
-// A record, so the controller can fill what every tab shares once and add each tab's own data with `with`.
-public record PersonalScheduleViewModel
-{
-    public required string Tab { get; init; }
-    public required UserRoles Roles { get; init; }
-    public WeekGridModel? Grid { get; init; }
-    public IReadOnlyList<PersonalSession> Sessions { get; init; } = [];
-    public IReadOnlyList<TeachingPlace> Places { get; init; } = [];
-
-    // Organisation id → colour, the same on every tab.
-    public IReadOnlyDictionary<int, int> Tones { get; init; } = new Dictionary<int, int>();
-    public IReadOnlyList<Organization> Organizations { get; init; } = [];
-
-    // Per-class courses: classes the student can check in to, or the teacher's classes with check-ins.
-    // Each tab shows only when there is something in it.
-    public IReadOnlyList<ClassDate> Classes { get; init; } = [];
-    public bool CanBook { get; init; }
-    public bool HasCheckIns { get; init; }
-    public IReadOnlyDictionary<int, PaymentSettings> CancelRules { get; init; } = new Dictionary<int, PaymentSettings>();
-}
-
-public class AvailabilityFormViewModel
-{
-    [Required(ErrorMessage = "Choose the organisation.")]
-    public int? OrganizationId { get; set; }
-
-    [Required(ErrorMessage = "Choose the day.")]
-    public DayOfWeek? Day { get; set; }
-
-    [Required(ErrorMessage = "Enter the start time.")]
-    public TimeOnly? From { get; set; }
-
-    [Required(ErrorMessage = "Enter the end time.")]
-    public TimeOnly? To { get; set; }
-
-    public AvailabilityInput ToInput() => new(OrganizationId!.Value, Day!.Value, From!.Value, To!.Value);
-}

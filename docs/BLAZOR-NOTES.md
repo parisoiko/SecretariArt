@@ -1175,3 +1175,54 @@ The security-headers test now checks that pages *have no* inline script, which t
 
 **Try it:** open a student from the books and press Change on a charge, then save "12,50,0". You land back on that
 charge with the reason. Choose "One-off…" as a discount and watch the two fields appear.
+
+## 16. My schedule: the last MVC page
+Two pages in `Components/Pages/`, at the MVC addresses:
+- `MySchedule.razor` (`/schedule`, `?tab=availability`, `?tab=book`, `?tab=check-ins`): the week, a teacher's
+  availability, checking in to per-class classes, and the teacher's "Who's coming".
+- `MyScheduleRoster.razor` (`/schedule/check-ins/{organizationId}/{sessionId}/{date}`): one of the teacher's classes,
+  drawn by the same `Roster` component as the admin's page in step 15.
+
+Deleted: `MyScheduleController`, `Views/MySchedule`, `Views/Shared/Roster.cshtml`, `PersonalScheduleViewModel`,
+`AvailabilityFormViewModel` and `RosterViewModel`. **There are no controllers left.** The MVC plumbing (layouts,
+`MainNav` view component, the tag helper, the global anti-forgery filter) is still registered but serves no page;
+step 17 removes it.
+
+### One page, four tabs
+The tab is `[SupplyParameterFromQuery(Name = "tab")]`. The page loads only what that tab shows, as the controller
+did. A tab that doesn't apply (no per-class classes, or not a teacher) falls back to the week. `WeekGrid` and
+`ClassDates`, which this view used to render through the component tag helper, are now ordinary child components.
+
+### Forms that must be there whatever the tab
+Check in, Cancel and Remove (availability) are each one form of the page with a button per row (step 10's pattern):
+`Book = "12|2026-12-09"`, `CancelBookingId`, `RemoveAvailabilityId`. The three empty forms are drawn at the top,
+**outside the tabs**. A post is matched to a form by its name on the page being drawn, so a form that only exists on one
+tab would make a post from that tab fail whenever the page was drawn for another. After each one, the page redirects
+back to the tab the form was on.
+
+### Add availability: an endpoint again
+Each organisation has its own "Add" form with its own day and times, so they post to an endpoint
+(`Extensions/MyScheduleEndpoints.cs`, at the old `/schedule/availability`), as Change and Waive did in 15b. A form
+name per organisation would break for an organisation the teacher has just left. The endpoint only needs sign-in
+(`RequireAuthorization()`): the service saves times only where the person is an approved teacher.
+
+### Personal pages and the first render
+The page sets `roles` **last** in `OnInitializedAsync`, and the markup starts with `@if (roles == null) { return; }`.
+The first render (before loading finishes, step 15) then draws nothing instead of half a page. An admin-only account is
+sent Home, as before.
+
+### Found in the browser
+The teacher's class page had no `<h1>` (axe). The MVC page didn't either: it showed only the class's card. It now has
+"Who's coming" as its heading.
+
+### Tests
+- Checking in posts `_handler=book, Book=…` to `/schedule?tab=book`.
+- `MySchedule_RefusesWhatItCantFind_AndAvailabilityNeedsTheToken`:
+  - unknown ids for Remove and Cancel, and a garbled Check in, each come back to their tab with the reason;
+  - Add availability without the token: 400. With `.RequireAntiforgeryToken()` removed once, this failed; with it
+    back, it passed;
+  - an unreadable day is refused, and nothing is saved.
+- The skip-link test now checks a page with a query string: `/schedule?tab=week#content`.
+
+**Try it:** as Dimitra, open Schedule › Check in to classes and press Cancel (then dismiss it). As Elena, open
+Who's coming and a class.

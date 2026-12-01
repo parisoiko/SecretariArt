@@ -241,4 +241,34 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         await admin.SubmitFormAsync(details, details, new() { ["_handler"] = "delete-group", ["DeleteGroupId"] = group.ToString() });
         Assert.False(factory.Query(db => db.ClassSessions.Any(s => s.Id == session) || db.CourseGroups.Any(g => g.Id == group)));
     }
+
+    // Step 16: My schedule's buttons are forms of the page (one per kind, a button per row); adding availability posts
+    // to an endpoint, which refuses a post without the form's token itself. Changes nothing: refusals only.
+    [Fact]
+    public async Task MySchedule_RefusesWhatItCantFind_AndAvailabilityNeedsTheToken()
+    {
+        HttpClient teacher = await SignedInAsync(Dimitra);
+        string tab = "/schedule?tab=availability";
+
+        HttpResponseMessage remove = await teacher.SubmitFormAsync(tab, tab, new() { ["_handler"] = "remove-availability", ["RemoveAvailabilityId"] = "999999" });
+        Assert.Contains("We couldn't find that time.", await PageAsync(remove));
+        Assert.Equal(tab, remove.RequestMessage!.RequestUri!.PathAndQuery);
+
+        HttpResponseMessage garbled = await teacher.SubmitFormAsync("/schedule?tab=book", "/schedule?tab=book", new() { ["_handler"] = "book", ["Book"] = "nonsense" });
+        Assert.Contains("We couldn't find that class.", await PageAsync(garbled));
+        Assert.Equal("/schedule?tab=book", garbled.RequestMessage!.RequestUri!.PathAndQuery);
+
+        HttpResponseMessage cancel = await teacher.SubmitFormAsync("/schedule?tab=book", "/schedule?tab=book", new() { ["_handler"] = "cancel-booking", ["CancelBookingId"] = "999999" });
+        Assert.Contains("That check-in doesn't exist or was already cancelled.", await PageAsync(cancel));
+
+        int before = factory.Query(db => db.TeacherAvailability.Count());
+        HttpResponseMessage tokenless = await teacher.PostAsync("/schedule/availability", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["OrganizationId"] = Athens.ToString(), ["Day"] = nameof(DayOfWeek.Friday), ["From"] = "10:00", ["To"] = "12:00",
+        }));
+        Assert.Equal(HttpStatusCode.BadRequest, tokenless.StatusCode);
+        HttpResponseMessage incomplete = await teacher.SubmitFormAsync(tab, "/schedule/availability", new() { ["OrganizationId"] = Athens.ToString(), ["Day"] = "Funday" });
+        Assert.Contains("Choose the organisation and the day, and enter both times.", await PageAsync(incomplete));
+        Assert.Equal(before, factory.Query(db => db.TeacherAvailability.Count()));
+    }
 }
