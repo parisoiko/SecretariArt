@@ -24,6 +24,7 @@ has moved, and URLs never change.
 10. [Classrooms and Bundles: one page for "new" and "edit"](#10-classrooms-and-bundles-one-page-for-new-and-edit)
 11. [Courses: a page with four kinds of form](#11-courses-a-page-with-four-kinds-of-form)
 12. [Enrolments: a search in the address, and an endpoint two pages share](#12-enrolments-a-search-in-the-address-and-an-endpoint-two-pages-share)
+13. [Rules: one big EditForm, with a script beside it](#13-rules-one-big-editform-with-a-script-beside-it)
 
 ---
 
@@ -916,3 +917,47 @@ StudentId`. A student of another school, or no student at all, is a 404 (`Naviga
 
 **Try it:** search for "STAVROS" (capitals are fine) and look at the address. Open him, enrol him in a course he
 doesn't take, then remove it. Remove someone from a course's page: you come back to their group there.
+
+## 13. Rules: one big EditForm, with a script beside it
+`Components/Pages/Admin/Rules.razor` replaces `RulesController` and `Views/Rules/Edit.cshtml`. Same address,
+`/admin/{id}/rules`, and the same form. `RulesViewModel` lost `Saved` and `UpdatedAt`: they aren't form fields, so
+the page keeps them in its own fields (`saved`, `updatedAt`), read in `LoadAsync`.
+
+### Every input type in one form
+| Field | Component | Renders |
+| --- | --- | --- |
+| Day starts / ends (`TimeOnly?`) | `<InputDate Type="InputDateType.Time">` | `<input type="time" value="10:00:00">` |
+| Term dates (`DateOnly?`) | `<InputDate>` | `<input type="date">` |
+| Lengths, counts (`int?`) | `<InputNumber>` | `<input type="number">` |
+| Classes start on (`int?`) | `<InputSelect>` | `<select>` |
+| Teaching days (`List<TeachingDays>`) | plain checkboxes named `Input.Days` | as in step 10 |
+
+`InputDate` does times too: `Type="InputDateType.Time"` binds a `TimeOnly`. Its value carries seconds
+(`10:00:00`); the browser shows just hours and minutes, as before.
+
+### Comparisons between fields: `IValidatableObject`
+`DataAnnotationsValidator` also runs `RulesViewModel.Validate` ("The day must end after it starts."). Each result
+names its field, so it shows under that field's `<ValidationMessage>`, exactly like a `[Range]` message. What the
+service refuses ("The longest session doesn't fit in the teaching day.") comes back in `error`, above the form.
+
+### The summary: the server's first paint, then site.js
+"In short" and the day bar are written by the component from `Input`, so they're right on the first paint and after a
+refused post, without scripts. The MVC page's inline script moved to `site.js` (`updateRulesSummary`), listening on the
+document for `input`/`change` inside `.rules-layout`, with the field names now `Input.X`. The day bar's starting
+position is a `style` attribute computed in C# (`DayBarStyle()`). Step 19 replaces the script with a WebAssembly
+component that shares one C# summary with the server.
+
+### Tests
+- The rules posts are `Input.X`, with `["_handler"] = "rules"`.
+- `Rules_AreShownCheckedAndSaved_ThroughTheForm` posts every teaching day as a repeated `Input.Days`
+  (`SubmitFormPairsAsync`):
+  - the saved times shown as `HH:mm`, the summary, "Last saved";
+  - without the form's token: 400, nothing saved. With the check switched off once
+    (`[RequireAntiforgeryToken(required: false)]` on the page), the test failed; with it back, it passed;
+  - no day ticked: "Choose at least one teaching day.", and the other fields kept as typed;
+  - from wide rules, ending the day at noon: saved, and "… classes in the timetable have new problems or notes";
+  - Athens' rules put back in a `finally`, so a failing check can't change what the next tests see.
+- The skip-link test's MVC example is now Schedule; the nonce test uses Prices (it still has an inline script).
+
+**Try it:** change "Day ends" and watch "In short" and the bar. Untick every day and save: the message is under the
+days and everything else is as you left it.

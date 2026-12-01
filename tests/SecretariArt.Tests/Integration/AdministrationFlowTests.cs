@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using SecretariArt.Models;
 
@@ -88,9 +89,9 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage rules = await admin.SubmitFormAsync($"{root}/rules", $"{root}/rules", new()
         {
-            ["Days"] = "Monday", ["DayStarts"] = "10:00", ["DayEnds"] = "22:00", ["SlotMinutes"] = "15",
-            ["MinSessionMinutes"] = "45", ["MaxSessionMinutes"] = "180", ["MinSessionsPerWeek"] = "1", ["MaxSessionsPerWeek"] = "3",
-            ["BreakBetweenSessionsMinutes"] = "15",
+            ["_handler"] = "rules", ["Input.Days"] = "Monday", ["Input.DayStarts"] = "10:00", ["Input.DayEnds"] = "22:00", ["Input.SlotMinutes"] = "15",
+            ["Input.MinSessionMinutes"] = "45", ["Input.MaxSessionMinutes"] = "180", ["Input.MinSessionsPerWeek"] = "1", ["Input.MaxSessionsPerWeek"] = "3",
+            ["Input.BreakBetweenSessionsMinutes"] = "15",
         });
         AssertLandedOn($"{root}/rules", rules);
 
@@ -108,9 +109,9 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage rules = await admin.SubmitFormAsync($"{root}/rules", $"{root}/rules", new()
         {
-            ["Days"] = "Monday", ["DayStarts"] = "18:00", ["DayEnds"] = "09:00", ["SlotMinutes"] = "15",
-            ["MinSessionMinutes"] = "45", ["MaxSessionMinutes"] = "180", ["MinSessionsPerWeek"] = "1", ["MaxSessionsPerWeek"] = "3",
-            ["BreakBetweenSessionsMinutes"] = "0",
+            ["_handler"] = "rules", ["Input.Days"] = "Monday", ["Input.DayStarts"] = "18:00", ["Input.DayEnds"] = "09:00", ["Input.SlotMinutes"] = "15",
+            ["Input.MinSessionMinutes"] = "45", ["Input.MaxSessionMinutes"] = "180", ["Input.MinSessionsPerWeek"] = "1", ["Input.MaxSessionsPerWeek"] = "3",
+            ["Input.BreakBetweenSessionsMinutes"] = "0",
         });
         Assert.Contains("The day must end after it starts.", await rules.Content.ReadAsStringAsync());
 
@@ -452,5 +453,89 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         AssertLandedOn($"/admin/{patras}/enrolments", own);
 
         Assert.True(factory.Query(db => db.Enrolments.Any(e => e.Id == enrolment)));
+    }
+
+    // Rules since step 13: one EditForm. The page shows the saved rules and their summary; a refused form comes back as
+    // typed; tightening the rules says how many timetable classes it flags. Athens' rules are put back at the end.
+    [Fact]
+    public async Task Rules_AreShownCheckedAndSaved_ThroughTheForm()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        int athens = Athens;
+        string page = $"/admin/{athens}/rules";
+        OrganizationRules original = factory.Query(db => db.OrganizationRules.AsNoTracking().Single(r => r.OrganizationId == athens));
+        OrganizationRules Saved() => factory.Query(db => db.OrganizationRules.AsNoTracking().Single(r => r.OrganizationId == athens));
+
+        // Without the form's token the post is refused before the page runs (the anti-forgery middleware).
+        HttpResponseMessage tokenless = await admin.PostAsync(page, new FormUrlEncodedContent(RulesFields(original, ("Input.DayEnds", "12:00"))));
+        Assert.Equal(HttpStatusCode.BadRequest, tokenless.StatusCode);
+        Assert.Equal(original.DayEnds, Saved().DayEnds);
+
+        string shown = await admin.GetStringAsync(page);
+        Assert.Contains($"value=\"{original.DayStarts:HH:mm}", shown);
+        Assert.Contains("Last saved", shown);
+        Assert.Contains($"to {original.DayEnds:HH:mm}</span>", shown);
+
+        // The rules are put back even if a check fails, so the tests after this one see them as they were.
+        try
+        {
+            // No day ticked: refused, next to the days, and the rest stays as typed.
+            var noDays = RulesFields(original, ("Input.MinSessionMinutes", "47")).Where(f => f.Key != "Input.Days");
+            HttpResponseMessage refused = await admin.SubmitFormPairsAsync(page, page, noDays);
+            string refusedPage = await refused.Content.ReadAsStringAsync();
+            Assert.Contains("Choose at least one teaching day.", refusedPage);
+            Assert.Contains("value=\"47\"", refusedPage);
+            Assert.Equal(original.MinSessionMinutes, Saved().MinSessionMinutes);
+
+            // From wide rules (whatever earlier tests left), ending the day at noon leaves the evening classes outside it:
+            // saved, and the message says so.
+            var wide = new OrganizationRules
+            {
+                TeachingDays = DisplayNames.AllDays.Aggregate(TeachingDays.None, (all, d) => all | d), DayStarts = new(6, 0), DayEnds = new(23, 45),
+                SlotMinutes = 15, MinSessionMinutes = 15, MaxSessionMinutes = 240, MinSessionsPerWeek = 1, MaxSessionsPerWeek = 14,
+            };
+            AssertLandedOn(page, await admin.SubmitFormPairsAsync(page, page, RulesFields(wide)));
+            Assert.Equal(new TimeOnly(6, 0), Saved().DayStarts);
+            HttpResponseMessage tightened = await admin.SubmitFormPairsAsync(page, page, RulesFields(wide, ("Input.DayEnds", "12:00")));
+            string tightenedPage = await tightened.Content.ReadAsStringAsync();
+            AssertLandedOn(page, tightened);
+            Assert.Contains("in the timetable", tightenedPage);
+            Assert.Contains("new problems or notes because of the change", tightenedPage);
+            Assert.Equal(new TimeOnly(12, 0), Saved().DayEnds);
+        }
+        finally
+        {
+            await admin.SubmitFormPairsAsync(page, page, RulesFields(original));
+        }
+        // Put back as they were, every field.
+        OrganizationRules restored = Saved();
+        Assert.Equal((original.TeachingDays, original.DayEnds, original.MaxTeachingHoursPerDay, original.TermStarts, original.TermEnds),
+                     (restored.TeachingDays, restored.DayEnds, restored.MaxTeachingHoursPerDay, restored.TermStarts, restored.TermEnds));
+    }
+
+    // The rules form's fields for these rules, one Input.Days per teaching day, with some values changed.
+    private static List<KeyValuePair<string, string>> RulesFields(OrganizationRules rules, params (string Key, string Value)[] changes)
+    {
+        var fields = new Dictionary<string, string>
+        {
+            ["Input.DayStarts"] = rules.DayStarts.ToString("HH:mm"), ["Input.DayEnds"] = rules.DayEnds.ToString("HH:mm"),
+            ["Input.SlotMinutes"] = rules.SlotMinutes.ToString(),
+            ["Input.MinSessionMinutes"] = rules.MinSessionMinutes.ToString(), ["Input.MaxSessionMinutes"] = rules.MaxSessionMinutes.ToString(),
+            ["Input.MinSessionsPerWeek"] = rules.MinSessionsPerWeek.ToString(), ["Input.MaxSessionsPerWeek"] = rules.MaxSessionsPerWeek.ToString(),
+            ["Input.BreakBetweenSessionsMinutes"] = rules.BreakBetweenSessionsMinutes.ToString(),
+            ["Input.MaxTeachingHoursPerDay"] = rules.MaxTeachingHoursPerDay?.ToString() ?? "",
+            ["Input.TermStarts"] = rules.TermStarts?.ToString("yyyy-MM-dd") ?? "",
+            ["Input.TermEnds"] = rules.TermEnds?.ToString("yyyy-MM-dd") ?? "",
+        };
+        foreach (var (key, value) in changes)
+        {
+            fields[key] = value;
+        }
+        return
+        [
+            new("_handler", "rules"),
+            .. DisplayNames.AllDays.Where(d => rules.TeachingDays.HasFlag(d)).Select(d => new KeyValuePair<string, string>("Input.Days", d.ToString())),
+            .. fields,
+        ];
     }
 }

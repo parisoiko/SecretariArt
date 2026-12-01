@@ -8,7 +8,9 @@ namespace SecretariArt.ViewModels;
 public class RulesViewModel : IValidatableObject
 {
     [Required(ErrorMessage = "Choose at least one teaching day."), MinLength(1, ErrorMessage = "Choose at least one teaching day."), Display(Name = "Teaching days")]
-    public List<TeachingDays> Days { get; set; } = [];
+    // With no day ticked the form sends no Days, and the binding then sets null: keep an empty list, so MinLength
+    // reports it.
+    public List<TeachingDays> Days { get; set => field = value ?? []; } = [];
 
     [Required(ErrorMessage = "Enter when the teaching day starts."), Display(Name = "Day starts")]
     public TimeOnly? DayStarts { get; set; }
@@ -49,10 +51,7 @@ public class RulesViewModel : IValidatableObject
     [Display(Name = "Term ends (optional)")]
     public DateOnly? TermEnds { get; set; }
 
-    [ValidateNever] public bool Saved { get; set; }
-    [ValidateNever] public DateTime? UpdatedAt { get; set; }
-
-    public static RulesViewModel From(OrganizationRules rules, bool saved) => new()
+    public static RulesViewModel From(OrganizationRules rules) => new()
     {
         Days = DisplayNames.AllDays.Where(d => rules.TeachingDays.HasFlag(d)).ToList(),
         DayStarts = rules.DayStarts,
@@ -66,8 +65,6 @@ public class RulesViewModel : IValidatableObject
         MaxTeachingHoursPerDay = rules.MaxTeachingHoursPerDay,
         TermStarts = rules.TermStarts,
         TermEnds = rules.TermEnds,
-        Saved = saved,
-        UpdatedAt = saved ? rules.UpdatedAt : null,
     };
 
     public RulesInput ToInput() => new(
