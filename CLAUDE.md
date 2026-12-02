@@ -99,3 +99,10 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 4 payments (prices, check-ins, discounts, charges, books; done) · 5 automatic generation with Google OR-Tools CP-SAT
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done).
+
+## Agents (`.claude/agents/`)
+The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:
+`product-planner` (`docs/BACKLOG.md`, designs, questions for the user) → `developer` (the only one that edits code) →
+`code-reviewer` + `security-auditor` in parallel (read-only, on the diff) → the developer fixes → `qa-tester` for
+milestone-sized work (QA app :5200, `qa/TESTER.md`) → `docs-teacher` (BLAZOR-NOTES, README, CLAUDE.md, TESTER.md rounds, the
+user's explanation). Then report and stop. Agents never commit.
