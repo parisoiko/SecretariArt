@@ -94,6 +94,11 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         Assert.Contains("Studio A is taken by Movement for actors (group A) on Tuesday 18:00–19:30.", clashPage);
         // Refused: the form comes back as it was filled in.
         Assert.Contains($"<option value=\"{stageCombat}\" selected>", clashPage);
+        // Step 18: the fields are an Interactive Server island (a "server" component marker in the page), and its
+        // first paint, rendered with the page, already shows the live check's verdict on what was typed.
+        Assert.Contains("\"type\":\"server\"", clashPage);
+        Assert.Contains("Can't go here", clashPage);
+        Assert.Contains("Studio A is taken by Movement for actors (group A) on Tuesday 18:00–19:30.", clashPage[clashPage.IndexOf("live-check-result")..]);
         Assert.Equal(root, clash.RequestMessage!.RequestUri!.AbsolutePath);
 
         HttpResponseMessage added = await admin.SubmitFormAsync(root, root, new()

@@ -698,3 +698,10 @@ a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inheri
 .skip-link:focus { top: 0.75rem; outline: 2px solid var(--sa-violet-600); }
 /* The skip link's targets take focus only to move the keyboard there; no ring around the whole page. */
 #content:focus, #admin-content:focus { outline: none; }
+
+/* The class form's live clash check (step 18): what the timetable says about the current choice, in words and colour. */
+.live-check-result { padding: 0.6rem 0.8rem; border-radius: 0.5rem; font-size: 0.875rem; border: 1px solid transparent; }
+.live-check-result ul { padding-left: 1.1rem; margin-top: 0.25rem; }
+.live-check-result.problem { background: #fdf3f3; border-color: #e9b4b4; color: #8a1c13; }
+.live-check-result.note { background: var(--sa-amber-soft); border-color: #f0cf9c; color: var(--sa-amber-ink); }
+.live-check-result.fits { background: #eef8f1; border-color: #b7dfc3; color: #1d5b33; }

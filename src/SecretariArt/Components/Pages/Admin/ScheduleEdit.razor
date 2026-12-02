@@ -55,7 +55,7 @@
         <section class="form-card">
             <h2 class="section-title">Move it</h2>
             <SessionForm Input="Input" FormName="move" OnValidSubmit="MoveAsync" SubmitText="Move class" Error="@error"
-                         Rooms="rooms" Rules="rules" />
+                         OrganizationId="OrganizationId" SessionId="SessionId" MovingGroupId="current!.Group.Id" />
             <p class="form-text mt-2 mb-0">Its teacher and students get a notification when it moves.</p>
         </section>
     </div>

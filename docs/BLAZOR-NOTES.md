@@ -1305,3 +1305,80 @@ something about static Blazor:
 - **B8.** The Rules summary's server wording ("No days", "14 Sep") and script wording ("on no days yet", "14 Sept")
   differed. Both now say "on no days yet", "Mon–Sat" and "14 Sep 2026".
 - **B6 and B7** are questions for the product (removing members; enrolment checking other organisations' timetables).
+
+## 18. Interactive Server: a live clash check on the class form
+Until now every page was **static**: the server renders HTML, the browser shows it, and nothing runs on the server
+until the next request. This step adds the first **interactive** part: as the admin picks a group, day, time and room in
+"Add a class" (or "Move it"), the timetable's verdict appears beside the fields. "It fits", "Can go here, with a
+note", or "Can't go here" with the reasons: the same `ScheduleChecker` problems and warnings that saving uses.
+
+### Turning it on
+- `services.AddRazorComponents().AddInteractiveServerComponents()` and
+  `app.MapRazorComponents<App>().AddInteractiveServerRenderMode()` (the SignalR endpoint `/_blazor`).
+- `_Imports.razor`: `@using static Microsoft.AspNetCore.Components.Web.RenderMode`, so a page can write
+  `@rendermode="InteractiveServer"`.
+- Nothing else in the page: `blazor.web.js` (already there) opens the connection when an interactive component is on
+  the page. The CSP needed no change: `connect-src 'self'` covers a WebSocket to the same site.
+
+### An island in a static form
+`Components/Shared/SessionFields.razor` holds the four fields and the verdict. `SessionForm` (still a static
+`EditForm`) renders it with `@rendermode="InteractiveServer"`. Only the island is interactive; the page, the
+layout and the form around it stay static. The island's inputs are ordinary `<input>`/`<select>` named
+`Input.GroupId` and so on, so the form's button still makes an ordinary post with them, the page saves, and it checks
+again (the timetable may have changed). The island only *advises*.
+
+**What happens, in order:**
+1. **Prerendering.** The page is rendered on the server as usual, and the island renders inside it with the values it
+   was given. The first paint already shows a verdict (after a refused post, "Can't go here" with the reason). The page
+   also carries a marker (`<!--Blazor:{"type":"server",...}-->`) with the island's parameters, serialised and protected.
+2. **Connecting.** `blazor.web.js` opens a WebSocket to `/_blazor` (a SignalR **circuit**), and the server creates the
+   island again, now interactive, from those parameters. It re-renders; `RendererInfo.IsInteractive` is now true (the
+   verdict box gets `data-live="on"`, which the browser script waits for).
+3. **Each change.** The browser sends the `change` event over the circuit. The island runs `CheckAsync` on the server,
+   and Blazor sends back only the DOM changes.
+
+**Parameters must be plain values.** They travel through the page, so the island takes ids, a day and a time, not the
+lists of groups and rooms. It loads those itself, on the server.
+
+### Why on the server, not WebAssembly
+The check needs the whole organisation's timetable: every class, room, teacher's availability and students' other
+classes, in other organisations too. Sent to the browser, that would leak other schools' data and be large. On the
+server only the verdict goes out. (Steps 19–21 use WebAssembly where the opposite holds: the work needs only what's
+already on the page.)
+
+### Things that are different once a component is interactive
+- **Authorization inside the component.** The page's policy ran once, for the page request. The island keeps running
+  afterwards on its own connection, so it checks again that the person is an active admin of this organisation
+  (`IsActiveAdminAsync`) before loading or checking anything.
+- **The database context.** In static rendering, a request's services live for one request. In a circuit they live as
+  long as the connection, and change events can overlap. Each check therefore takes a fresh scope
+  (`IServiceScopeFactory.CreateAsyncScope()`), so its own `DbContext`, and a counter drops answers that arrive after a
+  newer one.
+- **`@bind` and `@bind:after`.** `@bind="groupId"` keeps the field and the field in the component in step on each
+  `change`; `@bind:after="CheckAsync"` runs the check afterwards.
+- **The time field.** `@bind` on `<input type="time">` is special in Razor: it binds a `DateTime`. With a `TimeOnly?`
+  and `@bind:format` it never accepted the browser's "18:00", and the field emptied itself after every change. The
+  island writes the two halves of `@bind` by hand: `value="@startsText"` and
+  `@onchange="TimeChangedAsync"`, and parses the text.
+- **Prerendering's catch.** Between the first paint and the connection (a fraction of a second), the fields can already
+  be changed, but nothing is listening. The interactive render then puts back the island's own values, so a time typed
+  in that moment is lost. A person rarely beats it; a script does (the first runs of `step18.mjs` did), so the script
+  waits for `data-live="on"`.
+
+### Generate's "Working it out…"
+The plan also listed a waiting state on Generate. It has been there since step 14 (`site.js` disables the button and
+changes its text on submit), so it stays a script: no server round trip is needed to say "wait".
+
+### Tests
+- The clash test now also checks the island's marker (`"type":"server"`) and its first-paint verdict after a refused
+  add ("Can't go here … Studio A is taken by …").
+- `step18.mjs`, in the browser against LocalDB:
+  - the WebSocket opens under the CSP;
+  - a clash shows at once, and the verdict follows the choice without any post;
+  - `aria-live` and axe are fine;
+  - a refused add still posts and comes back with the message under the room;
+  - "Move it" is checked on arrival and again at 03:00.
+- The island's own authorization check isn't covered by a test yet: it needs a component test (bUnit, step 22).
+
+**Try it:** open Schedule › Add a class and pick a group, a day, a time and a room; then change the room. Open your
+browser's developer tools › Network › WS and watch the small messages go back and forth.

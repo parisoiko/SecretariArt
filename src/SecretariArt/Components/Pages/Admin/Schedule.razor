@@ -123,7 +123,7 @@
         <section class="form-card mb-4" id="add-class" aria-labelledby="add-title">
             <h2 class="section-title" id="add-title">Add a class</h2>
             <SessionForm Input="Input" FormName="add-class" OnValidSubmit="AddAsync" SubmitText="Add class" Error="@error"
-                         Groups="groups" Rooms="rooms" Rules="rules" />
+                         OrganizationId="OrganizationId" />
         </section>
 
         @if (suggestionsFor != null)

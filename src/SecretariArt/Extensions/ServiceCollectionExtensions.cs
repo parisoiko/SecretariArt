@@ -84,8 +84,10 @@ public static class ServiceCollectionExtensions
         services.AddAntiforgery(options => options.SuppressXFrameOptionsHeader = true);
         services.AddScoped<ICurrentUserMemberships, CurrentUserMemberships>();
 
-        // Blazor components, rendered on the server (static SSR) for now.
-        services.AddRazorComponents();
+        // Blazor components: rendered on the server as static HTML, plus small interactive islands (step 18) that run on
+        // the server over a SignalR connection (Interactive Server).
+        services.AddRazorComponents()
+            .AddInteractiveServerComponents();
         // Gives every component a [CascadingParameter] Task<AuthenticationState>: who is signed in, without reaching
         // for HttpContext (which interactive components won't have).
         services.AddCascadingAuthenticationState();

@@ -46,7 +46,9 @@ app.MapPaymentEndpoints();
 app.MapMyScheduleEndpoints();
 // The Blazor pages (Components/). Since step 17 they are the whole front end; the endpoints above answer the small
 // forms that several pages share.
-app.MapRazorComponents<SecretariArt.Components.App>();
+app.MapRazorComponents<SecretariArt.Components.App>()
+    // Islands marked @rendermode InteractiveServer: their SignalR endpoint (/_blazor) and script.
+    .AddInteractiveServerRenderMode();
 
 await DbInitializer.InitializeAsync(app.Services);
 

@@ -1,0 +1,199 @@
+@using SecretariArt.Extensions
+@inject IServiceScopeFactory ScopeFactory
+
+@*
+    The class form's fields (group, day, start, room) with a live clash check beside them: the first interactive part of
+    the site (step 18). SessionForm renders it with @rendermode="InteractiveServer": it runs on the server, and the
+    browser keeps a SignalR connection open to it, so each change is sent there, checked against the timetable with
+    ScheduleChecker (through IScheduleService.CheckAsync), and the answer comes back as a small DOM update.
+
+    It is an island inside a static form. The fields are ordinary inputs named Input.GroupId and so on, so pressing the
+    form's button still posts them to the page as before, and the page saves (and checks again) exactly as without this.
+
+    Why on the server: the check needs the whole organisation's timetable, its rooms, teachers' availability and
+    students' other classes. None of that should be sent to the browser; here only the verdict is.
+
+    Its parameters are serialised into the page (the browser hands them back when it connects), so they're plain
+    values; the lists are loaded here.
+*@
+
+@if (WithGroup)
+{
+    <div class="mb-2">
+        <label for="@($"{FormName}-group")" class="form-label">Group</label>
+        <select id="@($"{FormName}-group")" name="Input.GroupId" class="form-select" @bind="groupId" @bind:after="CheckAsync"
+                aria-invalid="@(GroupError != null ? "true" : null)">
+            <option value="">Choose…</option>
+            @foreach (var group in groups)
+            {
+                <option value="@group.Id">@group.Course!.Name · @group.Name (@DisplayNames.Minutes(group.Course.SessionMinutes))</option>
+            }
+        </select>
+        @if (GroupError != null)
+        {
+            <div class="invalid-feedback d-block">@GroupError</div>
+        }
+    </div>
+}
+<div class="row g-2 mb-2">
+    <div class="col-6">
+        <label for="@($"{FormName}-day")" class="form-label">Day</label>
+        <select id="@($"{FormName}-day")" name="Input.Day" class="form-select" @bind="day" @bind:after="CheckAsync"
+                aria-invalid="@(DayError != null ? "true" : null)">
+            <option value="">Choose…</option>
+            @foreach (var weekday in days)
+            {
+                <option value="@weekday">@weekday</option>
+            }
+        </select>
+        @if (DayError != null)
+        {
+            <div class="invalid-feedback d-block">@DayError</div>
+        }
+    </div>
+    <div class="col-6">
+        <label for="@($"{FormName}-starts")" class="form-label">Starts at</label>
+        <input type="time" id="@($"{FormName}-starts")" name="Input.Starts" class="form-control" value="@startsText" @onchange="TimeChangedAsync" aria-invalid="@(StartsError != null ? "true" : null)" />
+        @if (StartsError != null)
+        {
+            <div class="invalid-feedback d-block">@StartsError</div>
+        }
+    </div>
+</div>
+<div class="mb-3">
+    <label for="@($"{FormName}-room")" class="form-label">Classroom</label>
+    <select id="@($"{FormName}-room")" name="Input.ClassroomId" class="form-select" @bind="roomId" @bind:after="CheckAsync"
+            aria-invalid="@(RoomError != null ? "true" : null)">
+        <option value="">Choose…</option>
+        @foreach (var room in rooms)
+        {
+            <option value="@room.Id">@room.Name (@room.Capacity)</option>
+        }
+    </select>
+    @if (RoomError != null)
+    {
+        <div class="invalid-feedback d-block">@RoomError</div>
+    }
+</div>
+
+@* Read out when it changes (aria-live), so the result is heard as well as seen. data-live: set once this runs
+   interactively (RendererInfo), not in the HTML rendered with the page, which a browser script can wait for. *@
+<div class="live-check mb-3" aria-live="polite" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
+    @if (check == null)
+    {
+        <p class="text-muted small mb-0"><i class="bi bi-lightning" aria-hidden="true"></i> Choose the @(WithGroup ? "group, " : "")day, time and room to check them against the timetable.</p>
+    }
+    else if (check.Problems.Count > 0)
+    {
+        <div class="live-check-result problem">
+            <strong><i class="bi bi-x-octagon" aria-hidden="true"></i> Can't go here</strong> (ends @check.Ends.ToString("HH:mm"))
+            <ul class="mb-0">@foreach (string problem in check.Problems) { <li>@problem</li> }</ul>
+        </div>
+    }
+    else if (check.Warnings.Count > 0)
+    {
+        <div class="live-check-result note">
+            <strong><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Can go here, with a note</strong> (ends @check.Ends.ToString("HH:mm"))
+            <ul class="mb-0">@foreach (string warning in check.Warnings) { <li>@warning</li> }</ul>
+        </div>
+    }
+    else
+    {
+        <div class="live-check-result fits">
+            <strong><i class="bi bi-check-circle" aria-hidden="true"></i> It fits</strong>: no clashes, ends @check.Ends.ToString("HH:mm").
+        </div>
+    }
+</div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    [Parameter, EditorRequired] public string FormName { get; set; } = "";
+    [Parameter, EditorRequired] public int OrganizationId { get; set; }
+
+    // Moving a class: its id (so it isn't checked against itself), and no group field.
+    [Parameter] public int? SessionId { get; set; }
+    [Parameter] public bool WithGroup { get; set; }
+
+    // What the form holds: empty, what was typed before a refused post, or the class being moved (whose group, not
+    // shown, still counts for the check).
+    [Parameter] public int? GroupId { get; set; }
+    [Parameter] public DayOfWeek? Day { get; set; }
+    [Parameter] public TimeOnly? Starts { get; set; }
+    [Parameter] public int? ClassroomId { get; set; }
+
+    // The form's own messages after a refused post ("Choose the classroom."), next to their fields.
+    [Parameter] public string? GroupError { get; set; }
+    [Parameter] public string? DayError { get; set; }
+    [Parameter] public string? StartsError { get; set; }
+    [Parameter] public string? RoomError { get; set; }
+
+    private int? groupId, roomId;
+    private DayOfWeek? day;
+    // The time as the browser sends it ("18:00"), read below. Not @bind: on <input type="time"> Razor binds a DateTime
+    // and, given a TimeOnly? with @bind:format, never accepted the browser's value (the field emptied itself). So the
+    // two halves of @bind are written out: value= to show it, @onchange to take it.
+    private string startsText = "";
+    private TimeOnly? starts => TimeOnly.TryParse(startsText, System.Globalization.CultureInfo.InvariantCulture, out TimeOnly time) ? time : null;
+
+    private bool allowed;
+    private List<CourseGroup> groups = [];
+    private List<Classroom> rooms = [];
+    private List<DayOfWeek> days = [];
+    private ScheduleCheck? check;
+    private int checks;
+
+    protected override async Task OnInitializedAsync()
+    {
+        (groupId, day, roomId) = (GroupId, Day, ClassroomId);
+        startsText = Starts?.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "";
+
+        // Checked again here, not only by the page's policy: an interactive component keeps running after the page
+        // was sent, on a connection of its own, so it makes sure for itself that this person runs this organisation.
+        string? userId = (await AuthenticationState).User.UserId();
+        await using AsyncServiceScope scope = ScopeFactory.CreateAsyncScope();
+        allowed = userId != null && await scope.ServiceProvider.GetRequiredService<IMembershipService>().IsActiveAdminAsync(userId, OrganizationId);
+        if (!allowed)
+        {
+            return;
+        }
+
+        OrganizationSchedule schedule = await scope.ServiceProvider.GetRequiredService<IScheduleService>().GetAsync(OrganizationId);
+        groups = schedule.Groups.Select(g => g.Group).ToList();
+        rooms = schedule.Rooms.ToList();
+        // The teaching days, and the class's own day if the rules have since dropped it, so it still shows.
+        days = schedule.Rules.TeachingDays.Days().ToList();
+        if (day is DayOfWeek chosen && !days.Contains(chosen))
+        {
+            days.Add(chosen);
+        }
+        await CheckAsync();
+    }
+
+    private Task TimeChangedAsync(ChangeEventArgs e)
+    {
+        startsText = e.Value as string ?? "";
+        return CheckAsync();
+    }
+
+    // After every change. Each check has its own scope, so its own database context: changes come in quick
+    // succession, and one context can't run two queries at once. Only the latest answer is shown.
+    private async Task CheckAsync()
+    {
+        int mine = ++checks;
+        if (!allowed || (WithGroup ? groupId : GroupId) is not int group || day is not DayOfWeek weekday
+            || starts is not TimeOnly time || roomId is not int room)
+        {
+            check = null;
+            return;
+        }
+
+        await using AsyncServiceScope scope = ScopeFactory.CreateAsyncScope();
+        ScheduleCheck? result = await scope.ServiceProvider.GetRequiredService<IScheduleService>()
+            .CheckAsync(OrganizationId, new SessionInput(group, room, weekday, time), SessionId);
+        if (mine == checks)
+        {
+            check = result;
+        }
+    }
+}
