@@ -449,6 +449,58 @@ empty element: that's intended.
 - **Unsaved changes, then the same tab** (as for the payment toggles above), on Members (a role filter, a search),
   a group's Add students (tick names), and Schedule's Add a class (choose a day): the page shows the saved state again.
 
+### Milestone 7: the final run (round 37, then the retests)
+Nothing new to look at: this run checks the **islands** together, from every side, before milestone 7 closes. An
+island is a part of a page that reacts while you choose or type, with no Save. Each one comes with the page, then
+"comes alive" a few seconds later; **wait about 5 seconds** after a page opens before testing one. The islands:
+- **Add a class** and a class's **Move it** (Schedule): the verdict beside the fields ("It fits", "Can go here, with a
+  note", "Can't go here"). This one runs on the server.
+- **Rules:** "In short" and the day bar follow the form.
+- **Members:** the role buttons, the search, and **Copy invite link**.
+- A group's **Add students** (on a course's page): the name filter.
+- The payment toggles on **Prices**, **Settings & discounts** and a student's **Give discount**.
+
+37. **The islands, from every side.** As the admin of one organisation (note which in the ledger):
+    - **Field errors, as a screen reader hears them.** Run the "field errors and focus" probes above; don't repeat them
+      here. For each field you check there, also write in the report the sentence a screen reader would say on reaching
+      it: the field's label, "invalid", then the text of each element its `aria-describedby` names, in that order (read
+      them with `browser_evaluate`). Expected: label, "invalid", the reason, then the hint if there is one. A field
+      with no problem says neither "invalid" nor a message.
+    - **Unsaved changes, then the same tab.** The probes above cover the payment pages, Members, Add students and Add a
+      class. Add **Rules**: untick a day and change "Day ends" without saving, and check "In short" follows; then
+      follow Rules in the sidebar again. Expected: the saved rules and their summary, not your change. Then do all four
+      (Rules, Members, Add students, Add a class) once more by going to another section first and following a link
+      back. `browser_console_messages`: no errors.
+    - **JavaScript off: Rules and Members.** Only if your browser tools can turn JavaScript off; if they can't, write
+      "not tested: JavaScript can't be turned off in this browser" in the report and go on. With it off:
+      - **Rules:** every field and "In short" show the saved rules. Changing a field doesn't change the summary (that
+        needs the script; expected). Save with every day unticked: refused, the message under the days, the rest as you
+        typed it. Then save a real change and put it back.
+      - **Members:** the whole People table shows, with "All" pressed. The role buttons and the search do nothing
+        (expected). "Copy invite link" is greyed out, and the invite code is there to read. Approve and Reject a pending
+        member still work. Don't press "Make a new invite code": its "Are you sure?" is a script, so with JavaScript off
+        the code would change at once. If it happens, record the new code in the ledger.
+    - **The live check after rights are lost: not tested here.** The idea was two admins at one school, one demoting
+      the other while the class form is open. The app can't do that yet: an organisation has one admin (the person who
+      requested it; joining as an admin is refused), there's no way to change a member's role or remove a member (B6),
+      and a platform admin only decides new requests. So skip it and say so in the report. Component tests cover it
+      (`tests/SecretariArt.Tests/Components/SessionFieldsTests.cs`); once B6 lands, a member taken off while the form
+      is open becomes testable here.
+
+**Retests in the final run** (before round 37; mark each one fixed or still open in the report):
+- **B14** (field errors not linked to their fields): the "B14 retest" probe above.
+- **G6** (one-hour classes on the week grid cut off the teacher's name). The short blocks now read "first name · room"
+  instead of "room · teacher". At 1280×800, on a Schedule tab and a generated draft with one-hour classes (Larissa and
+  Volos had them), check you can read who teaches each one-hour class without hovering, and that the hover title
+  still names the teacher (after the room; a clash or note follows it).
+- **G8, confirm** (Start over took 20 s in the large organisation): as `admin-8` (Kalamata), Generate → Start over, twice.
+  Expected: a few seconds (2.8 s at the retest), not 20.
+- **G9, confirm** (Kalamata's Start over piled the week onto Monday and Tuesday): on the same drafts, count classes per
+  day. Expected: spread across the week, with no day far above the others. **Discard** both drafts.
+- **Also look at** (noticed on 1 Dec, never filed): whether a student's "Check in" buttons say which class and date to a
+  screen reader; whether the Books search finds a payer by email; and the space before "·" in the Schedule tab's
+  summary. File each one that's still so.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -506,6 +558,7 @@ Before starting new rounds, retest the open findings in the latest run report an
 open. B1–B4 are fixed and retested. B5 (typing the address of a form-only action) was fixed after the last run:
 retest it (`/schedule/availability`, `/account/logout`, `/admin/{id}/payments/charges/{id}/payments`). B14 (field
 errors not linked to their fields) was fixed in Blazor step 22: retest it with the "field errors and focus" probes.
+For the final run of milestone 7, the full retest list (B14, G6, G8, G9) is under "Milestone 7: the final run".
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
@@ -517,10 +570,16 @@ section in the ledger), and say what you put back. The payment toggle probes sho
 through, note it there and put back the price, the no-show setting or the discount. The field-error probes are meant
 to be refused too: a classroom, bundle, charge or registration that goes through by mistake is noted and removed.
 
+For the final run (round 37 and the retests), add a "Milestone 7, final run" section: the organisation you used, any
+member approved or rejected with JavaScript off, a Rules change you saved and put back, a new invite code if one was
+made, and the G8/G9 drafts (time taken, classes per day, discarded).
+
 ## Future milestones (to extend as features land)
-Milestone 7's interactive parts are in: the live clash check when adding a class (round 34), the Rules summary
-(round 33), Members' filter and copy link and Add students' filter (round 32), and the payment form toggles (probes
-above). Field errors are linked to their fields, with focus on the first one (probes above). What's left is the final
-tidy-up (docs, release checks); later steps will show service refusals that belong to one field under
-that field, move focus to a clash's alert, and reword .NET's and Identity's default messages. If you find a link to
-something unfinished, note it in the report.
+Milestone 7 is complete once the final run (round 37 and its retests) is fixed and retested. Its islands are tested in
+rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37; don't add new rounds for them.
+The next small steps, each with its own probes when it lands:
+- service refusals that belong to one field shown under that field, and focus moved to the alert for a clash;
+- our own wording for .NET's and Identity's default messages (for example a number field given letters);
+- B6: removing a member from an organisation (then the "live check after rights are lost" probe in round 37 can run).
+
+If you find a link to something unfinished, note it in the report.

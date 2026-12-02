@@ -3,18 +3,20 @@
 A multi-tenant "front office" web app for schools of the arts (drama schools, conservatoires, dance studios, ateliers,
 rehearsal spaces): admins manage rules, classrooms, courses, enrolments, schedules and payment books; teachers post
 availability and see their schedule; students see their schedule (with cross-organisation conflict warnings) and payment
-deadlines. ASP.NET Core 10 with Blazor (static server rendering; it was MVC until milestone 7), EF Core 10 (SQL Server
-LocalDB), ASP.NET Core Identity, Bootstrap 5.
+deadlines. ASP.NET Core 10 with Blazor (static server rendering plus small Interactive Server and WebAssembly islands;
+it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Identity, Bootstrap 5.
 
 ## Layout
 - `src/SecretariArt/`: Authorization, Components (App, Routes, Layout, Pages, Pages/Admin, Shared), Data (DbContext,
   DbInitializer, Migrations), Extensions (registrations, endpoints), Models, Services, ViewModels, wwwroot
-- `src/SecretariArt.Client/`: WebAssembly islands by feature, and plain code both sides share (`Text/`)
-- `tests/SecretariArt.Tests/`: service tests on in-memory SQLite (`Services/`), bUnit component tests (`Components/`,
-  islands via `WebAssemblyIslandTest`) and `WebApplicationFactory` integration tests that drive the real forms
-  (`Integration/`, shared `SecretariArtFactory`)
+- `src/SecretariArt.Client/`: WebAssembly islands by feature, island parameter types and plain code both sides share
+  (`Text/`, `Forms/FieldError`); no server types (the server references it, not the reverse)
+- `tests/SecretariArt.Tests/`: service tests on in-memory SQLite (`Services/`; `Client/` for the Rules summary and
+  price units), bUnit component tests (`Components/`, islands via `WebAssemblyIslandTest`) and `WebApplicationFactory`
+  integration tests that drive the real forms (`Integration/`, shared `SecretariArtFactory`)
 - `.github/workflows/ci.yml`: build + test, and build the Docker image, on every push to `main`
-- `docs/`: NOTES.md (design decisions) and README screenshots; `Dockerfile` + `docker-compose.yml` at the root
+- `docs/`: NOTES.md (design decisions), BLAZOR-NOTES.md (milestone 7, step by step), BACKLOG.md, README screenshots;
+  `Dockerfile` + `docker-compose.yml` at the root
 
 ## Commands (from the repo root)
 - Run: `dotnet run --project src/SecretariArt` (http://localhost:5100) or F5 in VS Code. Start-up migrates the database and
@@ -30,7 +32,8 @@ LocalDB), ASP.NET Core Identity, Bootstrap 5.
 - New organisations: requested by any user → approved by a platform admin (Identity role `PlatformAdmin`) → requester becomes Admin.
 - Joining: invite code / link (`/join/{code}`) → pending membership → an admin of that organisation approves.
 - Everything requires sign-in (fallback policy). Organisation admin pages use the `OrganizationAdmin` policy, which reads
-  `{organizationId}` from the route: every admin route must contain it.
+  `{organizationId}` from the route: every admin route must contain it. Pages and endpoints read the organisation from
+  the route only; the policy refuses a request whose form or query names another organisation.
 - Any organisation-owned data must carry `OrganizationId`, and queries must filter by it.
 - Admin pages live in `Components/Pages/Admin/` (addresses `/admin/{OrganizationId}/...`): `@inherits OrganizationPage`
   (loads the organisation, then calls `LoadAsync`), the folder's `_Imports.razor` adds the policy and `AdminLayout`
@@ -60,16 +63,14 @@ LocalDB), ASP.NET Core Identity, Bootstrap 5.
 - Primary constructors for injection; `TimeProvider` for "now" (testable).
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
-  sliding windows on sign-in and registration (per IP), invite codes and organisation requests (per person). Add
-  `[EnableRateLimiting(...)]` to any new page or endpoint someone could script (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*`
-  (`Extensions/HostingExtensions.cs`), or every visitor shares the proxy's address. Tests raise the limits
-  (`SecretariArtFactory.Limits`).
-- Pages and endpoints read the organisation from the route only. The policy refuses a request whose form or query
-  names another organisation.
-- Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from files (the site's, jsdelivr): no inline
-  `<script>` blocks, no inline event handlers (`onclick=`), no `javascript:` URLs. Scripts go in
-  `wwwroot/js/site.js`, delegated on `document` (enhanced navigation swaps pages without rerunning scripts; per-page
-  work runs on Blazor's `enhancedload` too).
+  sliding windows on sign-in, registration and password recovery (per IP), invite codes, organisation requests and
+  timetable generation (per person). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
+  (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*` (`Extensions/HostingExtensions.cs`),
+  or every visitor shares the proxy's address. Tests raise the limits (`SecretariArtFactory.Limits`).
+- Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from files (the site's, jsdelivr), plus
+  `'wasm-unsafe-eval'` for WebAssembly: no inline `<script>` blocks, no inline event handlers (`onclick=`), no
+  `javascript:` URLs. Scripts go in `wwwroot/js/site.js`, delegated on `document` (enhanced navigation swaps pages
+  without rerunning scripts; per-page work runs on Blazor's `enhancedload` too).
 - Emails go through `IEmailSender`; the only implementation saves `.eml` files (`Email:PickupDirectory`). Links in
   emails use `Email:PublicUrl`. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
 - Forms (static SSR): `EditForm` + `[SupplyParameterFromForm]` with a `FormName`, several per page by name; buttons of
@@ -79,11 +80,15 @@ LocalDB), ASP.NET Core Identity, Bootstrap 5.
   on view models. Amounts are posted as text and read with `MoneyText`. After a post: `FlashMessageService` (a
   protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); `returnUrl` only through `LocalUrls`.
 - A page whose data loads asynchronously starts with `@if (data == null) { return; }`: the first render runs before
-  loading finishes. Layout components that use the database inherit `OwningComponentBase`.
-- Behaviour on what's already on the page: a WebAssembly island (`src/SecretariArt.Client`); needing server data:
-  Interactive Server. Islands in a static form: plain-data parameters (no server types; options as `Choice` lists),
-  plain inputs named as the page's model so they post with its form, messages via `FieldMessages.Of(form)`,
-  `@key="RenderKey"` on every island (else enhanced navigation keeps unsaved state), one island around a whole table.
+  loading finishes (an admin page with a posted form: `@if (!Loaded || Input == null)`, because on a post the posted
+  model is filled before loading ends). Layout components that use the database inherit `OwningComponentBase`.
+- Static by default. Behaviour on what's already on the page: a WebAssembly island (`src/SecretariArt.Client`);
+  needing server data: Interactive Server.
+- Islands in a static form: plain-data parameters (no server types; options as `Choice` lists), plain inputs named as
+  the page's model so they post with its form, messages via `FieldMessages.Of(form)`, `@key` with a per-request key
+  (`RenderKey` on admin pages; SessionForm has its own; siblings need distinct keys), one island around a whole table,
+  `data-live="on"` on islands that render state once started (tests wait for it).
+- An Interactive Server island re-checks authorization itself, on start and on every call, with a fresh scope per call.
 - Field messages: `<FieldMessage For Id="{field id}-error">` in an EditForm, `<FieldError>` in islands (never
   `ValidationMessage`); every field has `aria-describedby="{id}-error {hint id}"`; plain inputs and box groups set
   `aria-invalid` themselves (`Errors.Invalid`, `context.Invalid`); page-level field problems via `form.AddMessage`.
@@ -108,7 +113,8 @@ Plan with milestones: 1 accounts & organisations (done) · 2 administration (rul
 enrolments; done) · 3 schedules by hand (availability, editor with conflict checks, calendars, notifications; done) ·
 4 payments (prices, check-ins, discounts, charges, books; done) · 5 automatic generation with Google OR-Tools CP-SAT
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
-deployment: Dockerfile, /health; docs/NOTES.md and README; done).
+deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
+final QA and release checks to go, `docs/BLAZOR-NOTES.md`). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

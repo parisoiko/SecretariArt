@@ -40,16 +40,24 @@ backed by structure that makes it hard to forget:
 
 - **One policy, read from the route.** Admin pages live under `admin/{organizationId}/...`, and the `OrganizationAdmin`
   policy (`Authorization/OrganizationAdminRequirement.cs`) reads that id from the route and checks for an active admin
-  membership in an active organisation. Admin tabs derive from `OrganizationAdminController`, which applies the policy
-  and exposes `OrganizationId`, read from the route as well, so the check and the action can't disagree.
+  membership in an active organisation. Admin pages live in `Components/Pages/Admin/`, whose `_Imports.razor` puts the
+  policy on every page in the folder, and they inherit `OrganizationPage`, which takes `OrganizationId` from the route as
+  well, so the check and the page can't disagree. (Until milestone 7 the same job was done by an MVC base controller,
+  `OrganizationAdminController`.)
+- **Islands check again.** The one Interactive Server island, the class form's live clash check
+  (`Components/Shared/SessionFields.razor`), keeps running on its own connection after the page was sent, so the page's
+  policy check isn't enough. It asks "is this person an active admin here?" when it starts and again on every change,
+  and stays refused once refused. The WebAssembly islands get only what the page already shows and call nothing on the
+  server, so they need no check of their own.
 - **Services take the organisation id** and use it in every lookup: `FindAsync(organizationId, courseId)`, never
   `FindAsync(courseId)`. Ids that come from forms (a teacher, a room, a student) are checked against the organisation
   before use.
-- **A lesson from the security review (milestone 6).** One older controller took `organizationId` as an action parameter.
+- **A lesson from the security review (milestone 6).** One older MVC controller took `organizationId` as an action parameter.
   MVC binds a posted form field *before* the route value, so an admin of one school could post `organizationId=<another>`
-  to their own URL: the policy approved the route's school, and the action changed the other one. It's fixed with
-  `[FromRoute]`. As a safety net, the policy now refuses any request whose form or query names a different organisation
-  from its route, and an integration test keeps it that way.
+  to their own URL: the policy approved the route's school, and the action changed the other one. It was fixed with
+  `[FromRoute]`, and the Blazor pages and endpoints now take the organisation from the route only. As a safety net, the
+  policy refuses any request whose form or query names a different organisation from its route, and an integration
+  test keeps it that way.
 
 ## 3. All clash rules in one place
 
@@ -121,20 +129,36 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   else's site.
 - **Rate limits** (`Extensions/RateLimiting.cs`): a global flood guard, plus sliding windows for sign-in, registration and
   password recovery (per IP), and for invite codes, organisation requests and timetable generation (per person).
-- **Browser headers** (`Extensions/SecurityHeaders.cs`): a Content Security Policy that allows scripts only from the site,
-  the CDN and inline blocks carrying a per-request nonce (a tag helper adds it, so views don't need to). Also no framing,
-  `nosniff` and a same-origin referrer policy, so invite links don't leak.
-- **CSRF:** a global anti-forgery filter, so every POST needs a token. A test walks every form in the app to check that
-  each one carries its own token.
+- **Browser headers** (`Extensions/SecurityHeaders.cs`): a Content Security Policy that runs scripts only from
+  *files*, the site's own and Bootstrap's on jsdelivr (`script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net`).
+  No page has an inline script, so there is no nonce: an injected `<script>` block is refused by the browser even if it
+  got past Razor's encoding. `'wasm-unsafe-eval'` lets the browser compile WebAssembly for the islands; it allows nothing
+  for JavaScript (`eval()` stays refused). Also `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, no
+  framing (`frame-ancestors 'none'` and `X-Frame-Options: DENY`), `nosniff`, a same-origin referrer policy (so invite
+  links don't leak) and a `Permissions-Policy` that turns off the camera, microphone and location.
+- **CSRF:** every form carries an anti-forgery token, and `UseAntiforgery()` checks it. Blazor pages refuse a bad or
+  missing token by themselves; the minimal-API endpoints that answer shared forms (sign-out, approve, record payment…)
+  are marked `.RequireAntiforgeryToken()` (`Extensions/AntiforgeryEndpoints.cs`), which refuses one with 400. Tests
+  post without a token to those endpoints, and check that every post form on the main pages carries its own token.
+  (Until milestone 7 this was MVC's global anti-forgery filter, and the CSP allowed inline scripts with a per-request
+  nonce.)
 
 ## 8. Testing
 
 - **Service tests** run against SQLite in memory, a fresh database for each test, with a fake `TimeProvider`, so
   "the 5th of next month" is a fixed date.
+- **Component tests** use bUnit (`tests/SecretariArt.Tests/Components/`): one island rendered on its own in a test
+  renderer, then clicked or typed in. They cover what only the running island does (the Rules summary following the
+  fields, the people filter, the payment toggles, the copy button with a faked clipboard) and the live clash check's
+  rights check: an outsider, a pending admin or a signed-out visitor gets no verdict, and nothing from the database
+  appears in the markup. Each test was seen to fail against a deliberately broken copy before it was trusted.
 - **Integration tests** start the whole app in memory (`WebApplicationFactory`) and go through the real forms: get the
   page, take its anti-forgery token, post the fields, follow the redirect. They cover the authorization boundaries
-  between organisations, rate limits (with low limits), password reset (emails are captured in memory) and the security
-  headers.
+  between organisations, rate limits (with low limits), password reset (emails are captured in memory), the security
+  headers, the islands' first paint (their parameters decoded from the page), and field errors linked to their fields
+  (`AssertErrorsLinked`).
+- **Browser scripts** (Playwright with Edge) cover what only a real browser shows: WebAssembly starting under the CSP,
+  focus after a refused save, a ticked box surviving a filter, accessibility with axe.
 - **A QA agent:** a separate Claude session drives a copy of the app (`qa/`, port 5200, its own database) through
   Playwright, following `qa/TESTER.md`, a script of rounds and probes per milestone. It keeps a ledger of the data it
   created and files findings that I fix and it retests. Several real bugs were found this way, including an unclear

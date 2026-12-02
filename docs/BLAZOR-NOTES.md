@@ -1,13 +1,13 @@
 # Learning Blazor: notes from moving SecretariArt off MVC
 
-Milestone 7 moves SecretariArt's front end from ASP.NET Core MVC (controllers and Razor views) to Blazor, one small
+Milestone 7 moved SecretariArt's front end from ASP.NET Core MVC (controllers and Razor views) to Blazor, one small
 step at a time. Each section below is one step: the Blazor ideas it introduces, where to find them in our code, and the
-MVC piece they replaced. Paths are relative to `src/SecretariArt/`.
+MVC piece they replaced. Paths are relative to `src/SecretariArt/`. The last section looks back over the whole move.
 
 The plan in one paragraph: pages render on the server, like MVC views do ("static server-side rendering", static SSR).
 Interactivity is added only where it helps, as "islands": **Interactive Server** where the page needs live server data,
-and **WebAssembly** where the work can happen in the browser. MVC and Blazor run side by side until the last MVC page
-has moved, and URLs never change.
+and **WebAssembly** where the work can happen in the browser. MVC and Blazor ran side by side until the last MVC page
+had moved (step 16), and MVC was removed in step 17.
 
 ## Contents
 
@@ -35,6 +35,8 @@ has moved, and URLs never change.
 20. [WebAssembly: the people filter, copying a link, and code shared with the server](#20-webassembly-the-people-filter-copying-a-link-and-code-shared-with-the-server)
 21. [WebAssembly: the payment forms' toggles, and two-way binding](#21-webassembly-the-payment-forms-toggles-and-two-way-binding)
 22. [Field errors a screen reader can follow](#22-field-errors-a-screen-reader-can-follow)
+22b. [Component tests](#22b-component-tests)
+22c. [Looking back: what milestone 7 changed, and where to go next](#22c-looking-back-what-milestone-7-changed-and-where-to-go-next)
 
 ---
 
@@ -1822,7 +1824,7 @@ SetRendererInfo(new RendererInfo("Server", isInteractive: true));
 An active admin gets a verdict ("ends 11:30"). Six outsiders get none, and the room, course and group names from the
 database never appear in the markup: another school's admin, a pending admin, a student here, a teacher here, an admin
 of a school that isn't active, and someone signed out (`SetNotAuthorized()`). An admin who loses their rights while
-the form is open (made pending, or the school suspended) gets no verdict on the next change: the component now checks
+the form is open (made pending, or the school no longer active) gets no verdict on the next change: the component now checks
 again on every change, and stays refused once refused.
 
 **Wait for something positive before testing for absence.** At first the outsider tests checked "no verdict" straight
@@ -1869,3 +1871,76 @@ and the browser. Components are classes with parameters, which is what lets bUni
 
 **Try it:** `dotnet test --filter "FullyQualifiedName~Components"`. Then break something, say remove `@bind:event="oninput"`
 from `PeopleTable.razor`'s search box, and run it again.
+
+## 22c. Looking back: what milestone 7 changed, and where to go next
+This step changed only documents: the README now explains how the front end is built, `CLAUDE.md` holds the island
+conventions, `docs/NOTES.md` describes today's security headers and tests, and `qa/TESTER.md` has a final round for
+the islands. This section steps back from the single steps and looks at the whole milestone.
+
+### What changed, in one table
+Every page is now a Razor component that the server renders as plain HTML. Eight small parts react while you choose, type or click:
+seven WebAssembly islands in `src/SecretariArt.Client` (the Rules fields, `PeopleTable`, `CopyLinkButton`,
+`StudentPicker`, `CoursePrices`, `NoShowFields`, `DiscountFields`) and one Interactive Server island
+(`Components/Shared/SessionFields.razor`).
+
+| In MVC | In Blazor now | Step |
+|---|---|---|
+| A controller action and its view | A page component with `@page "/address"`; loading in `OnInitializedAsync`, saving in the form's handler | 1, 5 |
+| `OrganizationAdminController`, the admin base class | `OrganizationPage` (`Components/Pages/Admin/OrganizationPage.cs`), plus the policy in the folder's `_Imports.razor` | 9 |
+| `_Layout.cshtml`, `_ViewStart` | `MainLayout.razor`, `AdminLayout.razor`, `@layout` | 2, 9 |
+| Partials and view components | Child components with parameters (`Components/Shared/`, `Layout/MainNav.razor`) | 2, 6 |
+| `asp-for`, model binding, `ModelState` | `EditForm`, `[SupplyParameterFromForm]`, `EditContext` and `ValidationMessageStore` | 3, 4 |
+| `asp-validation-for` | `FieldMessage` and `FieldError`, linked to the field with `aria-describedby` | 22 |
+| TempData for "Saved." messages | `FlashMessageService`, a protected cookie | 4, 17 |
+| Actions several views posted to | Minimal-API endpoints (`Extensions/*Endpoints.cs`) | 4, 9b, 12, 15 |
+| The global anti-forgery filter | `UseAntiforgery()`, plus `.RequireAntiforgeryToken()` on endpoints | 4, 9b, 17 |
+| A CSP nonce for inline scripts | No inline scripts at all: script files only | 15b, 17 |
+| Behaviour scripts in `site.js` that read the page | Islands, written in C# | 18–21 |
+
+`site.js` is still there, for what needs no C#: the "Are you sure?" confirmations, Generate's "Working it out…",
+moving flash messages to the part of the page they belong to, scrolling the admin sidebar row on a phone, and focus
+(the new page's heading, or the first field with a problem).
+
+### Rules of thumb we learned
+1. **Static first.** A static page is the simplest and cheapest kind: nothing stays running between requests. Add an
+   island only where reacting while you type really helps the person using the page.
+2. **Choose the island by its data.** WebAssembly when the work needs only what's already on the page (the Rules
+   summary). Interactive Server when it needs data that must stay on the server (the whole timetable, other schools'
+   classes).
+3. **The island advises; the page decides.** An island's inputs post with the static form around it, and the page
+   checks and saves as before. Saving always checks again.
+4. **Parameters are plain data.** They travel inside the page (base64 JSON for WebAssembly), so they are ids, text and
+   small records like `Choice` and `RulesState`, never entities or services. The server writes the labels.
+5. **One piece of code for both sides.** The server's first paint and the browser must agree, so they share one class
+   (`RulesSummary`, `TextMatch`). Two copies of a rule drift apart (QA, B8).
+6. **A fresh island on every visit.** Enhanced navigation keeps a component whose parameters haven't changed, unsaved
+   changes and all. Give every island a key that's new on each request (`@key="RenderKey"` on admin pages;
+   `SessionForm` makes its own).
+7. **An interactive component guards itself.** The page's policy runs once; a circuit can stay open for hours. So
+   `SessionFields` checks the person's rights on start and on every change, with a fresh scope (and `DbContext`) each time.
+8. **Guard the first render.** It runs before loading ends, so a page waits for its data. On a page with a posted
+   form, check `Loaded`: the posted model is already filled before loading ends (QA, B13).
+9. **Every message belongs to its field.** `aria-describedby` names an element that is always there, empty when all is
+   well (QA, B14).
+10. **Test in the cheapest kind that can see it,** and wait for something positive (`data-live="on"`) before testing
+    that something is absent.
+
+### Where to go next
+- **First, closing the milestone.** 22d: release checks (production mode locally: `/health`, the headers, WebAssembly
+  under the CSP; the Docker image built in CI with both projects) and the final QA run (round 37 and the retests in
+  `qa/TESTER.md`). 22e: fix what they find, retest, and close milestone 7.
+- **More islands only where they pay.** A good candidate is a list that's already on the page and today needs a
+  button press to filter. A poor one is a form where post, redirect and a message work well already. Ask rule 2's
+  question each time.
+- **The small steps you chose next:** service refusals shown under the field they belong to, with focus moved to the
+  alert for a clash; our own wording for .NET's and Identity's default messages; then B6, removing a member (which also
+  makes the "rights lost while the form is open" check testable by QA).
+- **Blazor ideas we didn't need, worth knowing:**
+  - **Streaming rendering** (`@attribute [StreamRendering]`) sends a page at once and fills in slow parts as they
+    arrive.
+  - **`InteractiveAuto`** starts an island on the server and moves it to WebAssembly once the browser has downloaded it.
+  - A **WebAssembly island that calls an API** is what you'd need once an island must fetch data after the page has
+    loaded. It needs an endpoint, with authorization and rate limits, like the ones in `Extensions/`.
+
+**Try it:** open the README's "How it's built" section and, for each island it lists, find the page that renders it
+(search for `@rendermode`). For each one, say which rule of thumb decided where it runs.

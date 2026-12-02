@@ -32,7 +32,7 @@ school's data**. Never edit or write files, and never change git state.
 - No SRI on the CDN scripts.
 - Notifications are marked read on a GET.
 - Check-in rosters don't recheck that the teacher is still a member.
-- A suspended organisation's pending requests still show on Home.
+- An organisation that isn't active (pending or rejected) still shows its members' pending requests on Home.
 - Clash warnings reveal times at other organisations (by design).
 - Hard lockout is kept, because a password reset unlocks the account.
 - Enrolment stays silent about overlaps with another organisation's classes (privacy, B7).

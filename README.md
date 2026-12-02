@@ -45,15 +45,43 @@ other commitments, a solver that drafts the whole week, and payment books that k
 
 ## How it's built
 
+### The front end: static pages, with islands where they pay
+
+Every page is a Blazor component that the server renders as plain HTML (**static server rendering**). Forms are
+ordinary HTML posts: the page checks and saves on the server, then redirects. Nothing stays running in the browser or
+on the server between requests, so most pages cost no more than a classic server-rendered site.
+
+A few parts of a page need to react while you choose or type. Those are **islands**: one component on an otherwise
+static page that becomes interactive once the page has loaded. There are two kinds:
+
+| Kind | Where it runs | Used for | Choose it when |
+|---|---|---|---|
+| **Interactive Server** | on the server, over a SignalR connection the page keeps open | the live clash check on *Add a class* and *Move it* (`Components/Shared/SessionFields.razor`) | the work needs server data that must not go to the browser: the whole timetable, other schools' commitments |
+| **WebAssembly** | in the browser (.NET compiled to WebAssembly, from `SecretariArt.Client`) | the Rules summary; Members' people filter and *Copy invite link*; the *Add students* filter; the payment forms' toggles (price unit, no-show hours, one-off discount fields) | the work needs only what is already on the page, so no request and no open connection |
+
+The rule of thumb: stay static; add an island only where reacting while you type helps. Pick WebAssembly if the page
+already holds everything the island needs, and Interactive Server if it needs the database. Each island is rendered on
+the server first, so the page is complete before .NET starts in the browser. Its inputs post with the static form
+around it, and the page still validates and saves; the island only advises and shows.
+
+**Enhanced navigation:** following a link fetches the next page and Blazor swaps it in place, with no white flash and
+scripts left loaded. `wwwroot/js/site.js` reruns its per-page work on Blazor's `enhancedload` event and moves focus to
+the new page's heading.
+
+The step-by-step story of the move from MVC, with what each Blazor idea replaced, is in
+[docs/BLAZOR-NOTES.md](docs/BLAZOR-NOTES.md).
+
+### The rest
+
 | Concern | How | Where |
 |---|---|---|
 | Multi-tenancy | every organisation-owned row has `OrganizationId`; services take it on every lookup | `Services/`, `Data/SecretariArtDbContext.cs` |
-| Authorization | a fallback "signed in" policy; an `OrganizationAdmin` policy that reads the organisation from the route (and refuses a form that names another) | `Authorization/`, `Controllers/OrganizationAdminController.cs` |
+| Authorization | a fallback "signed in" policy; an `OrganizationAdmin` policy that reads the organisation from the route (and refuses a form that names another); admin pages inherit `OrganizationPage` | `Authorization/`, `Components/Pages/Admin/OrganizationPage.cs` |
 | Clash rules | one pure checker (problems refuse, warnings note), shared by the editor, enrolments, the generator and drafts | `Services/ScheduleChecker.cs` |
 | Timetable generation | CP-SAT over one week axis in minutes: optional intervals, no-overlap per room/teacher/group/student, ordered soft costs | `Services/TimetableGenerator.cs` |
 | Billing | idempotent charges keyed per course, student and month, made on page load and by a hosted service | `Services/BillingService.cs`, `Services/BillingWorker.cs` |
 | Time | the school's time zone (Europe/Athens) and an injected `TimeProvider`, so tests can move the clock | `Services/SchoolTime.cs` |
-| Security | Identity with lockout, password reset, rate limits, CSP with per-request nonces, anti-forgery on every POST | `Extensions/RateLimiting.cs`, `Extensions/SecurityHeaders.cs` |
+| Security | Identity with lockout, password reset, rate limits, a Content Security Policy that runs script files only (no inline scripts), anti-forgery tokens on every form post | `Extensions/RateLimiting.cs`, `Extensions/SecurityHeaders.cs` |
 | Hosting | health check, forwarded headers behind a proxy, persisted data-protection keys, Dockerfile | `Extensions/HostingExtensions.cs`, `Dockerfile` |
 
 The reasoning behind these, and the alternatives I turned down, is in [docs/NOTES.md](docs/NOTES.md).
@@ -62,30 +90,34 @@ The reasoning behind these, and the alternatives I turned down, is in [docs/NOTE
 
 | Area | Technology |
 |---|---|
-| Web | ASP.NET Core 10 MVC, Razor views, Bootstrap 5 |
+| Web | ASP.NET Core 10 Blazor: static server rendering, with Interactive Server and WebAssembly islands; Bootstrap 5 |
 | Data | EF Core 10, SQL Server (LocalDB in development), migrations applied at start-up |
 | Accounts | ASP.NET Core Identity |
 | Solver | Google OR-Tools CP-SAT |
-| Tests | xUnit: service tests on in-memory SQLite, `WebApplicationFactory` integration tests through the real forms |
+| Tests | xUnit: service tests on in-memory SQLite, bUnit component tests, `WebApplicationFactory` integration tests through the real forms |
 | QA | a separate Claude agent driving the app with Playwright from a written test plan ([qa/](qa/README.md)) |
 | CI | GitHub Actions: build, test and build the Docker image on every push |
 
 ### Project structure
 
 ```
-src/SecretariArt/
+src/SecretariArt/           the web app (runs on the server)
 ├── Authorization/    the OrganizationAdmin policy
-├── Controllers/      thin: admin tabs derive from OrganizationAdminController
+├── Components/       Blazor: App and Routes, Layout/ (layouts, navigation, admin sidebar),
+│                     Pages/ (Account/, Admin/, Organizations/, Platform/, personal pages), Shared/
 ├── Data/             DbContext, migrations, start-up seeding (demo data in Development)
-├── Extensions/       service registration, rate limits, security headers, hosting
+├── Extensions/       service registration, endpoints for forms several pages share, rate limits,
+│                     security headers, hosting
 ├── Models/           entities: organisations, memberships, courses, sessions, charges…
 ├── Services/         business rules, each returning a ServiceResult; the checker and the generator
-├── ViewComponents/   admin sidebar, main navigation
 ├── ViewModels/       one per form, [Required] always explicit
-└── Views/            Razor views
-tests/SecretariArt.Tests/   Services/ (unit), Components/ (bUnit) and Integration/ (whole app in memory)
+└── wwwroot/          CSS and site.js (small shared behaviour: confirmations, focus, scrolling)
+src/SecretariArt.Client/    the WebAssembly islands (Rules, Members, Courses, Payments), plus code both sides
+                            share (TextMatch, EmailBreaks, the FieldError component)
+tests/SecretariArt.Tests/   Services/ (unit), Client/ (the Rules summary and price units), Components/ (bUnit) and
+                            Integration/ (whole app in memory)
 qa/                         the QA agent's test plan and launcher
-docs/                       design notes and screenshots
+docs/                       design notes, Blazor notes, backlog and screenshots
 ```
 
 ## Getting started
@@ -111,7 +143,8 @@ their courses, a timetable, enrolments and last month's fees. Every demo account
 | `platform@demo.secretariart.app` | platform admin: approves new organisations |
 
 Things to try:
-- As Eleni, open **Schedule** and add a class: pick a group, a room and a time, and watch the checks.
+- As Eleni, open **Schedule** and add a class: pick a group, a day, a time and a room, and watch the verdict beside
+  the fields change as you choose.
   Then **Generate** → *Start over* for a whole new week, compare, and discard or use it.
 - As Dimitra, open **My schedule**: Athens teaching and Patras ballet in one week, with the clash flagged.
 - **Forgot your password?** on the sign-in page: in Development the email is saved as an `.eml` file under
@@ -123,14 +156,22 @@ Things to try:
 dotnet test
 ```
 
-**Service tests** cover each service against SQLite in memory with a movable clock: the clash rules, the generator's
-priorities, billing across month ends and price changes, check-ins and cancellations. **Integration tests** start the
-whole app in memory and go through the real forms with anti-forgery tokens. They cover sign-in, registration and
-password reset, organisation requests, invite codes and approvals, authorization between organisations (including a
-form that names a different school), every admin tab, rate limits and the security headers.
+Four kinds of test, from fastest to slowest. Test a rule in the fastest kind that can see it.
 
-On top of that, each milestone was tested by a QA agent: a separate Claude session that drives a copy of the app in a
-browser, following [qa/TESTER.md](qa/TESTER.md). Its findings were fixed and retested before each milestone was closed.
+- **Service tests** (`Services/`, and `Client/` for the Rules summary and price units) cover each service against SQLite
+  in memory with a movable clock: the clash rules, the generator's priorities, billing across month ends and price
+  changes, check-ins and cancellations, the Rules summary's wording.
+- **Component tests** (`Components/`, with [bUnit](https://bunit.dev)) render one island on its own and click or type
+  in it: the Rules summary following the fields, the people filter ignoring case and accents, the payment toggles, the
+  copy button (with the clipboard faked), and the live clash check answering only an active admin of the school.
+- **Integration tests** (`Integration/`) start the whole app in memory and go through the real forms with
+  anti-forgery tokens. They cover sign-in, registration and password reset, organisation requests, invite codes and
+  approvals, authorization between organisations (including a form that names a different school), every admin
+  page, the islands' first paint, field errors linked to their fields, rate limits and the security headers.
+- **In a real browser:** during development, Playwright scripts drive the app in Edge for what only a browser shows
+  (WebAssembly starting under the security policy, focus, accessibility checks with axe). And each milestone was
+  tested by a QA agent: a separate Claude session that drives a copy of the app in a browser, following
+  [qa/TESTER.md](qa/TESTER.md). Its findings were fixed and retested before each milestone was closed.
 
 ## Deploying
 
@@ -159,9 +200,11 @@ server or an email service.
 
 ## Status
 
-Built in six milestones: accounts and organisations · administration · schedules by hand · payments · automatic timetable
-generation · polish (account self-service, a security review, accessibility, deployment, documentation). Ideas for later:
-online payments, real email delivery, calendar export (iCal), and Greek alongside English.
+Built in six milestones: accounts and organisations · administration · schedules by hand · payments · automatic
+timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation). The
+seventh, a new front end in Blazor (it was ASP.NET Core MVC until then), is built and in its final checks: a last QA
+run and release checks. Next: clearer form messages, then removing a member who has left. Ideas for later: online
+payments, real email delivery, calendar export (iCal), and Greek alongside English.
 
 ## License
 
