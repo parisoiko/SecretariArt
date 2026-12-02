@@ -47,8 +47,12 @@ app.MapMyScheduleEndpoints();
 // The Blazor pages (Components/). Since step 17 they are the whole front end; the endpoints above answer the small
 // forms that several pages share.
 app.MapRazorComponents<SecretariArt.Components.App>()
-    // Islands marked @rendermode InteractiveServer: their SignalR endpoint (/_blazor) and script.
-    .AddInteractiveServerRenderMode();
+    // Islands marked @rendermode InteractiveServer: their SignalR endpoint (/_blazor).
+    .AddInteractiveServerRenderMode()
+    // Islands marked InteractiveWebAssembly: the .NET runtime and the client project's assembly, served to the
+    // browser; AddAdditionalAssemblies tells the server where those components are, to render them first.
+    .AddInteractiveWebAssemblyRenderMode()
+    .AddAdditionalAssemblies(typeof(SecretariArt.Client.Rules.RulesSummary).Assembly);
 
 await DbInitializer.InitializeAsync(app.Services);
 

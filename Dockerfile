@@ -4,10 +4,13 @@
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /source
-# Restore first, from the project file alone, so the packages layer is cached until dependencies change.
+# Restore first, from the project files alone, so the packages layer is cached until dependencies change. Two
+# projects since step 19: the site, and the browser-side components it references (SecretariArt.Client).
 COPY src/SecretariArt/SecretariArt.csproj src/SecretariArt/
+COPY src/SecretariArt.Client/SecretariArt.Client.csproj src/SecretariArt.Client/
 RUN dotnet restore src/SecretariArt/SecretariArt.csproj
 COPY src/SecretariArt/ src/SecretariArt/
+COPY src/SecretariArt.Client/ src/SecretariArt.Client/
 RUN dotnet publish src/SecretariArt/SecretariArt.csproj -c Release -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0

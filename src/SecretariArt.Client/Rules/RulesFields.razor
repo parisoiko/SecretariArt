@@ -1,0 +1,195 @@
+@*
+    The Rules form's fields and "In short" beside them: the first WebAssembly component (step 19). The Rules page renders
+    it inside its static form with @rendermode="InteractiveWebAssembly". It is rendered twice:
+    - on the server, with the page (prerendering), so the first paint already has every field and the summary;
+    - then in the browser, by .NET running as WebAssembly, from the same State the server used (serialised into the
+      page). From then on every keystroke updates the summary in the browser itself: no request, no connection.
+    No API is needed: the summary depends only on the fields, which are all here. (Step 18's clash check needed the
+    whole timetable, so it stayed on the server.)
+
+    The fields are plain inputs named Input.Days, Input.DayStarts…, so the form's Save button posts them to the page as
+    before, and the server checks and saves them as before. This component only shows them and sums them up.
+*@
+
+<div class="rules-sections">
+    @if (Error != null)
+    {
+        <div class="alert alert-danger mb-0" role="alert">@Error</div>
+    }
+    @if (!Saved)
+    {
+        <div class="note-amber">
+            <i class="bi bi-info-circle" aria-hidden="true"></i>
+            <p class="mb-0">These are suggested defaults; nothing is saved yet. Check them and save.</p>
+        </div>
+    }
+
+    <section class="panel panel-pad" aria-labelledby="when">
+        <div class="panel-intro">
+            <h2 id="when">When teaching happens</h2>
+            <p>No class is placed outside these days and hours.</p>
+        </div>
+        <fieldset>
+            <legend class="form-label">Teaching days</legend>
+            @* Several boxes, one list: each posts its day as another Input.Days. *@
+            <div class="day-toggles">
+                @foreach (string day in RulesSummary.Week)
+                {
+                    <label class="day-toggle">
+                        <input type="checkbox" name="Input.Days" value="@day" checked="@State.Days.Contains(day)" @onchange="e => Toggle(day, e)" />
+                        <span>@day[..3]</span>
+                    </label>
+                }
+            </div>
+            <FieldError Errors="Errors" Field="Days" />
+        </fieldset>
+        <div class="field-grid three">
+            <div>
+                <label for="day-starts" class="form-label">Day starts</label>
+                @* Times and dates are kept as the field writes them ("10:00"): value= to show, @oninput to take. *@
+                <input type="time" id="day-starts" name="Input.DayStarts" class="form-control" value="@State.DayStarts" @oninput="e => State.DayStarts = Text(e)" />
+                <FieldError Errors="Errors" Field="DayStarts" />
+            </div>
+            <div>
+                <label for="day-ends" class="form-label">Day ends</label>
+                <input type="time" id="day-ends" name="Input.DayEnds" class="form-control" value="@State.DayEnds" @oninput="e => State.DayEnds = Text(e)" />
+                <FieldError Errors="Errors" Field="DayEnds" />
+            </div>
+            <div>
+                <label for="slot" class="form-label">Classes start on</label>
+                <select id="slot" name="Input.SlotMinutes" class="form-select" @bind="State.SlotMinutes">
+                    @foreach (int minutes in SlotChoices)
+                    {
+                        <option value="@minutes">@RulesSummary.Slot(minutes)</option>
+                    }
+                </select>
+                <FieldError Errors="Errors" Field="SlotMinutes" />
+            </div>
+        </div>
+        <div class="day-bar" aria-hidden="true">
+            <div class="day-bar-track"><div class="day-bar-fill" style="@RulesSummary.DayBarStyle(State)"></div></div>
+            <div class="day-bar-scale"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+        </div>
+    </section>
+
+    <section class="panel panel-pad" aria-labelledby="sessions">
+        <div class="panel-intro">
+            <h2 id="sessions">Sessions</h2>
+            <p>How long classes run and how often a course meets.</p>
+        </div>
+        <div class="field-grid two">
+            <fieldset>
+                <legend class="form-label">Session length</legend>
+                <div class="range-inputs">
+                    <div class="input-group">
+                        @* @bind:event="oninput": the summary follows each keystroke, not only when the field is left. *@
+                        <input type="number" name="Input.MinSessionMinutes" class="form-control" aria-label="Shortest session, in minutes"
+                               @bind="State.MinSessionMinutes" @bind:event="oninput" />
+                        <span class="input-group-text">min</span>
+                    </div>
+                    <span class="text-muted">to</span>
+                    <div class="input-group">
+                        <input type="number" name="Input.MaxSessionMinutes" class="form-control" aria-label="Longest session, in minutes"
+                               @bind="State.MaxSessionMinutes" @bind:event="oninput" />
+                        <span class="input-group-text">min</span>
+                    </div>
+                </div>
+                <FieldError Errors="Errors" Field="MinSessionMinutes" />
+                <FieldError Errors="Errors" Field="MaxSessionMinutes" />
+            </fieldset>
+            <fieldset>
+                <legend class="form-label">Sessions per course, each week</legend>
+                <div class="range-inputs">
+                    <input type="number" name="Input.MinSessionsPerWeek" class="form-control" aria-label="Fewest sessions a week"
+                           @bind="State.MinSessionsPerWeek" @bind:event="oninput" />
+                    <span class="text-muted">to</span>
+                    <input type="number" name="Input.MaxSessionsPerWeek" class="form-control" aria-label="Most sessions a week"
+                           @bind="State.MaxSessionsPerWeek" @bind:event="oninput" />
+                </div>
+                <FieldError Errors="Errors" Field="MinSessionsPerWeek" />
+                <FieldError Errors="Errors" Field="MaxSessionsPerWeek" />
+            </fieldset>
+            <div>
+                <label for="break" class="form-label">Break between classes in a room</label>
+                <div class="input-group">
+                    <input type="number" id="break" name="Input.BreakBetweenSessionsMinutes" class="form-control" aria-describedby="break-help"
+                           @bind="State.BreakBetweenSessionsMinutes" @bind:event="oninput" />
+                    <span class="input-group-text">min</span>
+                </div>
+                <div class="form-text" id="break-help">Time to clear and set up the room.</div>
+                <FieldError Errors="Errors" Field="BreakBetweenSessionsMinutes" />
+            </div>
+            <div>
+                <label for="hours" class="form-label">Teaching per teacher, per day <span class="text-muted fw-normal">· optional</span></label>
+                <div class="input-group">
+                    <span class="input-group-text">up to</span>
+                    <input type="number" id="hours" name="Input.MaxTeachingHoursPerDay" class="form-control"
+                           @bind="State.MaxTeachingHoursPerDay" @bind:event="oninput" />
+                    <span class="input-group-text">hours</span>
+                </div>
+                <FieldError Errors="Errors" Field="MaxTeachingHoursPerDay" />
+            </div>
+        </div>
+    </section>
+
+    <section class="panel panel-pad" aria-labelledby="term">
+        <div class="panel-intro">
+            <h2 id="term">Term <span class="optional">· optional</span></h2>
+            <p>Leave empty if you teach all year round.</p>
+        </div>
+        <div class="field-grid two">
+            <div>
+                <label for="term-starts" class="form-label">Starts</label>
+                <input type="date" id="term-starts" name="Input.TermStarts" class="form-control" value="@State.TermStarts" @oninput="e => State.TermStarts = Text(e)" />
+                <FieldError Errors="Errors" Field="TermStarts" />
+            </div>
+            <div>
+                <label for="term-ends" class="form-label">Ends</label>
+                <input type="date" id="term-ends" name="Input.TermEnds" class="form-control" value="@State.TermEnds" @oninput="e => State.TermEnds = Text(e)" />
+                <FieldError Errors="Errors" Field="TermEnds" />
+            </div>
+        </div>
+    </section>
+</div>
+
+<aside class="panel panel-pad rules-summary" aria-labelledby="summary">
+    <h2 id="summary">In short</h2>
+    <ul class="summary-list" aria-live="polite" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
+        @foreach (var line in RulesSummary.Lines(State))
+        {
+            <li><i class="bi @line.Icon" aria-hidden="true"></i><span>@line.Before<strong>@line.Strong</strong>@line.After</span></li>
+        }
+    </ul>
+    <div class="summary-save">
+        <button type="submit" class="btn btn-primary w-100">Save rules</button>
+        <p>@SavedText</p>
+    </div>
+</aside>
+
+@code {
+    // What the fields hold: the saved rules, or what was typed before a refused save.
+    [Parameter, EditorRequired] public RulesState State { get; set; } = new();
+
+    // The start-time steps to offer (5, 10, 15, 30, 60).
+    [Parameter, EditorRequired] public int[] SlotChoices { get; set; } = [];
+
+    // After a refused save: each field's message (by property name), and what the service said.
+    [Parameter] public Dictionary<string, string> Errors { get; set; } = [];
+    [Parameter] public string? Error { get; set; }
+
+    [Parameter] public bool Saved { get; set; }
+
+    // "Last saved 1 Dec 2026, 18:19" or "Not saved yet", written by the server (it knows the time zone).
+    [Parameter] public string SavedText { get; set; } = "";
+
+    private void Toggle(string day, ChangeEventArgs e)
+    {
+        State.Days.Remove(day);
+        if (e.Value is true)
+        {
+            State.Days.Add(day);
+        }
+    }
+
+    private static string Text(ChangeEventArgs e) => e.Value as string ?? "";
+}

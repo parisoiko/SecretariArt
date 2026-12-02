@@ -1,5 +1,7 @@
 @page "/admin/{OrganizationId:int}/rules"
 @inherits OrganizationPage
+@using System.Globalization
+@using SecretariArt.Client.Rules
 @using SecretariArt.Extensions
 @inject IRulesService RulesService
 @inject IScheduleService ScheduleService
@@ -8,8 +10,8 @@
 
 @*
     The timetabling rules: one big form, with "In short" beside it. Replaces RulesController and Views/Rules/Edit.cshtml.
-    The summary is written here for the first paint; site.js keeps it up to date as the form changes (until step 19,
-    where it becomes a WebAssembly component).
+    The fields and "In short" are RulesFields, a WebAssembly component (SecretariArt.Client, step 19): rendered here
+    first, then running in the browser, where the summary follows the form.
 *@
 
 @if (!Loaded || Input == null)
@@ -21,158 +23,12 @@
 
 <AdminHeading Title="Rules" Intro="The limits every timetable here keeps to. Courses are checked against them now, and the schedule is built within them." />
 
-<EditForm Model="Input" FormName="rules" OnValidSubmit="SaveAsync" method="post" class="rules-layout" novalidate>
+<EditForm Model="Input" FormName="rules" OnValidSubmit="SaveAsync" method="post" class="rules-layout" novalidate Context="form">
     <DataAnnotationsValidator />
-    <div class="rules-sections">
-        @if (error != null)
-        {
-            <div class="alert alert-danger mb-0" role="alert">@error</div>
-        }
-        @if (!saved)
-        {
-            <div class="note-amber">
-                <i class="bi bi-info-circle" aria-hidden="true"></i>
-                <p class="mb-0">These are suggested defaults; nothing is saved yet. Check them and save.</p>
-            </div>
-        }
-
-        <section class="panel panel-pad" aria-labelledby="when">
-            <div class="panel-intro">
-                <h2 id="when">When teaching happens</h2>
-                <p>No class is placed outside these days and hours.</p>
-            </div>
-            <fieldset>
-                <legend class="form-label">Teaching days</legend>
-                @* Several boxes, one list: plain inputs named after the property, as for a classroom's features. *@
-                <div class="day-toggles">
-                    @foreach (var day in DisplayNames.AllDays)
-                    {
-                        <label class="day-toggle">
-                            <input type="checkbox" name="Input.Days" value="@day" checked="@Input.Days.Contains(day)" data-day="@day.ToString()[..3]" />
-                            <span>@day.ToString()[..3]</span>
-                        </label>
-                    }
-                </div>
-                <ValidationMessage For="() => Input.Days" class="invalid-feedback d-block" />
-            </fieldset>
-            <div class="field-grid three">
-                <div>
-                    <label for="day-starts" class="form-label">Day starts</label>
-                    @* InputDate also does times: Type="Time" renders <input type="time"> and binds a TimeOnly. *@
-                    <InputDate Type="InputDateType.Time" id="day-starts" @bind-Value="Input.DayStarts" class="form-control" />
-                    <ValidationMessage For="() => Input.DayStarts" class="invalid-feedback d-block" />
-                </div>
-                <div>
-                    <label for="day-ends" class="form-label">Day ends</label>
-                    <InputDate Type="InputDateType.Time" id="day-ends" @bind-Value="Input.DayEnds" class="form-control" />
-                    <ValidationMessage For="() => Input.DayEnds" class="invalid-feedback d-block" />
-                </div>
-                <div>
-                    <label for="slot" class="form-label">Classes start on</label>
-                    <InputSelect id="slot" @bind-Value="Input.SlotMinutes" class="form-select">
-                        @foreach (int minutes in OrganizationRulesDefaults.SlotChoices)
-                        {
-                            <option value="@minutes">@Slot(minutes)</option>
-                        }
-                    </InputSelect>
-                    <ValidationMessage For="() => Input.SlotMinutes" class="invalid-feedback d-block" />
-                </div>
-            </div>
-            <div class="day-bar" aria-hidden="true">
-                <div class="day-bar-track"><div class="day-bar-fill" style="@DayBarStyle()"></div></div>
-                <div class="day-bar-scale"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
-            </div>
-        </section>
-
-        <section class="panel panel-pad" aria-labelledby="sessions">
-            <div class="panel-intro">
-                <h2 id="sessions">Sessions</h2>
-                <p>How long classes run and how often a course meets.</p>
-            </div>
-            <div class="field-grid two">
-                <fieldset>
-                    <legend class="form-label">Session length</legend>
-                    <div class="range-inputs">
-                        <div class="input-group">
-                            <InputNumber @bind-Value="Input.MinSessionMinutes" class="form-control" aria-label="Shortest session, in minutes" />
-                            <span class="input-group-text">min</span>
-                        </div>
-                        <span class="text-muted">to</span>
-                        <div class="input-group">
-                            <InputNumber @bind-Value="Input.MaxSessionMinutes" class="form-control" aria-label="Longest session, in minutes" />
-                            <span class="input-group-text">min</span>
-                        </div>
-                    </div>
-                    <ValidationMessage For="() => Input.MinSessionMinutes" class="invalid-feedback d-block" />
-                    <ValidationMessage For="() => Input.MaxSessionMinutes" class="invalid-feedback d-block" />
-                </fieldset>
-                <fieldset>
-                    <legend class="form-label">Sessions per course, each week</legend>
-                    <div class="range-inputs">
-                        <InputNumber @bind-Value="Input.MinSessionsPerWeek" class="form-control" aria-label="Fewest sessions a week" />
-                        <span class="text-muted">to</span>
-                        <InputNumber @bind-Value="Input.MaxSessionsPerWeek" class="form-control" aria-label="Most sessions a week" />
-                    </div>
-                    <ValidationMessage For="() => Input.MinSessionsPerWeek" class="invalid-feedback d-block" />
-                    <ValidationMessage For="() => Input.MaxSessionsPerWeek" class="invalid-feedback d-block" />
-                </fieldset>
-                <div>
-                    <label for="break" class="form-label">Break between classes in a room</label>
-                    <div class="input-group">
-                        <InputNumber id="break" @bind-Value="Input.BreakBetweenSessionsMinutes" class="form-control" aria-describedby="break-help" />
-                        <span class="input-group-text">min</span>
-                    </div>
-                    <div class="form-text" id="break-help">Time to clear and set up the room.</div>
-                    <ValidationMessage For="() => Input.BreakBetweenSessionsMinutes" class="invalid-feedback d-block" />
-                </div>
-                <div>
-                    <label for="hours" class="form-label">Teaching per teacher, per day <span class="text-muted fw-normal">· optional</span></label>
-                    <div class="input-group">
-                        <span class="input-group-text">up to</span>
-                        <InputNumber id="hours" @bind-Value="Input.MaxTeachingHoursPerDay" class="form-control" />
-                        <span class="input-group-text">hours</span>
-                    </div>
-                    <ValidationMessage For="() => Input.MaxTeachingHoursPerDay" class="invalid-feedback d-block" />
-                </div>
-            </div>
-        </section>
-
-        <section class="panel panel-pad" aria-labelledby="term">
-            <div class="panel-intro">
-                <h2 id="term">Term <span class="optional">· optional</span></h2>
-                <p>Leave empty if you teach all year round.</p>
-            </div>
-            <div class="field-grid two">
-                <div>
-                    <label for="term-starts" class="form-label">Starts</label>
-                    <InputDate id="term-starts" @bind-Value="Input.TermStarts" class="form-control" />
-                    <ValidationMessage For="() => Input.TermStarts" class="invalid-feedback d-block" />
-                </div>
-                <div>
-                    <label for="term-ends" class="form-label">Ends</label>
-                    <InputDate id="term-ends" @bind-Value="Input.TermEnds" class="form-control" />
-                    <ValidationMessage For="() => Input.TermEnds" class="invalid-feedback d-block" />
-                </div>
-            </div>
-        </section>
-    </div>
-
-    <aside class="panel panel-pad rules-summary" aria-labelledby="summary">
-        <h2 id="summary">In short</h2>
-        @* The server's version of the summary, from what the form holds; site.js rewrites each line as the form changes. *@
-        <ul class="summary-list" aria-live="polite">
-            <li><i class="bi bi-calendar3" aria-hidden="true"></i><span data-summary="days">Classes <strong>@DaysText()</strong>, @Input.DayStarts?.ToString("HH:mm") to @Input.DayEnds?.ToString("HH:mm")</span></li>
-            <li><i class="bi bi-clock" aria-hidden="true"></i><span data-summary="length">Each class lasts <strong>@DisplayNames.Minutes(Input.MinSessionMinutes ?? 0) to @DisplayNames.Minutes(Input.MaxSessionMinutes ?? 0)</strong> and starts on @Slot(Input.SlotMinutes ?? 15)</span></li>
-            <li><i class="bi bi-journal" aria-hidden="true"></i><span data-summary="week">A course meets <strong>@Input.MinSessionsPerWeek to @Input.MaxSessionsPerWeek times</strong> a week</span></li>
-            <li><i class="bi bi-door-open" aria-hidden="true"></i><span data-summary="break"><strong>@(Input.BreakBetweenSessionsMinutes ?? 0) min</strong> free in a room between classes</span></li>
-            <li><i class="bi bi-person" aria-hidden="true"></i><span data-summary="hours">@(Input.MaxTeachingHoursPerDay is int h ? $"No teacher teaches more than {h} h a day" : "No daily limit on teaching hours")</span></li>
-            <li><i class="bi bi-arrow-right" aria-hidden="true"></i><span data-summary="term">@(Input.TermStarts is DateOnly s && Input.TermEnds is DateOnly e ? $"Term runs {s:d MMM yyyy} to {e:d MMM yyyy}" : "No term dates: all year round")</span></li>
-        </ul>
-        <div class="summary-save">
-            <button type="submit" class="btn btn-primary w-100">Save rules</button>
-            <p>@(saved ? $"Last saved {updatedAt.ToLocalTime():d MMM yyyy, HH:mm}" : "Not saved yet")</p>
-        </div>
-    </aside>
+    @* The fields and "In short" are a WebAssembly island (SecretariArt.Client): the summary follows the form in the
+       browser. Their inputs post with this form, which validates and saves on the server as before. *@
+    <RulesFields @rendermode="InteractiveWebAssembly" State="State()" SlotChoices="OrganizationRulesDefaults.SlotChoices"
+                 Errors="Messages(form)" Error="@error" Saved="saved" SavedText="@SavedText" />
 </EditForm>
 
 @code {
@@ -219,20 +75,31 @@
         Navigation.NavigateTo(HereUrl);
     }
 
-    // The teaching days in "In short", worded as site.js words them while the form changes (QA, B8).
-    private string DaysText() =>
-        Input!.Days.Count == 0 ? "on no days yet" : Input.Days.Aggregate(TeachingDays.None, (a, d) => a | d).Display();
-
-    private static string Slot(int minutes) => minutes switch
+    // What the island shows: the form's values as the fields write them. It travels into the browser as JSON, so it
+    // holds text and numbers rather than this page's view model.
+    private RulesState State() => new()
     {
-        15 => "the quarter hour", 30 => "the half hour", 60 => "the hour", _ => $"every {minutes} minutes",
+        Days = Input!.Days.Select(d => d.ToString()).ToList(),
+        DayStarts = Input.DayStarts?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "",
+        DayEnds = Input.DayEnds?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "",
+        SlotMinutes = Input.SlotMinutes,
+        MinSessionMinutes = Input.MinSessionMinutes,
+        MaxSessionMinutes = Input.MaxSessionMinutes,
+        MinSessionsPerWeek = Input.MinSessionsPerWeek,
+        MaxSessionsPerWeek = Input.MaxSessionsPerWeek,
+        BreakBetweenSessionsMinutes = Input.BreakBetweenSessionsMinutes,
+        MaxTeachingHoursPerDay = Input.MaxTeachingHoursPerDay,
+        TermStarts = Input.TermStarts?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
+        TermEnds = Input.TermEnds?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
     };
 
-    // The teaching day on a 24-hour bar: 1440 minutes, so minutes / 14.4 is a percentage. site.js redraws it.
-    private string DayBarStyle()
-    {
-        int from = Input!.DayStarts is TimeOnly s ? s.Hour * 60 + s.Minute : 0;
-        int to = Input.DayEnds is TimeOnly e ? e.Hour * 60 + e.Minute : 0;
-        return FormattableString.Invariant($"left: {from / 14.4:0.##}%; width: {Math.Max(0, to - from) / 14.4:0.##}%");
-    }
+    // After a refused save, each field's first message, by property name (the comparison between fields, e.g. "The
+    // day must end after it starts.", is named after its field too).
+    private static Dictionary<string, string> Messages(EditContext form) =>
+        typeof(RulesViewModel).GetProperties()
+            .Select(p => (p.Name, Message: form.GetValidationMessages(form.Field(p.Name)).FirstOrDefault()))
+            .Where(m => m.Message != null)
+            .ToDictionary(m => m.Name, m => m.Message!);
+
+    private string SavedText => saved ? $"Last saved {updatedAt.ToLocalTime():d MMM yyyy, HH:mm}" : "Not saved yet";
 }

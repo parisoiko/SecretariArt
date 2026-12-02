@@ -19,7 +19,9 @@ public static class SecurityHeaders
                     "default-src 'self'; " +
                     // Scripts only from files: ours (site.js, Blazor's) and Bootstrap's. No page has an inline script since
                     // step 15b, so the nonce they needed went in step 17; an injected <script> block can't run.
-                    "script-src 'self' https://cdn.jsdelivr.net; " +
+                    // 'wasm-unsafe-eval' (step 19): lets the browser compile WebAssembly (the .NET runtime for the
+                    // WebAssembly islands). It allows nothing for JavaScript: eval() and inline scripts stay refused.
+                    "script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; " +
                     // style="" attributes (week grid positions) need 'unsafe-inline'; styles can't run code.
                     "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; " +
                     "font-src 'self' https://cdn.jsdelivr.net https://fonts.gstatic.com; " +

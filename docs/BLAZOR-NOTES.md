@@ -1382,3 +1382,100 @@ changes its text on submit), so it stays a script: no server round trip is neede
 
 **Try it:** open Schedule › Add a class and pick a group, a day, a time and a room; then change the room. Open your
 browser's developer tools › Network › WS and watch the small messages go back and forth.
+
+## 19. WebAssembly: the client project, and the Rules summary in the browser
+Step 18's island ran on the server. This one runs **in the browser**: .NET itself, compiled to WebAssembly, downloaded
+once and run by the page. On the Rules page, "In short" and the day bar now follow the form as you type, worked out
+by C# in the browser. No request, no connection. The JavaScript that did it (`updateRulesSummary` in `site.js`) is
+gone.
+
+### A second project: `src/SecretariArt.Client`
+Code for the browser has to be compiled for it, so it lives in its own project (`Sdk="Microsoft.NET.Sdk.BlazorWebAssembly"`,
+package `Microsoft.AspNetCore.Components.WebAssembly`):
+- `Program.cs`: the browser side's start-up (`WebAssemblyHostBuilder`). No services: these components need nothing
+  but what the page gives them.
+- `Rules/RulesState.cs`: the form's values as plain data.
+- `Rules/RulesSummary.cs`: the summary's wording, as pure C#.
+- `Rules/RulesFields.razor`: the fields and "In short". `Rules/FieldError.razor`: one field's message.
+
+**Which code runs where:**
+- The server project **references** the client project. Two things follow. The server can render the client's
+  components too (for the first paint), and when the site is built, the client's assemblies and the .NET runtime are
+  published into `wwwroot/_framework` and served as files.
+- The client project can't see the server's code: no `DbContext`, services, entities or view models. Anything the
+  browser needs must be in the client project or be handed to it. So `RulesState` holds day names, times as text and
+  numbers, not `RulesViewModel` with its `TeachingDays` enum.
+
+**Turning it on** (`Program.cs`, `ServiceCollectionExtensions`): `.AddInteractiveWebAssemblyComponents()`, and
+`.AddInteractiveWebAssemblyRenderMode().AddAdditionalAssemblies(typeof(RulesSummary).Assembly)`. The last part tells
+the server where the client's components are, so it can render them. The page then writes
+`<RulesFields @rendermode="InteractiveWebAssembly" State="…" />`.
+
+**The Content Security Policy** gets `'wasm-unsafe-eval'` in `script-src`. Browsers treat compiling WebAssembly like
+`eval`, so it needs permission. This one covers WebAssembly only: JavaScript `eval()` and inline scripts are still
+refused.
+
+### Rendered twice, from one piece of state
+1. **On the server, with the page.** `RulesFields` renders inside the static form, from `State`. The first paint has
+   every field and the summary. Without this, the page would sit empty until the runtime arrived.
+2. **In the browser.** The page carries a marker with the component's name and its parameters, serialised to JSON
+   (`<!--Blazor:{"type":"webassembly","assembly":"SecretariArt.Client",…}-->`). `blazor.web.js` downloads the
+   runtime and the client assembly, creates the component from that JSON, and takes over the HTML. From then on, each
+   keystroke runs `RulesSummary.Lines` in the browser.
+
+**Parameters are serialised**, so they must be plain data: `RulesState`, `int[]`, `Dictionary<string, string>`,
+strings. A `RenderFragment`, a service, or an entity with navigation properties can't make the trip.
+
+**One piece of code for both renders.** `RulesSummary` is used by the server's first paint and by the browser
+afterwards, so they can't drift apart. That's exactly what had gone wrong between Razor and JavaScript (QA, B8).
+Because it's plain C#, it's unit-tested like a service (`tests/.../Client/RulesSummaryTests.cs`).
+
+### Why no API is needed
+The summary depends only on the fields, and the fields are all in the island. Nothing has to come from the server
+after the first paint, so there's no endpoint to write, secure or rate-limit. (Step 18 was the opposite: the clash
+check needs the whole timetable, which must not go to the browser, so it ran on the server.) The rule of thumb:
+**WebAssembly for work on what's already on the page; Interactive Server for work that needs server data.**
+
+### The island owns the fields again
+As in step 18, the static form keeps saving: the island's inputs are named `Input.Days`, `Input.DayStarts`, … and post
+with it, and the page validates and saves as before. After a refused save, the page collects each field's message
+from the `EditContext` (`Messages(form)`) and passes them in as a dictionary. The island shows them with `FieldError`,
+next to their fields. Times and dates are kept as the browser writes them (`value=` and `@oninput`), and
+`RulesSummary.Time` reads "20:30:00" as "20:30": Edge gave the time with seconds, and the summary printed them.
+
+### What it costs
+The first visit to Rules downloads the .NET runtime and a few assemblies: a few MB compressed (the published
+`_framework` folder is 16 MB with every file in three forms: plain, Brotli and gzip). The browser caches it; files are
+fingerprinted, so a new version is fetched only when it changes. In Development, the summary went live about
+4 seconds after the page opened (with debugging files). Until then the server's summary is shown and the fields work;
+only the live update waits.
+
+**Leaving the page early.** Typing another address before the runtime has loaded aborts its downloads, and the
+browser logs each one as an error. Following a link doesn't: enhanced navigation keeps the page, and the downloads
+finish in the background. The crawler (which types addresses) now ignores aborted `_framework` downloads, and only
+those.
+
+### Packages, and a vulnerability
+`Microsoft.AspNetCore.Components.WebAssembly.Server` 10.0.13, the version the other ASP.NET packages use, has a
+known high-severity vulnerability (NuGet warning NU1903, GHSA-g27p-qf6j-c96c). Both WebAssembly packages are on
+10.0.15, and `dotnet list package --vulnerable` is clean. CLAUDE.md notes the exception.
+
+### Building and deploying
+- `SecretariArt.slnx` lists the client project. CI builds the solution, so nothing else changed there.
+- The `Dockerfile` copies both project files before `dotnet restore`, then both folders. I couldn't build the image
+  here (Docker's engine wasn't running). `dotnet publish`, which is what the image runs, puts the client files in
+  `wwwroot/_framework`. CI builds the image on push.
+
+### Tests
+- `RulesSummaryTests`: days as a range or a list, every line's wording, times without seconds, the day bar.
+- The Rules integration test checks the island's marker (`"type":"webassembly"`, `SecretariArt.Client`) in the page.
+- `step19.mjs`, in the browser:
+  - the server's summary on the first paint, and the same text once WebAssembly starts;
+  - the runtime and client assembly downloaded under the CSP;
+  - every line following the fields, with no request to the server while typing;
+  - a refused save with the message under the days and the typed values kept;
+  - axe and phone width.
+
+**Try it:** open Rules with the developer tools' Network tab open, and watch `_framework/dotnet.native…wasm` arrive.
+Then change "Day ends" and see that no request is made. Open the page source and find the `webassembly` marker with
+your rules in it.

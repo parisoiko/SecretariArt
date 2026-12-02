@@ -93,48 +93,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-
-// Rules: "In short" and the day bar follow the form as it's filled in. The server writes both for the first paint, so
-// this only runs on a change. (Step 19 replaces it with a WebAssembly component.)
-function updateRulesSummary(form) {
-    const value = name => form.elements[`Input.${name}`]?.value ?? '';
-    const minutes = m => { m = +m; const h = Math.floor(m / 60), r = m % 60; return h === 0 ? `${r} min` : r === 0 ? `${h} h` : `${h} h ${r} min`; };
-    // "14 Sep 2026", as the server writes it (d MMM yyyy); toLocaleDateString wrote "14 Sept" (QA, B8).
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const date = d => {
-        if (!d) return '';
-        const [year, month, day] = d.split('-').map(Number);
-        return `${day} ${months[month - 1]} ${year}`;
-    };
-    const time = t => t.slice(0, 5);
-    const set = (key, html) => form.querySelector(`[data-summary="${key}"]`).innerHTML = html;
-    const days = () => {
-        const all = [...form.querySelectorAll('input[name="Input.Days"]')];
-        const on = all.map(d => d.checked);
-        const picked = all.filter(d => d.checked).map(d => d.dataset.day);
-        const first = on.indexOf(true), last = on.lastIndexOf(true);
-        if (picked.length === 0) return 'on no days yet';
-        return picked.length > 2 && on.slice(first, last + 1).every(Boolean) ? `${all[first].dataset.day}–${all[last].dataset.day}` : picked.join(', ');
-    };
-    const toMinutes = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
-    const slot = form.elements['Input.SlotMinutes'];
-    set('days', `Classes <strong>${days()}</strong>, ${time(value('DayStarts'))} to ${time(value('DayEnds'))}`);
-    set('length', `Each class lasts <strong>${minutes(value('MinSessionMinutes'))} to ${minutes(value('MaxSessionMinutes'))}</strong> and starts on ${slot.options[slot.selectedIndex].text}`);
-    set('week', `A course meets <strong>${value('MinSessionsPerWeek')} to ${value('MaxSessionsPerWeek')} times</strong> a week`);
-    set('break', `<strong>${value('BreakBetweenSessionsMinutes') || 0} min</strong> free in a room between classes`);
-    set('hours', value('MaxTeachingHoursPerDay') ? `No teacher teaches more than <strong>${value('MaxTeachingHoursPerDay')} h</strong> a day` : 'No daily limit on teaching hours');
-    set('term', value('TermStarts') && value('TermEnds') ? `Term runs <strong>${date(value('TermStarts'))} to ${date(value('TermEnds'))}</strong>` : 'No term dates: all year round');
-    const fill = form.querySelector('.day-bar-fill'), from = toMinutes(value('DayStarts')), to = toMinutes(value('DayEnds'));
-    fill.style.left = `${from / 14.4}%`;
-    fill.style.width = `${Math.max(0, to - from) / 14.4}%`;
-}
-for (const type of ['input', 'change']) {
-    document.addEventListener(type, e => {
-        const form = e.target.closest?.('.rules-layout');
-        if (form) updateRulesSummary(form);
-    });
-}
-
 // Generate a timetable: a few seconds of work, so say so, and don't let a second click start it again.
 document.addEventListener('submit', e => {
     const button = e.target.matches?.('.generate-form') && e.target.querySelector('.generate-button');

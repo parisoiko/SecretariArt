@@ -475,6 +475,9 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         Assert.Contains($"value=\"{original.DayStarts:HH:mm}", shown);
         Assert.Contains("Last saved", shown);
         Assert.Contains($"to {original.DayEnds:HH:mm}</span>", shown);
+        // Step 19: the fields and summary are a WebAssembly island ("webassembly" marker), rendered on the server first.
+        Assert.Contains("\"type\":\"webassembly\"", shown);
+        Assert.Contains("SecretariArt.Client", shown);
 
         // The rules are put back even if a check fails, so the tests after this one see them as they were.
         try

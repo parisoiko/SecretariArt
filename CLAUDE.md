@@ -79,7 +79,8 @@ LocalDB), ASP.NET Core Identity, Bootstrap 5.
 - A page whose data loads asynchronously starts with `@if (data == null) { return; }`: the first render runs before
   loading finishes. Layout components that use the database inherit `OwningComponentBase`.
 - Comments explain *why*. UI text is British English ("organisation").
-- Package versions: Microsoft.AspNetCore.* 10.0.13, EF Core 10.0.15.
+- Package versions: Microsoft.AspNetCore.* 10.0.13, EF Core 10.0.15; the WebAssembly packages 10.0.15 (10.0.13 of
+  `Components.WebAssembly.Server` has a known high-severity vulnerability, GHSA-g27p-qf6j-c96c).
 
 ## Demo data (Development)
 Password for every demo account: `Demo!2026`. Platform admin `platform@demo.secretariart.app`; Eleni (admin, Athens Drama
