@@ -1,0 +1,39 @@
+@*
+    "Bill students who check in but don't come" and the free-cancellation hours on Payment settings (step 21): a
+    WebAssembly island inside the page's static "settings" form. The hours only matter when no-shows are billed, so
+    they're hidden otherwise, in the browser as the box changes. Hidden, not removed: the hours are still posted, and
+    the page checks them as before.
+*@
+
+<div data-live="@(RendererInfo.IsInteractive ? "on" : null)">
+    <div class="form-check mb-2">
+        @* value="true": a ticked box posts Input.BillNoShows=true; an unticked one posts nothing, which binds as false. *@
+        <input type="checkbox" id="bill-no-shows" name="Input.BillNoShows" value="true" class="form-check-input bill-no-shows" @bind="billNoShows" />
+        <label for="bill-no-shows" class="form-check-label">Bill students who check in but don't come</label>
+    </div>
+    @* Shown too while the hours carry a message: a refused save mustn't hide the reason it was refused. *@
+    <div class="mb-3 cancel-hours" hidden="@(!billNoShows && !Errors.ContainsKey("CancelHours"))">
+        <label for="cancel-hours" class="form-label">Free cancellation until this many hours before the class</label>
+        <input type="number" id="cancel-hours" name="Input.CancelHours" min="0" max="72" class="form-control w-auto" aria-describedby="cancel-help"
+               aria-invalid="@(Errors.ContainsKey("CancelHours") ? "true" : null)" @bind="cancelHours" />
+        <FieldError Errors="Errors" Field="CancelHours" />
+        <div class="form-text" id="cancel-help">Students who cancel later than this, or don't come, are billed for the class. They're told when they check in.</div>
+    </div>
+</div>
+
+@code {
+    // As saved, or as posted before a refused save.
+    [Parameter] public bool BillNoShows { get; set; }
+    // The hours as text: what was typed comes back even when it isn't a whole number ("1.5").
+    [Parameter] public string? CancelHours { get; set; }
+
+    // After a refused save: each field's message, by property name.
+    [Parameter] public Dictionary<string, string> Errors { get; set; } = [];
+
+    private bool billNoShows;
+    private string? cancelHours;
+
+    // The island's own copies, which the fields change, taken again whenever parameters arrive. (Back on the same page by
+    // enhanced navigation, the page's new @key starts a fresh island; OnParametersSet covers any update without one.)
+    protected override void OnParametersSet() => (billNoShows, cancelHours) = (BillNoShows, CancelHours);
+}

@@ -1,5 +1,6 @@
 @page "/admin/{OrganizationId:int}/payments/students/{StudentId}"
 @inherits OrganizationPage
+@using SecretariArt.Client.Payments
 @using SecretariArt.Extensions
 @inject IBillingService Billing
 @inject IPaymentSetupService Setup
@@ -118,53 +119,17 @@ else
                 <p class="text-muted small">Several discounts apply one after the other: 25% then 10% is 32.5% off.</p>
             }
 
-            <EditForm Model="GiveDiscount" FormName="discount" action="@($"{Address}#discounts")" OnValidSubmit="GiveDiscountAsync" method="post" class="discount-form" novalidate>
+            <EditForm Model="GiveDiscount" FormName="discount" action="@($"{Address}#discounts")" OnValidSubmit="GiveDiscountAsync" method="post" class="discount-form" novalidate Context="form">
                 <DataAnnotationsValidator />
                 @if (discountError != null)
                 {
                     <div class="alert alert-danger py-2 small" role="alert">@discountError</div>
                 }
-                <div class="row g-2">
-                    <div class="col-sm-6">
-                        <label class="form-label small mb-1" for="discount-kind">Discount</label>
-                        <InputSelect id="discount-kind" @bind-Value="GiveDiscount!.Kind" class="form-select form-select-sm">
-                            <option value="">Choose…</option>
-                            @foreach (var named in namedDiscounts)
-                            {
-                                <option value="@named.Id">@named.Name (@named.Percent.ToString("0.##")%)</option>
-                            }
-                            @* A C# value, not a literal: Blazor marks the option matching the select as "selected" only when the option is
-                               built from C# (a literal option is plain markup to it). A literal here came back unchosen
-                               after a refused form (QA, B12). *@
-                            <option value="@CustomKind">One-off…</option>
-                        </InputSelect>
-                        <ValidationMessage For="() => GiveDiscount.Kind" class="invalid-feedback d-block" />
-                    </div>
-                    <div class="col-sm-6">
-                        <label class="form-label small mb-1" for="discount-scope">On</label>
-                        <InputSelect id="discount-scope" @bind-Value="GiveDiscount.Scope" class="form-select form-select-sm">
-                            <option value="@AllScope">Everything</option>
-                            @foreach (var enrolment in statement.Enrolments.Where(e => e.Course!.Pricing != CoursePricing.NotSet && !statement.Bundled.ContainsKey(e.CourseId)))
-                            {
-                                <option value="course-@enrolment.CourseId">@enrolment.Course!.Name</option>
-                            }
-                            @foreach (var bundle in statement.Bundled.Values.DistinctBy(b => b.Id))
-                            {
-                                <option value="bundle-@bundle.Id">@bundle.Name (bundle)</option>
-                            }
-                        </InputSelect>
-                    </div>
-                    @* For a one-off discount only: hidden here for the first paint, then by site.js as the choice changes. *@
-                    <div class="col-4 custom-only" hidden="@(!Custom)">
-                        <label class="form-label small mb-1" for="discount-percent">%</label>
-                        <InputText id="discount-percent" @bind-Value="GiveDiscount.Percent" inputmode="decimal" autocomplete="off" required="@Custom" class="form-control form-control-sm" />
-                    </div>
-                    <div class="col-8 custom-only" hidden="@(!Custom)">
-                        <label class="form-label small mb-1" for="discount-reason">Reason</label>
-                        <InputText id="discount-reason" @bind-Value="GiveDiscount.Reason" maxlength="@StudentDiscount.ReasonMaxLength" required="@Custom"
-                                   placeholder="e.g. Teacher's child" class="form-control form-control-sm" />
-                    </div>
-                </div>
+                @* A WebAssembly island (SecretariArt.Client): % and Reason show, and are required, only for a one-off
+                   discount, in the browser. Its inputs post with this form, which checks and saves on the server. *@
+                <DiscountFields @rendermode="InteractiveWebAssembly" @key="RenderKey" Named="NamedChoices()" Scopes="ScopeChoices()"
+                                Kind="@GiveDiscount!.Kind" Scope="@GiveDiscount.Scope" Percent="@GiveDiscount.Percent" Reason="@GiveDiscount.Reason"
+                                ReasonMaxLength="StudentDiscount.ReasonMaxLength" Errors="FieldMessages.Of(form)" />
                 <button type="submit" class="btn btn-sm btn-primary mt-2">Give discount</button>
                 @if (namedDiscounts.Count == 0)
                 {
@@ -224,10 +189,10 @@ else
     private List<Discount> namedDiscounts = [];
     private string? chargeError, discountError;
 
-    // The two option values that aren't ids (GiveDiscountViewModel reads them).
-    private const string CustomKind = "custom", AllScope = "all";
+    // The "Everything" option's value (GiveDiscountViewModel reads it, and "custom" for a one-off discount).
+    private const string AllScope = "all";
 
-    private bool Custom => GiveDiscount?.Kind == CustomKind;
+    private bool Custom => GiveDiscount?.Kind == DiscountFields.CustomKind;
 
     // This page's address, for coming back to it.
     private string Address => $"admin/{OrganizationId}/payments/students/{StudentId}";
@@ -298,6 +263,19 @@ else
             : ServiceResult.Fail("That discount doesn't exist any more."));
         Navigation.NavigateTo(Address);
     }
+
+    // The discount form's options as plain data for the island: the school's named discounts, and what a discount can
+    // apply to (everything, a course with a price outside a bundle, or a bundle).
+    private List<Choice> NamedChoices() =>
+        namedDiscounts.Select(d => new Choice(d.Id.ToString(), $"{d.Name} ({d.Percent:0.##}%)")).ToList();
+
+    private List<Choice> ScopeChoices() =>
+        [
+            new(AllScope, "Everything"),
+            .. statement!.Enrolments.Where(e => e.Course!.Pricing != CoursePricing.NotSet && !statement.Bundled.ContainsKey(e.CourseId))
+                .Select(e => new Choice($"course-{e.CourseId}", e.Course!.Name)),
+            .. statement.Bundled.Values.DistinctBy(b => b.Id).Select(b => new Choice($"bundle-{b.Id}", $"{b.Name} (bundle)")),
+        ];
 
     // What a course costs this student: through their bundle, or the course's own price.
     private string PriceOf(Enrolment enrolment) =>

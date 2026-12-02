@@ -23,6 +23,11 @@ public abstract class OrganizationPage : ComponentBase
     // (QA, B13: an EditForm with no model). On SQLite in the tests loading finishes first, so only LocalDB shows it.
     protected bool Loaded { get; private set; }
 
+    // A new value for each request, as a WebAssembly island's @key. Enhanced navigation to the same page keeps an island
+    // whose parameters haven't changed, and with it anything changed there but not saved. A new key makes the browser
+    // start the island again from what the server has just rendered (step 21).
+    protected string RenderKey { get; } = Guid.NewGuid().ToString("N");
+
     protected sealed override async Task OnInitializedAsync()
     {
         Organization = await Organizations.FindAsync(OrganizationId);

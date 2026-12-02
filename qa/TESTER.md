@@ -411,6 +411,19 @@ Intended differences:
 - Keyboard only on two admin pages and on My schedule: Tab order, the skip link (it skips the admin sidebar too), the
   focus after following a link.
 
+**Milestone 7 probes: the payment form toggles** (now run in the browser; wait a few seconds after the page opens):
+- **Prices:** for one course, switch between "No price yet" (the price box goes off), "Per class attended" ("a class")
+  and "Monthly" ("a month"). A price typed before "No price yet" comes back when you switch away from it.
+- **Settings & discounts:** untick and tick "Bill students who check in but don't come": the cancellation hours hide and
+  show. Ticked, save hours "1.5", then "99": refused, the message under the hours, the box and the hours as you typed
+  them. Unticked with "99": refused, and the hours show with their message even though the box is unticked.
+- **A student's page, Give discount:** "One-off…" shows % and Reason, any other choice hides them. Give a one-off with
+  "1.250": refused, still on "One-off…" with both fields and what you typed. Press Give discount with nothing chosen:
+  the message is under the choice.
+- **Unsaved changes, then the same tab:** change a toggle on each of the three pages without saving, then follow that
+  page's own tab (or another page's and back). The page must show what is saved, not your unsaved change.
+- `browser_console_messages` on the three pages: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -474,8 +487,11 @@ In the Accounts table, keep every account's current password and name (mark chan
 ## Ledger for milestone 7
 Nothing new to record beyond what you change: note it as usual, and put back what you can. Rounds 32–36 change
 administration and payment data: record it under the milestone 2–5 sections' headings (a new "Milestone 7, part 2"
-section in the ledger), and say what you put back.
+section in the ledger), and say what you put back. The payment toggle probes should save nothing; if a save goes
+through, note it there and put back the price, the no-show setting or the discount.
 
 ## Future milestones (to extend as features land)
-Milestone 7 continues with small interactive parts (a live clash check when adding a class, live summaries and
-filters). If you find a link to something unfinished, note it in the report.
+Milestone 7's interactive parts are in: the live clash check when adding a class (round 34), the Rules summary
+(round 33), Members' filter and copy link and Add students' filter (round 32), and the payment form toggles (probes
+above). What's left is the final tidy-up (component tests, README). If you find a link to something unfinished, note
+it in the report.

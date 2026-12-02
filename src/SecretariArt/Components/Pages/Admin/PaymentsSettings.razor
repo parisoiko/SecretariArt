@@ -1,5 +1,6 @@
 @page "/admin/{OrganizationId:int}/payments/settings"
 @inherits OrganizationPage
+@using SecretariArt.Client.Payments
 @using SecretariArt.Extensions
 @inject IPaymentSetupService Setup
 @inject FlashMessageService Flash
@@ -8,8 +9,8 @@
 @*
     Due dates, reminders and the no-show rule, and the named discounts: two forms on one page (FormName "settings" and
     "discount"), plus one shared form for the Delete buttons. Replaces PaymentsController.Settings, AddDiscount and
-    DeleteDiscount, and Views/Payments/Settings.cshtml. site.js shows the cancellation hours only while no-shows are
-    billed (WebAssembly does that from step 21).
+    DeleteDiscount, and Views/Payments/Settings.cshtml. The no-show box and the cancellation hours are NoShowFields, a
+    WebAssembly island (step 21) that shows the hours only while no-shows are billed.
 *@
 
 @if (!Loaded || Input == null)
@@ -28,7 +29,7 @@
 
 <div class="row g-4">
     <div class="col-lg-7">
-        <EditForm Model="Input" FormName="settings" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
+        <EditForm Model="Input" FormName="settings" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate Context="form">
             <DataAnnotationsValidator />
             <h2 class="section-title">Due dates and reminders</h2>
 
@@ -46,17 +47,10 @@
             </div>
 
             <h2 class="section-title">Per-class courses</h2>
-            <div class="form-check mb-2">
-                <InputCheckbox id="bill-no-shows" @bind-Value="Input.BillNoShows" class="form-check-input bill-no-shows" />
-                <label for="bill-no-shows" class="form-check-label">Bill students who check in but don't come</label>
-            </div>
-            @* Only matters when no-shows are billed: hidden for the first paint here, then by site.js as the box changes. *@
-            <div class="mb-3 cancel-hours" hidden="@(!Input.BillNoShows)">
-                <label for="cancel-hours" class="form-label">Free cancellation until this many hours before the class</label>
-                <InputNumber id="cancel-hours" @bind-Value="Input.CancelHours" min="0" max="72" class="form-control w-auto" aria-describedby="cancel-help" />
-                <ValidationMessage For="() => Input.CancelHours" class="invalid-feedback d-block" />
-                <div class="form-text" id="cancel-help">Students who cancel later than this, or don't come, are billed for the class. They're told when they check in.</div>
-            </div>
+            @* A WebAssembly island (SecretariArt.Client): the hours show only while the box is ticked, in the browser.
+               Its inputs post with this form, which checks and saves on the server as before. *@
+            <NoShowFields @rendermode="InteractiveWebAssembly" @key="RenderKey" BillNoShows="Input.BillNoShows" CancelHours="@HoursText"
+                          Errors="FieldMessages.Of(form)" />
 
             <button type="submit" class="btn btn-primary">Save settings</button>
         </EditForm>
@@ -120,6 +114,14 @@
     private string? discountError;
 
     private string Address => $"admin/{OrganizationId}/payments/settings";
+
+    // The hours as the island shows them: after a post of this form, exactly what was sent ("1.5" binds to nothing, but
+    // must come back as typed, as InputNumber did); otherwise the saved number.
+    private string? HoursText =>
+        HttpMethods.IsPost(HttpContext.Request.Method) && HttpContext.Request.HasFormContentType
+        && HttpContext.Request.Form.TryGetValue("Input.CancelHours", out var posted)
+            ? posted.ToString()
+            : Input!.CancelHours?.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     protected override async Task LoadAsync()
     {

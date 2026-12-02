@@ -26,6 +26,14 @@ has moved, and URLs never change.
 12. [Enrolments: a search in the address, and an endpoint two pages share](#12-enrolments-a-search-in-the-address-and-an-endpoint-two-pages-share)
 13. [Rules: one big EditForm, with a script beside it](#13-rules-one-big-editform-with-a-script-beside-it)
 14. [Schedule and drafts: shared components, one form for many buttons](#14-schedule-and-drafts-shared-components-one-form-for-many-buttons)
+15. [Payments: amounts typed as text, a shared roster, an endpoint for many forms](#15-payments-amounts-typed-as-text-a-shared-roster-an-endpoint-for-many-forms)
+15b. [A student's page in the books: the last MVC admin page](#15b-a-students-page-in-the-books-the-last-mvc-admin-page)
+16. [My schedule: the last MVC page](#16-my-schedule-the-last-mvc-page)
+17. [MVC removed, enhanced navigation back on](#17-mvc-removed-enhanced-navigation-back-on)
+18. [Interactive Server: a live clash check on the class form](#18-interactive-server-a-live-clash-check-on-the-class-form)
+19. [WebAssembly: the client project, and the Rules summary in the browser](#19-webassembly-the-client-project-and-the-rules-summary-in-the-browser)
+20. [WebAssembly: the people filter, copying a link, and code shared with the server](#20-webassembly-the-people-filter-copying-a-link-and-code-shared-with-the-server)
+21. [WebAssembly: the payment forms' toggles, and two-way binding](#21-webassembly-the-payment-forms-toggles-and-two-way-binding)
 
 ---
 
@@ -1439,7 +1447,8 @@ check needs the whole timetable, which must not go to the browser, so it ran on 
 ### The island owns the fields again
 As in step 18, the static form keeps saving: the island's inputs are named `Input.Days`, `Input.DayStarts`, … and post
 with it, and the page validates and saves as before. After a refused save, the page collects each field's message
-from the `EditContext` (`Messages(form)`) and passes them in as a dictionary. The island shows them with `FieldError`,
+from the `EditContext` (`FieldMessages.Of(form)` in `Components/Shared/FieldMessages.cs`; until step 21 a `Messages`
+method in `Rules.razor`) and passes them in as a dictionary. The island shows them with `FieldError`,
 next to their fields. Times and dates are kept as the browser writes them (`value=` and `@oninput`), and
 `RulesSummary.Time` reads "20:30:00" as "20:30": Edge gave the time with seconds, and the summary printed them.
 
@@ -1547,3 +1556,97 @@ that checked the invite link in a `data-link` attribute now decodes the markers.
 
 **Try it:** on Members, search for a name without its accents, or in capitals. Press "Copy invite link" and paste
 somewhere.
+
+## 21. WebAssembly: the payment forms' toggles, and two-way binding
+The last three form toggles in `site.js` become WebAssembly islands, in `SecretariArt.Client/Payments`:
+- **`CoursePrices.razor`**: the whole Courses table on Prices. Choosing how a course is paid changes "a month" /
+  "a class", and "No price yet" switches the price box off.
+- **`NoShowFields.razor`**: the no-show box and the cancellation hours on Settings. The hours show only while the box
+  is ticked.
+- **`DiscountFields.razor`**: the discount form's fields on a student's page. The % and Reason fields are shown, and
+  required, only for "One-off…".
+
+What they replaced: three `change` listeners in `site.js`, which found elements by id or class and set `hidden`,
+`disabled` and `required` by hand. Each page still owns its `EditForm`, checks and saves as before; the islands'
+plain inputs carry the model's names (`Input.CancelHours`, `GiveDiscount.Kind`…), so they post with it. After step 21,
+`site.js` still holds the confirm prompt, scrolling the admin pills, moving flash messages, focusing the heading and
+Generate's "Working it out…". This step removes the last form toggles, not the last scripts.
+
+### `@bind`: the field and the variable stay in step
+In `NoShowFields.razor`:
+```razor
+<input type="checkbox" name="Input.BillNoShows" value="true" @bind="billNoShows" />
+<div class="mb-3 cancel-hours" hidden="@(!billNoShows && !Errors.ContainsKey("CancelHours"))">
+```
+`@bind` is two-way: Blazor writes `billNoShows` into the box, and when the box changes (the `change` event) it writes
+the box back into `billNoShows` and renders again. The `hidden` test reads the same variable, so the hours follow.
+Nothing to look up, no ids. The same in `CoursePrices.razor`: `@bind="row.Pricing"` on the select, and the unit and
+the box are just expressions, `@PriceUnit.For(row.Pricing)` and `disabled="@PriceUnit.IsOff(row.Pricing)"`.
+
+**`@bind:after`, which we don't need.** It runs a method once the bound value has been set:
+```razor
+<input @bind="percent" @bind:after="Recalculate" />
+@code {
+    private void Recalculate() => newTotal = total * (1 - Parse(percent) / 100);
+}
+```
+Use it when something must *happen* after a change: work out and store a value, move the focus (`ElementReference.FocusAsync()`),
+call JavaScript, or load something. Ours never need it: everything that changes is written in the markup from the bound
+value, and re-rendering is enough.
+
+### First paint on the server, then the browser
+As in step 19, each island renders twice. The server's render is the first paint, and it's already right: the hours
+are hidden, the box disabled, % and Reason shown and required after a refused one-off. Until WebAssembly has loaded,
+the fields work as before; only the toggling waits. With JavaScript off, the forms still post and save.
+
+### What the browser can't see
+The client project can't use the server's `CoursePricing` enum or its `Display()` labels. So the page passes options
+as plain data, `Choice(Value, Label)` (`Payments/Choice.cs`), built on the server:
+```csharp
+new[] { CoursePricing.NotSet, CoursePricing.Monthly, CoursePricing.PerClass }
+    .Select(p => new Choice(p.ToString(), p.Display())).ToList();
+```
+`PriceUnit.cs` holds the two names it needs as text ("NotSet", "PerClass"). `PriceUnitTests` checks they match the
+enum, so a rename can't break the island quietly. Each course row is a `CoursePriceField`.
+
+Every `<option>` is built from a C# value (`value="@option.Value"`, `value="@CustomKind"`). The server marks the
+chosen option `selected` only for options it can see into; a literal `<option value="custom">` is plain markup to it,
+and came back unchosen after a refused form (QA, B12).
+
+### One island for the whole table
+An island is marked in the page by HTML comments around it. One island per row would put those markers between `<tr>`
+elements, where the browser and Blazor don't agree on what's there. So `CoursePrices` is the whole table.
+
+### What `InputNumber` and `InputBase` did for free
+- **What was typed comes back.** A typed "1.5" hours doesn't bind to an `int?`: the page gets nothing. `InputNumber`
+  remembered the attempted text; a plain input doesn't. So the island takes the hours **as text**, and
+  `PaymentsSettings.razor` (`HoursText`) hands it the posted text after a post, or the saved number otherwise.
+- **`aria-invalid`.** `InputBase` marked a field with a message for screen readers. The plain inputs do it by hand:
+  `aria-invalid="@(Errors.ContainsKey("CancelHours") ? "true" : null)"` (null leaves the attribute out).
+- **The checkbox.** `value="true"`: ticked posts `true`, unticked posts nothing, which binds as `false`.
+
+The messages arrive as in step 19, a dictionary from the `EditContext`. That helper is now shared:
+`FieldMessages.Of(form)` in `Components/Shared/FieldMessages.cs`, used by Rules, Settings and a student's page. One
+decision: the hours show, with their message, even when the box is unticked, so a refusal never hides its reason.
+
+### `@key="RenderKey"`: a fresh island on each visit
+A bug the review found. Untick the no-show box without saving, then follow the "Settings & discounts" tab again. Enhanced navigation
+compares the new page with the old one, finds the same WebAssembly component, and keeps it. If its parameters haven't
+changed, it isn't even told: the box stays unticked, though the saved value is ticked. Copying the parameters in
+`OnParametersSet` didn't help, because it isn't called.
+
+The fix is `@key`, which tells Blazor "this is a different one if the key differs".
+`OrganizationPage.RenderKey` is a new GUID on every request, and each island gets `@key="RenderKey"`. On each visit
+the key changes, so the browser throws the old island away and starts again from what the server just rendered.
+
+### Tests and checks
+- `PaymentFlowTests`, one per island: the first paint (unit, disabled box, hidden hours, hidden one-off fields), the
+  island's parameters decoded from its marker, a refused post keeping every value as typed ("1.5" hours included), the
+  message with `aria-invalid`, and a save that still works.
+- `PriceUnitTests`: the unit, the box, and the names matching the enum.
+- `step21.mjs` in the browser: each toggle, a refused save, and an unsaved change then the same tab again.
+  `step21-nojs.mjs`: with JavaScript off, the first paint is right and the forms save.
+
+**Try it:** on Settings, untick "Bill students who check in but don't come" and watch the hours go; then click the
+"Settings & discounts" tab again and see the box ticked once more. On Prices, choose "Per class attended" and watch
+"a month" turn into "a class".

@@ -1,0 +1,74 @@
+@*
+    The fields of "Give discount" on a student's page in the books (step 21): a WebAssembly island inside the page's
+    static "discount" form. The percentage and reason are for a one-off discount only: shown, and required, only while
+    "One-off…" is chosen, in the browser as the choice changes. The page checks and saves what's posted, as before.
+
+    Every option is built from C# values: the server marks the chosen one "selected" only for options it can see into,
+    so after a refused one-off, "One-off…" is still chosen on the first paint (QA, B12).
+*@
+
+<div class="row g-2" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
+    <div class="col-sm-6">
+        <label class="form-label small mb-1" for="discount-kind">Discount</label>
+        <select id="discount-kind" name="GiveDiscount.Kind" class="form-select form-select-sm"
+                aria-invalid="@(Errors.ContainsKey("Kind") ? "true" : null)" @bind="kind">
+            <option value="@None">Choose…</option>
+            @foreach (Choice named in Named)
+            {
+                <option value="@named.Value">@named.Label</option>
+            }
+            <option value="@CustomKind">One-off…</option>
+        </select>
+        <FieldError Errors="Errors" Field="Kind" />
+    </div>
+    <div class="col-sm-6">
+        <label class="form-label small mb-1" for="discount-scope">On</label>
+        <select id="discount-scope" name="GiveDiscount.Scope" class="form-select form-select-sm" @bind="scope">
+            @foreach (Choice option in Scopes)
+            {
+                <option value="@option.Value">@option.Label</option>
+            }
+        </select>
+    </div>
+    <div class="col-4 custom-only" hidden="@(!Custom)">
+        <label class="form-label small mb-1" for="discount-percent">%</label>
+        <input type="text" id="discount-percent" name="GiveDiscount.Percent" inputmode="decimal" autocomplete="off" required="@Custom"
+               class="form-control form-control-sm" @bind="percent" />
+    </div>
+    <div class="col-8 custom-only" hidden="@(!Custom)">
+        <label class="form-label small mb-1" for="discount-reason">Reason</label>
+        <input type="text" id="discount-reason" name="GiveDiscount.Reason" maxlength="@ReasonMaxLength" required="@Custom"
+               placeholder="e.g. Teacher's child" class="form-control form-control-sm" @bind="reason" />
+    </div>
+</div>
+
+@code {
+    // The value GiveDiscountViewModel reads as a one-off discount.
+    public const string CustomKind = "custom";
+    private const string None = "";
+
+    // The school's named discounts: (id, "Siblings (10%)").
+    [Parameter, EditorRequired] public List<Choice> Named { get; set; } = [];
+
+    // What it can apply to: ("all", "Everything"), ("course-5", …), ("bundle-3", "… (bundle)").
+    [Parameter, EditorRequired] public List<Choice> Scopes { get; set; } = [];
+
+    // As posted before a refused form; otherwise nothing chosen, on "Everything".
+    [Parameter] public string? Kind { get; set; }
+    [Parameter] public string? Scope { get; set; }
+    [Parameter] public string? Percent { get; set; }
+    [Parameter] public string? Reason { get; set; }
+
+    [Parameter, EditorRequired] public int ReasonMaxLength { get; set; }
+
+    // After a refused form: each field's message, by property name.
+    [Parameter] public Dictionary<string, string> Errors { get; set; } = [];
+
+    private string? kind, scope, percent, reason;
+
+    private bool Custom => kind == CustomKind;
+
+    // The island's own copies, which the fields change, taken again whenever parameters arrive. (Back on the same page by
+    // enhanced navigation, the page's new @key starts a fresh island; OnParametersSet covers any update without one.)
+    protected override void OnParametersSet() => (kind, scope, percent, reason) = (Kind, Scope, Percent, Reason);
+}

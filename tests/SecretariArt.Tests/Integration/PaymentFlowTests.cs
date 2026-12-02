@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using SecretariArt.Models;
 using SecretariArt.Services;
 
@@ -157,6 +158,12 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         // QA B12: "One-off…" is still chosen, written by the server (selected), not left to a script. B11: the form posts
         // to its own section, so the page comes back there.
         Assert.Contains("<option value=\"custom\" selected", html);
+        // Step 21: the fields are a WebAssembly island, which gets what was posted (so it keeps "One-off…" once it runs),
+        // and the first paint shows % and Reason, required, with what was typed.
+        Assert.Contains("DiscountFields", html);
+        Assert.Contains("\"custom\"", IslandParameters(html)); // Kind: values in order, names in "parameterDefinitions"
+        Assert.DoesNotMatch(@"<div class=""col-4 custom-only""[^>]*\bhidden\b", html);
+        Assert.Matches(@"<input(?=[^>]*id=""discount-percent"")(?=[^>]*value=""15"")(?=[^>]*\brequired\b)[^>]*>", html);
         Assert.Contains($"action=\"admin/{Athens}/payments/students/{ioanna}#discounts\"", html);
         Assert.Contains($"name=\"ReturnUrl\" value=\"{page}#charge-", html);
     }
@@ -402,4 +409,159 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         string giorgos = factory.Query(db => db.Users.Single(u => u.Email == "giorgos@demo.secretariart.app").Id);
         Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync($"/admin/{Patras}/payments/students/{giorgos}")).StatusCode);
     }
+
+    // Step 21: the payment forms' toggles are WebAssembly islands (SecretariArt.Client/Payments). The server's first
+    // paint must already be right (it's all a visitor without WebAssembly gets), a refused post must come back as typed,
+    // and the islands' plain inputs must still post to the pages.
+    [Fact]
+    public async Task ThePriceTable_IsAnIsland_FirstPaintedByTheServer_AndARefusedPostKeepsEveryRowAsTyped()
+    {
+        int patras = Patras;
+        string prices = $"/admin/{patras}/payments/prices";
+        int ballet = factory.Query(db => db.Courses.Single(c => c.OrganizationId == patras && c.Name == "Ballet for beginners").Id);
+        int contemporary = factory.Query(db => db.Courses.Single(c => c.OrganizationId == patras && c.Name == "Contemporary").Id);
+        HttpClient admin = await SignedInAsync(Nikos);
+
+        string page = await PageAsync(await admin.GetAsync(prices));
+        Assert.Contains("\"type\":\"webassembly\"", page);
+        Assert.Contains("CoursePrices", page);
+        Assert.Contains("\"name\":\"Contemporary\"", IslandParameters(page));
+        Assert.Matches(PriceBox("Contemporary", "15.00"), page);
+        Assert.Contains("<option value=\"PerClass\" selected", page);
+        Assert.Contains(">a class</span>", page);
+        Assert.DoesNotMatch(@"<input(?=[^>]*aria-label=""Price of Contemporary"")(?=[^>]*\bdisabled\b)[^>]*>", page);
+
+        // Ballet to "No price yet" (its box is off, so nothing is posted for it) and a price that isn't one.
+        HttpResponseMessage refused = await admin.SubmitFormAsync(prices, prices, new()
+        {
+            ["Input.Courses[0].Id"] = ballet.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.NotSet),
+            ["Input.Courses[1].Id"] = contemporary.ToString(), ["Input.Courses[1].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[1].Price"] = "abc",
+        });
+        string html = await PageAsync(refused);
+        Assert.Contains("Contemporary: “abc” isn't an amount.", html);
+        Assert.Matches(PriceBox("Contemporary", "abc"), html);
+        Assert.Matches(@"<input(?=[^>]*aria-label=""Price of Ballet for beginners"")(?=[^>]*\bdisabled\b)[^>]*>", html);
+        Assert.Matches(@"aria-label=""How Ballet for beginners is paid""[^>]*>\s*<option value=""NotSet"" selected", html);
+        Assert.Matches(@"aria-label=""How Contemporary is paid""[^>]*>\s*<option value=""NotSet"">[^<]*</option>\s*<option value=""Monthly"" selected", html);
+        Assert.Contains("\"pricing\":\"NotSet\"", IslandParameters(html));
+        Assert.Equal((CoursePricing.Monthly, 60m), factory.Query(db => db.Courses.Where(c => c.Id == ballet).Select(c => ValueTuple.Create(c.Pricing, c.Price)).Single()));
+        Assert.Equal((CoursePricing.PerClass, 15m), factory.Query(db => db.Courses.Where(c => c.Id == contemporary).Select(c => ValueTuple.Create(c.Pricing, c.Price)).Single()));
+    }
+
+    [Fact]
+    public async Task TheNoShowFields_AreAnIsland_TheHoursHiddenUntilTicked_AndARefusedSaveKeepsWhatWasPosted()
+    {
+        int patras = Patras;
+        string settings = $"/admin/{patras}/payments/settings";
+        PaymentSettings current = factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras));
+        HttpClient admin = await SignedInAsync(Nikos);
+
+        // Patras bills no-shows: ticked, the hours shown.
+        string page = await PageAsync(await admin.GetAsync(settings));
+        Assert.Contains("NoShowFields", page);
+        Assert.Equal($"[true,\"{current.CancelHours}\",{{}}]", IslandParameters(page)); // BillNoShows, CancelHours (as text), Errors
+        Assert.DoesNotMatch(@"<div class=""mb-3 cancel-hours""[^>]*\bhidden\b", page);
+
+        // Unticked, with a day that isn't in every month: refused, still unticked, the hours hidden but there (posted).
+        HttpResponseMessage unticked = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "settings", ["Input.DueDay"] = "31", ["Input.ReminderDays"] = "3", ["Input.CancelHours"] = "12",
+        });
+        string html = await PageAsync(unticked);
+        Assert.Contains("Choose a day from 1 to 28, so it exists in every month.", html);
+        Assert.DoesNotMatch(@"<input(?=[^>]*id=""bill-no-shows"")(?=[^>]*\bchecked\b)[^>]*>", html);
+        Assert.Matches(@"<div class=""mb-3 cancel-hours""[^>]*\bhidden\b", html);
+        Assert.Matches(@"<input(?=[^>]*name=""Input.CancelHours"")(?=[^>]*value=""12"")[^>]*>", html);
+
+        // Ticked, with hours out of range: the message is under the hours, which are shown with what was typed.
+        HttpResponseMessage hours = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "settings", ["Input.DueDay"] = "1", ["Input.ReminderDays"] = "3", ["Input.BillNoShows"] = "true", ["Input.CancelHours"] = "100",
+        });
+        html = await PageAsync(hours);
+        Assert.Matches(@"<input(?=[^>]*id=""cancel-hours"")(?=[^>]*value=""100"")(?=[^>]*aria-invalid=""true"")[^>]*>\s*<div class=""invalid-feedback d-block"">Enter 0 to 72 hours.</div>", html);
+        Assert.Matches(@"<input(?=[^>]*id=""bill-no-shows"")(?=[^>]*\bchecked\b)[^>]*>", html);
+        Assert.DoesNotMatch(@"<div class=""mb-3 cancel-hours""[^>]*\bhidden\b", html);
+
+        // Hours that aren't a whole number bind to nothing, but come back as typed, with a message (as InputNumber did).
+        HttpResponseMessage fraction = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "settings", ["Input.DueDay"] = "1", ["Input.ReminderDays"] = "3", ["Input.BillNoShows"] = "true", ["Input.CancelHours"] = "1.5",
+        });
+        html = await PageAsync(fraction);
+        Assert.Matches(@"<input(?=[^>]*id=""cancel-hours"")(?=[^>]*value=""1.5"")(?=[^>]*aria-invalid=""true"")[^>]*>\s*<div class=""invalid-feedback d-block"">[^<]+</div>", html);
+        Assert.Equal(current.CancelHours, factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras).CancelHours));
+
+        // Unticked with hours out of range: the hours are shown anyway, so the reason for refusing isn't hidden.
+        HttpResponseMessage hidden = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "settings", ["Input.DueDay"] = "1", ["Input.ReminderDays"] = "3", ["Input.CancelHours"] = "100",
+        });
+        html = await PageAsync(hidden);
+        Assert.Contains("Enter 0 to 72 hours.", html);
+        Assert.DoesNotMatch(@"<div class=""mb-3 cancel-hours""[^>]*\bhidden\b", html);
+
+        // The ticked box posts "true" (the island's value), and saves; the same values, so the demo data stays.
+        HttpResponseMessage saved = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "settings", ["Input.DueDay"] = current.DueDay.ToString(), ["Input.ReminderDays"] = current.ReminderDays.ToString(),
+            ["Input.BillNoShows"] = "true", ["Input.CancelHours"] = current.CancelHours.ToString(),
+        });
+        Assert.Contains("Payment settings saved.", await PageAsync(saved));
+        Assert.True(factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras).BillNoShows));
+    }
+
+    [Fact]
+    public async Task TheDiscountFields_AreAnIsland_OneOffFieldsHiddenAtFirst_AndANamedDiscountStillSaves()
+    {
+        int athens = Athens;
+        string stavros = factory.Query(db => db.Users.Single(u => u.Email == "stavros@demo.secretariart.app").Id);
+        int siblings = factory.Query(db => db.Discounts.Single(d => d.OrganizationId == athens && d.Name == "Siblings").Id);
+        string page = $"/admin/{athens}/payments/students/{stavros}";
+        int before = factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == stavros));
+        HttpClient admin = await SignedInAsync(Eleni);
+
+        string html = await PageAsync(await admin.GetAsync(page));
+        Assert.Contains("DiscountFields", html);
+        Assert.Contains($"\"value\":\"{siblings}\"", IslandParameters(html));
+        Assert.Matches(@"<div class=""col-4 custom-only""[^>]*\bhidden\b", html);
+        Assert.Matches(@"<div class=""col-8 custom-only""[^>]*\bhidden\b", html);
+        Assert.DoesNotMatch(@"<input(?=[^>]*id=""discount-percent"")(?=[^>]*\brequired\b)[^>]*>", html);
+        Assert.Matches(@"<input(?=[^>]*id=""discount-reason"")(?=[^>]*maxlength=""\d+"")(?=[^>]*placeholder=""e.g. Teacher's child"")[^>]*>", html);
+        Assert.Contains("<option value=\"all\" selected", html);
+        Assert.DoesNotMatch(@"<select(?=[^>]*id=""discount-kind"")(?=[^>]*aria-invalid)[^>]*>", html);
+
+        // Nothing chosen: the message under the choice, which is marked invalid for screen readers.
+        HttpResponseMessage unchosen = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "discount", ["GiveDiscount.Kind"] = "", ["GiveDiscount.Scope"] = "all",
+        });
+        html = await PageAsync(unchosen);
+        Assert.Contains("Choose a discount.", html);
+        Assert.Matches(@"<select(?=[^>]*id=""discount-kind"")(?=[^>]*aria-invalid=""true"")[^>]*>", html);
+
+        HttpResponseMessage given = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "discount", ["GiveDiscount.Kind"] = siblings.ToString(), ["GiveDiscount.Scope"] = "all",
+        });
+        Assert.Contains("Discount Siblings (25%) given", await PageAsync(given));
+        int discount = factory.Query(db => db.StudentDiscounts.Single(d => d.StudentId == stavros && d.DiscountId == siblings).Id);
+
+        // Put the demo data back.
+        HttpResponseMessage removed = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "remove-discount", ["RemoveDiscountId"] = discount.ToString(),
+        });
+        Assert.Matches("Discount Siblings[^<]* removed.", await PageAsync(removed));
+        Assert.Equal(before, factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == stavros)));
+    }
+
+    // A price box with what it holds (attributes in any order).
+    private static string PriceBox(string course, string value) =>
+        $@"<input(?=[^>]*aria-label=""Price of {course}"")(?=[^>]*value=""{Regex.Escape(value)}"")[^>]*>";
+
+    // The page's WebAssembly islands' parameters: JSON, base64-encoded in each component marker (step 20).
+    private static string IslandParameters(string html) =>
+        string.Join(" ", Regex.Matches(html, "\"parameterValues\":\"([^\"]+)\"")
+            .Select(m => System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(m.Groups[1].Value))));
 }

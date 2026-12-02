@@ -54,28 +54,3 @@ document.addEventListener('submit', e => {
     button.disabled = true;
     button.querySelector('span').textContent = 'Working it out…';
 });
-
-// Prices: the price box says what the price is per, and is only needed once the course has a way to be paid. The
-// server writes both for the first paint, so this only runs on a change. (Step 21: a WebAssembly component.)
-document.addEventListener('change', e => {
-    const select = e.target.closest?.('.pricing-select');
-    if (!select) return;
-    document.getElementById('unit-' + select.dataset.row).textContent = select.value === 'PerClass' ? 'a class' : 'a month';
-    document.getElementById('price-' + select.dataset.row).disabled = select.value === 'NotSet';
-});
-
-// Payment settings: the cancellation window only matters when no-shows are billed. (Step 21 too.)
-document.addEventListener('change', e => {
-    if (!e.target.matches?.('.bill-no-shows')) return;
-    e.target.closest('form').querySelector('.cancel-hours').hidden = !e.target.checked;
-});
-
-// A student's page in the books: the percentage and reason are for a one-off discount only. (Step 21 too.)
-document.addEventListener('change', e => {
-    if (e.target.id !== 'discount-kind') return;
-    const custom = e.target.value === 'custom';
-    e.target.closest('form').querySelectorAll('.custom-only').forEach(el => {
-        el.hidden = !custom;
-        el.querySelector('input').required = custom;
-    });
-});

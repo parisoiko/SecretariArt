@@ -1,0 +1,51 @@
+@*
+    The Courses table on Prices (step 21): a WebAssembly island inside the page's static "prices" form. Choosing how a
+    course is paid changes "a month"/"a class" and switches the price box off for "No price yet", in the browser. The
+    whole table is one island: Blazor's component markers can't sit between table rows.
+
+    The fields are plain inputs named Input.Courses[i].Id, .Pricing and .Price, so Save posts them to the page, which
+    checks and saves them as before. A price typed before choosing "No price yet" stays in the box (it's only disabled),
+    and comes back if the course is given a way to be paid again.
+*@
+
+<div class="table-responsive table-card mb-4" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
+    <table class="table align-middle mb-0 table-stack">
+        <thead><tr><th>Course</th><th>Paid</th><th>Price (€)</th></tr></thead>
+        <tbody>
+            @for (int i = 0; i < Rows.Count; i++)
+            {
+                CoursePriceField row = Rows[i];
+                <tr>
+                    <td data-label="Course">
+                        <input type="hidden" name="Input.Courses[@i].Id" value="@row.Id" />
+                        <strong lang="@row.Lang">@row.Name</strong>
+                    </td>
+                    <td data-label="Paid">
+                        <select class="form-select form-select-sm pricing-select" name="Input.Courses[@i].Pricing" aria-label="How @row.Name is paid" @bind="row.Pricing">
+                            @foreach (Choice option in Options)
+                            {
+                                <option value="@option.Value">@option.Label</option>
+                            }
+                        </select>
+                    </td>
+                    <td data-label="Price (€)">
+                        <div class="input-group input-group-sm price-input">
+                            <span class="input-group-text">€</span>
+                            <input class="form-control" type="text" inputmode="decimal" autocomplete="off" name="Input.Courses[@i].Price" id="price-@i"
+                                   @bind="row.Price" disabled="@PriceUnit.IsOff(row.Pricing)" aria-label="Price of @row.Name" />
+                            <span class="input-group-text price-unit" id="unit-@i">@PriceUnit.For(row.Pricing)</span>
+                        </div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    // The courses in the page's order: as saved, or as typed before a refused save.
+    [Parameter, EditorRequired] public List<CoursePriceField> Rows { get; set; } = [];
+
+    // The ways to pay: ("NotSet", "No price yet"), ("Monthly", …), ("PerClass", …).
+    [Parameter, EditorRequired] public List<Choice> Options { get; set; } = [];
+}

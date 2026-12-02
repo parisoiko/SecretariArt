@@ -9,6 +9,7 @@ LocalDB), ASP.NET Core Identity, Bootstrap 5.
 ## Layout
 - `src/SecretariArt/`: Authorization, Components (App, Routes, Layout, Pages, Pages/Admin, Shared), Data (DbContext,
   DbInitializer, Migrations), Extensions (registrations, endpoints), Models, Services, ViewModels, wwwroot
+- `src/SecretariArt.Client/`: WebAssembly islands by feature, and plain code both sides share (`Text/`)
 - `tests/SecretariArt.Tests/`: service tests on in-memory SQLite (`Services/`) and `WebApplicationFactory` integration
   tests that drive the real forms (`Integration/`, shared `SecretariArtFactory`)
 - `.github/workflows/ci.yml`: build + test, and build the Docker image, on every push to `main`
@@ -65,7 +66,7 @@ LocalDB), ASP.NET Core Identity, Bootstrap 5.
 - Pages and endpoints read the organisation from the route only. The policy refuses a request whose form or query
   names another organisation.
 - Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from files (the site's, jsdelivr): no inline
-  `<script>` blocks, no inline event handlers (`onclick=`), no `javascript:` URLs. Page behaviour goes in
+  `<script>` blocks, no inline event handlers (`onclick=`), no `javascript:` URLs. Scripts go in
   `wwwroot/js/site.js`, delegated on `document` (enhanced navigation swaps pages without rerunning scripts; per-page
   work runs on Blazor's `enhancedload` too).
 - Emails go through `IEmailSender`; the only implementation saves `.eml` files (`Email:PickupDirectory`). Links in
@@ -78,6 +79,10 @@ LocalDB), ASP.NET Core Identity, Bootstrap 5.
   protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); `returnUrl` only through `LocalUrls`.
 - A page whose data loads asynchronously starts with `@if (data == null) { return; }`: the first render runs before
   loading finishes. Layout components that use the database inherit `OwningComponentBase`.
+- Behaviour on what's already on the page: a WebAssembly island (`src/SecretariArt.Client`); needing server data:
+  Interactive Server. Islands in a static form: plain-data parameters (no server types; options as `Choice` lists),
+  plain inputs named as the page's model so they post with its form, messages via `FieldMessages.Of(form)`,
+  `@key="RenderKey"` on admin pages (else enhanced navigation keeps unsaved state), one island around a whole table.
 - Comments explain *why*. UI text is British English ("organisation").
 - Package versions: Microsoft.AspNetCore.* 10.0.13, EF Core 10.0.15; the WebAssembly packages 10.0.15 (10.0.13 of
   `Components.WebAssembly.Server` has a known high-severity vulnerability, GHSA-g27p-qf6j-c96c).
