@@ -44,7 +44,7 @@
            href="@Url(BooksFilter.Open, Search, "students")">Students</a>
     </div>
     @* A GET form: the search goes into the address with the filter and view kept, and needs no anti-forgery token. *@
-    <form method="get" action="admin/@OrganizationId/payments" class="d-flex gap-2" role="search">
+    <form method="get" action="admin/@OrganizationId/payments" autocomplete="off" class="d-flex gap-2" role="search">
         <input type="hidden" name="filter" value="@filter" />
         <input type="hidden" name="view" value="@(students ? "students" : "charges")" />
         <input type="search" name="search" value="@Search" class="form-control form-control-sm" placeholder="Student or course" aria-label="Search the books" />

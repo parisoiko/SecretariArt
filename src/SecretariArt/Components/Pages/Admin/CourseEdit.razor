@@ -13,7 +13,7 @@
     POST) and Views/Courses/Edit.cshtml. A new course opens on its own page, where its first group is added.
 *@
 
-@if (Input == null)
+@if (!Loaded || Input == null)
 {
     return;
 }

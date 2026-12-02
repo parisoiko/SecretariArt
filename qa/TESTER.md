@@ -369,6 +369,48 @@ and links swap the page in place (the address changes a moment before the conten
 - `/account/login?returnUrl=https://example.com`: after signing in you stay on the site.
 - `/account/profile/password` (an old address): goes to My account.
 
+### Milestone 7: the move to Blazor, second part (rounds 32–36)
+**Every page is the new version now:** all of Administration (Members, Enrolments, Rules, Classrooms, Courses and groups,
+Bundles, Schedule with Generate and drafts, Payments with the books, check-ins, prices, settings and a student's page)
+and My schedule (all four tabs and a teacher's class list). As before, **nothing should look or behave differently**
+from the old pages you tested in rounds 5–27. Run the earlier rounds' main paths again, quickly, on the new pages.
+
+Intended differences:
+- Links swap the page in place again everywhere (no white flash; the address changes a moment before the content).
+  After a link, keyboard focus is on the new page's heading, so the next Tab goes into the page.
+- Some refused forms now keep what you typed and show the reason next to the form instead of at the top: a named
+  discount on Payment settings, a one-off charge and a student discount on a student's page.
+- Payment forms on each charge (Record payment, Change, Waive) come back to that charge on the student's page.
+
+32. **People.** Members: the invite code (copy the link, regenerate it), filter by role and by name (accents and capitals
+    ignored), approve and reject (without a reason: refused) a pending member. Enrolments: search, a
+    student's page, enrol in a course, in a whole bundle, change group, unenrol, a clash warning.
+33. **Set-up.** Rules (the "In short" summary follows the form; untick every day: refused, the rest kept). Classrooms
+    add, edit (untick every feature), delete. Courses: add, edit, delete one with groups; a group's page: add students
+    (the name filter), change teacher. Bundles: add, edit, delete.
+34. **Schedule.** Filters (they go into the address), add a class that clashes (refused) and one with a warning (saved
+    with a note), "Suggest times" and Use, a class's page: move it, remove it. Generate "Fill the gaps", look at the
+    draft, discard it (or use it, and note it in the ledger).
+35. **Payments (admin).** Books: each filter, the search, the Students view; record a payment refused ("12,50,0", more
+    than is owed) and one for real. A student's page: change a charge, waive one (empty reason first), remove a payment,
+    give a named and a one-off discount ("1.250": refused as unclear, then a real one), remove it, a one-off charge with
+    fields missing, then for real. Prices with a decimal comma, "No price yet" switching the box off, a refused amount
+    named with its course. Settings: day 31 refused, the cancellation hours showing only with "Bill no-shows", add and
+    delete a named discount. Check-ins and a class's list: mark someone as not there after the class.
+36. **My schedule and moving around.** As a teacher (`multi-1` or `teacher-*`): My week, Availability (add, remove; a
+    time outside the teaching hours gives a note), Who's coming and a class's list. As a student with per-class courses:
+    Check in to classes, check in, cancel (the confirmation names the billing rule). Then move around the whole site
+    with links, the browser's back and forward buttons, refresh, and the phone menu (390×844): the right page, the
+    current link marked, the bell, messages shown once (never again after back or refresh), the admin sidebar row on a
+    phone scrolled to the current section. `browser_console_messages` on every page: no errors.
+
+**Milestone 7 (second part) probes:**
+- Change ids in addresses on every admin page and on My schedule's class lists (another organisation's group, class,
+  charge, student, check-in): "not found" or "no access", never someone else's data.
+- Post a form, then use back and press it again; double-click Save buttons.
+- Keyboard only on two admin pages and on My schedule: Tab order, the skip link (it skips the admin sidebar too), the
+  focus after following a link.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -423,15 +465,17 @@ classes each used draft put in the timetable (replace that organisation's Timeta
 
 ## Retesting
 Before starting new rounds, retest the open findings in the latest run report and mark each one fixed or still
-open. N1 and the G1 deletion wording were fixed in milestone 6; A1–A5 were fixed and retested. A6 (on admin pages
-"Skip to content" should skip the sidebar too) was fixed after the last run and not yet retested by you: retest it.
+open. B1–B4 are fixed and retested. B5 (typing the address of a form-only action) was fixed after the last run:
+retest it (`/schedule/availability`, `/account/logout`, `/admin/{id}/payments/charges/{id}/payments`).
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
 
 ## Ledger for milestone 7
-Nothing new to record beyond what you change (accounts, requests, memberships): note it as usual, and put back what
-you can.
+Nothing new to record beyond what you change: note it as usual, and put back what you can. Rounds 32–36 change
+administration and payment data: record it under the milestone 2–5 sections' headings (a new "Milestone 7, part 2"
+section in the ledger), and say what you put back.
 
 ## Future milestones (to extend as features land)
-Milestone 7 continues: the admin pages move next. If you find a link to something unfinished, note it in the report.
+Milestone 7 continues with small interactive parts (a live clash check when adding a class, live summaries and
+filters). If you find a link to something unfinished, note it in the report.

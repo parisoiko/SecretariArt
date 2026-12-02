@@ -46,7 +46,9 @@
 <div class="schedule-layout">
     <div class="schedule-main">
         @* A GET form, like the Enrolments search: the choice goes into the address, read by [SupplyParameterFromQuery]. *@
-        <form method="get" action="@Root" class="d-flex flex-wrap gap-2 align-items-end mb-3" aria-label="Show part of the timetable">
+        @* autocomplete="off": on Back, browsers put back what was chosen when the page was left, even if never shown;
+           the boxes then disagreed with the grid (QA, B9). This way they always show the address's filter. *@
+        <form method="get" action="@Root" autocomplete="off" class="d-flex flex-wrap gap-2 align-items-end mb-3" aria-label="Show part of the timetable">
             <div>
                 <label for="roomId" class="form-label small mb-1">Classroom</label>
                 <select id="roomId" name="roomId" class="form-select form-select-sm">

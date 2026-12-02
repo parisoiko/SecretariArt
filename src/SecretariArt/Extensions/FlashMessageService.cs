@@ -1,48 +1,80 @@
-using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.AspNetCore.DataProtection;
 using SecretariArt.Services;
 
 namespace SecretariArt.Extensions;
 
 // One-off messages that survive a redirect ("Your password has been changed."), shown once by <FlashMessages />
-// (Components/Shared/FlashMessages.razor) on the next page. Kept in TempData under the same keys MVC's
-// ControllerExtensions.Report uses, so a message set by a Blazor page shows on an MVC page and the other way round,
-// while both exist.
-public class FlashMessageService(ITempDataDictionaryFactory tempDataFactory)
+// (Components/Shared/FlashMessages.razor) on the next page.
+//
+// Until step 17 they were kept in MVC's TempData. Without MVC there is no TempData, so this does what TempData's cookie
+// provider did, in a few lines: the message goes into a short-lived cookie, encrypted and signed with ASP.NET Core's
+// data protection (as the sign-in cookie is), and the next page reads it and deletes it. Signed, so nobody can make
+// the site show words of their choosing; encrypted, so a message naming a student isn't readable in the cookie jar.
+public class FlashMessageService(IDataProtectionProvider protection)
 {
-    public const string MessageKey = "Message";  // something happened
-    public const string ProblemKey = "Problem";  // nothing happened, and why
+    private const string CookieName = ".SecretariArt.Flash";
+    private static readonly object PendingKey = new();
+    private readonly IDataProtector protector = protection.CreateProtector("SecretariArt.FlashMessages");
 
-    public void Success(HttpContext http, string text) => Set(http, MessageKey, text);
+    public void Success(HttpContext http, string text) => Set(http, message: text, problem: null);
 
-    public void Problem(HttpContext http, string text) => Set(http, ProblemKey, text);
+    public void Problem(HttpContext http, string text) => Set(http, message: null, problem: text);
 
+    // "Message" confirms something that happened; "Problem" explains why nothing did.
     public void Report(HttpContext http, ServiceResult result, string? success = null)
     {
         if (result.Succeeded)
         {
-            Set(http, MessageKey, result.Message ?? success ?? "");
+            Success(http, result.Message ?? success ?? "");
         }
         else
         {
-            Set(http, ProblemKey, result.Error ?? "");
+            Problem(http, result.Error ?? "");
         }
     }
 
-    // Reads and removes the messages waiting for this request.
+    // Reads and removes the messages left for this request.
     public (string? Message, string? Problem) Take(HttpContext http)
     {
-        ITempDataDictionary tempData = tempDataFactory.GetTempData(http);
-        var taken = (tempData[MessageKey] as string, tempData[ProblemKey] as string);
-        // MVC saves TempData after every action by itself; outside MVC it must be saved by hand, or what was read
-        // would show again on the next page.
-        tempData.Save();
-        return taken;
+        if (!http.Request.Cookies.TryGetValue(CookieName, out string? cookie))
+        {
+            return (null, null);
+        }
+        http.Response.Cookies.Delete(CookieName, Options(http));
+        try
+        {
+            Flash? flash = JsonSerializer.Deserialize<Flash>(protector.Unprotect(cookie));
+            return (flash?.Message, flash?.Problem);
+        }
+        catch (Exception e) when (e is CryptographicException or JsonException)
+        {
+            // Tampered with, or from before the keys changed: show nothing rather than fail the page.
+            return (null, null);
+        }
     }
 
-    private void Set(HttpContext http, string key, string text)
+    // Both kinds can be set in one request; the cookie is written again with everything so far.
+    private void Set(HttpContext http, string? message, string? problem)
     {
-        ITempDataDictionary tempData = tempDataFactory.GetTempData(http);
-        tempData[key] = text;
-        tempData.Save();
+        if (http.Items[PendingKey] is not Flash pending)
+        {
+            http.Items[PendingKey] = pending = new Flash();
+        }
+        pending.Message = message ?? pending.Message;
+        pending.Problem = problem ?? pending.Problem;
+        http.Response.Cookies.Append(CookieName, protector.Protect(JsonSerializer.Serialize(pending)), Options(http));
+    }
+
+    private static CookieOptions Options(HttpContext http) => new()
+    {
+        Path = "/", HttpOnly = true, Secure = http.Request.IsHttps, SameSite = SameSiteMode.Lax, IsEssential = true,
+    };
+
+    private sealed class Flash
+    {
+        public string? Message { get; set; }
+        public string? Problem { get; set; }
     }
 }

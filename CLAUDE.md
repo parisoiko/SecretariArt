@@ -3,11 +3,12 @@
 A multi-tenant "front office" web app for schools of the arts (drama schools, conservatoires, dance studios, ateliers,
 rehearsal spaces): admins manage rules, classrooms, courses, enrolments, schedules and payment books; teachers post
 availability and see their schedule; students see their schedule (with cross-organisation conflict warnings) and payment
-deadlines. ASP.NET Core 10 MVC, EF Core 10 (SQL Server LocalDB), ASP.NET Core Identity, Bootstrap 5.
+deadlines. ASP.NET Core 10 with Blazor (static server rendering; it was MVC until milestone 7), EF Core 10 (SQL Server
+LocalDB), ASP.NET Core Identity, Bootstrap 5.
 
 ## Layout
-- `src/SecretariArt/`: Authorization, Controllers, Data (DbContext, DbInitializer, Migrations), Extensions (registrations),
-  Models, Services, ViewComponents, ViewModels, Views, wwwroot
+- `src/SecretariArt/`: Authorization, Components (App, Routes, Layout, Pages, Pages/Admin, Shared), Data (DbContext,
+  DbInitializer, Migrations), Extensions (registrations, endpoints), Models, Services, ViewModels, wwwroot
 - `tests/SecretariArt.Tests/`: service tests on in-memory SQLite (`Services/`) and `WebApplicationFactory` integration
   tests that drive the real forms (`Integration/`, shared `SecretariArtFactory`)
 - `.github/workflows/ci.yml`: build + test, and build the Docker image, on every push to `main`
@@ -29,9 +30,10 @@ deadlines. ASP.NET Core 10 MVC, EF Core 10 (SQL Server LocalDB), ASP.NET Core Id
 - Everything requires sign-in (fallback policy). Organisation admin pages use the `OrganizationAdmin` policy, which reads
   `{organizationId}` from the route: every admin route must contain it.
 - Any organisation-owned data must carry `OrganizationId`, and queries must filter by it.
-- Admin tabs derive from `OrganizationAdminController` (routes `admin/{organizationId}/...`); redirect with
-  `ReportAndRedirect`, which keeps the organisation id. Their views use `_AdminLayout` (set `Layout = "_AdminLayout"` and
-  `ViewData["AdminTab"]`; optional `Heading`, `Intro` and a `HeadingAside` section): sidebar, organisation switcher, page title. A student takes a course in one group (unique index).
+- Admin pages live in `Components/Pages/Admin/` (addresses `/admin/{OrganizationId}/...`): `@inherits OrganizationPage`
+  (loads the organisation, then calls `LoadAsync`), the folder's `_Imports.razor` adds the policy and `AdminLayout`
+  (sidebar, organisation switcher), and `<AdminHeading Title Intro>` sets the heading. Sections are `AdminSections`
+  (`Components/Layout/AdminSections.cs`). A student takes a course in one group (unique index).
 - The timetable is weekly (`ClassSession`: group, room, day, start–end, every week of the term). All clash rules live in
   `ScheduleChecker` (problems refuse, warnings save with a note); enrolment and group-teacher changes use
   `TimetableClashes`. Session changes notify the group's teacher and students (`INotificationService`).
@@ -48,7 +50,7 @@ deadlines. ASP.NET Core 10 MVC, EF Core 10 (SQL Server LocalDB), ASP.NET Core Id
 
 ## Conventions
 - Registrations live in `Extensions/ServiceCollectionExtensions.cs`; `Program.cs` stays short.
-- Business rules live in services returning `ServiceResult`; controllers stay thin.
+- Business rules live in services returning `ServiceResult`; pages and endpoints stay thin.
 - Shared helpers, use them rather than writing the logic again: `MembershipQueries` (`Live()`, `Approved(role)`,
   `HasApprovedAsync`) and `Membership.IsLive` for "who counts here"; `PaymentQueries` (settings or defaults, per-class
   courses); `DisplayNames` (`group.Title()`, `session.When()`, `TimeRange`, `WeekIndex`, `ToneClass`, `Truncate`);
@@ -57,17 +59,25 @@ deadlines. ASP.NET Core 10 MVC, EF Core 10 (SQL Server LocalDB), ASP.NET Core Id
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
   sliding windows on sign-in and registration (per IP), invite codes and organisation requests (per person). Add
-  `[EnableRateLimiting(...)]` to any new action someone could script. Behind a reverse proxy, set `ForwardedHeaders:*`
+  `[EnableRateLimiting(...)]` to any new page or endpoint someone could script (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*`
   (`Extensions/HostingExtensions.cs`), or every visitor shares the proxy's address. Tests raise the limits
   (`SecretariArtFactory.Limits`).
-- Admin actions read the organisation from the route only (`OrganizationId`, or `[FromRoute]`): MVC binds a posted
-  field first. The policy refuses a request whose form or query names another organisation.
-- Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from the site, jsdelivr and inline blocks with
-  the request's nonce (added by `ScriptNonceTagHelper`); no inline event handlers (`onclick=`), no `javascript:` URLs.
+- Pages and endpoints read the organisation from the route only. The policy refuses a request whose form or query
+  names another organisation.
+- Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from files (the site's, jsdelivr): no inline
+  `<script>` blocks, no inline event handlers (`onclick=`), no `javascript:` URLs. Page behaviour goes in
+  `wwwroot/js/site.js`, delegated on `document` (enhanced navigation swaps pages without rerunning scripts; per-page
+  work runs on Blazor's `enhancedload` too).
 - Emails go through `IEmailSender`; the only implementation saves `.eml` files (`Email:PickupDirectory`). Links in
-  emails use `Email:PublicUrl`. Show emails in views with `@Html.Email(...)` (wraps at "@" and ".").
-- `[Required]` is always explicit on view models. State-changing actions are POST + anti-forgery (global filter).
-  A `<form>` with a hand-written `action` gets no token unless it has `asp-antiforgery="true"`.
+  emails use `Email:PublicUrl`. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
+- Forms (static SSR): `EditForm` + `[SupplyParameterFromForm]` with a `FormName`, several per page by name; buttons of
+  many rows share one always-present form (`form="id"` + name/value); per-row forms with their own fields, or actions
+  several pages share, post to minimal-API endpoints (`Extensions/*Endpoints.cs`) with `.RequireAuthorization(...)` and
+  `.RequireAntiforgeryToken()`, and a plain `<form>` there needs `<AntiforgeryToken />`. `[Required]` is always explicit
+  on view models. Amounts are posted as text and read with `MoneyText`. After a post: `FlashMessageService` (a
+  protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); `returnUrl` only through `LocalUrls`.
+- A page whose data loads asynchronously starts with `@if (data == null) { return; }`: the first render runs before
+  loading finishes. Layout components that use the database inherit `OwningComponentBase`.
 - Comments explain *why*. UI text is British English ("organisation").
 - Package versions: Microsoft.AspNetCore.* 10.0.13, EF Core 10.0.15.
 

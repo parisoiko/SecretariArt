@@ -1,5 +1,4 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
 using SecretariArt.Models;
 using SecretariArt.Services;
 
@@ -119,7 +118,7 @@ public class RejectViewModel
     public string Reason { get; set; } = "";
 
     // Filled in by the controller for display; never posted back.
-    [ValidateNever] public string Heading { get; set; } = "";
-    [ValidateNever] public string Details { get; set; } = "";
-    [ValidateNever] public string CancelUrl { get; set; } = "";
+    public string Heading { get; set; } = "";
+    public string Details { get; set; } = "";
+    public string CancelUrl { get; set; } = "";
 }

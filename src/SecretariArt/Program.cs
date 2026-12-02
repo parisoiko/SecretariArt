@@ -33,7 +33,8 @@ app.UseAuthentication();
 // After authentication, so limits can be per signed-in person; after static files, which aren't counted.
 app.UseRateLimiter();
 app.UseAuthorization();
-// Blazor's form posts carry an anti-forgery token; this checks it (the MVC forms use a global filter instead).
+// Every form post carries an anti-forgery token; this checks it. Blazor pages refuse a bad one by themselves, and the
+// endpoints through RequireAntiforgeryToken() (Extensions/AntiforgeryEndpoints.cs).
 app.UseAntiforgery();
 
 app.MapSecretariArtHealthChecks();
@@ -43,10 +44,8 @@ app.MapCourseEndpoints();
 app.MapEnrolmentEndpoints();
 app.MapPaymentEndpoints();
 app.MapMyScheduleEndpoints();
-app.MapControllerRoute(
-    name: "default",
-    pattern: "{controller=Home}/{action=Index}/{id?}");
-// Blazor pages (Components/), next to MVC while the front end moves over: each URL is served by one or the other.
+// The Blazor pages (Components/). Since step 17 they are the whole front end; the endpoints above answer the small
+// forms that several pages share.
 app.MapRazorComponents<SecretariArt.Components.App>();
 
 await DbInitializer.InitializeAsync(app.Services);

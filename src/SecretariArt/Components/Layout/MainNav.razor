@@ -6,9 +6,8 @@
 
 @*
     The sections a person sees depend on their roles across all organisations; the bell shows unread notifications.
-    The Blazor version of the MainNav view component (ViewComponents/MainNavViewComponent.cs and its view).
-    NavLink marks the link of the current page "active" from the URL; the MVC version worked it out from the
-    controller's name.
+    It replaced the MVC MainNav view component (deleted in step 17). NavLink marks the link of the current page
+    "active" from the URL; the MVC version worked it out from the controller's name.
 
     OwningComponentBase gives this component its own DI scope (ScopedServices), so its own DbContext. Blazor doesn't
     wait for one component's OnInitializedAsync before starting the next: this navigation and the page load at the same

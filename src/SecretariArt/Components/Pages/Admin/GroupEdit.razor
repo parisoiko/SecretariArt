@@ -13,7 +13,7 @@
     and Views/Courses/EditGroup.cshtml.
 *@
 
-@if (Input == null || course == null)
+@if (!Loaded || Input == null || course == null)
 {
     return;
 }

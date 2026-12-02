@@ -12,7 +12,7 @@
     Views/Classrooms/Edit.cshtml.
 *@
 
-@if (Input == null)
+@if (!Loaded || Input == null)
 {
     return;
 }

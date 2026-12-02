@@ -27,8 +27,9 @@ public class OrganizationAdminHandler(IMembershipService memberships) : Authoriz
             return;
         }
 
-        // MVC reads a posted field before the route, so an action that took "organizationId" as a parameter would
-        // act on the form's organisation while this check approved the route's. Refuse any request that names two.
+        // MVC's model binding read a posted field before the route, so an action that took "organizationId" as a
+        // parameter would have acted on the form's organisation while this check approved the route's. Every page and
+        // endpoint now reads it from the route, but a request that names two organisations is still refused.
         if (await NamesAnotherOrganizationAsync(http.Request, organizationId))
         {
             return;

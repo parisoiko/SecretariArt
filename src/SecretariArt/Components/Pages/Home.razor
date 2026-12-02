@@ -130,8 +130,8 @@
                             <div class="request-actions">
                                 <a class="btn btn-outline-secondary" href="admin/@request.OrganizationId/members"
                                    aria-label="Review @user.FullName's request">Review</a>
-                                @* Posts to the MVC Approve action, which comes back here (returnUrl=/). A plain form, not an
-                                   EditForm: no Blazor handler answers it. <AntiforgeryToken /> writes the token MVC checks. *@
+                                @* Posts to the approve endpoint (Extensions/MemberEndpoints.cs), which comes back here (returnUrl=/).
+                                   A plain form, not an EditForm: no Blazor handler answers it, so it brings its own token. *@
                                 <form action="admin/@request.OrganizationId/members/@request.Id/approve?returnUrl=%2F" method="post">
                                     <AntiforgeryToken />
                                     <button class="btn btn-primary" aria-label="Approve @user.FullName">Approve</button>

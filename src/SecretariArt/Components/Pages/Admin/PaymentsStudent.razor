@@ -13,7 +13,7 @@
     (one form each for every row's button). A charge's own small forms post to endpoints (Extensions/PaymentEndpoints.cs).
 *@
 
-@if (statement == null)
+@if (!Loaded || statement == null)
 {
     return;
 }
@@ -92,7 +92,7 @@ else
 
 <div class="row g-4">
     <div class="col-lg-6">
-        <section class="form-card h-100" aria-labelledby="discounts-title">
+        <section class="form-card h-100" id="discounts" aria-labelledby="discounts-title">
             <h2 class="section-title" id="discounts-title">Discounts</h2>
             @if (statement.Discounts.Count == 0)
             {
@@ -118,7 +118,7 @@ else
                 <p class="text-muted small">Several discounts apply one after the other: 25% then 10% is 32.5% off.</p>
             }
 
-            <EditForm Model="GiveDiscount" FormName="discount" OnValidSubmit="GiveDiscountAsync" method="post" class="discount-form" novalidate>
+            <EditForm Model="GiveDiscount" FormName="discount" action="@($"{Address}#discounts")" OnValidSubmit="GiveDiscountAsync" method="post" class="discount-form" novalidate>
                 <DataAnnotationsValidator />
                 @if (discountError != null)
                 {
@@ -133,14 +133,17 @@ else
                             {
                                 <option value="@named.Id">@named.Name (@named.Percent.ToString("0.##")%)</option>
                             }
-                            <option value="custom">One-off…</option>
+                            @* A C# value, not a literal: Blazor marks the option matching the select as "selected" only when the option is
+                               built from C# (a literal option is plain markup to it). A literal here came back unchosen
+                               after a refused form (QA, B12). *@
+                            <option value="@CustomKind">One-off…</option>
                         </InputSelect>
                         <ValidationMessage For="() => GiveDiscount.Kind" class="invalid-feedback d-block" />
                     </div>
                     <div class="col-sm-6">
                         <label class="form-label small mb-1" for="discount-scope">On</label>
                         <InputSelect id="discount-scope" @bind-Value="GiveDiscount.Scope" class="form-select form-select-sm">
-                            <option value="all">Everything</option>
+                            <option value="@AllScope">Everything</option>
                             @foreach (var enrolment in statement.Enrolments.Where(e => e.Course!.Pricing != CoursePricing.NotSet && !statement.Bundled.ContainsKey(e.CourseId)))
                             {
                                 <option value="course-@enrolment.CourseId">@enrolment.Course!.Name</option>
@@ -173,10 +176,10 @@ else
     </div>
 
     <div class="col-lg-6">
-        <section class="form-card h-100" aria-labelledby="charge-title">
+        <section class="form-card h-100" id="add-charge" aria-labelledby="charge-title">
             <h2 class="section-title" id="charge-title">Add a one-off charge</h2>
             <p class="text-muted small">E.g. a registration fee, materials or an exam fee. The student is told.</p>
-            <EditForm Model="NewCharge" FormName="charge" OnValidSubmit="AddChargeAsync" method="post" novalidate>
+            <EditForm Model="NewCharge" FormName="charge" action="@($"{Address}#add-charge")" OnValidSubmit="AddChargeAsync" method="post" novalidate>
                 <DataAnnotationsValidator />
                 @if (chargeError != null)
                 {
@@ -221,7 +224,10 @@ else
     private List<Discount> namedDiscounts = [];
     private string? chargeError, discountError;
 
-    private bool Custom => GiveDiscount?.Kind == "custom";
+    // The two option values that aren't ids (GiveDiscountViewModel reads them).
+    private const string CustomKind = "custom", AllScope = "all";
+
+    private bool Custom => GiveDiscount?.Kind == CustomKind;
 
     // This page's address, for coming back to it.
     private string Address => $"admin/{OrganizationId}/payments/students/{StudentId}";

@@ -17,7 +17,7 @@
     <p class="text-muted mb-0">Every approved student and the courses they take. Open a student to enrol them in a course or a whole bundle.</p>
     @* A GET form: the search goes into the address (?search=…), which [SupplyParameterFromQuery] reads. It needs no
        anti-forgery token, as it changes nothing. *@
-    <form method="get" action="admin/@OrganizationId/enrolments" class="d-flex gap-2" role="search">
+    <form method="get" action="admin/@OrganizationId/enrolments" autocomplete="off" class="d-flex gap-2" role="search">
         <input type="search" name="search" value="@Search" class="form-control" placeholder="Name or email" aria-label="Search students" />
         <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
     </form>

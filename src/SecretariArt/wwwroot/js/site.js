@@ -1,4 +1,4 @@
-// Behaviour shared by every page, MVC and Blazor alike. It's loaded once per full page load: Blazor's enhanced
+// Behaviour shared by every page. It's loaded once per full page load: Blazor's enhanced
 // navigation swaps the page content without reloading scripts, so everything here listens on the document, which
 // stays the same.
 
@@ -58,17 +58,54 @@ document.addEventListener('input', e => {
     e.target.closest('form').querySelectorAll('[data-name]').forEach(chip => chip.hidden = !chip.dataset.name.includes(term));
 });
 
-// Admin pages on a phone: the sections become one row that scrolls sideways; bring the current one into view.
-// (Run once per page load. When enhanced navigation comes back in step 17, this needs Blazor's 'enhancedload' too.)
-document.addEventListener('DOMContentLoaded', () =>
-    document.querySelector('.admin-nav-link.active')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
+// After every page: a full load, or one of Blazor's enhanced navigations, which swap the page in place
+// ('enhancedload'; blazor.web.js has run by DOMContentLoaded, as it's the last script on the page).
+function afterPageLoad() {
+    // On a phone the admin sections, and the Payments pages' pills, become rows that scroll sideways: bring the
+    // current one into view (QA, P17).
+    for (const current of document.querySelectorAll('.admin-nav-link.active, .sub-pills .active')) {
+        current.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+
+    // A page opened at a part of itself (a charge on a student's page, #charge-12, after Record payment; the one-off
+    // charge form after adding one): the message about what just happened is shown there, where the person is looking,
+    // not at the top of the page, scrolled out of sight (QA, B10, B11).
+    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target && target.id !== 'content' && target.id !== 'admin-content') {
+        const messages = [...document.querySelectorAll('.flash')].filter(m => !target.contains(m));
+        if (messages.length > 0) target.prepend(...messages);
+    }
+}
+document.addEventListener('DOMContentLoaded', () => {
+    afterPageLoad();
+    window.Blazor?.addEventListener('enhancedload', () => {
+        afterPageLoad();
+        // A full load starts reading at the top of the new page; a swap leaves focus on the link that was clicked, so
+        // a screen reader wouldn't hear that the page changed. Move focus to the page's heading, as single-page apps
+        // do (and as Blazor's FocusOnNavigate does for interactive pages). Not for a jump to a part of the page.
+        if (!location.hash) {
+            const heading = document.querySelector('main h1');
+            if (heading) {
+                heading.tabIndex = -1;
+                heading.focus({ preventScroll: true });
+            }
+        }
+    });
+});
+
 
 // Rules: "In short" and the day bar follow the form as it's filled in. The server writes both for the first paint, so
 // this only runs on a change. (Step 19 replaces it with a WebAssembly component.)
 function updateRulesSummary(form) {
     const value = name => form.elements[`Input.${name}`]?.value ?? '';
     const minutes = m => { m = +m; const h = Math.floor(m / 60), r = m % 60; return h === 0 ? `${r} min` : r === 0 ? `${h} h` : `${h} h ${r} min`; };
-    const date = d => d ? new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    // "14 Sep 2026", as the server writes it (d MMM yyyy); toLocaleDateString wrote "14 Sept" (QA, B8).
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const date = d => {
+        if (!d) return '';
+        const [year, month, day] = d.split('-').map(Number);
+        return `${day} ${months[month - 1]} ${year}`;
+    };
     const time = t => t.slice(0, 5);
     const set = (key, html) => form.querySelector(`[data-summary="${key}"]`).innerHTML = html;
     const days = () => {
@@ -77,7 +114,7 @@ function updateRulesSummary(form) {
         const picked = all.filter(d => d.checked).map(d => d.dataset.day);
         const first = on.indexOf(true), last = on.lastIndexOf(true);
         if (picked.length === 0) return 'on no days yet';
-        return picked.length > 2 && on.slice(first, last + 1).every(Boolean) ? `${all[first].dataset.day} to ${all[last].dataset.day}` : picked.join(', ');
+        return picked.length > 2 && on.slice(first, last + 1).every(Boolean) ? `${all[first].dataset.day}–${all[last].dataset.day}` : picked.join(', ');
     };
     const toMinutes = t => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
     const slot = form.elements['Input.SlotMinutes'];
@@ -105,10 +142,6 @@ document.addEventListener('submit', e => {
     button.disabled = true;
     button.querySelector('span').textContent = 'Working it out…';
 });
-
-// Payments: on a phone its pages' pills scroll sideways too; bring the current one into view (QA, P17).
-document.addEventListener('DOMContentLoaded', () =>
-    document.querySelector('.sub-pills .active')?.scrollIntoView({ block: 'nearest', inline: 'center' }));
 
 // Prices: the price box says what the price is per, and is only needed once the course has a way to be paid. The
 // server writes both for the first paint, so this only runs on a change. (Step 21: a WebAssembly component.)

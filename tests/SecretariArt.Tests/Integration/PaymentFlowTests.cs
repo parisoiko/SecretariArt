@@ -154,6 +154,10 @@ public class PaymentFlowTests(SecretariArtFactory factory)
 
         string html = await PageAsync(refused);
         Assert.Contains("Choose a discount, or enter a percentage (1–100) and the reason for it.", html);
+        // QA B12: "One-off…" is still chosen, written by the server (selected), not left to a script. B11: the form posts
+        // to its own section, so the page comes back there.
+        Assert.Contains("<option value=\"custom\" selected", html);
+        Assert.Contains($"action=\"admin/{Athens}/payments/students/{ioanna}#discounts\"", html);
         Assert.Contains($"name=\"ReturnUrl\" value=\"{page}#charge-", html);
     }
 
@@ -312,6 +316,18 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         });
         Assert.Contains("Choose a day from 1 to 28, so it exists in every month.", await PageAsync(day));
         Assert.Equal(dueDay, factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras).DueDay));
+
+        // QA B13: a valid save (the same values, so the demo data stays). In the browser it failed with a 500: the first
+        // render ran before the other form's model was set. SQLite loads too fast to show that, but the save is covered.
+        PaymentSettings current = factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras));
+        HttpResponseMessage saved = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "settings", ["Input.DueDay"] = current.DueDay.ToString(), ["Input.ReminderDays"] = current.ReminderDays.ToString(),
+            ["Input.BillNoShows"] = current.BillNoShows ? "True" : "False", ["Input.CancelHours"] = current.CancelHours.ToString(),
+        });
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Contains("Payment settings saved.", await PageAsync(saved));
+        Assert.Equal(current.BillNoShows, factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras).BillNoShows));
 
         HttpResponseMessage unclear = await admin.SubmitFormAsync(settings, settings, new()
         {

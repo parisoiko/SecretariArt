@@ -1226,3 +1226,82 @@ The teacher's class page had no `<h1>` (axe). The MVC page didn't either: it sho
 
 **Try it:** as Dimitra, open Schedule › Check in to classes and press Cancel (then dismiss it). As Elena, open
 Who's coming and a class.
+
+## 17. MVC removed, enhanced navigation back on
+Step 16 moved the last page, so this step removes the scaffolding MVC needed and puts back what it gave for free:
+- **Deleted:** `Views/` (layouts, `_Head`, `_Messages`, `_Logo`, `_ViewImports`, `_ViewStart`), the `MainNav` view
+  component, `ControllerExtensions.Report`, the `@Html.Email` helper, the CSP nonce and `ScriptNonceTagHelper`, and in
+  `ServiceCollectionExtensions` the whole `AddControllersWithViews` block: the global anti-forgery filter and
+  MVC's wording for values it couldn't read. `Program.cs` lost `MapControllerRoute`. The `[ValidateNever]`
+  attributes went too: only MVC's validation read them.
+- **Kept:** `UseAntiforgery()` and `AddAntiforgery()`. Blazor forms and the endpoints use the same tokens.
+
+### What MVC gave for free: TempData
+Flash messages ("Prices saved.") lived in MVC's TempData, which keeps them in a cookie between the post and the next
+page. Without MVC there's no TempData, so `FlashMessageService` now does the same job itself, in a few lines. The
+message is turned into JSON and protected with ASP.NET Core's **data protection** (`IDataProtector.Protect`, the same
+encryption and signing as the sign-in cookie). It goes into a cookie `.SecretariArt.Flash`, and `Take` reads it and
+deletes it. Signed, so nobody can make the site display their own words; encrypted, so a message naming a student
+can't be read from the cookie. A tampered cookie shows nothing instead of failing the page (unit tested in
+`FlashMessageServiceTests`).
+
+### The CSP without a nonce
+No page has had an inline script since 15b. The policy is now `script-src 'self' https://cdn.jsdelivr.net`: only
+script *files* run. An injected `<script>` block is refused by the browser even if it got past Razor's encoding.
+
+### Enhanced navigation is back
+`<body data-enhance-nav="false">` is gone (QA B3 needed it while some pages were MVC). A link now fetches the next page
+and Blazor patches the DOM: no white flash, and scripts and styles stay loaded. Three consequences:
+- **`site.js` runs once.** Everything was already delegated on `document`. The two things that run per page
+  (scrolling the current admin section or Payments pill into view on a phone) moved into `afterPageLoad()`, called
+  on `DOMContentLoaded` and on Blazor's `enhancedload` event.
+- **Focus.** A full load starts a screen reader at the top of the new page. A swap left focus on the link that was
+  clicked, so nothing announced the new page. On `enhancedload`, site.js now moves focus to `main h1` (with
+  `tabindex="-1"`), as single-page apps do, except when the address has a `#fragment`. The next Tab goes into the
+  page's content.
+- **Forms aren't enhanced.** Posts are still ordinary browser posts (Blazor only enhances a form marked
+  `data-enhance`), so post/redirect/get, flash messages and rate limits work as before. The skip link keeps
+  `data-enhance-nav="false"`, so it scrolls within the page and is never fetched.
+
+**Seen from test scripts:** the address changes *before* the new content is in. Browser scripts that read the page
+right after clicking a link read the old one. `step15.mjs` and `step16.mjs` now wait for the network to settle. The
+first runs reported missing content and axe findings that were really half-swapped pages.
+
+### Checks
+- 193 tests. `EmailBreaksTests` replaces the `Html.Email` test, and `FlashMessageServiceTests` is new (a round trip,
+  shown once, tampered cookie). The integration tests needed no change: they see the same pages and messages.
+- `qa-b.mjs` now checks that the B3 click is one *fetch* (an enhanced swap), with no "Enhanced navigation failed".
+  It also checks focus on the new `h1`, that Tab goes into the page, the skip link after a swap, and on a phone the
+  current section in view after a swap.
+- The crawl (134 pages, 0 problems), the signed-out pages, `account.mjs` (flash messages across the password-reset
+  redirects) and the step scripts 12–16.
+- `CLAUDE.md` describes the Blazor conventions now (admin pages, forms and endpoints, flash messages, scripts).
+
+**Try it:** click around the admin sections: the page changes without the white flash. Use the keyboard after a click:
+Tab starts in the new page's content.
+
+### The QA run on everything (1 Dec): what it found
+The tester ran rounds 32–36 (every administration page, My schedule, moving around the site). Each finding taught
+something about static Blazor:
+- **B13, a 500 on "Save settings" (the first render, a third time).** On a post, the posted model (`Input`) is filled
+  *before* `LoadAsync` runs, so the page's guard `@if (Input == null)` passed on the first render. That render runs at
+  the first `await`, while the *other* form's model (`NewDiscount`) was still null, so its `EditForm` threw. SQLite
+  finishes before that first render; LocalDB doesn't. Fix: `OrganizationPage.Loaded`, set after `LoadAsync`, and the
+  form pages begin with `@if (!Loaded || Input == null)`. The lesson: guard on "loading has finished", not on one of
+  the things being loaded.
+- **B12, a refused one-off discount forgot "One-off…".** `InputSelect` writes `value="custom"` on the `<select>`
+  (HTML ignores that). The server renderer then marks the matching `<option>` as `selected`, but only options built
+  from C#. A wholly literal option, `<option value="custom">One-off…</option>`, is compiled into a plain block of
+  markup the renderer can't look inside. So `value="@CustomKind"` (a constant) and `value="@AllScope"`. On an
+  ordinary page load `blazor.web.js` happened to fix it up, which is why it showed only after a refused post.
+- **B9, Schedule filters wrong after Back.** Not Blazor at all. On Back the browser restores form fields as they were
+  when the page was left, including a choice that was never submitted. `autocomplete="off"` on the GET filter forms
+  (Schedule, Books, Enrolments) makes the boxes show the address's filter.
+- **B10 and B11, messages out of sight.** After Record payment, Change or Waive, the page comes back at the charge
+  (`#charge-12`), but the flash message is at the top. A refused one-off charge came back at the top, with its reason
+  1,700 px down. Now the two forms post to their own section (`action="…#add-charge"`). The browser keeps that
+  `#fragment` through the redirect after a successful save. `site.js` moves the flash messages (`.flash`) into the
+  element the address points at.
+- **B8.** The Rules summary's server wording ("No days", "14 Sep") and script wording ("on no days yet", "14 Sept")
+  differed. Both now say "on no days yet", "Mon–Sat" and "14 Sep 2026".
+- **B6 and B7** are questions for the product (removing members; enrolment checking other organisations' timetables).

@@ -12,7 +12,7 @@
     billed (WebAssembly does that from step 21).
 *@
 
-@if (Input == null)
+@if (!Loaded || Input == null)
 {
     return;
 }
@@ -63,7 +63,7 @@
     </div>
 
     <div class="col-lg-5">
-        <section class="form-card" aria-labelledby="named-title">
+        <section class="form-card" id="named-discounts" aria-labelledby="named-title">
             <h2 class="section-title" id="named-title">Discounts</h2>
             <p class="text-muted small">Discounts you give often. Give one to a student from their page in the books; you can also give one-off discounts there.</p>
             @if (discounts.Count == 0)
@@ -83,7 +83,7 @@
                     }
                 </ul>
             }
-            <EditForm Model="NewDiscount" FormName="discount" OnValidSubmit="AddDiscountAsync" method="post" class="row g-2 align-items-end" novalidate>
+            <EditForm Model="NewDiscount" FormName="discount" action="@($"{Address}#named-discounts")" OnValidSubmit="AddDiscountAsync" method="post" class="row g-2 align-items-end" novalidate>
                 <DataAnnotationsValidator />
                 @if (discountError != null)
                 {

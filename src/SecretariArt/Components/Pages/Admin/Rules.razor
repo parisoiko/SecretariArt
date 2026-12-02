@@ -12,7 +12,7 @@
     where it becomes a WebAssembly component).
 *@
 
-@if (Input == null)
+@if (!Loaded || Input == null)
 {
     return;
 }
@@ -161,7 +161,7 @@
         <h2 id="summary">In short</h2>
         @* The server's version of the summary, from what the form holds; site.js rewrites each line as the form changes. *@
         <ul class="summary-list" aria-live="polite">
-            <li><i class="bi bi-calendar3" aria-hidden="true"></i><span data-summary="days">Classes <strong>@Input.Days.Aggregate(TeachingDays.None, (a, d) => a | d).Display()</strong>, @Input.DayStarts?.ToString("HH:mm") to @Input.DayEnds?.ToString("HH:mm")</span></li>
+            <li><i class="bi bi-calendar3" aria-hidden="true"></i><span data-summary="days">Classes <strong>@DaysText()</strong>, @Input.DayStarts?.ToString("HH:mm") to @Input.DayEnds?.ToString("HH:mm")</span></li>
             <li><i class="bi bi-clock" aria-hidden="true"></i><span data-summary="length">Each class lasts <strong>@DisplayNames.Minutes(Input.MinSessionMinutes ?? 0) to @DisplayNames.Minutes(Input.MaxSessionMinutes ?? 0)</strong> and starts on @Slot(Input.SlotMinutes ?? 15)</span></li>
             <li><i class="bi bi-journal" aria-hidden="true"></i><span data-summary="week">A course meets <strong>@Input.MinSessionsPerWeek to @Input.MaxSessionsPerWeek times</strong> a week</span></li>
             <li><i class="bi bi-door-open" aria-hidden="true"></i><span data-summary="break"><strong>@(Input.BreakBetweenSessionsMinutes ?? 0) min</strong> free in a room between classes</span></li>
@@ -218,6 +218,10 @@
         Flash.Report(HttpContext, result);
         Navigation.NavigateTo(HereUrl);
     }
+
+    // The teaching days in "In short", worded as site.js words them while the form changes (QA, B8).
+    private string DaysText() =>
+        Input!.Days.Count == 0 ? "on no days yet" : Input.Days.Aggregate(TeachingDays.None, (a, d) => a | d).Display();
 
     private static string Slot(int minutes) => minutes switch
     {

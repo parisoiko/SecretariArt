@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using SecretariArt.Authorization;
 using SecretariArt.Data;
@@ -90,18 +89,6 @@ public static class ServiceCollectionExtensions
         // Gives every component a [CascadingParameter] Task<AuthenticationState>: who is signed in, without reaching
         // for HttpContext (which interactive components won't have).
         services.AddCascadingAuthenticationState();
-
-        services.AddControllersWithViews(options =>
-        {
-            options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
-
-            // The framework's wording when a value can't be read at all ("The value '2.5' is not valid for
-            // Capacity (people)."). The numeric fields on our forms are whole numbers.
-            var messages = options.ModelBindingMessageProvider;
-            messages.SetAttemptedValueIsInvalidAccessor((_, field) => $"Enter a whole number for {field}.");
-            messages.SetValueMustBeANumberAccessor(field => $"Enter a number for {field}.");
-            messages.SetValueIsInvalidAccessor(_ => "Enter a valid value.");
-        });
 
         return services;
     }
