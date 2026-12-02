@@ -31,26 +31,27 @@
 
         <div class="mb-3">
             <label for="invite-code" class="form-label">Invite code</label>
-            <InputText id="invite-code" @bind-Value="Input!.InviteCode" class="form-control code-input" placeholder="e.g. ATHENS26" autocomplete="off" />
-            <ValidationMessage For="() => Input!.InviteCode" class="invalid-feedback d-block" />
+            <InputText id="invite-code" aria-describedby="invite-code-error" @bind-Value="Input!.InviteCode" class="form-control code-input" placeholder="e.g. ATHENS26" autocomplete="off" />
+            <FieldMessage For="() => Input!.InviteCode" Id="invite-code-error" />
         </div>
 
         <fieldset class="mb-4">
             <legend class="form-label fs-6">I'm joining as</legend>
-            @* One field, "Input.Role", with a radio per value: what asp-for on each radio did. *@
+            @* One field, "Input.Role", with a radio per value: what asp-for on each radio did. InputRadio doesn't set
+               aria-invalid as other inputs do, so each radio says it and names the message itself. *@
             <InputRadioGroup TValue="MembershipRole?" @bind-Value="Input!.Role">
                 <div class="role-options">
                     <label class="role-option">
-                        <InputRadio TValue="MembershipRole?" Value="MembershipRole.Student" />
+                        <InputRadio TValue="MembershipRole?" Value="MembershipRole.Student" aria-invalid="@RoleInvalid" aria-describedby="role-error" />
                         <span><i class="bi bi-mortarboard" aria-hidden="true"></i> Student</span>
                     </label>
                     <label class="role-option">
-                        <InputRadio TValue="MembershipRole?" Value="MembershipRole.Teacher" />
+                        <InputRadio TValue="MembershipRole?" Value="MembershipRole.Teacher" aria-invalid="@RoleInvalid" aria-describedby="role-error" />
                         <span><i class="bi bi-easel" aria-hidden="true"></i> Teacher</span>
                     </label>
                 </div>
             </InputRadioGroup>
-            <ValidationMessage For="() => Input!.Role" class="invalid-feedback d-block" />
+            <FieldMessage For="() => Input!.Role" Id="role-error" />
         </fieldset>
 
         <button type="submit" class="btn btn-primary">Send request</button>
@@ -75,6 +76,8 @@
 
     private EditContext editContext = default!;
     private string? problem;
+
+    private string? RoleInvalid => editContext.Invalid(() => Input!.Role);
 
     protected override void OnInitialized()
     {

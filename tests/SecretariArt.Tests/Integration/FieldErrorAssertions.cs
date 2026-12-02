@@ -1,0 +1,85 @@
+using System.Net;
+using System.Text.RegularExpressions;
+
+namespace SecretariArt.Tests.Integration;
+
+// QA B14: after a refused form, a screen reader should read each field with "invalid" and the reason together. So every
+// field marked aria-invalid="true" names its message in aria-describedby (the message first, then any hint), every id it
+// names is on the page, and no message is left unnamed by a field.
+public static partial class FieldErrorAssertions
+{
+    public static void AssertErrorsLinked(string html, params string[] messages)
+    {
+        HashSet<string> named = CheckInvalidFields(html);
+        foreach (string message in messages)
+        {
+            Assert.True(named.Any(id => Message(html, id)?.Contains(message) == true), $"\"{message}\" isn't in a message an invalid field names.");
+        }
+    }
+
+    // The same, and each of these fields (by id) is invalid and names a message holding this text first.
+    public static void AssertErrorsLinked(string html, IDictionary<string, string> messageByField)
+    {
+        CheckInvalidFields(html);
+        foreach ((string fieldId, string message) in messageByField)
+        {
+            string? tag = InvalidTags().Matches(html).Select(m => m.Value).FirstOrDefault(t => Regex.IsMatch(t, $@"\sid=""{Regex.Escape(fieldId)}"""));
+            Assert.True(tag != null, $"The field #{fieldId} isn't marked invalid.");
+            string first = DescribedBy().Match(tag!).Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries)[0];
+            string? shown = Message(html, first);
+            Assert.True(shown?.Contains(message) == true, $"#{fieldId} names \"{first}\", which holds \"{shown}\", not \"{message}\".");
+        }
+    }
+
+    private static HashSet<string> CheckInvalidFields(string html)
+    {
+        List<string> invalid = InvalidTags().Matches(html).Select(m => m.Value).ToList();
+        Assert.True(invalid.Count > 0, "No field is marked aria-invalid=\"true\".");
+
+        var named = new HashSet<string>();
+        foreach (string tag in invalid)
+        {
+            Match describedBy = DescribedBy().Match(tag);
+            Assert.True(describedBy.Success, $"An invalid field doesn't name its message: {tag}");
+            string[] ids = describedBy.Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            foreach (string id in ids)
+            {
+                Assert.True(Regex.Matches(html, $@"\sid=""{Regex.Escape(id)}""").Count == 1, $"aria-describedby names \"{id}\", which isn't on the page once: {tag}");
+            }
+            // The message comes first, and holds text.
+            Assert.False(string.IsNullOrWhiteSpace(Message(html, ids[0])), $"The first id a field names, \"{ids[0]}\", holds no message: {tag}");
+            named.UnionWith(ids);
+        }
+
+        // Every message shown (whatever the order of its attributes) has an id that a field names.
+        foreach (Match shown in MessageTags().Matches(html))
+        {
+            Match id = IdAttribute().Match(shown.Value);
+            Assert.True(id.Success && named.Contains(id.Groups[1].Value), $"A message isn't named by any invalid field: {shown.Value}");
+        }
+        return named;
+    }
+
+    // The text of the message element with this id, decoded; null if that element isn't a message.
+    private static string? Message(string html, string id)
+    {
+        Match element = Regex.Match(html, $@"<(\w+)\b(?=[^>]*\sid=""{Regex.Escape(id)}"")([^>]*)>(.*?)</\1>", RegexOptions.Singleline);
+        return element.Success && ClassInvalidFeedback().IsMatch(element.Groups[2].Value)
+            ? WebUtility.HtmlDecode(element.Groups[3].Value).Trim() : null;
+    }
+
+    [GeneratedRegex(@"<(?:input|select|textarea)\b[^>]*\baria-invalid=""true""[^>]*>")]
+    private static partial Regex InvalidTags();
+
+    [GeneratedRegex(@"\baria-describedby=""([^""]*)""")]
+    private static partial Regex DescribedBy();
+
+    [GeneratedRegex(@"<\w+\b[^>]*\sclass=""[^""]*\binvalid-feedback\b[^""]*""[^>]*>")]
+    private static partial Regex MessageTags();
+
+    [GeneratedRegex(@"\sclass=""[^""]*\binvalid-feedback\b")]
+    private static partial Regex ClassInvalidFeedback();
+
+    [GeneratedRegex(@"\sid=""([^""]+)""")]
+    private static partial Regex IdAttribute();
+}

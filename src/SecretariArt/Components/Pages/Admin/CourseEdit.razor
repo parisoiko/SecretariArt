@@ -34,24 +34,24 @@
 
         <div class="mb-3">
             <label for="name" class="form-label">Name</label>
-            <InputText id="name" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Acting I, Ballet for beginners, Life drawing" autofocus />
-            <ValidationMessage For="() => Input.Name" class="invalid-feedback d-block" />
+            <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Acting I, Ballet for beginners, Life drawing" autofocus />
+            <FieldMessage For="() => Input.Name" Id="name-error" />
         </div>
         <div class="mb-3">
             <label for="description" class="form-label">Description (optional)</label>
-            <InputTextArea id="description" @bind-Value="Input.Description" class="form-control" rows="2" maxlength="500" />
-            <ValidationMessage For="() => Input.Description" class="invalid-feedback d-block" />
+            <InputTextArea id="description" aria-describedby="description-error" @bind-Value="Input.Description" class="form-control" rows="2" maxlength="500" />
+            <FieldMessage For="() => Input.Description" Id="description-error" />
         </div>
         <div class="row g-3 mb-1">
             <div class="col-sm-6">
                 <label for="minutes" class="form-label">Session length (minutes)</label>
-                <InputNumber id="minutes" @bind-Value="Input.SessionMinutes" step="@rules.SlotMinutes" class="form-control" />
-                <ValidationMessage For="() => Input.SessionMinutes" class="invalid-feedback d-block" />
+                <InputNumber id="minutes" aria-describedby="minutes-error" @bind-Value="Input.SessionMinutes" step="@rules.SlotMinutes" class="form-control" />
+                <FieldMessage For="() => Input.SessionMinutes" Id="minutes-error" />
             </div>
             <div class="col-sm-6">
                 <label for="per-week" class="form-label">Sessions per week</label>
-                <InputNumber id="per-week" @bind-Value="Input.SessionsPerWeek" class="form-control" />
-                <ValidationMessage For="() => Input.SessionsPerWeek" class="invalid-feedback d-block" />
+                <InputNumber id="per-week" aria-describedby="per-week-error" @bind-Value="Input.SessionsPerWeek" class="form-control" />
+                <FieldMessage For="() => Input.SessionsPerWeek" Id="per-week-error" />
             </div>
         </div>
         <p class="form-text mb-3">

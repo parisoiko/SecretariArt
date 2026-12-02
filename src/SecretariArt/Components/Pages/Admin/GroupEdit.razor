@@ -34,29 +34,29 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-6">
                 <label for="name" class="form-label">Group name</label>
-                <InputText id="name" @bind-Value="Input.Name" class="form-control" placeholder="e.g. A, B, Evening" autofocus />
-                <ValidationMessage For="() => Input.Name" class="invalid-feedback d-block" />
+                <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="e.g. A, B, Evening" autofocus />
+                <FieldMessage For="() => Input.Name" Id="name-error" />
             </div>
             <div class="col-sm-6">
                 <label for="capacity" class="form-label">Places</label>
-                <InputNumber id="capacity" @bind-Value="Input.Capacity" min="@Math.Max(1, enrolled)" class="form-control" />
-                <ValidationMessage For="() => Input.Capacity" class="invalid-feedback d-block" />
+                <InputNumber id="capacity" aria-describedby="@(enrolled > 0 ? "capacity-error capacity-help" : "capacity-error")" @bind-Value="Input.Capacity" min="@Math.Max(1, enrolled)" class="form-control" />
+                <FieldMessage For="() => Input.Capacity" Id="capacity-error" />
                 @if (enrolled > 0)
                 {
-                    <div class="form-text">@enrolled already enrolled.</div>
+                    <div class="form-text" id="capacity-help">@enrolled already enrolled.</div>
                 }
             </div>
         </div>
         <div class="mb-4">
             <label for="teacher" class="form-label">Teacher</label>
-            <InputSelect id="teacher" @bind-Value="Input.TeacherId" class="form-select">
+            <InputSelect id="teacher" aria-describedby="teacher-help" @bind-Value="Input.TeacherId" class="form-select">
                 <option value="">Not decided yet</option>
                 @foreach (var teacher in courseTeachers)
                 {
                     <option value="@teacher.Id">@teacher.FullName</option>
                 }
             </InputSelect>
-            <div class="form-text">
+            <div class="form-text" id="teacher-help">
                 @if (courseTeachers.Count == 0)
                 {
                     <text>The course has no teachers yet. </text>

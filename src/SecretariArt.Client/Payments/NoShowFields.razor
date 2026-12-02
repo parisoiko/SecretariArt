@@ -14,9 +14,9 @@
     @* Shown too while the hours carry a message: a refused save mustn't hide the reason it was refused. *@
     <div class="mb-3 cancel-hours" hidden="@(!billNoShows && !Errors.ContainsKey("CancelHours"))">
         <label for="cancel-hours" class="form-label">Free cancellation until this many hours before the class</label>
-        <input type="number" id="cancel-hours" name="Input.CancelHours" min="0" max="72" class="form-control w-auto" aria-describedby="cancel-help"
-               aria-invalid="@(Errors.ContainsKey("CancelHours") ? "true" : null)" @bind="cancelHours" />
-        <FieldError Errors="Errors" Field="CancelHours" />
+        <input type="number" id="cancel-hours" name="Input.CancelHours" min="0" max="72" class="form-control w-auto" aria-describedby="cancel-hours-error cancel-help"
+               aria-invalid="@Errors.Invalid("CancelHours")" @bind="cancelHours" />
+        <FieldError Id="cancel-hours-error" Message="@Errors.Message("CancelHours")" />
         <div class="form-text" id="cancel-help">Students who cancel later than this, or don't come, are billed for the class. They're told when they check in.</div>
     </div>
 </div>

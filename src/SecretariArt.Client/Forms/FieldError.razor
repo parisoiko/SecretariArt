@@ -1,0 +1,15 @@
+@*
+    A field's message after a refused save. Always there, with its id, so the field can name it in aria-describedby
+    whether or not it has a message: a screen reader then reads "invalid" and the reason together (QA, B14). Empty and
+    unstyled while there's nothing to say. Used by the WebAssembly islands (from the page's dictionary of messages) and
+    by the server's FieldMessage (from the form's EditContext).
+*@
+<div id="@Id" class="@(Message != null ? "invalid-feedback d-block" : null)">@Message</div>
+
+@code {
+    // The id the field's aria-describedby names: "{the field's id}-error".
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    // The message, or null when the field is fine.
+    [Parameter] public string? Message { get; set; }
+}

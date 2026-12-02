@@ -27,7 +27,7 @@
     <DataAnnotationsValidator />
     @* The fields and "In short" are a WebAssembly island (SecretariArt.Client): the summary follows the form in the
        browser. Their inputs post with this form, which validates and saves on the server as before. *@
-    <RulesFields @rendermode="InteractiveWebAssembly" State="State()" SlotChoices="OrganizationRulesDefaults.SlotChoices"
+    <RulesFields @rendermode="InteractiveWebAssembly" @key="RenderKey" State="State()" SlotChoices="OrganizationRulesDefaults.SlotChoices"
                  Errors="FieldMessages.Of(form)" Error="@error" Saved="saved" SavedText="@SavedText" />
 </EditForm>
 

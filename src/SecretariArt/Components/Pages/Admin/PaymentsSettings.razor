@@ -35,14 +35,14 @@
 
             <div class="mb-3">
                 <label for="due-day" class="form-label">Fees are due on day</label>
-                <InputNumber id="due-day" @bind-Value="Input!.DueDay" min="1" max="28" class="form-control w-auto" aria-describedby="due-day-help" />
-                <ValidationMessage For="() => Input.DueDay" class="invalid-feedback d-block" />
+                <InputNumber id="due-day" @bind-Value="Input!.DueDay" min="1" max="28" class="form-control w-auto" aria-describedby="due-day-error due-day-help" />
+                <FieldMessage For="() => Input.DueDay" Id="due-day-error" />
                 <div class="form-text" id="due-day-help">Monthly fees are due on this day of their month; per-class charges on this day of the next month.</div>
             </div>
             <div class="mb-4">
                 <label for="reminder-days" class="form-label">Remind students this many days before</label>
-                <InputNumber id="reminder-days" @bind-Value="Input.ReminderDays" min="0" max="30" class="form-control w-auto" aria-describedby="reminder-help" />
-                <ValidationMessage For="() => Input.ReminderDays" class="invalid-feedback d-block" />
+                <InputNumber id="reminder-days" @bind-Value="Input.ReminderDays" min="0" max="30" class="form-control w-auto" aria-describedby="reminder-days-error reminder-help" />
+                <FieldMessage For="() => Input.ReminderDays" Id="reminder-days-error" />
                 <div class="form-text" id="reminder-help">Students get a notification before a charge is due. 0: no reminders.</div>
             </div>
 
@@ -85,16 +85,16 @@
                 }
                 <div class="col-7">
                     <label class="form-label small mb-1" for="discount-name">Name</label>
-                    <InputText id="discount-name" @bind-Value="NewDiscount!.Name" maxlength="100" placeholder="e.g. Siblings" class="form-control form-control-sm" />
+                    <InputText id="discount-name" aria-describedby="discount-name-error" @bind-Value="NewDiscount!.Name" maxlength="100" placeholder="e.g. Siblings" class="form-control form-control-sm" />
                 </div>
                 <div class="col-5">
                     <label class="form-label small mb-1" for="discount-percent">%</label>
                     @* Text, not a number field: "12,5" is how a percentage is written in Greek. *@
-                    <InputText id="discount-percent" @bind-Value="NewDiscount.Percent" inputmode="decimal" autocomplete="off" class="form-control form-control-sm" />
+                    <InputText id="discount-percent" aria-describedby="discount-percent-error" @bind-Value="NewDiscount.Percent" inputmode="decimal" autocomplete="off" class="form-control form-control-sm" />
                 </div>
                 <div class="col-12">
-                    <ValidationMessage For="() => NewDiscount.Name" class="invalid-feedback d-block" />
-                    <ValidationMessage For="() => NewDiscount.Percent" class="invalid-feedback d-block" />
+                    <FieldMessage For="() => NewDiscount.Name" Id="discount-name-error" />
+                    <FieldMessage For="() => NewDiscount.Percent" Id="discount-percent-error" />
                     <button type="submit" class="btn btn-sm btn-primary">Add discount</button>
                 </div>
             </EditForm>
@@ -137,11 +137,12 @@
     }
 
     // A refused discount stays in its form, with what was typed and why (the MVC page lost both on a redirect).
-    private async Task AddDiscountAsync()
+    // A percentage that can't be read is shown under the field and linked to it (B14).
+    private async Task AddDiscountAsync(EditContext form)
     {
         if (!MoneyText.TryParse(NewDiscount!.Percent, out decimal? percent, out string? unclear) || percent is null)
         {
-            discountError = unclear ?? "Enter the percentage as a number, e.g. 25 or 12.5.";
+            form.AddMessage(nameof(DiscountFormViewModel.Percent), unclear ?? "Enter the percentage as a number, e.g. 25 or 12.5.");
             return;
         }
         ServiceResult result = await Setup.AddDiscountAsync(OrganizationId, new DiscountInput(NewDiscount.Name, percent.Value));

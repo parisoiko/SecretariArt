@@ -36,34 +36,39 @@
                 @foreach (string day in RulesSummary.Week)
                 {
                     <label class="day-toggle">
-                        <input type="checkbox" name="Input.Days" value="@day" checked="@State.Days.Contains(day)" @onchange="e => Toggle(day, e)" />
+                        @* Each box names the days' message: a group of boxes has no single field to carry it. *@
+                        <input type="checkbox" name="Input.Days" value="@day" checked="@State.Days.Contains(day)" @onchange="e => Toggle(day, e)"
+                               aria-invalid="@Errors.Invalid("Days")" aria-describedby="days-error" />
                         <span>@day[..3]</span>
                     </label>
                 }
             </div>
-            <FieldError Errors="Errors" Field="Days" />
+            <FieldError Id="days-error" Message="@Errors.Message("Days")" />
         </fieldset>
         <div class="field-grid three">
             <div>
                 <label for="day-starts" class="form-label">Day starts</label>
                 @* Times and dates are kept as the field writes them ("10:00"): value= to show, @oninput to take. *@
-                <input type="time" id="day-starts" name="Input.DayStarts" class="form-control" value="@State.DayStarts" @oninput="e => State.DayStarts = Text(e)" />
-                <FieldError Errors="Errors" Field="DayStarts" />
+                <input type="time" id="day-starts" name="Input.DayStarts" class="form-control" value="@State.DayStarts" @oninput="e => State.DayStarts = Text(e)"
+                       aria-invalid="@Errors.Invalid("DayStarts")" aria-describedby="day-starts-error" />
+                <FieldError Id="day-starts-error" Message="@Errors.Message("DayStarts")" />
             </div>
             <div>
                 <label for="day-ends" class="form-label">Day ends</label>
-                <input type="time" id="day-ends" name="Input.DayEnds" class="form-control" value="@State.DayEnds" @oninput="e => State.DayEnds = Text(e)" />
-                <FieldError Errors="Errors" Field="DayEnds" />
+                <input type="time" id="day-ends" name="Input.DayEnds" class="form-control" value="@State.DayEnds" @oninput="e => State.DayEnds = Text(e)"
+                       aria-invalid="@Errors.Invalid("DayEnds")" aria-describedby="day-ends-error" />
+                <FieldError Id="day-ends-error" Message="@Errors.Message("DayEnds")" />
             </div>
             <div>
                 <label for="slot" class="form-label">Classes start on</label>
-                <select id="slot" name="Input.SlotMinutes" class="form-select" @bind="State.SlotMinutes">
+                <select id="slot" name="Input.SlotMinutes" class="form-select" @bind="State.SlotMinutes"
+                        aria-invalid="@Errors.Invalid("SlotMinutes")" aria-describedby="slot-error">
                     @foreach (int minutes in SlotChoices)
                     {
                         <option value="@minutes">@RulesSummary.Slot(minutes)</option>
                     }
                 </select>
-                <FieldError Errors="Errors" Field="SlotMinutes" />
+                <FieldError Id="slot-error" Message="@Errors.Message("SlotMinutes")" />
             </div>
         </div>
         <div class="day-bar" aria-hidden="true">
@@ -83,51 +88,57 @@
                 <div class="range-inputs">
                     <div class="input-group">
                         @* @bind:event="oninput": the summary follows each keystroke, not only when the field is left. *@
-                        <input type="number" name="Input.MinSessionMinutes" class="form-control" aria-label="Shortest session, in minutes"
+                        <input type="number" id="min-session" name="Input.MinSessionMinutes" class="form-control" aria-label="Shortest session, in minutes"
+                               aria-invalid="@Errors.Invalid("MinSessionMinutes")" aria-describedby="min-session-error"
                                @bind="State.MinSessionMinutes" @bind:event="oninput" />
                         <span class="input-group-text">min</span>
                     </div>
                     <span class="text-muted">to</span>
                     <div class="input-group">
-                        <input type="number" name="Input.MaxSessionMinutes" class="form-control" aria-label="Longest session, in minutes"
+                        <input type="number" id="max-session" name="Input.MaxSessionMinutes" class="form-control" aria-label="Longest session, in minutes"
+                               aria-invalid="@Errors.Invalid("MaxSessionMinutes")" aria-describedby="max-session-error"
                                @bind="State.MaxSessionMinutes" @bind:event="oninput" />
                         <span class="input-group-text">min</span>
                     </div>
                 </div>
-                <FieldError Errors="Errors" Field="MinSessionMinutes" />
-                <FieldError Errors="Errors" Field="MaxSessionMinutes" />
+                <FieldError Id="min-session-error" Message="@Errors.Message("MinSessionMinutes")" />
+                <FieldError Id="max-session-error" Message="@Errors.Message("MaxSessionMinutes")" />
             </fieldset>
             <fieldset>
                 <legend class="form-label">Sessions per course, each week</legend>
                 <div class="range-inputs">
-                    <input type="number" name="Input.MinSessionsPerWeek" class="form-control" aria-label="Fewest sessions a week"
+                    <input type="number" id="min-per-week" name="Input.MinSessionsPerWeek" class="form-control" aria-label="Fewest sessions a week"
+                           aria-invalid="@Errors.Invalid("MinSessionsPerWeek")" aria-describedby="min-per-week-error"
                            @bind="State.MinSessionsPerWeek" @bind:event="oninput" />
                     <span class="text-muted">to</span>
-                    <input type="number" name="Input.MaxSessionsPerWeek" class="form-control" aria-label="Most sessions a week"
+                    <input type="number" id="max-per-week" name="Input.MaxSessionsPerWeek" class="form-control" aria-label="Most sessions a week"
+                           aria-invalid="@Errors.Invalid("MaxSessionsPerWeek")" aria-describedby="max-per-week-error"
                            @bind="State.MaxSessionsPerWeek" @bind:event="oninput" />
                 </div>
-                <FieldError Errors="Errors" Field="MinSessionsPerWeek" />
-                <FieldError Errors="Errors" Field="MaxSessionsPerWeek" />
+                <FieldError Id="min-per-week-error" Message="@Errors.Message("MinSessionsPerWeek")" />
+                <FieldError Id="max-per-week-error" Message="@Errors.Message("MaxSessionsPerWeek")" />
             </fieldset>
             <div>
                 <label for="break" class="form-label">Break between classes in a room</label>
                 <div class="input-group">
-                    <input type="number" id="break" name="Input.BreakBetweenSessionsMinutes" class="form-control" aria-describedby="break-help"
+                    <input type="number" id="break" name="Input.BreakBetweenSessionsMinutes" class="form-control"
+                           aria-invalid="@Errors.Invalid("BreakBetweenSessionsMinutes")" aria-describedby="break-error break-help"
                            @bind="State.BreakBetweenSessionsMinutes" @bind:event="oninput" />
                     <span class="input-group-text">min</span>
                 </div>
                 <div class="form-text" id="break-help">Time to clear and set up the room.</div>
-                <FieldError Errors="Errors" Field="BreakBetweenSessionsMinutes" />
+                <FieldError Id="break-error" Message="@Errors.Message("BreakBetweenSessionsMinutes")" />
             </div>
             <div>
                 <label for="hours" class="form-label">Teaching per teacher, per day <span class="text-muted fw-normal">· optional</span></label>
                 <div class="input-group">
                     <span class="input-group-text">up to</span>
                     <input type="number" id="hours" name="Input.MaxTeachingHoursPerDay" class="form-control"
+                           aria-invalid="@Errors.Invalid("MaxTeachingHoursPerDay")" aria-describedby="hours-error"
                            @bind="State.MaxTeachingHoursPerDay" @bind:event="oninput" />
                     <span class="input-group-text">hours</span>
                 </div>
-                <FieldError Errors="Errors" Field="MaxTeachingHoursPerDay" />
+                <FieldError Id="hours-error" Message="@Errors.Message("MaxTeachingHoursPerDay")" />
             </div>
         </div>
     </section>
@@ -140,13 +151,15 @@
         <div class="field-grid two">
             <div>
                 <label for="term-starts" class="form-label">Starts</label>
-                <input type="date" id="term-starts" name="Input.TermStarts" class="form-control" value="@State.TermStarts" @oninput="e => State.TermStarts = Text(e)" />
-                <FieldError Errors="Errors" Field="TermStarts" />
+                <input type="date" id="term-starts" name="Input.TermStarts" class="form-control" value="@State.TermStarts" @oninput="e => State.TermStarts = Text(e)"
+                       aria-invalid="@Errors.Invalid("TermStarts")" aria-describedby="term-starts-error" />
+                <FieldError Id="term-starts-error" Message="@Errors.Message("TermStarts")" />
             </div>
             <div>
                 <label for="term-ends" class="form-label">Ends</label>
-                <input type="date" id="term-ends" name="Input.TermEnds" class="form-control" value="@State.TermEnds" @oninput="e => State.TermEnds = Text(e)" />
-                <FieldError Errors="Errors" Field="TermEnds" />
+                <input type="date" id="term-ends" name="Input.TermEnds" class="form-control" value="@State.TermEnds" @oninput="e => State.TermEnds = Text(e)"
+                       aria-invalid="@Errors.Invalid("TermEnds")" aria-describedby="term-ends-error" />
+                <FieldError Id="term-ends-error" Message="@Errors.Message("TermEnds")" />
             </div>
         </div>
     </section>

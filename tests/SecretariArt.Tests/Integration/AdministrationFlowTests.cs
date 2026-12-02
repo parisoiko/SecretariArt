@@ -1,6 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using System.Net;
+using System.Text.RegularExpressions;
 using SecretariArt.Models;
+using static SecretariArt.Tests.Integration.FieldErrorAssertions;
 
 namespace SecretariArt.Tests.Integration;
 
@@ -202,6 +204,17 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         AssertLandedOn($"{root}/classrooms", saved);
         room = factory.Query(db => db.Classrooms.Single(c => c.Id == room.Id));
         Assert.Equal((RoomFeatures.None, 14, true), (room.Features, room.Capacity, room.StepFreeAccess));
+
+        // No name and no one fits: each field is marked invalid and names its message (QA, B14).
+        HttpResponseMessage empty = await admin.SubmitFormAsync($"{root}/classrooms/new", $"{root}/classrooms/new", new()
+        {
+            ["_handler"] = "classroom", ["Input.Name"] = "", ["Input.Capacity"] = "0", ["Input.Floor"] = nameof(FloorType.Standard),
+        });
+        string emptyPage = await empty.Content.ReadAsStringAsync();
+        AssertErrorsLinked(emptyPage, new Dictionary<string, string>
+        {
+            ["name"] = "Give the classroom a name.", ["capacity"] = "Enter between 1 and 1000 people.",
+        });
 
         // A name already in use: the service refuses, and the form comes back with what was typed.
         HttpResponseMessage duplicate = await admin.SubmitFormAsync($"{root}/classrooms/new", $"{root}/classrooms/new", new()
@@ -487,6 +500,9 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
             HttpResponseMessage refused = await admin.SubmitFormPairsAsync(page, page, noDays);
             string refusedPage = await refused.Content.ReadAsStringAsync();
             Assert.Contains("Choose at least one teaching day.", refusedPage);
+            // Rendered by the island on the server: every day's box is invalid and names the days' message (QA, B14).
+            AssertErrorsLinked(refusedPage, "Choose at least one teaching day.");
+            Assert.Equal(7, Regex.Matches(refusedPage, @"<input(?=[^>]*name=""Input.Days"")(?=[^>]*aria-invalid=""true"")(?=[^>]*aria-describedby=""days-error"")[^>]*>").Count);
             Assert.Contains("value=\"47\"", refusedPage);
             Assert.Equal(original.MinSessionMinutes, Saved().MinSessionMinutes);
 

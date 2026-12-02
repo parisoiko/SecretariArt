@@ -1,18 +1,24 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 2 Dec 2026.
+records them. Updated 2 Dec 2026 (step 22 split into sub-steps).
 
-## Now: milestone 7 (Blazor), last steps
-- **Step 21: the payment form toggles in WebAssembly** (Prices: unit and price box; Settings: cancellation hours;
-  a student's page: one-off discount fields). Same behaviour for the school; it moves the last form toggles out of
-  `site.js`. Source: M7 plan.
-- **Step 22: component tests, B14, docs, final QA run.**
-  - B14: a field's error isn't linked to its field (`aria-describedby`), so a screen-reader user hears "invalid" but
-    not why. That includes the WebAssembly islands' `FieldError`. Source: QA B14 (1 Dec).
-  - Component tests (bUnit), including the class form island's authorization check, which no test covers yet.
-    Source: BLAZOR-NOTES step 18.
-  - Final QA: also retest G6 (and confirm G8, G9).
+## Now: milestone 7 (Blazor), step 22 in five turns
+Step 21 (payment form toggles in WebAssembly) is done and pushed (a69173c). Step 22 is split so each turn can be
+approved with "next":
+- **22: field errors linked to their fields (B14), and fresh islands on every visit.** A screen-reader user who gets
+  a refused form hears "invalid" but not why. That's 63 messages across 16 EditForms (14 pages and shared forms) and 4
+  islands. Rules (and the other WebAssembly islands) can also show an unsaved change after following the same tab
+  again, as the payment pages did before step 21. Source: QA B14 (1 Dec), step 21 review.
+- **22b: component tests (bUnit).** The islands' behaviour (Rules summary, people filter, Add students, the payment
+  toggles, copy link) is tested only in a browser script today. The class form's check that the person is still an
+  admin has no test at all. Source: M7 plan, BLAZOR-NOTES step 18.
+- **22c: the docs.** README "How it's built" and structure, CLAUDE.md (client project, island conventions),
+  docs/NOTES.md §7 (still describes the MVC nonce and the global anti-forgery filter), TESTER rounds for the islands,
+  and BLAZOR-NOTES completed. Source: M7 plan.
+- **22d: release checks and the final QA run.** Production mode locally (/health, headers, WebAssembly under the CSP),
+  the Docker image built in CI with both projects. QA retests B14 and G6, and confirms G8 and G9. Source: M7 plan.
+- **22e: fixes, retest, close the milestone.** Source: milestone workflow.
 
 ## Next
 - **B6: remove a member from an organisation.** A school needs to take people off the list when they leave: a student
@@ -21,7 +27,11 @@ records them. Updated 2 Dec 2026.
   groups, and whether they can rejoin. Source: QA B6 (1 Dec), owner's decision.
 - **G6: on the week grid, one-hour classes cut off the teacher's name.** An admin can't see who teaches a short class
   without hovering. Changed after its last retest ("first name · room"), so it needs a retest before more work.
-  Source: QA G6 (26 Nov).
+  Retest planned in 22d. Source: QA G6 (26 Nov).
+- **Small things QA noticed but didn't file** (to confirm in 22d): the student "Check in" buttons don't say which class
+  or date to a screen reader, so a blind student can't tell them apart; the Books search doesn't match emails
+  (Enrolments does), so the office can't find a payer by email; no space before "·" in the Schedule tab's summary.
+  Source: QA 1 Dec, "Other observations".
 
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.

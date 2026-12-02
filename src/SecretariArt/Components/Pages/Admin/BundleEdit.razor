@@ -41,27 +41,29 @@
 
             <div class="mb-3">
                 <label for="name" class="form-label">Name</label>
-                <InputText id="name" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Year 1, Foundation, Summer intensive" autofocus />
-                <ValidationMessage For="() => Input.Name" class="invalid-feedback d-block" />
+                <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Year 1, Foundation, Summer intensive" autofocus />
+                <FieldMessage For="() => Input.Name" Id="name-error" />
             </div>
             <div class="mb-3">
                 <label for="description" class="form-label">Description (optional)</label>
-                <InputTextArea id="description" @bind-Value="Input.Description" class="form-control" rows="2" maxlength="500" />
-                <ValidationMessage For="() => Input.Description" class="invalid-feedback d-block" />
+                <InputTextArea id="description" aria-describedby="description-error" @bind-Value="Input.Description" class="form-control" rows="2" maxlength="500" />
+                <FieldMessage For="() => Input.Description" Id="description-error" />
             </div>
             <fieldset class="mb-4">
                 <legend class="form-label">Courses</legend>
-                @* Plain checkboxes named Input.CourseIds, one value per ticked course (see ClassroomEdit's features). *@
+                @* Plain checkboxes named Input.CourseIds, one value per ticked course (see ClassroomEdit's features). A group of
+                   boxes has no single field to carry the message, so each box names it and says it's invalid itself. *@
                 <div class="check-grid">
                     @foreach (var course in availableCourses)
                     {
                         <label class="check-chip">
-                            <input type="checkbox" name="Input.CourseIds" value="@course.Id" checked="@Input.CourseIds.Contains(course.Id)" />
+                            <input type="checkbox" name="Input.CourseIds" value="@course.Id" checked="@Input.CourseIds.Contains(course.Id)"
+                                   aria-invalid="@context.Invalid(() => Input.CourseIds)" aria-describedby="courses-error" />
                             <span lang="@course.Name.Language()">@course.Name</span>
                         </label>
                     }
                 </div>
-                <ValidationMessage For="() => Input.CourseIds" class="invalid-feedback d-block" />
+                <FieldMessage For="() => Input.CourseIds" Id="courses-error" />
             </fieldset>
 
             <button type="submit" class="btn btn-primary">@(BundleId == null ? "Add bundle" : "Save")</button>

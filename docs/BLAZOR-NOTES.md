@@ -34,6 +34,7 @@ has moved, and URLs never change.
 19. [WebAssembly: the client project, and the Rules summary in the browser](#19-webassembly-the-client-project-and-the-rules-summary-in-the-browser)
 20. [WebAssembly: the people filter, copying a link, and code shared with the server](#20-webassembly-the-people-filter-copying-a-link-and-code-shared-with-the-server)
 21. [WebAssembly: the payment forms' toggles, and two-way binding](#21-webassembly-the-payment-forms-toggles-and-two-way-binding)
+22. [Field errors a screen reader can follow](#22-field-errors-a-screen-reader-can-follow)
 
 ---
 
@@ -1404,7 +1405,8 @@ package `Microsoft.AspNetCore.Components.WebAssembly`):
   but what the page gives them.
 - `Rules/RulesState.cs`: the form's values as plain data.
 - `Rules/RulesSummary.cs`: the summary's wording, as pure C#.
-- `Rules/RulesFields.razor`: the fields and "In short". `Rules/FieldError.razor`: one field's message.
+- `Rules/RulesFields.razor`: the fields and "In short". `Rules/FieldError.razor`: one field's message (step 22
+  moved it to `Forms/FieldError.razor`, for every form).
 
 **Which code runs where:**
 - The server project **references** the client project. Two things follow. The server can render the client's
@@ -1622,7 +1624,8 @@ elements, where the browser and Blazor don't agree on what's there. So `CoursePr
   remembered the attempted text; a plain input doesn't. So the island takes the hours **as text**, and
   `PaymentsSettings.razor` (`HoursText`) hands it the posted text after a post, or the saved number otherwise.
 - **`aria-invalid`.** `InputBase` marked a field with a message for screen readers. The plain inputs do it by hand:
-  `aria-invalid="@(Errors.ContainsKey("CancelHours") ? "true" : null)"` (null leaves the attribute out).
+  `aria-invalid="@(Errors.ContainsKey("CancelHours") ? "true" : null)"` (null leaves the attribute out). Step 22
+  shortened it to `Errors.Invalid("CancelHours")`.
 - **The checkbox.** `value="true"`: ticked posts `true`, unticked posts nothing, which binds as `false`.
 
 The messages arrive as in step 19, a dictionary from the `EditContext`. That helper is now shared:
@@ -1650,3 +1653,111 @@ the key changes, so the browser throws the old island away and starts again from
 **Try it:** on Settings, untick "Bill students who check in but don't come" and watch the hours go; then click the
 "Settings & discounts" tab again and see the box ticked once more. On Prices, choose "Per class attended" and watch
 "a month" turn into "a class".
+
+## 22. Field errors a screen reader can follow
+QA found it (B14): on Payment settings, save "Fees are due on day" 31 and the field is marked invalid, but a screen
+reader never says why. The message "Choose a day from 1 to 28…" sat under the field, unconnected to it. A sighted
+person sees the two together; a screen-reader user hears only "invalid", or nothing, because focus was on the page.
+This step links every message to its field, on all 16 forms and the islands, and moves focus to the first field with
+a problem.
+
+### Two attributes a screen reader reads
+- **`aria-invalid="true"`**: "this field has a problem". The screen reader says "invalid" with the field's name.
+- **`aria-describedby="id1 id2"`**: "read these elements too". When the person reaches the field, the screen reader
+  reads its label, then the text of each element named, in that order.
+
+So the due day now names its message first, then its hint (`Components/Pages/Admin/PaymentsSettings.razor`):
+```razor
+<InputNumber id="due-day" … aria-describedby="due-day-error due-day-help" />
+<FieldMessage For="() => Input.DueDay" Id="due-day-error" />
+<div class="form-text" id="due-day-help">Monthly fees are due on this day…</div>
+```
+Reaching the field after the refused save, a screen reader says something like: "Fees are due on day, 31, invalid.
+Choose a day from 1 to 28, so it exists in every month. Monthly fees are due on this day…". **Error, then hint**: the
+reason comes first because it's what the person needs now. Every field follows the pattern: its message's id is
+`{the field's id}-error`.
+
+### Why the message is always there, even empty
+`aria-describedby` names an id. If the message element only existed after a refused save, a field naming it would
+point at nothing the rest of the time: a broken link, which accessibility checkers flag. And writing the attribute
+only when there's a message would mean an `if` on every one of the 60-odd fields. So `FieldError`
+(`SecretariArt.Client/Forms/FieldError.razor`, moved from `Rules/`) always writes the element, and just leaves it empty
+and unstyled when there's nothing to say:
+```razor
+<div id="@Id" class="@(Message != null ? "invalid-feedback d-block" : null)">@Message</div>
+```
+An empty element adds nothing to what the screen reader reads, so the field can name it all the time.
+
+### `FieldMessage`: our replacement for `ValidationMessage`
+Blazor's `<ValidationMessage For="…">` can't be given an id, and it writes **one `<div>` per message**. Register's
+password can break several rules at once ("needs a digit", "needs an upper-case letter"), so there would be several
+divs and no single id to name. `Components/Shared/FieldMessage.razor` does what `ValidationMessage` did, then differs:
+- it takes the form's `EditContext` as a **cascading parameter** (the `EditForm` passes it to everything inside);
+- it listens to `OnValidationStateChanged`, so messages added later (a refused save, Identity's errors) show too;
+- it joins all the field's messages into one string and hands them to `FieldError`, with the `Id` you give it.
+
+All 45 `ValidationMessage`s are replaced. `FieldMessages.Joined(form, field)` does the same joining for the islands,
+which used to show only the first message (`FieldMessages.Of(form)` now uses it).
+
+### Who sets `aria-invalid`: `InputBase` and plain inputs
+- **Blazor's input components** (`InputText`, `InputNumber`, `InputDate`, `InputSelect`…) all derive from
+  `InputBase`, which adds `aria-invalid="true"` by itself when the field has a message. On these, we only add
+  `aria-describedby`.
+- **Plain `<input>`s in the islands** have no `InputBase`, so they say it themselves. The island gets the messages as a
+  dictionary, and `SecretariArt.Client/Forms/FieldErrors.cs` reads it:
+  `aria-invalid="@Errors.Invalid("DayStarts")"` and `<FieldError Message="@Errors.Message("DayStarts")" … />`.
+- **Groups of boxes** (Rules' teaching days, a bundle's courses, Join's Student/Teacher radios) have no single field to
+  carry the message. Each box names the group's message and says it's invalid. `InputRadio` doesn't set `aria-invalid`
+  either, so `JoinForm.razor` uses `editContext.Invalid(() => Input!.Role)`, a small helper in `FieldMessages.cs`.
+
+### A typed amount that can't be read is the field's problem
+Amounts and percentages are posted as text and read with `MoneyText` (step 15). When "1.250" couldn't be read, the
+page used to show an alert above the form, not linked to anything. Now it adds the message to the field, through a
+`ValidationMessageStore` (step 4's tool), so it shows and links like any other:
+```csharp
+form.AddMessage(nameof(ChargeFormViewModel.Amount), unclear ?? "Enter the amount as a number, e.g. 12.50.");
+```
+The handler now takes the form's `EditContext` as a parameter: `OnValidSubmit="AddChargeAsync"` passes it when the
+method accepts one.
+`AddMessage` is in `FieldMessages.cs`; used on Payment settings and a student's page.
+
+### Focus on the first field with a problem
+Your decision: after a refused save, the cursor goes to the first invalid field, so the screen reader reads the field,
+"invalid" and the reason straight away, and the person can type the fix. `focusFirstInvalidField()` in
+`wwwroot/js/site.js` runs after a full load and after each enhanced navigation (`enhancedload`):
+- it picks the first visible `[aria-invalid="true"]`, preferring one inside the part of the page the address points to
+  (`#add-charge`, after a refused one-off charge: step 17's B10/B11);
+- if it finds one, it wins over step 17's "focus the page's heading".
+
+**The island problem.** An island's first render comes from the server. When WebAssembly (or Interactive Server)
+starts a few seconds later, Blazor **replaces that HTML with its own**. The field that had focus is removed from the
+page, and focus falls back to `<body>`. The browser's jump to `#part` can take focus too. So `keepFocus` watches
+for a few seconds and puts focus back on the field (or its replacement, found by id, or by name and value for a
+checkbox). It stops as soon as the person moves on (they click or focus something else), when the address changes,
+or after 30 seconds.
+
+The security check found one more thing: `decodeURIComponent` throws on a broken address like `…/settings#%`, which
+stopped `site.js` altogether. `hashTarget()` catches that and treats it as no target.
+
+### `@key` on every island
+Step 21's fix (`@key="RenderKey"`, a fresh island on each visit) is now on every island: Members' `PeopleTable` and
+`CopyLinkButton`, and `StudentPicker`. A course page has one picker per group, and keys must differ between siblings,
+so its key is `$"{RenderKey}-{group.Id}"`. The class form's Interactive Server island (`SessionFields`) had the same
+bug, an unsaved choice kept after following the same tab; `SessionForm.razor` gives it its own per-request key.
+
+### What MVC did
+`<span asp-validation-for="DueDay" class="invalid-feedback d-block">`: the span was always there, but had no id, and
+nothing linked it to the input. MVC had the same gap; QA just hadn't looked for it before.
+
+### Tests
+- `tests/.../Integration/FieldErrorAssertions.cs`, `AssertErrorsLinked(html, …)`: every field with
+  `aria-invalid="true"` names ids that exist on the page once, the first holds a message, and every message shown is
+  named by some field. One overload also checks a given field holds a given message.
+- Used after refused posts on Register (a weak password: every rule, one message), Join without a role, Classrooms,
+  Rules (no days), the class form (no room), Settings (day 31, the hours, an unreadable percentage) and a student's
+  page (an unreadable amount or percentage, now under its field; no discount chosen). We broke a link on purpose to
+  see the check fail before trusting it. 216 tests.
+
+**Try it:** on Payment settings, set the due day to 31 and save. The cursor lands in the field. With Narrator on
+(Ctrl+Win+Enter), Tab away and back to hear the reason. In the developer tools, look at the field's `aria-describedby`
+and find both ids on the page.

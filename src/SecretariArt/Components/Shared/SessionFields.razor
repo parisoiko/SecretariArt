@@ -22,58 +22,47 @@
     <div class="mb-2">
         <label for="@($"{FormName}-group")" class="form-label">Group</label>
         <select id="@($"{FormName}-group")" name="Input.GroupId" class="form-select" @bind="groupId" @bind:after="CheckAsync"
-                aria-invalid="@(GroupError != null ? "true" : null)">
+                aria-invalid="@(GroupError != null ? "true" : null)" aria-describedby="@($"{FormName}-group-error")">
             <option value="">Choose…</option>
             @foreach (var group in groups)
             {
                 <option value="@group.Id">@group.Course!.Name · @group.Name (@DisplayNames.Minutes(group.Course.SessionMinutes))</option>
             }
         </select>
-        @if (GroupError != null)
-        {
-            <div class="invalid-feedback d-block">@GroupError</div>
-        }
+        <FieldError Id="@($"{FormName}-group-error")" Message="@GroupError" />
     </div>
 }
 <div class="row g-2 mb-2">
     <div class="col-6">
         <label for="@($"{FormName}-day")" class="form-label">Day</label>
         <select id="@($"{FormName}-day")" name="Input.Day" class="form-select" @bind="day" @bind:after="CheckAsync"
-                aria-invalid="@(DayError != null ? "true" : null)">
+                aria-invalid="@(DayError != null ? "true" : null)" aria-describedby="@($"{FormName}-day-error")">
             <option value="">Choose…</option>
             @foreach (var weekday in days)
             {
                 <option value="@weekday">@weekday</option>
             }
         </select>
-        @if (DayError != null)
-        {
-            <div class="invalid-feedback d-block">@DayError</div>
-        }
+        <FieldError Id="@($"{FormName}-day-error")" Message="@DayError" />
     </div>
     <div class="col-6">
         <label for="@($"{FormName}-starts")" class="form-label">Starts at</label>
-        <input type="time" id="@($"{FormName}-starts")" name="Input.Starts" class="form-control" value="@startsText" @onchange="TimeChangedAsync" aria-invalid="@(StartsError != null ? "true" : null)" />
-        @if (StartsError != null)
-        {
-            <div class="invalid-feedback d-block">@StartsError</div>
-        }
+        <input type="time" id="@($"{FormName}-starts")" name="Input.Starts" class="form-control" value="@startsText" @onchange="TimeChangedAsync" aria-invalid="@(StartsError != null ? "true" : null)"
+               aria-describedby="@($"{FormName}-starts-error")" />
+        <FieldError Id="@($"{FormName}-starts-error")" Message="@StartsError" />
     </div>
 </div>
 <div class="mb-3">
     <label for="@($"{FormName}-room")" class="form-label">Classroom</label>
     <select id="@($"{FormName}-room")" name="Input.ClassroomId" class="form-select" @bind="roomId" @bind:after="CheckAsync"
-            aria-invalid="@(RoomError != null ? "true" : null)">
+            aria-invalid="@(RoomError != null ? "true" : null)" aria-describedby="@($"{FormName}-room-error")">
         <option value="">Choose…</option>
         @foreach (var room in rooms)
         {
             <option value="@room.Id">@room.Name (@room.Capacity)</option>
         }
     </select>
-    @if (RoomError != null)
-    {
-        <div class="invalid-feedback d-block">@RoomError</div>
-    }
+    <FieldError Id="@($"{FormName}-room-error")" Message="@RoomError" />
 </div>
 
 @* Read out when it changes (aria-live), so the result is heard as well as seen. data-live: set once this runs

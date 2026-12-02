@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using SecretariArt.Models;
+using static SecretariArt.Tests.Integration.FieldErrorAssertions;
 
 namespace SecretariArt.Tests.Integration;
 
@@ -343,7 +344,11 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
 
         HttpResponseMessage response = await browser.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26" });
 
-        Assert.Contains("Choose whether you&#x27;re joining as a student or a teacher.", await response.Content.ReadAsStringAsync());
+        string page = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Choose whether you&#x27;re joining as a student or a teacher.", page);
+        // InputRadio doesn't mark itself invalid: each radio does it by hand, and names the message (QA, B14).
+        AssertErrorsLinked(page, "Choose whether you're joining as a student or a teacher.");
+        Assert.Equal(2, Regex.Matches(page, @"<input(?=[^>]*type=""radio"")(?=[^>]*aria-invalid=""true"")(?=[^>]*aria-describedby=""role-error"")[^>]*>").Count);
     }
 
     [Fact]

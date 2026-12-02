@@ -30,38 +30,38 @@
 
         <div class="mb-3">
             <label for="name" class="form-label">Organisation name</label>
-            <InputText id="name" @bind-Value="Input!.Name" class="form-control" placeholder="e.g. Athens Drama School" autofocus />
-            <ValidationMessage For="() => Input!.Name" class="invalid-feedback d-block" />
+            <InputText id="name" aria-describedby="name-error" @bind-Value="Input!.Name" class="form-control" placeholder="e.g. Athens Drama School" autofocus />
+            <FieldMessage For="() => Input!.Name" Id="name-error" />
         </div>
         <div class="row g-3 mb-3">
             <div class="col-sm-6">
                 <label for="type" class="form-label">Type</label>
                 @* A nullable enum: the empty option binds to null, which [Required] then refuses. *@
-                <InputSelect id="type" @bind-Value="Input!.Type" class="form-select">
+                <InputSelect id="type" aria-describedby="type-error" @bind-Value="Input!.Type" class="form-select">
                     <option value="">Choose…</option>
                     @foreach (OrganizationType type in Enum.GetValues<OrganizationType>())
                     {
                         <option value="@type">@type.Display()</option>
                     }
                 </InputSelect>
-                <ValidationMessage For="() => Input!.Type" class="invalid-feedback d-block" />
+                <FieldMessage For="() => Input!.Type" Id="type-error" />
             </div>
             <div class="col-sm-6">
                 <label for="city" class="form-label">City</label>
-                <InputText id="city" @bind-Value="Input!.City" class="form-control" />
-                <ValidationMessage For="() => Input!.City" class="invalid-feedback d-block" />
+                <InputText id="city" aria-describedby="city-error" @bind-Value="Input!.City" class="form-control" />
+                <FieldMessage For="() => Input!.City" Id="city-error" />
             </div>
         </div>
         <div class="row g-3 mb-4">
             <div class="col-sm-6">
                 <label for="contact-email" class="form-label">Contact email</label>
-                <InputText id="contact-email" @bind-Value="Input!.ContactEmail" class="form-control" />
-                <ValidationMessage For="() => Input!.ContactEmail" class="invalid-feedback d-block" />
+                <InputText id="contact-email" aria-describedby="contact-email-error" @bind-Value="Input!.ContactEmail" class="form-control" />
+                <FieldMessage For="() => Input!.ContactEmail" Id="contact-email-error" />
             </div>
             <div class="col-sm-6">
                 <label for="contact-phone" class="form-label">Contact phone (optional)</label>
-                <InputText id="contact-phone" type="tel" @bind-Value="Input!.ContactPhone" class="form-control" />
-                <ValidationMessage For="() => Input!.ContactPhone" class="invalid-feedback d-block" />
+                <InputText id="contact-phone" aria-describedby="contact-phone-error" type="tel" @bind-Value="Input!.ContactPhone" class="form-control" />
+                <FieldMessage For="() => Input!.ContactPhone" Id="contact-phone-error" />
             </div>
         </div>
 

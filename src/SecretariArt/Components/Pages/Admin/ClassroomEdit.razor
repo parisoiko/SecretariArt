@@ -34,24 +34,24 @@
         <div class="row g-3 mb-3">
             <div class="col-sm-8">
                 <label for="name" class="form-label">Name</label>
-                <InputText id="name" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Studio 2, Black box, Room 104" autofocus />
-                <ValidationMessage For="() => Input.Name" class="invalid-feedback d-block" />
+                <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Studio 2, Black box, Room 104" autofocus />
+                <FieldMessage For="() => Input.Name" Id="name-error" />
             </div>
             <div class="col-sm-4">
                 <label for="capacity" class="form-label">Capacity (people)</label>
-                <InputNumber id="capacity" @bind-Value="Input.Capacity" min="1" class="form-control" />
-                <ValidationMessage For="() => Input.Capacity" class="invalid-feedback d-block" />
+                <InputNumber id="capacity" aria-describedby="capacity-error" @bind-Value="Input.Capacity" min="1" class="form-control" />
+                <FieldMessage For="() => Input.Capacity" Id="capacity-error" />
             </div>
         </div>
         <div class="mb-3">
             <label for="floor" class="form-label">Floor</label>
-            <InputSelect id="floor" @bind-Value="Input.Floor" class="form-select">
+            <InputSelect id="floor" aria-describedby="floor-error" @bind-Value="Input.Floor" class="form-select">
                 @foreach (var floor in Enum.GetValues<FloorType>())
                 {
                     <option value="@floor">@floor.Display()</option>
                 }
             </InputSelect>
-            <ValidationMessage For="() => Input.Floor" class="invalid-feedback d-block" />
+            <FieldMessage For="() => Input.Floor" Id="floor-error" />
         </div>
         <fieldset class="mb-3">
             <legend class="form-label">Features</legend>
@@ -76,8 +76,8 @@
         </div>
         <div class="mb-4">
             <label for="notes" class="form-label">Notes (optional)</label>
-            <InputTextArea id="notes" @bind-Value="Input.Notes" class="form-control" rows="2" maxlength="500" placeholder="e.g. Second floor, no lift; key at reception" />
-            <ValidationMessage For="() => Input.Notes" class="invalid-feedback d-block" />
+            <InputTextArea id="notes" aria-describedby="notes-error" @bind-Value="Input.Notes" class="form-control" rows="2" maxlength="500" placeholder="e.g. Second floor, no lift; key at reception" />
+            <FieldMessage For="() => Input.Notes" Id="notes-error" />
         </div>
 
         <button type="submit" class="btn btn-primary">@(ClassroomId == null ? "Add classroom" : "Save")</button>

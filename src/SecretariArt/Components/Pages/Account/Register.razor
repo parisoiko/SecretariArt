@@ -29,18 +29,18 @@
     <div class="row g-3">
         <div class="col-sm-6">
             <label for="first-name" class="form-label">First name</label>
-            <InputText id="first-name" @bind-Value="Input!.FirstName" class="form-control" autocomplete="given-name" autofocus />
-            <ValidationMessage For="() => Input!.FirstName" class="invalid-feedback d-block" />
+            <InputText id="first-name" aria-describedby="first-name-error" @bind-Value="Input!.FirstName" class="form-control" autocomplete="given-name" autofocus />
+            <FieldMessage For="() => Input!.FirstName" Id="first-name-error" />
         </div>
         <div class="col-sm-6">
             <label for="last-name" class="form-label">Last name</label>
-            <InputText id="last-name" @bind-Value="Input!.LastName" class="form-control" autocomplete="family-name" />
-            <ValidationMessage For="() => Input!.LastName" class="invalid-feedback d-block" />
+            <InputText id="last-name" aria-describedby="last-name-error" @bind-Value="Input!.LastName" class="form-control" autocomplete="family-name" />
+            <FieldMessage For="() => Input!.LastName" Id="last-name-error" />
         </div>
         <div class="col-12">
             <label for="email" class="form-label">Email</label>
-            <InputText id="email" @bind-Value="Input!.Email" class="form-control" autocomplete="email" />
-            <ValidationMessage For="() => Input!.Email" class="invalid-feedback d-block" />
+            <InputText id="email" aria-describedby="email-error" @bind-Value="Input!.Email" class="form-control" autocomplete="email" />
+            <FieldMessage For="() => Input!.Email" Id="email-error" />
             @if (emailTaken)
             {
                 @* Keeps the person moving: they most likely already have an account. *@
@@ -51,20 +51,20 @@
         </div>
         <div class="col-12">
             <label for="phone" class="form-label">Phone number</label>
-            <InputText id="phone" type="tel" @bind-Value="Input!.PhoneNumber" class="form-control" autocomplete="tel" placeholder="+30 690 123 4567" />
-            <ValidationMessage For="() => Input!.PhoneNumber" class="invalid-feedback d-block" />
+            <InputText id="phone" aria-describedby="phone-error" type="tel" @bind-Value="Input!.PhoneNumber" class="form-control" autocomplete="tel" placeholder="+30 690 123 4567" />
+            <FieldMessage For="() => Input!.PhoneNumber" Id="phone-error" />
         </div>
         <div class="col-sm-6">
             <label for="password" class="form-label">Password</label>
-            <InputText id="password" type="password" @bind-Value="Input!.Password" class="form-control" autocomplete="new-password" />
-            <ValidationMessage For="() => Input!.Password" class="invalid-feedback d-block" />
+            <InputText id="password" aria-describedby="password-error password-hint" type="password" @bind-Value="Input!.Password" class="form-control" autocomplete="new-password" />
+            <FieldMessage For="() => Input!.Password" Id="password-error" />
         </div>
         <div class="col-sm-6">
             <label for="confirm-password" class="form-label">Confirm password</label>
-            <InputText id="confirm-password" type="password" @bind-Value="Input!.ConfirmPassword" class="form-control" autocomplete="new-password" />
-            <ValidationMessage For="() => Input!.ConfirmPassword" class="invalid-feedback d-block" />
+            <InputText id="confirm-password" aria-describedby="confirm-password-error" type="password" @bind-Value="Input!.ConfirmPassword" class="form-control" autocomplete="new-password" />
+            <FieldMessage For="() => Input!.ConfirmPassword" Id="confirm-password-error" />
         </div>
-        <div class="col-12 form-text mt-1">At least 8 characters, with an upper-case letter, a lower-case letter and a digit.</div>
+        <div class="col-12 form-text mt-1" id="password-hint">At least 8 characters, with an upper-case letter, a lower-case letter and a digit.</div>
     </div>
 
     <button type="submit" class="btn btn-primary w-100 mt-4">Create account</button>

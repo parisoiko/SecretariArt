@@ -15,8 +15,10 @@
     {
         <div class="alert alert-danger small" role="alert">@Error</div>
     }
-    @* After a refused post, the messages for each field go to the island, which shows them under their fields. *@
-    <SessionFields @rendermode="InteractiveServer" FormName="@FormName" OrganizationId="OrganizationId" SessionId="SessionId"
+    @* After a refused post, the messages for each field go to the island, which shows them under their fields. A new
+       key on each request, as for the WebAssembly islands (step 21): following the same tab again starts the island over
+       from what the server rendered, rather than keeping a choice that was never saved. *@
+    <SessionFields @rendermode="InteractiveServer" @key="renderKey" FormName="@FormName" OrganizationId="OrganizationId" SessionId="SessionId"
                    WithGroup="MovingGroupId == null" GroupId="Input.GroupId ?? MovingGroupId" Day="Input.Day" Starts="Input.Starts"
                    ClassroomId="Input.ClassroomId"
                    GroupError="@Message(form, nameof(SessionFormViewModel.GroupId))" DayError="@Message(form, nameof(SessionFormViewModel.Day))"
@@ -39,6 +41,8 @@
     // What the service refused, above the fields.
     [Parameter] public string? Error { get; set; }
 
-    private string? Message(EditContext form, string field) =>
-        form.GetValidationMessages(form.Field(field)).FirstOrDefault();
+    // New with each request: a static page builds its components afresh every time.
+    private readonly string renderKey = Guid.NewGuid().ToString("N");
+
+    private static string? Message(EditContext form, string field) => FieldMessages.Joined(form, field);
 }

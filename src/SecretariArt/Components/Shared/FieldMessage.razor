@@ -1,0 +1,65 @@
+@typeparam TValue
+@implements IDisposable
+@using System.Linq.Expressions
+@using SecretariArt.Client.Forms
+
+@*
+    A field's messages in an EditForm, in one FieldError with an id the field names in aria-describedby, so a screen
+    reader reads "invalid" and the reason together (QA, B14). Instead of <ValidationMessage>, which can't take an id and
+    writes a div per message. Several messages (Identity's password rules) are joined into one.
+        <InputText id="name" … aria-describedby="name-error" />
+        <FieldMessage For="() => Input.Name" Id="name-error" />
+*@
+<FieldError Id="@Id" Message="@message" />
+
+@code {
+    [CascadingParameter] private EditContext EditContext { get; set; } = default!;
+
+    [Parameter, EditorRequired] public Expression<Func<TValue>> For { get; set; } = default!;
+
+    // "{the field's id}-error".
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    private EditContext? subscribed;
+    private FieldIdentifier field;
+    private string? message;
+
+    protected override void OnParametersSet()
+    {
+        if (EditContext == null)
+        {
+            throw new InvalidOperationException($"{nameof(FieldMessage<TValue>)} must be inside an EditForm.");
+        }
+        field = FieldIdentifier.Create(For);
+        if (subscribed != EditContext)
+        {
+            // As ValidationMessage does: messages added after the first render (a refused save, Identity's errors) show too.
+            Unsubscribe();
+            subscribed = EditContext;
+            subscribed.OnValidationStateChanged += ValidationStateChanged;
+        }
+        message = Joined();
+    }
+
+    private void ValidationStateChanged(object? sender, ValidationStateChangedEventArgs e)
+    {
+        message = Joined();
+        StateHasChanged();
+    }
+
+    private string? Joined()
+    {
+        string[] messages = EditContext.GetValidationMessages(field).ToArray();
+        return messages.Length == 0 ? null : string.Join(" ", messages);
+    }
+
+    private void Unsubscribe()
+    {
+        if (subscribed != null)
+        {
+            subscribed.OnValidationStateChanged -= ValidationStateChanged;
+        }
+    }
+
+    public void Dispose() => Unsubscribe();
+}

@@ -1,5 +1,6 @@
 using System.Net;
 using SecretariArt.Models;
+using static SecretariArt.Tests.Integration.FieldErrorAssertions;
 
 namespace SecretariArt.Tests.Integration;
 
@@ -100,6 +101,16 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         Assert.Contains("Can't go here", clashPage);
         Assert.Contains("Studio A is taken by Movement for actors (group A) on Tuesday 18:00–19:30.", clashPage[clashPage.IndexOf("live-check-result")..]);
         Assert.Equal(root, clash.RequestMessage!.RequestUri!.AbsolutePath);
+
+        // No classroom: the island marks the room invalid and names the message there (QA, B14). (A clash is the
+        // service's answer, shown above the fields: no one field is wrong.)
+        HttpResponseMessage noRoom = await admin.SubmitFormAsync(root, root, new()
+        {
+            ["_handler"] = "add-class", ["Input.GroupId"] = stageCombat.ToString(), ["Input.Day"] = nameof(DayOfWeek.Tuesday), ["Input.Starts"] = "18:00", ["Input.ClassroomId"] = "",
+        });
+        string noRoomPage = await noRoom.Content.ReadAsStringAsync();
+        AssertErrorsLinked(noRoomPage, "Choose the classroom.");
+        Assert.Contains("aria-describedby=\"add-class-room-error\"", noRoomPage);
 
         HttpResponseMessage added = await admin.SubmitFormAsync(root, root, new()
         {

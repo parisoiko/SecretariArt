@@ -152,19 +152,19 @@ else
                 }
                 <div class="mb-2">
                     <label for="charge-description" class="form-label small mb-1">What for</label>
-                    <InputText id="charge-description" @bind-Value="NewCharge!.Description" placeholder="e.g. Registration fee 2026–27" class="form-control form-control-sm" />
-                    <ValidationMessage For="() => NewCharge.Description" class="invalid-feedback d-block" />
+                    <InputText id="charge-description" aria-describedby="charge-description-error" @bind-Value="NewCharge!.Description" placeholder="e.g. Registration fee 2026–27" class="form-control form-control-sm" />
+                    <FieldMessage For="() => NewCharge.Description" Id="charge-description-error" />
                 </div>
                 <div class="row g-2">
                     <div class="col-6">
                         <label for="charge-amount" class="form-label small mb-1">Amount (€)</label>
-                        <InputText id="charge-amount" @bind-Value="NewCharge.Amount" inputmode="decimal" autocomplete="off" class="form-control form-control-sm" />
-                        <ValidationMessage For="() => NewCharge.Amount" class="invalid-feedback d-block" />
+                        <InputText id="charge-amount" aria-describedby="charge-amount-error" @bind-Value="NewCharge.Amount" inputmode="decimal" autocomplete="off" class="form-control form-control-sm" />
+                        <FieldMessage For="() => NewCharge.Amount" Id="charge-amount-error" />
                     </div>
                     <div class="col-6">
                         <label for="charge-due" class="form-label small mb-1">Due on</label>
-                        <InputDate id="charge-due" @bind-Value="NewCharge.DueOn" class="form-control form-control-sm" />
-                        <ValidationMessage For="() => NewCharge.DueOn" class="invalid-feedback d-block" />
+                        <InputDate id="charge-due" aria-describedby="charge-due-error" @bind-Value="NewCharge.DueOn" class="form-control form-control-sm" />
+                        <FieldMessage For="() => NewCharge.DueOn" Id="charge-due-error" />
                     </div>
                 </div>
                 <button type="submit" class="btn btn-sm btn-primary mt-2">Add charge</button>
@@ -212,12 +212,13 @@ else
         GiveDiscount ??= new();
     }
 
-    // A refused charge stays in its form, with what was typed and the problem (QA, P6).
-    private async Task AddChargeAsync()
+    // A refused charge stays in its form, with what was typed and the problem (QA, P6). An amount that can't be read
+    // is the amount's problem: shown under it, and linked to it (B14).
+    private async Task AddChargeAsync(EditContext form)
     {
         if (!MoneyText.TryParse(NewCharge!.Amount, out decimal? amount, out string? unclear) || amount is null)
         {
-            chargeError = unclear ?? "Enter the amount as a number, e.g. 12.50.";
+            form.AddMessage(nameof(ChargeFormViewModel.Amount), unclear ?? "Enter the amount as a number, e.g. 12.50.");
             return;
         }
         ServiceResult result = await Billing.AddChargeAsync(OrganizationId, StudentId, new ChargeInput(NewCharge.Description, amount.Value, NewCharge.DueOn!.Value));
@@ -230,12 +231,12 @@ else
         Navigation.NavigateTo(Address);
     }
 
-    private async Task GiveDiscountAsync()
+    private async Task GiveDiscountAsync(EditContext form)
     {
         decimal? percent = null;
         if (Custom && !MoneyText.TryParse(GiveDiscount!.Percent, out percent, out string? unclear))
         {
-            discountError = unclear ?? "Enter the percentage as a number, e.g. 25 or 12.5.";
+            form.AddMessage(nameof(GiveDiscountViewModel.Percent), unclear ?? "Enter the percentage as a number, e.g. 25 or 12.5.");
             return;
         }
         ServiceResult result = await Setup.GiveDiscountAsync(OrganizationId, StudentId, GiveDiscount!.ToInput(percent));

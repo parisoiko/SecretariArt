@@ -82,7 +82,11 @@ LocalDB), ASP.NET Core Identity, Bootstrap 5.
 - Behaviour on what's already on the page: a WebAssembly island (`src/SecretariArt.Client`); needing server data:
   Interactive Server. Islands in a static form: plain-data parameters (no server types; options as `Choice` lists),
   plain inputs named as the page's model so they post with its form, messages via `FieldMessages.Of(form)`,
-  `@key="RenderKey"` on admin pages (else enhanced navigation keeps unsaved state), one island around a whole table.
+  `@key="RenderKey"` on every island (else enhanced navigation keeps unsaved state), one island around a whole table.
+- Field messages: `<FieldMessage For Id="{field id}-error">` in an EditForm, `<FieldError>` in islands (never
+  `ValidationMessage`); every field has `aria-describedby="{id}-error {hint id}"`; plain inputs and box groups set
+  `aria-invalid` themselves (`Errors.Invalid`, `context.Invalid`); page-level field problems via `form.AddMessage`.
+  Test with `AssertErrorsLinked`. `site.js` focuses the first invalid field after a refused save.
 - Comments explain *why*. UI text is British English ("organisation").
 - Package versions: Microsoft.AspNetCore.* 10.0.13, EF Core 10.0.15; the WebAssembly packages 10.0.15 (10.0.13 of
   `Components.WebAssembly.Server` has a known high-severity vulnerability, GHSA-g27p-qf6j-c96c).

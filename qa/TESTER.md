@@ -424,6 +424,31 @@ Intended differences:
   page's own tab (or another page's and back). The page must show what is saved, not your unsaved change.
 - `browser_console_messages` on the three pages: no errors.
 
+**Milestone 7 probes: field errors and focus** (B14; run in the final QA run). After a refused save, every field with
+a problem must be marked invalid **and** name its message, and the cursor must land in the first such field. To check
+a field, use `browser_evaluate` on it: `aria-invalid` is `"true"`, and the first id in `aria-describedby` is an
+element on the page holding the message you see (a hint, if any, comes second). Fields without a problem may name an
+empty element: that's intended.
+- **B14 retest:** Payment settings, "Fees are due on day" 31 → Save. The field is invalid, names
+  "Choose a day from 1 to 28…" first and its help text second, and has focus. Then a one-off charge with "What for"
+  empty on a student's page, and Add a classroom with no name: the same.
+- **Several messages on one field:** Register with password "abc": all the password rules show under the field, as one
+  message the field names. A typed amount that can't be read ("1.250" as a one-off charge's amount, or a discount's
+  %): the message is under that field and linked to it, not in an alert above the form.
+- **Groups of boxes:** Rules with every day unticked, a bundle with no course ticked, Join without choosing Student or
+  Teacher: each box (or radio) is invalid and names the group's message.
+- **The islands** (wait a few seconds after the page opens): Rules (Day ends before Day starts), Settings (hours "99"),
+  a student's discount (Give discount with nothing chosen), and Schedule's Add a class with no room. Same checks, and
+  still true once the island has started: re-check with `browser_evaluate` after about 5 seconds.
+- **Focus:** after each refused save above, `document.activeElement` is the first invalid field, including on the
+  student's page where the form posts to its own part of the page (`#add-charge`). It stays there after the island
+  starts. But if you click or Tab elsewhere straight away, focus must **not** jump back to the field. A page with no
+  problem (a save that worked, or a link followed) still puts focus on the heading, as before.
+- **A broken address:** open any admin page with `#%` at the end, then follow a link: the page works, messages move and
+  focus goes to the heading; no console error.
+- **Unsaved changes, then the same tab** (as for the payment toggles above), on Members (a role filter, a search),
+  a group's Add students (tick names), and Schedule's Add a class (choose a day): the page shows the saved state again.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -479,7 +504,8 @@ classes each used draft put in the timetable (replace that organisation's Timeta
 ## Retesting
 Before starting new rounds, retest the open findings in the latest run report and mark each one fixed or still
 open. B1–B4 are fixed and retested. B5 (typing the address of a form-only action) was fixed after the last run:
-retest it (`/schedule/availability`, `/account/logout`, `/admin/{id}/payments/charges/{id}/payments`).
+retest it (`/schedule/availability`, `/account/logout`, `/admin/{id}/payments/charges/{id}/payments`). B14 (field
+errors not linked to their fields) was fixed in Blazor step 22: retest it with the "field errors and focus" probes.
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
@@ -488,10 +514,13 @@ In the Accounts table, keep every account's current password and name (mark chan
 Nothing new to record beyond what you change: note it as usual, and put back what you can. Rounds 32–36 change
 administration and payment data: record it under the milestone 2–5 sections' headings (a new "Milestone 7, part 2"
 section in the ledger), and say what you put back. The payment toggle probes should save nothing; if a save goes
-through, note it there and put back the price, the no-show setting or the discount.
+through, note it there and put back the price, the no-show setting or the discount. The field-error probes are meant
+to be refused too: a classroom, bundle, charge or registration that goes through by mistake is noted and removed.
 
 ## Future milestones (to extend as features land)
 Milestone 7's interactive parts are in: the live clash check when adding a class (round 34), the Rules summary
 (round 33), Members' filter and copy link and Add students' filter (round 32), and the payment form toggles (probes
-above). What's left is the final tidy-up (component tests, README). If you find a link to something unfinished, note
-it in the report.
+above). Field errors are linked to their fields, with focus on the first one (probes above). What's left is the final
+tidy-up (component tests, docs, release checks); later steps will show service refusals that belong to one field under
+that field, move focus to a clash's alert, and reword .NET's and Identity's default messages. If you find a link to
+something unfinished, note it in the report.

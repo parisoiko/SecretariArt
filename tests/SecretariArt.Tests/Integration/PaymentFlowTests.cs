@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using SecretariArt.Models;
 using SecretariArt.Services;
+using static SecretariArt.Tests.Integration.FieldErrorAssertions;
 
 namespace SecretariArt.Tests.Integration;
 
@@ -138,7 +139,35 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         Assert.Contains("Say what the charge is for.", html);
         Assert.Contains("Enter the due date.", html);
         Assert.Contains("value=\"20,5\"", html);
+
+        // An amount that isn't one: the message is the amount's, under it and linked to it (B14), not above the form.
+        HttpResponseMessage notAmount = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "charge", ["NewCharge.Description"] = "Books", ["NewCharge.Amount"] = "abc", ["NewCharge.DueOn"] = "2027-01-15",
+        });
+        html = await PageAsync(notAmount);
+        AssertErrorsLinked(html, new Dictionary<string, string> { ["charge-amount"] = "Enter the amount as a number" });
+        Assert.Contains("value=\"abc\"", html);
         Assert.False(factory.Query(db => db.Charges.Any(c => c.StudentId == stavros && c.Kind == ChargeKind.Other)));
+    }
+
+    [Fact]
+    public async Task AOneOffDiscount_WithAPercentageThatIsntOne_IsRefusedUnderThePercentage()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        string stavros = factory.Query(db => db.Users.Single(u => u.Email == "stavros@demo.secretariart.app").Id);
+        string page = $"/admin/{Athens}/payments/students/{stavros}";
+        int before = factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == stavros));
+
+        HttpResponseMessage refused = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "discount", ["GiveDiscount.Kind"] = "custom", ["GiveDiscount.Percent"] = "abc", ["GiveDiscount.Reason"] = "Teacher's child", ["GiveDiscount.Scope"] = "all",
+        });
+        string html = await PageAsync(refused);
+        // Rendered by the island (DiscountFields) from the page's messages: the % box, shown, invalid and linked (B14).
+        AssertErrorsLinked(html, new Dictionary<string, string> { ["discount-percent"] = "Enter the percentage as a number" });
+        Assert.DoesNotMatch(@"<div class=""col-4 custom-only""[^>]*hidden", html);
+        Assert.Equal(before, factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == stavros)));
     }
 
     [Fact]
@@ -321,7 +350,11 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         {
             ["_handler"] = "settings", ["Input.DueDay"] = "31", ["Input.ReminderDays"] = "3", ["Input.BillNoShows"] = "true", ["Input.CancelHours"] = "12",
         });
-        Assert.Contains("Choose a day from 1 to 28, so it exists in every month.", await PageAsync(day));
+        string dayPage = await PageAsync(day);
+        Assert.Contains("Choose a day from 1 to 28, so it exists in every month.", dayPage);
+        // The field names its message, then its hint (QA, B14).
+        AssertErrorsLinked(dayPage, "Choose a day from 1 to 28, so it exists in every month.");
+        Assert.Matches(@"<input(?=[^>]*id=""due-day"")(?=[^>]*aria-describedby=""due-day-error due-day-help"")[^>]*>", dayPage);
         Assert.Equal(dueDay, factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras).DueDay));
 
         // QA B13: a valid save (the same values, so the demo data stays). In the browser it failed with a 500: the first
@@ -342,6 +375,7 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         });
         string html = await PageAsync(unclear);
         Assert.Contains("“1,250” could mean 1250 or 1.25.", html);
+        AssertErrorsLinked(html, new Dictionary<string, string> { ["discount-percent"] = "could mean 1250 or 1.25" });
         Assert.Contains("value=\"Early bird\"", html);
         Assert.Contains("value=\"1,250\"", html);
 
@@ -479,7 +513,8 @@ public class PaymentFlowTests(SecretariArtFactory factory)
             ["_handler"] = "settings", ["Input.DueDay"] = "1", ["Input.ReminderDays"] = "3", ["Input.BillNoShows"] = "true", ["Input.CancelHours"] = "100",
         });
         html = await PageAsync(hours);
-        Assert.Matches(@"<input(?=[^>]*id=""cancel-hours"")(?=[^>]*value=""100"")(?=[^>]*aria-invalid=""true"")[^>]*>\s*<div class=""invalid-feedback d-block"">Enter 0 to 72 hours.</div>", html);
+        Assert.Matches(@"<input(?=[^>]*id=""cancel-hours"")(?=[^>]*value=""100"")(?=[^>]*aria-invalid=""true"")(?=[^>]*aria-describedby=""cancel-hours-error cancel-help"")[^>]*>\s*<div id=""cancel-hours-error"" class=""invalid-feedback d-block"">Enter 0 to 72 hours.</div>", html);
+        AssertErrorsLinked(html, "Enter 0 to 72 hours.");
         Assert.Matches(@"<input(?=[^>]*id=""bill-no-shows"")(?=[^>]*\bchecked\b)[^>]*>", html);
         Assert.DoesNotMatch(@"<div class=""mb-3 cancel-hours""[^>]*\bhidden\b", html);
 
@@ -489,7 +524,7 @@ public class PaymentFlowTests(SecretariArtFactory factory)
             ["_handler"] = "settings", ["Input.DueDay"] = "1", ["Input.ReminderDays"] = "3", ["Input.BillNoShows"] = "true", ["Input.CancelHours"] = "1.5",
         });
         html = await PageAsync(fraction);
-        Assert.Matches(@"<input(?=[^>]*id=""cancel-hours"")(?=[^>]*value=""1.5"")(?=[^>]*aria-invalid=""true"")[^>]*>\s*<div class=""invalid-feedback d-block"">[^<]+</div>", html);
+        Assert.Matches(@"<input(?=[^>]*id=""cancel-hours"")(?=[^>]*value=""1.5"")(?=[^>]*aria-invalid=""true"")[^>]*>\s*<div id=""cancel-hours-error"" class=""invalid-feedback d-block"">[^<]+</div>", html);
         Assert.Equal(current.CancelHours, factory.Query(db => db.PaymentSettings.Single(s => s.OrganizationId == patras).CancelHours));
 
         // Unticked with hours out of range: the hours are shown anyway, so the reason for refusing isn't hidden.
@@ -539,6 +574,7 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         html = await PageAsync(unchosen);
         Assert.Contains("Choose a discount.", html);
         Assert.Matches(@"<select(?=[^>]*id=""discount-kind"")(?=[^>]*aria-invalid=""true"")[^>]*>", html);
+        AssertErrorsLinked(html, "Choose a discount.");
 
         HttpResponseMessage given = await admin.SubmitFormAsync(page, page, new()
         {

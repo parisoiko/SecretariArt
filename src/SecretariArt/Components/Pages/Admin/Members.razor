@@ -29,7 +29,7 @@
         <span class="invite-bar-label">Invite code</span>
         <span class="invite-bar-code">@model.Organization.InviteCode</span>
         @* Copies with the browser's clipboard, through JavaScript interop (a WebAssembly island, step 20). *@
-        <CopyLinkButton @rendermode="InteractiveWebAssembly" Link="@model.InviteLink" />
+        <CopyLinkButton @rendermode="InteractiveWebAssembly" @key="RenderKey" Link="@model.InviteLink" />
         @* A form without a model: @formname names it, @onsubmit runs on the post. It is rendered inside the heading's
            aside, through a section, and still posts to this page. *@
         <form method="post" @formname="invite-code" @onsubmit="NewInviteCodeAsync"
@@ -119,7 +119,7 @@
     <section class="panel" aria-labelledby="people">
         @* A WebAssembly island (SecretariArt.Client, step 20): the role buttons and the search narrow the list in the
            browser, with the same accent-blind matching as the server's searches. *@
-        <PeopleTable @rendermode="InteractiveWebAssembly" People="PeopleRows()" />
+        <PeopleTable @rendermode="InteractiveWebAssembly" @key="RenderKey" People="PeopleRows()" />
     </section>
 
     @if (model.Rejected.Count > 0)

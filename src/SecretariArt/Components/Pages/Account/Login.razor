@@ -26,16 +26,16 @@
 
     <div class="mb-3">
         <label for="email" class="form-label">Email</label>
-        <InputText id="email" @bind-Value="Input!.Email" class="form-control" autocomplete="username" autofocus />
-        <ValidationMessage For="() => Input!.Email" class="invalid-feedback d-block" />
+        <InputText id="email" aria-describedby="email-error" @bind-Value="Input!.Email" class="form-control" autocomplete="username" autofocus />
+        <FieldMessage For="() => Input!.Email" Id="email-error" />
     </div>
     <div class="mb-3">
         <div class="d-flex justify-content-between align-items-baseline">
             <label for="password" class="form-label">Password</label>
             <a class="small" href="@($"account/forgot-password?email={Uri.EscapeDataString(Input!.Email)}")">Forgot your password?</a>
         </div>
-        <InputText id="password" type="password" @bind-Value="Input!.Password" class="form-control" autocomplete="current-password" />
-        <ValidationMessage For="() => Input!.Password" class="invalid-feedback d-block" />
+        <InputText id="password" aria-describedby="password-error" type="password" @bind-Value="Input!.Password" class="form-control" autocomplete="current-password" />
+        <FieldMessage For="() => Input!.Password" Id="password-error" />
     </div>
     <div class="form-check mb-4">
         <InputCheckbox id="remember" @bind-Value="Input!.RememberMe" class="form-check-input" />

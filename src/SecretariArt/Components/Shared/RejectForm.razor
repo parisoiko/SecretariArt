@@ -21,9 +21,9 @@
         <DataAnnotationsValidator />
         <div class="mb-4">
             <label for="reason" class="form-label">Reason (the person will see this)</label>
-            <InputTextArea id="reason" @bind-Value="Input!.Reason" class="form-control" rows="3" maxlength="@RejectionReasons.MaxLength"
+            <InputTextArea id="reason" aria-describedby="reason-error" @bind-Value="Input!.Reason" class="form-control" rows="3" maxlength="@RejectionReasons.MaxLength"
                            placeholder="e.g. Our classes for this year are full; please ask again in September." autofocus />
-            <ValidationMessage For="() => Input!.Reason" class="invalid-feedback d-block" />
+            <FieldMessage For="() => Input!.Reason" Id="reason-error" />
         </div>
         <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject request</button>
         <a class="btn btn-link" href="@CancelUrl">Cancel</a>

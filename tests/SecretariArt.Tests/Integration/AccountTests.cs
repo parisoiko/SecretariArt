@@ -1,5 +1,6 @@
 using System.Net;
 using SecretariArt.Data;
+using static SecretariArt.Tests.Integration.FieldErrorAssertions;
 
 namespace SecretariArt.Tests.Integration;
 
@@ -61,6 +62,22 @@ public class AccountTests(SecretariArtFactory factory)
         Assert.Contains("There&#x27;s already an account with this email.", page);
         Assert.Contains("Sign in instead", page);
         Assert.Contains("account/login?email=eleni%40demo.secretariart.app", page);
+    }
+
+    // Identity's password rules can refuse a password several times over: one message, named by the field (QA, B14).
+    [Fact]
+    public async Task Register_WithAWeakPassword_LinksEveryRuleToThePasswordField()
+    {
+        HttpResponseMessage response = await factory.CreateBrowser().SubmitFormAsync("/account/register", "/account/register", new()
+        {
+            ["Input.FirstName"] = "Weak", ["Input.LastName"] = "Password", ["Input.Email"] = $"weak-{Guid.NewGuid():N}@example.com",
+            ["Input.PhoneNumber"] = "+30 690 000 0000", ["Input.Password"] = "abcdefgh", ["Input.ConfirmPassword"] = "abcdefgh",
+        });
+
+        string page = await response.Content.ReadAsStringAsync();
+        AssertErrorsLinked(page, "Passwords must have at least one digit", "Passwords must have at least one uppercase");
+        Assert.Matches(@"<input(?=[^>]*id=""password"")(?=[^>]*aria-invalid=""true"")(?=[^>]*aria-describedby=""password-error password-hint"")[^>]*>", page);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(page, @"id=""password-error"""));
     }
 
     [Fact]

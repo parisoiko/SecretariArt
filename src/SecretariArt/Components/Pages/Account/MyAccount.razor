@@ -35,19 +35,19 @@
             <div class="row g-3 mb-3">
                 <div class="col-sm-6">
                     <label for="Profile_FirstName" class="form-label">First name</label>
-                    <InputText id="Profile_FirstName" @bind-Value="Profile!.FirstName" class="form-control" autocomplete="given-name" />
-                    <ValidationMessage For="() => Profile!.FirstName" class="invalid-feedback d-block" />
+                    <InputText id="Profile_FirstName" aria-describedby="Profile_FirstName-error" @bind-Value="Profile!.FirstName" class="form-control" autocomplete="given-name" />
+                    <FieldMessage For="() => Profile!.FirstName" Id="Profile_FirstName-error" />
                 </div>
                 <div class="col-sm-6">
                     <label for="Profile_LastName" class="form-label">Last name</label>
-                    <InputText id="Profile_LastName" @bind-Value="Profile!.LastName" class="form-control" autocomplete="family-name" />
-                    <ValidationMessage For="() => Profile!.LastName" class="invalid-feedback d-block" />
+                    <InputText id="Profile_LastName" aria-describedby="Profile_LastName-error" @bind-Value="Profile!.LastName" class="form-control" autocomplete="family-name" />
+                    <FieldMessage For="() => Profile!.LastName" Id="Profile_LastName-error" />
                 </div>
             </div>
             <div class="mb-4">
                 <label for="Profile_PhoneNumber" class="form-label">Phone number</label>
-                <InputText id="Profile_PhoneNumber" type="tel" @bind-Value="Profile!.PhoneNumber" class="form-control" autocomplete="tel" />
-                <ValidationMessage For="() => Profile!.PhoneNumber" class="invalid-feedback d-block" />
+                <InputText id="Profile_PhoneNumber" aria-describedby="Profile_PhoneNumber-error" type="tel" @bind-Value="Profile!.PhoneNumber" class="form-control" autocomplete="tel" />
+                <FieldMessage For="() => Profile!.PhoneNumber" Id="Profile_PhoneNumber-error" />
             </div>
             <button type="submit" class="btn btn-primary">Save details</button>
         </EditForm>
@@ -62,20 +62,20 @@
             <input type="hidden" autocomplete="username" value="@user.Email" />
             <div class="mb-3">
                 <label for="Password_CurrentPassword" class="form-label">Current password</label>
-                <InputText id="Password_CurrentPassword" type="password" @bind-Value="Password!.CurrentPassword" class="form-control" autocomplete="current-password" />
-                <ValidationMessage For="() => Password!.CurrentPassword" class="invalid-feedback d-block" />
+                <InputText id="Password_CurrentPassword" aria-describedby="Password_CurrentPassword-error" type="password" @bind-Value="Password!.CurrentPassword" class="form-control" autocomplete="current-password" />
+                <FieldMessage For="() => Password!.CurrentPassword" Id="Password_CurrentPassword-error" />
             </div>
             <div class="mb-3">
                 <label for="Password_NewPassword" class="form-label">New password</label>
                 <InputText id="Password_NewPassword" type="password" @bind-Value="Password!.NewPassword" class="form-control" autocomplete="new-password"
-                           aria-describedby="password-hint" />
+                           aria-describedby="Password_NewPassword-error password-hint" />
                 <div id="password-hint" class="form-text">At least 8 characters, with an upper-case letter, a lower-case letter and a digit. Other devices will be signed out.</div>
-                <ValidationMessage For="() => Password!.NewPassword" class="invalid-feedback d-block" />
+                <FieldMessage For="() => Password!.NewPassword" Id="Password_NewPassword-error" />
             </div>
             <div class="mb-4">
                 <label for="Password_ConfirmPassword" class="form-label">Confirm new password</label>
-                <InputText id="Password_ConfirmPassword" type="password" @bind-Value="Password!.ConfirmPassword" class="form-control" autocomplete="new-password" />
-                <ValidationMessage For="() => Password!.ConfirmPassword" class="invalid-feedback d-block" />
+                <InputText id="Password_ConfirmPassword" aria-describedby="Password_ConfirmPassword-error" type="password" @bind-Value="Password!.ConfirmPassword" class="form-control" autocomplete="new-password" />
+                <FieldMessage For="() => Password!.ConfirmPassword" Id="Password_ConfirmPassword-error" />
             </div>
             <button type="submit" class="btn btn-primary">Change password</button>
         </EditForm>

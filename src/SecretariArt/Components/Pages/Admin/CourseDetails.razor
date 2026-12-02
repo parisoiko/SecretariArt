@@ -171,8 +171,9 @@
                 <summary><i class="bi bi-person-plus" aria-hidden="true"></i> Add students@(perClass ? "" : $" ({DisplayNames.Plural(free, "free place")})")</summary>
                 <form action="admin/@OrganizationId/courses/groups/@group.Id/students" method="post">
                     <AntiforgeryToken />
-                    @* The tick boxes and their name filter: a WebAssembly island (step 20) inside this plain form. *@
-                    <StudentPicker @rendermode="InteractiveWebAssembly"
+                    @* The tick boxes and their name filter: a WebAssembly island (step 20) inside this plain form. Its key is
+                       new on every visit (step 21), with the group id, as there is one per group. *@
+                    <StudentPicker @rendermode="InteractiveWebAssembly" @key="@($"{RenderKey}-{group.Id}")"
                                    Students="candidates.Select(s => new StudentChoice(s.Id, s.FullName, s.FullName.Language())).ToList()" />
                     <button type="submit" class="btn btn-sm btn-primary mt-2">Add to group @group.Name</button>
                 </form>
