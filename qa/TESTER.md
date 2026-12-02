@@ -521,6 +521,6 @@ to be refused too: a classroom, bundle, charge or registration that goes through
 Milestone 7's interactive parts are in: the live clash check when adding a class (round 34), the Rules summary
 (round 33), Members' filter and copy link and Add students' filter (round 32), and the payment form toggles (probes
 above). Field errors are linked to their fields, with focus on the first one (probes above). What's left is the final
-tidy-up (component tests, docs, release checks); later steps will show service refusals that belong to one field under
+tidy-up (docs, release checks); later steps will show service refusals that belong to one field under
 that field, move focus to a clash's alert, and reword .NET's and Identity's default messages. If you find a link to
 something unfinished, note it in the report.

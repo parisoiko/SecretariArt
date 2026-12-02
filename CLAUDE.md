@@ -10,8 +10,9 @@ LocalDB), ASP.NET Core Identity, Bootstrap 5.
 - `src/SecretariArt/`: Authorization, Components (App, Routes, Layout, Pages, Pages/Admin, Shared), Data (DbContext,
   DbInitializer, Migrations), Extensions (registrations, endpoints), Models, Services, ViewModels, wwwroot
 - `src/SecretariArt.Client/`: WebAssembly islands by feature, and plain code both sides share (`Text/`)
-- `tests/SecretariArt.Tests/`: service tests on in-memory SQLite (`Services/`) and `WebApplicationFactory` integration
-  tests that drive the real forms (`Integration/`, shared `SecretariArtFactory`)
+- `tests/SecretariArt.Tests/`: service tests on in-memory SQLite (`Services/`), bUnit component tests (`Components/`,
+  islands via `WebAssemblyIslandTest`) and `WebApplicationFactory` integration tests that drive the real forms
+  (`Integration/`, shared `SecretariArtFactory`)
 - `.github/workflows/ci.yml`: build + test, and build the Docker image, on every push to `main`
 - `docs/`: NOTES.md (design decisions) and README screenshots; `Dockerfile` + `docker-compose.yml` at the root
 

@@ -83,7 +83,7 @@ src/SecretariArt/
 ├── ViewComponents/   admin sidebar, main navigation
 ├── ViewModels/       one per form, [Required] always explicit
 └── Views/            Razor views
-tests/SecretariArt.Tests/   Services/ (unit) and Integration/ (whole app in memory)
+tests/SecretariArt.Tests/   Services/ (unit), Components/ (bUnit) and Integration/ (whole app in memory)
 qa/                         the QA agent's test plan and launcher
 docs/                       design notes and screenshots
 ```

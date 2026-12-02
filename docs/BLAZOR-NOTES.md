@@ -1342,7 +1342,7 @@ again (the timetable may have changed). The island only *advises*.
    also carries a marker (`<!--Blazor:{"type":"server",...}-->`) with the island's parameters, serialised and protected.
 2. **Connecting.** `blazor.web.js` opens a WebSocket to `/_blazor` (a SignalR **circuit**), and the server creates the
    island again, now interactive, from those parameters. It re-renders; `RendererInfo.IsInteractive` is now true (the
-   verdict box gets `data-live="on"`, which the browser script waits for).
+   verdict box gets `data-live="on"` once its start-up has finished, which the browser script waits for).
 3. **Each change.** The browser sends the `change` event over the circuit. The island runs `CheckAsync` on the server,
    and Blazor sends back only the DOM changes.
 
@@ -1358,7 +1358,9 @@ already on the page.)
 ### Things that are different once a component is interactive
 - **Authorization inside the component.** The page's policy ran once, for the page request. The island keeps running
   afterwards on its own connection, so it checks again that the person is an active admin of this organisation
-  (`IsActiveAdminAsync`) before loading or checking anything.
+  (`IsActiveAdminAsync`) before loading anything, and again on every change (step 22b): a circuit can stay open for
+  hours, and the person may stop being an admin, or the school stop being active. Once refused, the open form stays
+  refused until it's reloaded, so a late answer can't switch it back on.
 - **The database context.** In static rendering, a request's services live for one request. In a circuit they live as
   long as the connection, and change events can overlap. Each check therefore takes a fresh scope
   (`IServiceScopeFactory.CreateAsyncScope()`), so its own `DbContext`, and a counter drops answers that arrive after a
@@ -1761,3 +1763,109 @@ nothing linked it to the input. MVC had the same gap; QA just hadn't looked for 
 **Try it:** on Payment settings, set the due day to 31 and save. The cursor lands in the field. With Narrator on
 (Ctrl+Win+Enter), Tab away and back to hear the reason. In the developer tools, look at the field's `aria-describedby`
 and find both ids on the page.
+
+## 22b. Component tests
+Until now our islands were tested two ways: integration tests saw their **first paint** (the server's HTML, the
+parameters decoded from the marker), and browser scripts clicked them. Nothing in `dotnet test` ever clicked a role
+button or typed in a search box. This step adds **bUnit** (package `bunit` 2.15.2) and a test class per component in
+`tests/SecretariArt.Tests/Components/`.
+
+### What bUnit renders
+No browser and no server. bUnit runs a component in a **test renderer**: the same Blazor engine that runs it in the
+page, writing into an in-memory copy of the HTML instead of a real page. The test can then find elements with CSS
+selectors and fire events on them, and the component re-renders as it would live (`PeopleTableTests.cs`):
+```csharp
+IRenderedComponent<PeopleTable> cut = Render<PeopleTable>(p => p.Add(c => c.People, People));
+cut.Find("input[type=search]").Input("ελενη");
+Assert.Equal(["Ελένη Δημητρίου"], Names(cut));
+```
+`Render<T>` passes parameters as the page would; `.Input()`, `.Change()` and `.Click()` fire the events `@bind` and
+`@onclick` listen to. (`cut` is bUnit's usual name: "component under test".) Each test class inherits `BunitContext`,
+which also holds a **services** container, so a component's `@inject` can be given real or fake services.
+
+What the tests cover: the Rules summary and day bar, and the ids its fields name; the People table's pressed button
+(`aria-pressed`) and its search ignoring case and accents; Add students' filter; the payment toggles (no-show hours,
+the one-off discount fields, a course's price unit); the copy button; and who the class form's live check answers.
+
+### `RendererInfo`: say where it runs
+Our islands read `RendererInfo.IsInteractive` (the copy button stays disabled until it runs; `data-live` says the check
+is live). bUnit 2 refuses to render a component that reads it until the test says where it runs. So
+`Components/WebAssemblyIslandTest.cs` is a base class that says "in the browser, live":
+```csharp
+protected WebAssemblyIslandTest() => SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+```
+`CopyLinkButtonTests` sets it itself, to test both moments: `isInteractive: false` is the server's first paint, and
+the button must be off.
+
+### Mocking JavaScript
+In a test there's no browser, so no clipboard. bUnit puts a stand-in for `IJSRuntime` in its place, and it's
+**strict**: a JavaScript call the test hasn't planned fails the test. So the test writes down exactly what the button
+may ask of the browser (`CopyLinkButtonTests.cs`):
+```csharp
+JSInterop.SetupVoid("navigator.clipboard.writeText", Link).SetVoidResult();
+cut.Find("button").Click();
+JSInterop.VerifyInvoke("navigator.clipboard.writeText");
+```
+A second test makes the clipboard throw a `JSException` (permission refused) and checks that the button falls back to
+`prompt`. A third waits (`WaitForAssertion`) for "Link copied" to turn back into "Copy invite link" after 2 seconds.
+
+### Faking the sign-in
+`SessionFields` (the class form's live check, Interactive Server) asks "is this person an active admin of this
+organisation?" before it loads the timetable. To test that answer, `SessionFieldsTests.cs` registers the **real**
+services over in-memory SQLite in bUnit's container, and uses bUnit's stand-in for who is signed in:
+```csharp
+_auth = AddAuthorization();                                  // supplies the AuthenticationState the component awaits
+_auth.SetAuthorized(user.UserName!);
+_auth.SetClaims(new Claim(ClaimTypes.NameIdentifier, user.Id));
+SetRendererInfo(new RendererInfo("Server", isInteractive: true));
+```
+An active admin gets a verdict ("ends 11:30"). Six outsiders get none, and the room, course and group names from the
+database never appear in the markup: another school's admin, a pending admin, a student here, a teacher here, an admin
+of a school that isn't active, and someone signed out (`SetNotAuthorized()`). An admin who loses their rights while
+the form is open (made pending, or the school suspended) gets no verdict on the next change: the component now checks
+again on every change, and stays refused once refused.
+
+**Wait for something positive before testing for absence.** At first the outsider tests checked "no verdict" straight
+after `Render`. They passed, but only because SQLite answers at once: a deliberately slowed-down check still passed
+them, before the verdict had had time to appear. So `data-live="on"` now appears only once start-up (the rights check,
+the lists, the first verdict) has finished, and the tests wait for it first:
+```csharp
+cut.WaitForAssertion(() => Assert.Equal("on", cut.Find(".live-check").GetAttribute("data-live")));
+```
+Only then does "nothing here" mean nothing will come.
+
+**A real bug it found.** `SessionFields` read the user with `User.UserId()`, which **throws** when no one is signed
+in. So for a signed-out person it crashed instead of answering "not allowed". It now reads the claim directly and
+treats "no one" as an answer (`Components/Shared/SessionFields.razor`):
+```csharp
+string? userId = (await AuthenticationState).User.FindFirstValue(ClaimTypes.NameIdentifier);
+```
+In the running app `/_blazor` already requires sign-in, so no one could reach it; the component is now safe on its own.
+
+### What bUnit can't do: keep a tick
+A ticked checkbox is the **browser's own state**: the person ticks it, and nothing in our code writes `checked`. bUnit
+rebuilds its copy of the HTML from the component on every render, so a tick made in a test doesn't survive the next
+render. `StudentPickerTests` checks what it can: filtering only hides names (every `StudentIds` box stays in the form),
+and clearing the filter shows everyone again (`ClearingTheFilter_ShowsEveryoneAgain`). The whole story, "tick Maria, filter her out, add, and she's enrolled", stays
+in the browser script (`step20.mjs`), where a real browser keeps the tick.
+
+### Proving a test can fail
+A test that can't fail proves nothing. Each component's tests were run once against a deliberately broken copy of the
+component and seen to fail, then the break was undone (as step 22 did for the field-error check).
+
+### Four kinds of test, and what each is for
+| Kind | What it runs | Good for | Example |
+|---|---|---|---|
+| **Unit** (`Services/`) | One class, with in-memory SQLite where it needs data | Business rules, quickly and in detail | `TimetableGeneratorTests`: filling the gaps keeps the classes there |
+| **bUnit component** (`Components/`) | One component in a test renderer | What a component shows and does when clicked or typed in | `PeopleTableTests`: "ελενη" finds "Ελένη" |
+| **Integration** (`Integration/`) | The whole app in memory (`WebApplicationFactory`), real HTTP posts | Routing, sign-in, policies, forms and redirects together | `PaymentFlowTests`: an admin records a payment and the student is told |
+| **Browser** (`*.mjs` scripts, the QA tester) | The real app in Edge (Playwright) | JavaScript, WebAssembly starting, focus, the browser's own state, accessibility (axe) | `step20.mjs`: a ticked name stays ticked while hidden |
+
+Work down the table: test a rule as a unit if you can, and use the slower kinds for what only they can see.
+
+### What MVC had
+Nothing like it. A view couldn't run on its own, so MVC views were only tested through integration tests (their HTML)
+and the browser. Components are classes with parameters, which is what lets bUnit render one alone.
+
+**Try it:** `dotnet test --filter "FullyQualifiedName~Components"`. Then break something, say remove `@bind:event="oninput"`
+from `PeopleTable.razor`'s search box, and run it again.

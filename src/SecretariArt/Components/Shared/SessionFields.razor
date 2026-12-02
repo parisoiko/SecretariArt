@@ -1,4 +1,4 @@
-@using SecretariArt.Extensions
+@using System.Security.Claims
 @inject IServiceScopeFactory ScopeFactory
 
 @*
@@ -66,8 +66,9 @@
 </div>
 
 @* Read out when it changes (aria-live), so the result is heard as well as seen. data-live: set once this runs
-   interactively (RendererInfo), not in the HTML rendered with the page, which a browser script can wait for. *@
-<div class="live-check mb-3" aria-live="polite" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
+   interactively (RendererInfo) and has finished starting up (the rights check, the lists, the first verdict), not in
+   the HTML rendered with the page. A browser script, or a test, can wait for it. *@
+<div class="live-check mb-3" aria-live="polite" data-live="@(RendererInfo.IsInteractive && ready ? "on" : null)">
     @if (check == null)
     {
         <p class="text-muted small mb-0"><i class="bi bi-lightning" aria-hidden="true"></i> Choose the @(WithGroup ? "group, " : "")day, time and room to check them against the timetable.</p>
@@ -125,7 +126,10 @@
     private string startsText = "";
     private TimeOnly? starts => TimeOnly.TryParse(startsText, System.Globalization.CultureInfo.InvariantCulture, out TimeOnly time) ? time : null;
 
+    private string? userId;
     private bool allowed;
+    // True once start-up has finished, allowed or not (data-live waits for it).
+    private bool ready;
     private List<CourseGroup> groups = [];
     private List<Classroom> rooms = [];
     private List<DayOfWeek> days = [];
@@ -139,24 +143,32 @@
 
         // Checked again here, not only by the page's policy: an interactive component keeps running after the page
         // was sent, on a connection of its own, so it makes sure for itself that this person runs this organisation.
-        string? userId = (await AuthenticationState).User.UserId();
-        await using AsyncServiceScope scope = ScopeFactory.CreateAsyncScope();
-        allowed = userId != null && await scope.ServiceProvider.GetRequiredService<IMembershipService>().IsActiveAdminAsync(userId, OrganizationId);
-        if (!allowed)
+        // Not User.UserId(), which throws when no one is signed in: here that's an answer ("not allowed"), not a bug.
+        userId = (await AuthenticationState).User.FindFirstValue(ClaimTypes.NameIdentifier);
+        try
         {
-            return;
-        }
+            await using AsyncServiceScope scope = ScopeFactory.CreateAsyncScope();
+            allowed = await IsActiveAdminAsync(scope);
+            if (!allowed)
+            {
+                return;
+            }
 
-        OrganizationSchedule schedule = await scope.ServiceProvider.GetRequiredService<IScheduleService>().GetAsync(OrganizationId);
-        groups = schedule.Groups.Select(g => g.Group).ToList();
-        rooms = schedule.Rooms.ToList();
-        // The teaching days, and the class's own day if the rules have since dropped it, so it still shows.
-        days = schedule.Rules.TeachingDays.Days().ToList();
-        if (day is DayOfWeek chosen && !days.Contains(chosen))
-        {
-            days.Add(chosen);
+            OrganizationSchedule schedule = await scope.ServiceProvider.GetRequiredService<IScheduleService>().GetAsync(OrganizationId);
+            groups = schedule.Groups.Select(g => g.Group).ToList();
+            rooms = schedule.Rooms.ToList();
+            // The teaching days, and the class's own day if the rules have since dropped it, so it still shows.
+            days = schedule.Rules.TeachingDays.Days().ToList();
+            if (day is DayOfWeek chosen && !days.Contains(chosen))
+            {
+                days.Add(chosen);
+            }
+            await VerdictAsync();
         }
-        await CheckAsync();
+        finally
+        {
+            ready = true;
+        }
     }
 
     private Task TimeChangedAsync(ChangeEventArgs e)
@@ -165,9 +177,24 @@
         return CheckAsync();
     }
 
-    // After every change. Each check has its own scope, so its own database context: changes come in quick
-    // succession, and one context can't run two queries at once. Only the latest answer is shown.
+    // After every change. The rights are checked again first: the circuit can stay open for hours, and in that time
+    // the person may stop being an admin here, or the school may be suspended. Once refused, it stays refused.
     private async Task CheckAsync()
+    {
+        if (allowed)
+        {
+            await using AsyncServiceScope scope = ScopeFactory.CreateAsyncScope();
+            if (!await IsActiveAdminAsync(scope))
+            {
+                allowed = false;
+            }
+        }
+        await VerdictAsync();
+    }
+
+    // Each check has its own scope, so its own database context: changes come in quick succession, and one context
+    // can't run two queries at once. Only the latest answer is shown, and none once the rights are gone.
+    private async Task VerdictAsync()
     {
         int mine = ++checks;
         if (!allowed || (WithGroup ? groupId : GroupId) is not int group || day is not DayOfWeek weekday
@@ -180,9 +207,12 @@
         await using AsyncServiceScope scope = ScopeFactory.CreateAsyncScope();
         ScheduleCheck? result = await scope.ServiceProvider.GetRequiredService<IScheduleService>()
             .CheckAsync(OrganizationId, new SessionInput(group, room, weekday, time), SessionId);
-        if (mine == checks)
+        if (mine == checks && allowed)
         {
             check = result;
         }
     }
+
+    private async Task<bool> IsActiveAdminAsync(AsyncServiceScope scope) =>
+        userId != null && await scope.ServiceProvider.GetRequiredService<IMembershipService>().IsActiveAdminAsync(userId, OrganizationId);
 }
