@@ -1479,3 +1479,71 @@ known high-severity vulnerability (NuGet warning NU1903, GHSA-g27p-qf6j-c96c). B
 **Try it:** open Rules with the developer tools' Network tab open, and watch `_framework/dotnet.native…wasm` arrive.
 Then change "Day ends" and see that no request is made. Open the page source and find the `webassembly` marker with
 your rules in it.
+
+## 20. WebAssembly: the people filter, copying a link, and code shared with the server
+Three small WebAssembly islands replace the last behaviour scripts in `site.js` that worked on page data:
+- **`Members/PeopleTable.razor`**: the People table on Members, with the role buttons and the search box. The rows are
+  data (`PersonRow`), and the table shows the ones that match.
+- **`Members/CopyLinkButton.razor`**: "Copy invite link", through JavaScript interop.
+- **`Courses/StudentPicker.razor`**: "Add students" on a course's page, the tick boxes and their name filter. It sits
+  inside the group's plain form, which posts the ticked `StudentIds` to its endpoint as before.
+
+### Sharing code: `TextMatch` and `EmailBreaks` move to the client project
+The search ignores case and accents ("dimitra", "DÍMITRA" and "Dimitra" are the same; Greek capitals have no accents).
+The server has always done that with `TextMatch` (Enrolments' search, the books' search, duplicate names). The
+browser did it with a JavaScript copy of the rule in `site.js` (`peopleKey`). Two copies of one rule can drift apart,
+as the Rules summary had (QA, B8).
+
+Now `TextMatch` (and `EmailBreaks`, which `<EmailText>` and the people table both use) live in
+`SecretariArt.Client/Text`. Code in the client project is visible to both sides:
+- the **browser** runs it inside the islands;
+- the **server** references the client project, so its services and pages use the very same class.
+  `<Using Include="SecretariArt.Client.Text" />` in `SecretariArt.csproj` makes the namespace global there, so the
+  services didn't change.
+
+The rule for what can move there: **plain .NET only**, with no `DbContext`, `HttpContext` or server-only package.
+`TextMatch` needs nothing but `System.Globalization`. **Does `string.Normalize` work in the browser?** Accent folding
+relies on Unicode normalisation, and the WebAssembly runtime trims what it ships. Tested in the browser:
+"Dímitra" and "DÏMÎTRÀ" find Dimitra (`accents.mjs`).
+
+### JavaScript interop: `IJSRuntime`
+C# in the browser can't call browser APIs (the clipboard, `prompt`) itself. `IJSRuntime` calls a JavaScript function
+by name and waits for its result:
+```csharp
+await JS.InvokeVoidAsync("navigator.clipboard.writeText", Link);         // a function path from window
+await JS.InvokeAsync<string?>("prompt", "Copy this invite link:", Link);  // when there's no clipboard
+```
+No JavaScript of ours was needed: both are the browser's own functions, and a failed call (permission refused) comes
+back as a `JSException`. The button stays disabled until the island is running (`RendererInfo.IsInteractive`),
+because during prerendering there's no JavaScript runtime to call.
+
+### Lists as data, filtered in C#
+`PeopleTable` gets `List<PersonRow>` (name, initials, email, phone, roles, "is me", the name's `lang`). The page builds
+the list on the server; it is serialised into the island's marker. The island works out each person's search key once
+(`OnParametersSet`). `Shown` is just a LINQ query over the rows, re-run on every render. `@bind:event="oninput"` on the
+search box re-renders on each keystroke. Before, `site.js` hid and showed `<tr>` elements by `data-` attributes the
+server had written.
+
+The rows' role badges and wrapped emails are written by the island now, since it can't use the server's
+`<RoleBadge>` and `<EmailText>` components (they're in the server project). The markup is the same.
+
+### Parameters are base64 in the page
+A WebAssembly island's parameters are JSON, **base64-encoded** inside its marker (`"parameterValues":"…"`). The test
+that checked the invite link in a `data-link` attribute now decodes the markers.
+
+### Tests and checks
+- The integration tests still see every person, the invite code and the link (decoded from the marker).
+- `step20.mjs` in the browser:
+  - Teachers shows only teachers, and the button is pressed;
+  - the search ignores case and finds emails, "No one matches" shows when nothing does, and filtering makes no request;
+  - the clipboard holds the invite link (Playwright granted clipboard access), and the label says "Link copied" and
+    comes back;
+  - Add students: the filter narrows the names, and a ticked name stays ticked while hidden;
+  - axe on both pages.
+- `accents.mjs`: accent folding runs in the browser.
+- Older scripts updated: step 9 and step 11 wait for the islands, and step 11 also waits for enhanced navigation's
+  swap after a link. Its unfinished runs had left 4 "Browser course" courses, deleted through the app.
+- Crawl: 134 pages, 0 problems.
+
+**Try it:** on Members, search for a name without its accents, or in capitals. Press "Copy invite link" and paste
+somewhere.

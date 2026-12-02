@@ -1,5 +1,6 @@
 @page "/admin/{OrganizationId:int}/courses/{CourseId:int}"
 @inherits OrganizationPage
+@using SecretariArt.Client.Courses
 @using SecretariArt.Extensions
 @inject ICourseService CourseService
 @inject IMembershipService Memberships
@@ -170,17 +171,9 @@
                 <summary><i class="bi bi-person-plus" aria-hidden="true"></i> Add students@(perClass ? "" : $" ({DisplayNames.Plural(free, "free place")})")</summary>
                 <form action="admin/@OrganizationId/courses/groups/@group.Id/students" method="post">
                     <AntiforgeryToken />
-                    @* The name filter is in site.js: it only hides chips. *@
-                    <input type="search" class="form-control form-control-sm mb-2 student-filter" placeholder="Filter by name" aria-label="Filter students by name" />
-                    <div class="check-grid students">
-                        @foreach (var student in candidates)
-                        {
-                            <label class="check-chip" data-name="@TextMatch.Key(student.FullName)">
-                                <input type="checkbox" name="StudentIds" value="@student.Id" />
-                                <span lang="@student.FullName.Language()">@student.FullName</span>
-                            </label>
-                        }
-                    </div>
+                    @* The tick boxes and their name filter: a WebAssembly island (step 20) inside this plain form. *@
+                    <StudentPicker @rendermode="InteractiveWebAssembly"
+                                   Students="candidates.Select(s => new StudentChoice(s.Id, s.FullName, s.FullName.Language())).ToList()" />
                     <button type="submit" class="btn btn-sm btn-primary mt-2">Add to group @group.Name</button>
                 </form>
             </details>

@@ -1,6 +1,7 @@
 @page "/admin/{OrganizationId:int}/members"
 @inherits OrganizationPage
 @using Microsoft.AspNetCore.Components.Authorization
+@using SecretariArt.Client.Members
 @using SecretariArt.Extensions
 @inject IMembershipService Memberships
 @inject IRulesService Rules
@@ -27,9 +28,8 @@
     <div class="invite-bar">
         <span class="invite-bar-label">Invite code</span>
         <span class="invite-bar-code">@model.Organization.InviteCode</span>
-        <button type="button" class="btn btn-primary btn-sm invite-copy" data-link="@model.InviteLink">
-            <i class="bi bi-link-45deg" aria-hidden="true"></i> <span>Copy invite link</span>
-        </button>
+        @* Copies with the browser's clipboard, through JavaScript interop (a WebAssembly island, step 20). *@
+        <CopyLinkButton @rendermode="InteractiveWebAssembly" Link="@model.InviteLink" />
         @* A form without a model: @formname names it, @onsubmit runs on the post. It is rendered inside the heading's
            aside, through a section, and still posts to this page. *@
         <form method="post" @formname="invite-code" @onsubmit="NewInviteCodeAsync"
@@ -117,50 +117,9 @@
     </section>
 
     <section class="panel" aria-labelledby="people">
-        <div class="panel-head flex-wrap">
-            <h2 id="people">People</h2>
-            @* Filtering happens in the browser (site.js): the buttons and the search box only hide rows. *@
-            <div class="segmented" role="group" aria-label="Show">
-                <button type="button" aria-pressed="true" data-role="">All @model.People.Count</button>
-                <button type="button" aria-pressed="false" data-role="admin">Admins @model.CountWith(MembershipRole.Admin)</button>
-                <button type="button" aria-pressed="false" data-role="teacher">Teachers @model.CountWith(MembershipRole.Teacher)</button>
-                <button type="button" aria-pressed="false" data-role="student">Students @model.CountWith(MembershipRole.Student)</button>
-            </div>
-            <div class="flex-grow-1"></div>
-            <label class="search-box">
-                <i class="bi bi-search" aria-hidden="true"></i>
-                <span class="visually-hidden">Search people</span>
-                <input type="search" class="people-search" placeholder="Search by name, email or phone" />
-            </label>
-        </div>
-        <div class="table-responsive">
-            <table class="table align-middle mb-0 table-stack people-table">
-                <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Contact</th></tr></thead>
-                <tbody>
-                    @foreach (var person in model.People)
-                    {
-                        ApplicationUser user = person.First().User!;
-                        var roles = person.OrderBy(m => m.Role).Select(m => m.Role.LowerName()).ToList();
-                        <tr data-roles="@string.Join(" ", roles)" data-name="@TextMatch.Key($"{user.FullName} {user.Email} {user.PhoneNumber}")">
-                            <td data-label="Name">
-                                <span class="person">
-                                    <span class="avatar" aria-hidden="true">@user.Initials</span>
-                                    <span class="fw-medium" lang="@user.FullName.Language()">@user.FullName@(user.Id == me ? " (you)" : "")</span>
-                                </span>
-                            </td>
-                            <td data-label="Role">
-                                @foreach (var membership in person.OrderBy(m => m.Role))
-                                {
-                                    <RoleBadge Role="membership.Role" />
-                                }
-                            </td>
-                            <td data-label="Contact"><EmailText Value="@user.Email" /><div class="text-muted small">@user.PhoneNumber</div></td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        <p class="panel-body text-muted mb-0 people-none" hidden>No one matches.</p>
+        @* A WebAssembly island (SecretariArt.Client, step 20): the role buttons and the search narrow the list in the
+           browser, with the same accent-blind matching as the server's searches. *@
+        <PeopleTable @rendermode="InteractiveWebAssembly" People="PeopleRows()" />
     </section>
 
     @if (model.Rejected.Count > 0)
@@ -228,6 +187,14 @@
                 HasEnrolments: courseList.Any(c => c.Enrolled > 0)),
         };
     }
+
+    // The people, as plain rows for the browser-side table (they're serialised into the page).
+    private List<PersonRow> PeopleRows() => model!.People.Select(person =>
+    {
+        ApplicationUser user = person.First().User!;
+        return new PersonRow(user.FullName, user.FullName.Language(), user.Initials, user.Email, user.PhoneNumber,
+            person.OrderBy(m => m.Role).Select(m => m.Role.ToString()).ToList(), user.Id == me);
+    }).ToList();
 
     // The "new invite code" form: the old code and link stop working at once.
     private async Task NewInviteCodeAsync()

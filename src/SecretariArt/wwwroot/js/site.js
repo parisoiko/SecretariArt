@@ -12,52 +12,6 @@ document.addEventListener('submit', e => {
     }
 }, true);
 
-// Members: copy the invite link to share it, and say so on the button for a moment.
-document.addEventListener('click', async e => {
-    const button = e.target.closest?.('.invite-copy');
-    if (!button) return;
-    const label = button.querySelector('span');
-    try {
-        await navigator.clipboard.writeText(button.dataset.link);
-        label.textContent = 'Link copied';
-    } catch {
-        window.prompt('Copy this invite link:', button.dataset.link);
-    }
-    setTimeout(() => label.textContent = 'Copy invite link', 2000);
-});
-
-// Members: narrow the people list by role (the segmented buttons) and by name, email or phone (the search box),
-// ignoring case and accents like the server's TextMatch.Key, which wrote each row's data-name.
-const peopleKey = text => text.trim().normalize('NFD').replace(/\p{Mn}/gu, '').toLowerCase().replace(/ς/g, 'σ');
-function filterPeople() {
-    const table = document.querySelector('.people-table');
-    if (!table) return;
-    const role = document.querySelector('.segmented button[aria-pressed="true"]')?.dataset.role ?? '';
-    const term = peopleKey(document.querySelector('.people-search')?.value ?? '');
-    let shown = 0;
-    table.querySelectorAll('tbody tr').forEach(row => {
-        row.hidden = !(role === '' || row.dataset.roles.split(' ').includes(role)) || !row.dataset.name.includes(term);
-        if (!row.hidden) shown++;
-    });
-    document.querySelector('.people-none').hidden = shown > 0;
-}
-document.addEventListener('click', e => {
-    const button = e.target.closest?.('.segmented button[data-role]');
-    if (!button) return;
-    button.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
-    filterPeople();
-});
-document.addEventListener('input', e => {
-    if (e.target.matches?.('.people-search')) filterPeople();
-});
-
-// Course page, "Add students": narrow a group's long list of students by typing part of a name (same rule as above).
-document.addEventListener('input', e => {
-    if (!e.target.matches?.('.student-filter')) return;
-    const term = peopleKey(e.target.value);
-    e.target.closest('form').querySelectorAll('[data-name]').forEach(chip => chip.hidden = !chip.dataset.name.includes(term));
-});
-
 // After every page: a full load, or one of Blazor's enhanced navigations, which swap the page in place
 // ('enhancedload'; blazor.web.js has run by DOMContentLoaded, as it's the last script on the page).
 function afterPageLoad() {

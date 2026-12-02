@@ -49,7 +49,11 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         Assert.Contains("Administration", ownerHome);
         string members = await owner.GetStringAsync($"/admin/{id}/members");
         Assert.Contains(approved.InviteCode!, members);
-        Assert.Contains($"data-link=\"http://localhost/join/{approved.InviteCode}\"", members);
+        // The copy button (a WebAssembly island since step 20) gets the link as a parameter: serialised into the page's
+        // component marker as JSON, base64-encoded ("parameterValues").
+        string parameters = string.Join(" ", Regex.Matches(members, "\"parameterValues\":\"([^\"]+)\"")
+            .Select(m => System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(m.Groups[1].Value))));
+        Assert.Contains($"http://localhost/join/{approved.InviteCode}", parameters);
     }
 
     [Fact]

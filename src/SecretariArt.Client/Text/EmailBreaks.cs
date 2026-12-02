@@ -1,4 +1,4 @@
-namespace SecretariArt.Extensions;
+namespace SecretariArt.Client.Text;
 
 public static class EmailBreaks
 {

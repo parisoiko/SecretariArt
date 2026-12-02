@@ -1,4 +1,4 @@
-using SecretariArt.Extensions;
+using SecretariArt.Client.Text;
 
 namespace SecretariArt.Tests.Services;
 

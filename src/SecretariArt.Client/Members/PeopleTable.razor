@@ -1,0 +1,89 @@
+@using SecretariArt.Client.Text
+
+@*
+    The People table on Members, with its filters: by role (the segmented buttons) and by name, email or phone (the
+    search box). A WebAssembly island (step 20): the whole list is in the page already, so narrowing it needs no server.
+    The search ignores case and accents with TextMatch, the very code the server uses for its own searches. Before, a
+    JavaScript copy of that rule lived in site.js.
+
+    Rendered on the server first with every row showing, so the table is there before .NET starts in the browser.
+*@
+
+<div class="panel-head flex-wrap">
+    <h2 id="people">People</h2>
+    <div class="segmented" role="group" aria-label="Show">
+        @foreach (var (role, label) in Filters)
+        {
+            <button type="button" aria-pressed="@(role == this.role ? "true" : "false")" @onclick="() => this.role = role">
+                @label @(role == "" ? People.Count : People.Count(p => p.Roles.Contains(role)))
+            </button>
+        }
+    </div>
+    <div class="flex-grow-1"></div>
+    <label class="search-box">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <span class="visually-hidden">Search people</span>
+        @* @bind:event="oninput": the list narrows with each keystroke. *@
+        <input type="search" placeholder="Search by name, email or phone" @bind="term" @bind:event="oninput" />
+    </label>
+</div>
+<div class="table-responsive">
+    <table class="table align-middle mb-0 table-stack people-table" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
+        <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Contact</th></tr></thead>
+        <tbody>
+            @foreach (PersonRow person in Shown)
+            {
+                <tr>
+                    <td data-label="Name">
+                        <span class="person">
+                            <span class="avatar" aria-hidden="true">@person.Initials</span>
+                            <span class="fw-medium" lang="@person.Lang">@person.Name@(person.IsMe ? " (you)" : "")</span>
+                        </span>
+                    </td>
+                    <td data-label="Role">
+                        @foreach (string personRole in person.Roles)
+                        {
+                            <span class="role-badge role-@personRole.ToLowerInvariant()">@personRole</span>
+                        }
+                    </td>
+                    <td data-label="Contact">
+                        @{ IReadOnlyList<string> parts = EmailBreaks.BreakPoints(person.Email); }
+                        @for (int i = 0; i < parts.Count; i++)
+                        {
+                            if (i > 0)
+                            {
+                                <wbr />
+                            }
+                            @parts[i]
+                        }
+                        <div class="text-muted small">@person.Phone</div>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+@if (!Shown.Any())
+{
+    <p class="panel-body text-muted mb-0" role="status">No one matches.</p>
+}
+
+@code {
+    private static readonly (string Role, string Label)[] Filters =
+        [("", "All"), ("Admin", "Admins"), ("Teacher", "Teachers"), ("Student", "Students")];
+
+    [Parameter, EditorRequired] public List<PersonRow> People { get; set; } = [];
+
+    private string role = "";
+    private string term = "";
+
+    // Each person with their search key, worked out once: name, email and phone, without accents or capitals.
+    private List<(PersonRow Person, string Key)> keyed = [];
+
+    protected override void OnParametersSet() =>
+        keyed = People.Select(p => (p, TextMatch.Key($"{p.Name} {p.Email} {p.Phone}"))).ToList();
+
+    private IEnumerable<PersonRow> Shown =>
+        keyed.Where(k => (role == "" || k.Person.Roles.Contains(role)) && k.Key.Contains(TextMatch.Key(term), StringComparison.Ordinal))
+             .Select(k => k.Person);
+}

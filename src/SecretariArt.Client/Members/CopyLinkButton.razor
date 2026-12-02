@@ -1,0 +1,37 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+
+@*
+    "Copy invite link" on Members: a WebAssembly island (step 20) that calls the browser's clipboard through JavaScript
+    interop. C# can't reach browser APIs such as navigator.clipboard directly; IJSRuntime calls a JavaScript function by
+    its name, here the browser's own navigator.clipboard.writeText, so there's no script of ours to write.
+*@
+<button type="button" class="btn btn-primary btn-sm invite-copy" @onclick="CopyAsync" disabled="@(!RendererInfo.IsInteractive)">
+    <i class="bi bi-link-45deg" aria-hidden="true"></i> <span>@label</span>
+</button>
+
+@code {
+    private const string Idle = "Copy invite link";
+
+    [Parameter, EditorRequired] public string Link { get; set; } = "";
+
+    private string label = Idle;
+
+    private async Task CopyAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Link);
+            label = "Link copied";
+        }
+        catch (JSException)
+        {
+            // No clipboard (an older browser, or permission refused): show the link to copy by hand.
+            await JS.InvokeAsync<string?>("prompt", "Copy this invite link:", Link);
+            return;
+        }
+        StateHasChanged();
+        await Task.Delay(2000);
+        label = Idle;
+    }
+}

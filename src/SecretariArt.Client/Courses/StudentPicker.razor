@@ -1,0 +1,26 @@
+@using SecretariArt.Client.Text
+
+@*
+    "Add students" on a course's page: a tick box per student who could join the group, with a name filter. A
+    WebAssembly island (step 20) inside the group's plain form, which posts the ticked StudentIds to its endpoint as
+    before. The filter only hides names; a ticked student stays ticked (and posted) while hidden.
+*@
+<input type="search" class="form-control form-control-sm mb-2" placeholder="Filter by name" aria-label="Filter students by name"
+       @bind="term" @bind:event="oninput" />
+<div class="check-grid students" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
+    @foreach (StudentChoice student in Students)
+    {
+        <label class="check-chip" hidden="@(!Matches(student))">
+            <input type="checkbox" name="StudentIds" value="@student.Id" />
+            <span lang="@student.Lang">@student.Name</span>
+        </label>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public List<StudentChoice> Students { get; set; } = [];
+
+    private string term = "";
+
+    private bool Matches(StudentChoice student) => TextMatch.Contains(student.Name, term);
+}
