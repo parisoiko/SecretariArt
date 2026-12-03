@@ -31,6 +31,18 @@ public static partial class FieldErrorAssertions
         }
     }
 
+    // Milestone 8: a refusal that belongs to a field leaves no alert above the form (FormAlert's class)...
+    public static void AssertNoFormAlert(string html) => Assert.DoesNotContain("form-alert", html);
+
+    // ...and one about the whole form shows it, focusable from script (tabindex -1, for site.js), with no field marked.
+    public static void AssertFormAlert(string html, string message)
+    {
+        Match alert = Regex.Match(html, """<div id="form-alert" class="alert alert-danger form-alert[^"]*" role="alert" tabindex="-1">([^<]*)</div>""");
+        Assert.True(alert.Success, "No focusable form alert.");
+        Assert.Contains(message, WebUtility.HtmlDecode(alert.Groups[1].Value));
+        Assert.DoesNotContain("aria-invalid=\"true\"", html);
+    }
+
     private static HashSet<string> CheckInvalidFields(string html)
     {
         List<string> invalid = InvalidTags().Matches(html).Select(m => m.Value).ToList();

@@ -12,7 +12,8 @@ down. Paths are relative to `src/SecretariArt/`.
 5. [Billing that can run any time](#5-billing-that-can-run-any-time)
 6. [Check-ins that outlive their class](#6-check-ins-that-outlive-their-class)
 7. [Security](#7-security)
-8. [Testing](#8-testing)
+8. [Messages](#8-messages)
+9. [Testing](#9-testing)
 
 ---
 
@@ -148,7 +149,44 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   (Until milestone 7 this was MVC's global anti-forgery filter, and the CSP allowed inline scripts with a per-request
   nonce.)
 
-## 8. Testing
+## 8. Messages
+
+When the app says no, the person should see where and why. Since milestone 8, every refusal from a service is one of
+two kinds, and each has one place on the page:
+
+| Kind | Where it shows | Examples |
+|---|---|---|
+| **A field's** | under that field, which is marked invalid and gets the cursor; no alert at the top | a classroom name already in use (Name); a session length the rules don't allow (Session length); a group's places fewer than its students (Places); availability ending before it starts (To) |
+| **The form's** | in an alert above the fields (`<FormAlert>`), which gets the cursor | a class that clashes with another in the timetable, or falls outside the school's hours; a group or room posted from another organisation |
+
+**The rule of thumb:** if changing one field is the only fix on this form, the refusal is that field's. If the fix is a
+choice between several fields, or lies somewhere else in the app, it's the form's. So giving a group a teacher who
+already teaches when it meets goes under **Teacher** (it's the only thing on the group's form that can fix it), while
+the same clash on the class form stays in the alert (the day, the time or the room could each fix it).
+
+How it works:
+- A service names the field: `ServiceResult.Fail(message, nameof(ClassroomInput.Name))` (`Services/ServiceResult.cs`).
+  A refusal with no field is the form's.
+- The page calls `error = form.ShowRefusal(result)` (`Components/Shared/FieldMessages.cs`). If the form has that
+  field, the message goes under it, linked like the model's own messages (`aria-invalid`, `aria-describedby`), and
+  `error` stays null. Otherwise the text comes back for `<FormAlert>`. When the service and the form call a field
+  differently, the page passes a rename (Rules: the service's `TeachingDays` is the form's `Days`).
+- `site.js` puts the cursor on the first invalid field; if there's none, on the form's alert (`focusFormAlert()`), so a
+  screen reader reads the reason at once. Flash messages after a button aren't form alerts and don't take focus.
+- Availability posts to an endpoint that redirects back to My schedule, so the refusal can't stay in memory. It travels
+  in the flash cookie as a `FieldRefusal` (form, field, message, and what was typed, as read):
+  `FlashMessageService.Refuse` on the way out, `TakeRefusal` on the page.
+
+**The guard:** `ShowRefusal` puts a message on any property the form's model has, but a page only *shows* messages
+for fields it renders a message element for. A service that names a field the page forgot would make the refusal
+vanish. `EveryFieldAServiceCanName_HasAMessageTheFieldNames` (`AdministrationFlowTests`) opens each setup page and
+checks that every field its service can name has exactly one message element, named by that field's input.
+
+Rejected: a short "Please check the form" alert as well as the message under the field. On a long form it would be
+easier to spot, but two places would say the same thing, and since B14 every other field error shows only under its
+field.
+
+## 9. Testing
 
 - **Service tests** run against SQLite in memory, a fresh database for each test, with a fake `TimeProvider`, so
   "the 5th of next month" is a fixed date.

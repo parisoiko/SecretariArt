@@ -12,10 +12,7 @@
 *@
 
 <div class="rules-sections">
-    @if (Error != null)
-    {
-        <div class="alert alert-danger mb-0" role="alert">@Error</div>
-    }
+    <FormAlert Message="@Error" Class="mb-0" />
     @if (!Saved)
     {
         <div class="note-amber">

@@ -1,0 +1,21 @@
+@*
+    A refusal about the whole form, above its fields: a clash in the timetable, say, which no single field caused
+    (milestone 8). A refusal that belongs to one field goes under that field instead (FieldMessages.ShowRefusal).
+    Focusable from script only (tabindex -1): after a refused save with no invalid field, site.js moves the cursor here,
+    so a screen reader reads the reason at once. The id lets it find the alert again if an island replaces it.
+*@
+@if (Message != null)
+{
+    <div id="@Id" class="alert alert-danger form-alert @Class" role="alert" tabindex="-1">@Message</div>
+}
+
+@code {
+    // The refusal, or null when there's none.
+    [Parameter] public string? Message { get; set; }
+
+    // Unique on the page.
+    [Parameter] public string Id { get; set; } = "form-alert";
+
+    // Spacing and size for where it sits (e.g. "small", "mb-0").
+    [Parameter] public string? Class { get; set; }
+}

@@ -90,7 +90,8 @@ public class ClassroomService(SecretariArtDbContext db) : IClassroomService
         (await db.Classrooms.Where(c => c.OrganizationId == organizationId && c.Id != exceptId).Select(c => c.Name).ToListAsync())
             .Any(n => TextMatch.SameName(n, name));
 
-    private static ServiceResult NameTaken(string name) => ServiceResult.Fail($"There's already a classroom called {name.Trim()}.");
+    private static ServiceResult NameTaken(string name) =>
+        ServiceResult.Fail($"There's already a classroom called {name.Trim()}.", nameof(ClassroomInput.Name));
 
     private static readonly ServiceResult NotFound = ServiceResult.Fail("We couldn't find that classroom.");
 }

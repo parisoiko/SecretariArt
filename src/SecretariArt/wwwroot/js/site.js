@@ -55,7 +55,21 @@ function focusFirstInvalidField() {
     return true;
 }
 
-// Two things take focus back from that field to the page while it loads, and the field gets it again if the person
+// A refused save with no field to blame (a clash in the timetable): move focus to the form's alert, so a screen reader
+// reads the reason at once, rather than nothing until the person goes looking (milestone 8). Only the alert of a refused
+// form (.form-alert, focusable with tabindex -1), not the flash messages, which report what a button did. In the part
+// of the page the address points to, if any. Returns whether there was one.
+function focusFormAlert() {
+    const target = hashTarget();
+    const alerts = [...document.querySelectorAll('.form-alert')].filter(a => a.getClientRects().length > 0);
+    const alert = (target && alerts.find(a => target.contains(a))) || alerts[0];
+    if (!alert) return false;
+    alert.focus();
+    keepFocus(alert);
+    return true;
+}
+
+// Two things take focus back from that field (or alert) to the page while it loads, and the field gets it again if the person
 // hasn't moved on (nothing else has focus, and they haven't clicked or focused anything else):
 // - the browser's jump to the address's #part, after the page has loaded (B10/B11: the form posts to its own section);
 // - an interactive island (WebAssembly, or Interactive Server) starting a few seconds later: it replaces the fields
@@ -95,11 +109,12 @@ function keepFocus(field) {
 document.addEventListener('DOMContentLoaded', () => {
     afterPageLoad();
     // A full load: the browser's own autofocus is skipped once something has focus, so the field with a problem wins.
-    focusFirstInvalidField();
+    // An invalid field comes first: when there is one, the refusal is about it.
+    focusFirstInvalidField() || focusFormAlert();
     window.Blazor?.addEventListener('enhancedload', () => {
         afterPageLoad();
         stopKeepingFocus();
-        if (focusFirstInvalidField()) return;
+        if (focusFirstInvalidField() || focusFormAlert()) return;
         // A full load starts reading at the top of the new page; a swap leaves focus on the link that was clicked, so
         // a screen reader wouldn't hear that the page changed. Move focus to the page's heading, as single-page apps
         // do (and as Blazor's FocusOnNavigate does for interactive pages). Not for a jump to a part of the page.

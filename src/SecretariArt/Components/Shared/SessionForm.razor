@@ -11,10 +11,8 @@
 
 <EditForm Model="Input" FormName="@FormName" OnValidSubmit="OnValidSubmit" method="post" novalidate Context="form">
     <DataAnnotationsValidator />
-    @if (Error != null)
-    {
-        <div class="alert alert-danger small" role="alert">@Error</div>
-    }
+    @* Every refusal here is the whole form's: ScheduleChecker's problems (clashes, the rules) and a forged group or room. *@
+    <FormAlert Message="@Error" Class="small" />
     @* After a refused post, the messages for each field go to the island, which shows them under their fields. A new
        key on each request, as for the WebAssembly islands (step 21): following the same tab again starts the island over
        from what the server rendered, rather than keeping a choice that was never saved. *@
@@ -38,7 +36,7 @@
     [Parameter] public int? SessionId { get; set; }
     [Parameter] public int? MovingGroupId { get; set; }
 
-    // What the service refused, above the fields.
+    // What the service refused, above the fields; site.js moves the cursor to it.
     [Parameter] public string? Error { get; set; }
 
     // New with each request: a static page builds its components afresh every time.

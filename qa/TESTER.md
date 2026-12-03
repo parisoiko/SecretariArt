@@ -514,6 +514,48 @@ island is a part of a page that reacts while you choose or type, with no Save. E
   screen reader; whether the Books search finds a payer by email; and the space before "·" in the Schedule tab's
   summary. File each one that's still so.
 
+### Milestone 8: plain messages (round 38, run once the milestone is done)
+When the app refuses a save, the reason now shows where the fix is. A refusal that one field can fix shows **under that
+field only** (no alert at the top), the field is marked invalid, and the cursor lands in it. A refusal about the whole
+form (a clash in the timetable) shows in a red alert above the fields, and the cursor lands on the alert. These are
+refusals the server makes after reading the data (a name already in use, a rule the school set), not the checks for
+empty or malformed fields that the "field errors and focus" probes already cover.
+
+To check a field, use `browser_evaluate` as in those probes: `aria-invalid` is `"true"`, the first id in
+`aria-describedby` holds the message you see, and `document.activeElement` is the field. "No alert" means no visible
+`.form-alert` and no other red box above the form. Everything in this round should be refused: nothing is saved.
+
+38. **Refusals under their field, or in the alert.** As the admin of one organisation (note which in the ledger):
+    - **Classrooms:** Add a classroom with the name of one that exists (try it in different capitals too). Expected:
+      "There's already a classroom called …" under Name, cursor in Name, no alert, what you typed kept.
+    - **Courses:** Add a course with an existing course's name: under Name. Then a new name with a session length the
+      Rules don't allow (longer than the longest session, or not a multiple of the start-time step): under "Session
+      length (minutes)". Then more sessions per week than the Rules allow: under "Sessions per week".
+    - **Groups:** on a course's page, edit a group with students and set Places below the number enrolled: under Places.
+      Rename a group to another group's name in the same course: under "Group name".
+    - **The group teacher clash:** find two groups (any courses) whose classes meet at the same time with different
+      teachers. Edit one and choose the other's teacher. Expected: "That teacher already teaches …, when this group
+      meets" under **Teacher**, cursor there, no alert, and the group keeps its old teacher.
+    - **Bundles:** Add a bundle with an existing bundle's name: under Name.
+    - **Rules:** set "Classes start on" every 30 minutes and the shortest session to 45: "Session lengths must be
+      multiples of the 30-minute step" under the shortest session. Then a longest session longer than the teaching day
+      (for example a day of 09:00–11:00 and a longest session of 180): under the longest session. Each time, no alert,
+      and the island's "In short" still shows (wait about 5 seconds, then check the field is still invalid with the cursor
+      in it). Leave the Rules as they were.
+    - **Add a class, a clash** (Schedule): put a class in a room already in use at that day and time. Expected: "Can't
+      go here" in the red alert above the fields, the cursor on the alert (`document.activeElement` is the
+      `.form-alert`), no field marked invalid, and your choices kept. The same for **Move it** on an existing class.
+      Nothing in the timetable changes.
+    - **Availability** (as a teacher, `multi-1` or `teacher-*`, on My schedule → Availability): add a time with To
+      before From (for example 12:00 to 09:00). Expected: back on the Availability tab at that organisation's form,
+      "The end time must be after the start time." under **To**, the cursor in To, the day and both times as you typed
+      them, and no message at the top of the page. Reload: the message is gone (it shows once). If the teacher is in two
+      organisations, the message shows only under the form you used.
+    - **The cursor stays put:** after any refusal above, click or Tab elsewhere straight away: focus must not jump back.
+    - **No vanished refusal:** on every page above, a refused save always says why somewhere you can see. A page that
+      reloads with nothing changed and no message is a finding (with what you typed).
+    - `browser_console_messages` on each page: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -590,15 +632,25 @@ member approved or rejected with JavaScript off, a Rules change you saved and pu
 (and removed again), a new invite code if one was made, and the G8/G9 drafts (time taken, classes per day, discarded).
 An Enter in Add students' filter should add no one; if it does, note who was added.
 
+## Ledger for milestone 8
+Add a "Milestone 8" section: the organisation and teacher you used, and the two groups for the teacher clash. Round 38
+should save nothing. If a classroom, course, group change, bundle, Rules change, class or availability goes through by
+mistake, note it there (it's a finding too) and put it back. Note the Rules as they were before you started.
+
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
 islands are tested in rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37 (which
 also covers the release checks: filters that appear once their island starts, and the navigation on error pages);
 don't add new rounds for them.
-The next QA run covers the next small steps and B6, each with its own probes when it lands:
-- service refusals that belong to one field shown under that field, and focus moved to the alert for a clash;
-- our own wording for .NET's and Identity's default messages (for example a number field given letters), including
-  B15, the register page's password messages;
+Milestone 8 (plain messages) has one QA run at its end, round 38. Its first step (refusals under their field on the
+setup pages, availability and the class form; the cursor on the alert for a clash) is in round 38 already. Add to
+round 38 as the next steps land:
+- step 2: the same for payments and organisations (payment settings, prices, named and one-off discounts, record
+  payment, organisation request, join code);
+- step 3: our own wording for .NET's and Identity's default messages (for example a number field given letters),
+  including B15, the register page's password messages.
+
+After that:
 - B6: removing a member from an organisation (then the "live check after rights are lost" probe in round 37 can run).
 
 If you find a link to something unfinished, note it in the report.

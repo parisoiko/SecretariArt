@@ -26,11 +26,8 @@
     <h2 class="section-title">@heading</h2>
     <EditForm Model="Input" FormName="course" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
         <DataAnnotationsValidator />
-        @if (error != null)
-        {
-            @* A refusal from the service: a name in use, or a length the rules don't allow. *@
-            <div class="alert alert-danger" role="alert">@error</div>
-        }
+        @* A refusal from the service: under its field (a name in use, a length the rules don't allow), or here. *@
+        <FormAlert Message="@error" />
 
         <div class="mb-3">
             <label for="name" class="form-label">Name</label>
@@ -84,16 +81,19 @@
             }
             else
             {
+                @* Each box names the group's message, as a bundle's courses do. *@
                 <div class="check-grid">
                     @foreach (var teacher in teachers)
                     {
                         <label class="check-chip">
-                            <input type="checkbox" name="Input.TeacherIds" value="@teacher.Id" checked="@Input.TeacherIds.Contains(teacher.Id)" />
+                            <input type="checkbox" name="Input.TeacherIds" value="@teacher.Id" checked="@Input.TeacherIds.Contains(teacher.Id)"
+                                   aria-invalid="@context.Invalid(() => Input.TeacherIds)" aria-describedby="teachers-error" />
                             <span lang="@teacher.FullName.Language()">@teacher.FullName</span>
                         </label>
                     }
                 </div>
             }
+            <FieldMessage For="() => Input.TeacherIds" Id="teachers-error" />
         </fieldset>
 
         <button type="submit" class="btn btn-primary">@(CourseId == null ? "Add course" : "Save")</button>
@@ -136,14 +136,14 @@
         heading = $"Edit {course.Name}";
     }
 
-    private async Task SaveAsync()
+    private async Task SaveAsync(EditContext form)
     {
         ServiceResult result = CourseId is int id
             ? await CourseService.UpdateAsync(OrganizationId, id, Input!.ToInput())
             : await CourseService.CreateAsync(OrganizationId, Input!.ToInput());
         if (!result.Succeeded)
         {
-            error = result.Error;
+            error = form.ShowRefusal(result);
             return;
         }
         Flash.Report(HttpContext, result);

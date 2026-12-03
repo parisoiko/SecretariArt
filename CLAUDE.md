@@ -81,6 +81,9 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `.RequireAntiforgeryToken()`, and a plain `<form>` there needs `<AntiforgeryToken />`. `[Required]` is always explicit
   on view models. Amounts are posted as text and read with `MoneyText`. After a post: `FlashMessageService` (a
   protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); `returnUrl` only through `LocalUrls`.
+- Refusals: one that belongs to one field names it (`ServiceResult.Fail(msg, nameof(XInput.Y))`) and the page shows it
+  with `error = form.ShowRefusal(result, renames?)` (under the field, no alert); whole-form ones (clashes) go to
+  `<FormAlert Message="@error" />`. Via an endpoint redirect: `FlashMessageService.Refuse`/`TakeRefusal`.
 - A page whose data loads asynchronously starts with `@if (data == null) { return; }`: the first render runs before
   loading finishes (an admin page with a posted form: `@if (!Loaded || Input == null)`, because on a post the posted
   model is filled before loading ends). Layout components that use the database inherit `OwningComponentBase`.

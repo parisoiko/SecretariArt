@@ -208,6 +208,8 @@ public sealed class ScheduleServiceTests : IDisposable
         Assert.Contains("Athens doesn't teach on Saturdays", saturday.Error);
         Assert.Contains("Classes must fit between 09:00 and 18:00 (see Rules); this one would end at 19:00.", late.Error);
         Assert.Contains("Classes start every 15 minutes from 09:00", offGrid.Error);
+        // ScheduleChecker's problems are the whole form's: they stay in the alert (milestone 8).
+        Assert.All([saturday, late, offGrid], r => Assert.Null(r.Field));
         Assert.Empty(_db.ClassSessions);
     }
 
@@ -431,6 +433,8 @@ public sealed class ScheduleServiceTests : IDisposable
         ServiceResult result = await _courses.UpdateGroupAsync(_org, drawing, new GroupInput("A", 10, _teacher.Id));
 
         Assert.Contains("That teacher already teaches Acting (group A) on Monday 10:00–12:00", result.Error);
+        // Under the Teacher field: the only thing on the group's form that can fix it (the owner's decision, milestone 8).
+        Assert.Equal(nameof(GroupInput.TeacherId), result.Field);
     }
 
     [Fact]
@@ -478,7 +482,9 @@ public sealed class ScheduleServiceTests : IDisposable
 
         Assert.Equal("Saved: Monday 09:00–15:00 (joined with what you'd already posted).", merged.Message);
         Assert.False(notThere.Succeeded);
+        Assert.Null(notThere.Field);
         Assert.False(backwards.Succeeded);
+        Assert.Equal(nameof(AvailabilityInput.To), backwards.Field);
         Assert.Single(_db.TeacherAvailability);
     }
 

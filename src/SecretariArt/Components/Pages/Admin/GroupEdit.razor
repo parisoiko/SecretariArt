@@ -26,10 +26,8 @@
     <h2 class="section-title">@heading</h2>
     <EditForm Model="Input" FormName="group" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
         <DataAnnotationsValidator />
-        @if (error != null)
-        {
-            <div class="alert alert-danger" role="alert">@error</div>
-        }
+        @* A refusal about the whole form (the teacher already teaches then); one about a field is under it. *@
+        <FormAlert Message="@error" />
 
         <div class="row g-3 mb-3">
             <div class="col-sm-6">
@@ -49,13 +47,14 @@
         </div>
         <div class="mb-4">
             <label for="teacher" class="form-label">Teacher</label>
-            <InputSelect id="teacher" aria-describedby="teacher-help" @bind-Value="Input.TeacherId" class="form-select">
+            <InputSelect id="teacher" aria-describedby="teacher-error teacher-help" @bind-Value="Input.TeacherId" class="form-select">
                 <option value="">Not decided yet</option>
                 @foreach (var teacher in courseTeachers)
                 {
                     <option value="@teacher.Id">@teacher.FullName</option>
                 }
             </InputSelect>
+            <FieldMessage For="() => Input.TeacherId" Id="teacher-error" />
             <div class="form-text" id="teacher-help">
                 @if (courseTeachers.Count == 0)
                 {
@@ -126,14 +125,14 @@
             .Where(t => teacherIds.Contains(t.Id)).ToList();
     }
 
-    private async Task SaveAsync()
+    private async Task SaveAsync(EditContext form)
     {
         ServiceResult result = GroupId is int groupId
             ? await CourseService.UpdateGroupAsync(OrganizationId, groupId, Input!.ToInput())
             : await CourseService.CreateGroupAsync(OrganizationId, course!.Id, Input!.ToInput());
         if (!result.Succeeded)
         {
-            error = result.Error;
+            error = form.ShowRefusal(result);
             return;
         }
         Flash.Report(HttpContext, result);

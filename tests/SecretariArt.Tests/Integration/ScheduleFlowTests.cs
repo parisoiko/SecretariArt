@@ -94,6 +94,8 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         });
         string clashPage = await PageAsync(clash);
         Assert.Contains("Studio A is taken by Movement for actors (group A) on Tuesday 18:00–19:30.", clashPage);
+        // A clash is the whole form's: the alert above the fields, which site.js focuses (milestone 8).
+        AssertFormAlert(await clash.Content.ReadAsStringAsync(), "Studio A is taken by Movement for actors (group A)");
         // Refused: the form comes back as it was filled in.
         Assert.Contains($"<option value=\"{stageCombat}\" selected>", clashPage);
         // Step 18: the fields are an Interactive Server island (a "server" component marker in the page), and its
@@ -163,6 +165,73 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
             ["OrganizationId"] = Patras.ToString(), ["Day"] = nameof(DayOfWeek.Wednesday), ["From"] = "15:00", ["To"] = "19:00",
         });
         Assert.Contains("You can post availability only where you're an approved teacher.", await PageAsync(patras));
+    }
+
+    // Milestone 8: moving a class onto another's room and time is a clash, the whole form's: the alert, no field.
+    [Fact]
+    public async Task MovingAClassOntoAnother_ShowsTheFormsAlert()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        var sessions = factory.Query(db => db.ClassSessions.Where(s => s.OrganizationId == Athens).OrderBy(s => s.Id)
+            .Select(s => new { s.Id, s.GroupId, s.ClassroomId, s.Day, s.Starts, s.Ends }).ToList());
+        var moving = sessions[0];
+        var other = sessions.First(s => s.GroupId != moving.GroupId);
+        string edit = $"/admin/{Athens}/schedule/{moving.Id}/edit";
+
+        try
+        {
+            HttpResponseMessage refused = await admin.SubmitFormAsync(edit, edit, new()
+            {
+                ["_handler"] = "move", ["Input.Day"] = other.Day.ToString(), ["Input.Starts"] = other.Starts.ToString("HH:mm"),
+                ["Input.ClassroomId"] = other.ClassroomId.ToString(),
+            });
+            Assert.Equal(edit, refused.RequestMessage!.RequestUri!.AbsolutePath);
+            AssertFormAlert(await refused.Content.ReadAsStringAsync(), "is taken by");
+            var now = factory.Query(db => db.ClassSessions.Where(s => s.Id == moving.Id).Select(s => new { s.Day, s.Starts, s.ClassroomId }).Single());
+            Assert.Equal((moving.Day, moving.Starts, moving.ClassroomId), (now.Day, now.Starts, now.ClassroomId));
+        }
+        finally
+        {
+            // Should the move ever be saved, the class goes back where it was, for the tests after this one.
+            factory.Query(db =>
+            {
+                ClassSession session = db.ClassSessions.Single(s => s.Id == moving.Id);
+                (session.Day, session.Starts, session.Ends, session.ClassroomId) = (moving.Day, moving.Starts, moving.Ends, moving.ClassroomId);
+                return db.SaveChanges();
+            });
+        }
+    }
+
+    // Milestone 8: an end before the start is the To field's fault. The endpoint sends it back to that organisation's
+    // form (#availability-{id}), under To and linked to it, with the times as typed; nothing at the top of the page.
+    [Fact]
+    public async Task AvailabilityEndingBeforeItStarts_IsShownUnderTo_AsTyped()
+    {
+        HttpClient teacher = await SignedInAsync(Dimitra);
+        int athens = Athens;
+        int before = factory.Query(db => db.TeacherAvailability.Count());
+
+        HttpResponseMessage refused = await teacher.SubmitFormAsync("/schedule?tab=availability", "/schedule/availability", new()
+        {
+            ["OrganizationId"] = athens.ToString(), ["Day"] = nameof(DayOfWeek.Thursday), ["From"] = "16:00", ["To"] = "10:15",
+        });
+        string page = await refused.Content.ReadAsStringAsync();
+        Assert.Equal("/schedule", refused.RequestMessage!.RequestUri!.AbsolutePath);
+        AssertErrorsLinked(page, new Dictionary<string, string> { [$"to-{athens}"] = "The end time must be after the start time." });
+        Assert.DoesNotContain("alert-warning", page); // the flash problem at the top
+        // As typed, in Athens' form (not another organisation's, which keeps its own defaults).
+        int start = page.IndexOf($"id=\"availability-{athens}\"", StringComparison.Ordinal);
+        Assert.True(start > 0, "No Athens availability form.");
+        string athensForm = page[start..page.IndexOf("</form>", start, StringComparison.Ordinal)];
+        Assert.Matches($"id=\"from-{athens}\"[^>]*value=\"16:00\"|value=\"16:00\"[^>]*id=\"from-{athens}\"", athensForm);
+        Assert.Matches($"id=\"to-{athens}\"[^>]*value=\"10:15\"|value=\"10:15\"[^>]*id=\"to-{athens}\"", athensForm);
+        Assert.Matches("""<option value="Thursday" selected>""", athensForm);
+        Assert.Equal(before, factory.Query(db => db.TeacherAvailability.Count()));
+
+        // Shown once: the next visit has the form as usual.
+        string again = await teacher.GetStringAsync("/schedule?tab=availability");
+        Assert.DoesNotContain("The end time must be after the start time.", again);
+        Assert.DoesNotContain("aria-invalid=\"true\"", again);
     }
 
     // SubmitFormAsync borrows the page's first token, so a form missing its own would still pass the other tests;

@@ -1,4 +1,5 @@
 using System.Globalization;
+using SecretariArt.Components.Pages;
 using SecretariArt.Services;
 
 namespace SecretariArt.Extensions;
@@ -19,9 +20,22 @@ public static class MyScheduleEndpoints
                         & Enum.TryParse(form["Day"], out DayOfWeek day) & Enum.IsDefined(day)
                         & TimeOnly.TryParse(form["From"], CultureInfo.InvariantCulture, out TimeOnly from)
                         & TimeOnly.TryParse(form["To"], CultureInfo.InvariantCulture, out TimeOnly to);
-                    flash.Report(request.HttpContext, read
+                    ServiceResult result = read
                         ? await availability.AddAsync(request.HttpContext.User.UserId(), new AvailabilityInput(organizationId, day, from, to))
-                        : ServiceResult.Fail("Choose the organisation and the day, and enter both times."));
+                        : ServiceResult.Fail("Choose the organisation and the day, and enter both times.");
+                    if (result.Field != null)
+                    {
+                        // One field's (the end before the start): back to that organisation's form, under the field,
+                        // with what was typed, as read (never the raw post) (milestone 8).
+                        string formId = MySchedule.AvailabilityForm(organizationId);
+                        flash.Refuse(request.HttpContext, new FieldRefusal(formId, result.Field, result.Error ?? "", new Dictionary<string, string>
+                        {
+                            ["Day"] = day.ToString(), ["From"] = from.ToString("HH:mm", CultureInfo.InvariantCulture),
+                            ["To"] = to.ToString("HH:mm", CultureInfo.InvariantCulture),
+                        }));
+                        return Results.LocalRedirect($"/schedule?tab=availability#{formId}");
+                    }
+                    flash.Report(request.HttpContext, result);
                     return Results.LocalRedirect("/schedule?tab=availability");
                 })
             .RequireAuthorization()

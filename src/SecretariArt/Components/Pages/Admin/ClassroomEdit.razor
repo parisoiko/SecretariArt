@@ -25,11 +25,9 @@
     <h2 class="section-title">@heading</h2>
     <EditForm Model="Input" FormName="classroom" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
         <DataAnnotationsValidator />
-        @if (error != null)
-        {
-            @* A refusal from the service (e.g. a name already in use), shown above the form with what was typed kept. *@
-            <div class="alert alert-danger" role="alert">@error</div>
-        }
+        @* A refusal from the service about the whole form, above it with what was typed kept. One about a field (a
+           name already in use) is under that field instead (FieldMessages.ShowRefusal). *@
+        <FormAlert Message="@error" />
 
         <div class="row g-3 mb-3">
             <div class="col-sm-8">
@@ -120,14 +118,14 @@
         heading = $"Edit {classroom.Name}";
     }
 
-    private async Task SaveAsync()
+    private async Task SaveAsync(EditContext form)
     {
         ServiceResult result = ClassroomId is int id
             ? await ClassroomService.UpdateAsync(OrganizationId, id, Input!.ToInput())
             : await ClassroomService.CreateAsync(OrganizationId, Input!.ToInput());
         if (!result.Succeeded)
         {
-            error = result.Error;
+            error = form.ShowRefusal(result);
             return;
         }
         Flash.Report(HttpContext, result);

@@ -113,7 +113,47 @@ public sealed class AdministrationServiceTests : IDisposable
 
         Assert.False(result.Succeeded);
         Assert.Equal("The day must end after it starts.", result.Error);
+        // Under the field it's about (milestone 8).
+        Assert.Equal(nameof(RulesInput.DayEnds), result.Field);
         Assert.False(await _rules.HasSavedAsync(_org));
+    }
+
+    // Every refusal of the rules names the field it's about, so the form shows it there (milestone 8): the second of
+    // two fields compared, or the term date that's missing.
+    [Theory]
+    [InlineData("no days", nameof(RulesInput.TeachingDays))]
+    [InlineData("step", nameof(RulesInput.SlotMinutes))]
+    [InlineData("shortest longer", nameof(RulesInput.MaxSessionMinutes))]
+    [InlineData("shortest off the step", nameof(RulesInput.MinSessionMinutes))]
+    [InlineData("longest off the step", nameof(RulesInput.MaxSessionMinutes))]
+    [InlineData("longest too long", nameof(RulesInput.MaxSessionMinutes))]
+    [InlineData("per week", nameof(RulesInput.MaxSessionsPerWeek))]
+    [InlineData("term backwards", nameof(RulesInput.TermEnds))]
+    [InlineData("no term end", nameof(RulesInput.TermEnds))]
+    [InlineData("no term start", nameof(RulesInput.TermStarts))]
+    public async Task EachRefusalOfTheRules_NamesItsField(string mistake, string field)
+    {
+        var fine = new RulesInput(TeachingDays.Monday, new TimeOnly(9, 0), new TimeOnly(18, 0), 15, 45, 180, 1, 5, 0, null, null, null);
+        var term = new DateOnly(2026, 9, 1);
+        RulesInput input = mistake switch
+        {
+            "no days" => fine with { TeachingDays = TeachingDays.None },
+            "step" => fine with { SlotMinutes = 7 },
+            "shortest longer" => fine with { MinSessionMinutes = 120, MaxSessionMinutes = 60 },
+            "shortest off the step" => fine with { MinSessionMinutes = 50 },
+            "longest off the step" => fine with { MaxSessionMinutes = 170 },
+            "longest too long" => fine with { DayEnds = new TimeOnly(11, 0) },
+            "per week" => fine with { MinSessionsPerWeek = 4, MaxSessionsPerWeek = 2 },
+            "term backwards" => fine with { TermStarts = term, TermEnds = term.AddDays(-1) },
+            "no term end" => fine with { TermStarts = term },
+            _ => fine with { TermEnds = term },
+        };
+
+        ServiceResult result = await _rules.SaveAsync(_org, input);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal(field, result.Field);
+        Assert.True((await _rules.SaveAsync(_org, fine)).Succeeded);
     }
 
     [Fact]
@@ -141,6 +181,7 @@ public sealed class AdministrationServiceTests : IDisposable
 
         Assert.False(duplicate.Succeeded);
         Assert.Equal("There's already a classroom called studio a.", duplicate.Error);
+        Assert.Equal(nameof(ClassroomInput.Name), duplicate.Field);
         Assert.True(elsewhere.Succeeded);
     }
 
@@ -168,6 +209,8 @@ public sealed class AdministrationServiceTests : IDisposable
         Assert.StartsWith("Sessions must last between 45 min and 3 h", tooLong.Error);
         Assert.Equal("Session length must be a multiple of 15 minutes (see Rules).", offGrid.Error);
         Assert.Equal("Sessions per week must be between 1 and 5 (see Rules).", tooOften.Error);
+        Assert.Equal((nameof(CourseInput.SessionMinutes), nameof(CourseInput.SessionMinutes), nameof(CourseInput.SessionsPerWeek)),
+            (tooLong.Field, offGrid.Field, tooOften.Field));
         Assert.Empty(_db.Courses);
     }
 
@@ -182,7 +225,9 @@ public sealed class AdministrationServiceTests : IDisposable
 
         Assert.False(otherOrg.Succeeded);
         Assert.False(notApproved.Succeeded);
+        Assert.Equal(nameof(CourseInput.TeacherIds), otherOrg.Field);
         Assert.True(ok.Succeeded);
+        Assert.Equal(nameof(CourseInput.Name), (await _courses.CreateAsync(_org, Course("voice"))).Field);
     }
 
     [Fact]
@@ -193,6 +238,7 @@ public sealed class AdministrationServiceTests : IDisposable
 
         ServiceResult notOnCourse = await _courses.CreateGroupAsync(_org, courseId, new GroupInput("A", 10, second.Id));
         Assert.False(notOnCourse.Succeeded);
+        Assert.Equal(nameof(GroupInput.TeacherId), notOnCourse.Field);
         Assert.True((await _courses.CreateGroupAsync(_org, courseId, new GroupInput("A", 10, _teacher.Id))).Succeeded);
 
         ServiceResult saved = await _courses.UpdateAsync(_org, courseId, Course("Acting I", teachers: second.Id));
@@ -249,6 +295,7 @@ public sealed class AdministrationServiceTests : IDisposable
         ServiceResult swap = await _courses.UpdateGroupAsync(_org, other, new GroupInput("B", 10, both.Id));
         Assert.False(swap.Succeeded);
         Assert.Contains("enrolled as a student in this group", swap.Error);
+        Assert.Equal(nameof(GroupInput.TeacherId), swap.Field);
     }
 
     [Fact]
@@ -260,6 +307,7 @@ public sealed class AdministrationServiceTests : IDisposable
         ServiceResult duplicate = await _courses.CreateGroupAsync(_org, courseId, new GroupInput("a", 10, null));
 
         Assert.Equal("Acting I already has a group called a.", duplicate.Error);
+        Assert.Equal(nameof(GroupInput.Name), duplicate.Field);
     }
 
     [Fact]
@@ -306,9 +354,13 @@ public sealed class AdministrationServiceTests : IDisposable
         await _courses.CreateAsync(_otherOrg, Course("Their course"));
         int theirs = _db.Courses.Single(c => c.OrganizationId == _otherOrg).Id;
 
-        Assert.Equal("Choose at least one course for the bundle.", (await _courses.CreateBundleAsync(_org, new BundleInput("Year 1", null, []))).Error);
-        Assert.Equal("Choose courses from this organisation.", (await _courses.CreateBundleAsync(_org, new BundleInput("Year 1", null, [mine, theirs]))).Error);
+        ServiceResult none = await _courses.CreateBundleAsync(_org, new BundleInput("Year 1", null, []));
+        ServiceResult foreign = await _courses.CreateBundleAsync(_org, new BundleInput("Year 1", null, [mine, theirs]));
+        Assert.Equal("Choose at least one course for the bundle.", none.Error);
+        Assert.Equal("Choose courses from this organisation.", foreign.Error);
+        Assert.Equal((nameof(BundleInput.CourseIds), nameof(BundleInput.CourseIds)), (none.Field, foreign.Field));
         Assert.True((await _courses.CreateBundleAsync(_org, new BundleInput("Year 1", null, [mine]))).Succeeded);
+        Assert.Equal(nameof(BundleInput.Name), (await _courses.CreateBundleAsync(_org, new BundleInput("year 1", null, [mine]))).Field);
     }
 
     // ---- Enrolments ----
@@ -355,6 +407,7 @@ public sealed class AdministrationServiceTests : IDisposable
         ServiceResult result = await _courses.UpdateGroupAsync(_org, group, new GroupInput("A", 1, null));
 
         Assert.Equal("Group A already has 2 students; its places can't be fewer.", result.Error);
+        Assert.Equal(nameof(GroupInput.Capacity), result.Field);
     }
 
     [Fact]

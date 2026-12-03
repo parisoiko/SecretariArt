@@ -506,6 +506,14 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
             Assert.Contains("value=\"47\"", refusedPage);
             Assert.Equal(original.MinSessionMinutes, Saved().MinSessionMinutes);
 
+            // A refusal only the service makes (a length off the step): under the longest session, no alert (milestone 8).
+            HttpResponseMessage offStep = await admin.SubmitFormPairsAsync(page, page, RulesFields(original,
+                ("Input.MinSessionMinutes", "30"), ("Input.MaxSessionMinutes", "170"), ("Input.SlotMinutes", "15")));
+            string offStepPage = await offStep.Content.ReadAsStringAsync();
+            AssertErrorsLinked(offStepPage, new Dictionary<string, string> { ["max-session"] = "Session lengths must be multiples of the 15-minute step." });
+            AssertNoFormAlert(offStepPage);
+            Assert.Equal(original.MaxSessionMinutes, Saved().MaxSessionMinutes);
+
             // From wide rules (whatever earlier tests left), ending the day at noon leaves the evening classes outside it:
             // saved, and the message says so.
             var wide = new OrganizationRules
@@ -530,6 +538,185 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         OrganizationRules restored = Saved();
         Assert.Equal((original.TeachingDays, original.DayEnds, original.MaxTeachingHoursPerDay, original.TermStarts, original.TermEnds),
                      (restored.TeachingDays, restored.DayEnds, restored.MaxTeachingHoursPerDay, restored.TermStarts, restored.TermEnds));
+    }
+
+    private string GroupEditUrl(int groupId) => $"/admin/{Athens}/courses/groups/{groupId}/edit";
+
+    // Milestone 8: a refusal from the service that belongs to one field shows under that field, marked invalid and
+    // linked to it (as B14's messages are), with no alert above the form.
+    [Fact]
+    public async Task ServiceRefusals_ShowUnderTheirFields_OnClassroomsCoursesGroupsAndBundles()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        string root = $"/admin/{Athens}";
+        async Task<string> RefusedAsync(string page, Dictionary<string, string> fields)
+        {
+            HttpResponseMessage response = await admin.SubmitFormAsync(page, page, fields);
+            AssertLandedOn(page, response);
+            return await response.Content.ReadAsStringAsync();
+        }
+
+        // A classroom's name in use: under Name.
+        string room = await RefusedAsync($"{root}/classrooms/new", new()
+        {
+            ["_handler"] = "classroom", ["Input.Name"] = "main STAGE", ["Input.Capacity"] = "10", ["Input.Floor"] = nameof(FloorType.Standard),
+        });
+        AssertErrorsLinked(room, new Dictionary<string, string> { ["name"] = "There's already a classroom called main STAGE." });
+        AssertNoFormAlert(room);
+
+        // A course: the name, then a length and a frequency the rules don't allow (the model's own ranges allow them).
+        int courses = factory.Query(db => db.Courses.Count());
+        Dictionary<string, string> Course(string name, string minutes, string perWeek) => new()
+        {
+            ["_handler"] = "course", ["Input.Name"] = name, ["Input.SessionMinutes"] = minutes, ["Input.SessionsPerWeek"] = perWeek,
+        };
+        string course = await RefusedAsync($"{root}/courses/new", Course("acting i", "90", "1"));
+        AssertErrorsLinked(course, new Dictionary<string, string> { ["name"] = "There's already a course called acting i." });
+        AssertNoFormAlert(course);
+        course = await RefusedAsync($"{root}/courses/new", Course("Fencing", "5", "1"));
+        AssertErrorsLinked(course, new Dictionary<string, string> { ["minutes"] = "Sessions must last between" });
+        AssertNoFormAlert(course);
+        course = await RefusedAsync($"{root}/courses/new", Course("Fencing", "90", "14"));
+        AssertErrorsLinked(course, new Dictionary<string, string> { ["per-week"] = "Sessions per week must be between" });
+        AssertNoFormAlert(course);
+        Assert.Equal(courses, factory.Query(db => db.Courses.Count()));
+
+        // A group's places below the students already in it: under Places.
+        var group = factory.Query(db => db.CourseGroups
+            .Where(g => g.OrganizationId == Athens && g.Course!.Pricing != CoursePricing.PerClass && g.Enrolments.Count >= 2)
+            .Select(g => new { g.Id, g.Name, g.Capacity, g.TeacherId }).First());
+        string groupPage = await RefusedAsync(GroupEditUrl(group.Id), new()
+        {
+            ["_handler"] = "group", ["Input.Name"] = group.Name, ["Input.Capacity"] = "1", ["Input.TeacherId"] = group.TeacherId ?? "",
+        });
+        AssertErrorsLinked(groupPage, new Dictionary<string, string> { ["capacity"] = "its places can't be fewer" });
+        AssertNoFormAlert(groupPage);
+        Assert.Equal(group.Capacity, factory.Query(db => db.CourseGroups.Single(g => g.Id == group.Id).Capacity));
+
+        // A bundle: its name in use, then a course from another organisation (a forged post): under Courses.
+        int mine = factory.Query(db => db.Courses.First(c => c.OrganizationId == Athens).Id);
+        int theirs = factory.Query(db => db.Courses.First(c => c.OrganizationId == Patras).Id);
+        string bundle = await RefusedAsync($"{root}/bundles/new", new()
+        {
+            ["_handler"] = "bundle", ["Input.Name"] = "Year 1 – acting", ["Input.CourseIds"] = mine.ToString(),
+        });
+        AssertErrorsLinked(bundle, new Dictionary<string, string> { ["name"] = "There's already a bundle called Year 1 – acting." });
+        AssertNoFormAlert(bundle);
+        HttpResponseMessage forged = await admin.SubmitFormPairsAsync($"{root}/bundles/new", $"{root}/bundles/new",
+        [
+            new("_handler", "bundle"), new("Input.Name", "Forged"), new("Input.CourseIds", mine.ToString()), new("Input.CourseIds", theirs.ToString()),
+        ]);
+        string forgedPage = await forged.Content.ReadAsStringAsync();
+        AssertErrorsLinked(forgedPage, "Choose courses from this organisation.");
+        Assert.Contains("aria-describedby=\"courses-error\"", forgedPage);
+        AssertNoFormAlert(forgedPage);
+        Assert.False(factory.Query(db => db.Bundles.Any(b => b.Name == "Forged")));
+
+        // A course naming another school's teacher (a forged post): under Teachers, whose boxes name the message.
+        string otherTeacher = factory.Query(db => db.Memberships
+            .First(m => m.OrganizationId == Patras && m.Role == MembershipRole.Teacher && m.Status == MembershipStatus.Active).UserId);
+        string forgedCourse = await RefusedAsync($"{root}/courses/new", new()
+        {
+            ["_handler"] = "course", ["Input.Name"] = "Forged course", ["Input.SessionMinutes"] = "90", ["Input.SessionsPerWeek"] = "1",
+            ["Input.TeacherIds"] = otherTeacher,
+        });
+        AssertErrorsLinked(forgedCourse, "Choose teachers from this organisation's approved teachers.");
+        Assert.Contains("aria-describedby=\"teachers-error\"", forgedCourse);
+        AssertNoFormAlert(forgedCourse);
+        Assert.Equal(courses, factory.Query(db => db.Courses.Count()));
+
+        // A group: a teacher who isn't on its course (a forged post), then the name of another group of the course.
+        var pair = factory.Query(db => db.CourseGroups
+            .Where(g => g.OrganizationId == Athens && g.Course!.Groups.Count >= 2)
+            .Select(g => new { g.Id, g.Name, g.Capacity, g.TeacherId, Other = g.Course!.Groups.First(o => o.Id != g.Id).Name,
+                               Teachers = g.Course.Teachers.Select(t => t.TeacherId).ToList() }).First());
+        string offCourse = factory.Query(db => db.Memberships
+            .Where(m => m.OrganizationId == Athens && m.Role == MembershipRole.Teacher && m.Status == MembershipStatus.Active)
+            .Select(m => m.UserId).AsEnumerable().First(id => !pair.Teachers.Contains(id)));
+        Dictionary<string, string> Group(string name, string teacher) => new()
+        {
+            ["_handler"] = "group", ["Input.Name"] = name, ["Input.Capacity"] = pair.Capacity.ToString(), ["Input.TeacherId"] = teacher,
+        };
+        string notOnCourse = await RefusedAsync(GroupEditUrl(pair.Id), Group(pair.Name, offCourse));
+        AssertErrorsLinked(notOnCourse, new Dictionary<string, string> { ["teacher"] = "or add the teacher to the course first" });
+        AssertNoFormAlert(notOnCourse);
+        string nameInUse = await RefusedAsync(GroupEditUrl(pair.Id), Group(pair.Other.ToLowerInvariant(), pair.TeacherId ?? ""));
+        AssertErrorsLinked(nameInUse, new Dictionary<string, string> { ["name"] = $"already has a group called {pair.Other.ToLowerInvariant()}." });
+        Assert.Contains("aria-describedby=\"name-error\"", nameInUse);
+        AssertNoFormAlert(nameInUse);
+        var unchanged = factory.Query(db => db.CourseGroups.Where(g => g.Id == pair.Id).Select(g => new { g.Name, g.TeacherId }).Single());
+        Assert.Equal((pair.Name, pair.TeacherId), (unchanged.Name, unchanged.TeacherId));
+    }
+
+    // The guard against a refusal vanishing: ShowRefusal puts a message on any property the model has, so every field a
+    // setup page's service can name must render its message element, named by the field (or its boxes).
+    [Theory]
+    [InlineData("classrooms/new", "name")]
+    [InlineData("courses/new", "name minutes per-week teachers")]
+    [InlineData("group", "name capacity teacher")]
+    [InlineData("bundles/new", "name courses")]
+    [InlineData("rules", "days day-ends slot min-session max-session max-per-week term-starts term-ends")]
+    public async Task EveryFieldAServiceCanName_HasAMessageTheFieldNames(string page, string fields)
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        string url = page == "group"
+            ? GroupEditUrl(factory.Query(db => db.CourseGroups.First(g => g.OrganizationId == Athens).Id))
+            : $"/admin/{Athens}/{page}";
+        string html = await admin.GetStringAsync(url);
+        foreach (string field in fields.Split(' '))
+        {
+            Assert.True(html.Split($" id=\"{field}-error\"").Length - 1 == 1, $"{url}: no single #{field}-error.");
+            Assert.Matches($"""aria-describedby="(?:[^"]* )?{field}-error[ "]""", html);
+        }
+    }
+
+    // Giving a group a teacher who already teaches at its times: a clash, but only the Teacher field can fix it, so the
+    // message is under it, with no alert (the owner's decision, milestone 8).
+    [Fact]
+    public async Task AGroupsTeacherClash_IsShownUnderTeacher()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        // A taught group with a class, and a second group of its course meeting at the same time (put straight into the
+        // database: the forms would refuse it), with no teacher yet.
+        var taught = factory.Query(db => db.ClassSessions
+            .Where(s => s.OrganizationId == Athens && s.Group!.TeacherId != null)
+            .Select(s => new { s.Group!.CourseId, s.Group.TeacherId, s.ClassroomId, s.Day, s.Starts, s.Ends }).First());
+        string name = $"Twin {Guid.NewGuid().ToString("N")[..6]}";
+        int twin = factory.Query(db =>
+        {
+            var group = new CourseGroup { OrganizationId = Athens, CourseId = taught.CourseId, Name = name, Capacity = 5 };
+            db.CourseGroups.Add(group);
+            db.SaveChanges();
+            db.ClassSessions.Add(new ClassSession
+            {
+                OrganizationId = Athens, GroupId = group.Id, ClassroomId = taught.ClassroomId, Day = taught.Day, Starts = taught.Starts, Ends = taught.Ends,
+            });
+            db.SaveChanges();
+            return group.Id;
+        });
+        try
+        {
+            string page = GroupEditUrl(twin);
+            HttpResponseMessage refused = await admin.SubmitFormAsync(page, page, new()
+            {
+                ["_handler"] = "group", ["Input.Name"] = name, ["Input.Capacity"] = "5", ["Input.TeacherId"] = taught.TeacherId!,
+            });
+            AssertLandedOn(page, refused);
+            string refusedPage = await refused.Content.ReadAsStringAsync();
+            AssertErrorsLinked(refusedPage, new Dictionary<string, string> { ["teacher"] = "That teacher already teaches" });
+            Assert.Contains("aria-describedby=\"teacher-error teacher-help\"", refusedPage);
+            AssertNoFormAlert(refusedPage);
+            Assert.Null(factory.Query(db => db.CourseGroups.Single(g => g.Id == twin).TeacherId));
+        }
+        finally
+        {
+            factory.Query(db =>
+            {
+                db.ClassSessions.RemoveRange(db.ClassSessions.Where(s => s.GroupId == twin));
+                db.CourseGroups.RemoveRange(db.CourseGroups.Where(g => g.Id == twin));
+                return db.SaveChanges();
+            });
+        }
     }
 
     // The rules form's fields for these rules, one Input.Days per teaching day, with some values changed.

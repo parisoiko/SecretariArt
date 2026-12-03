@@ -34,10 +34,7 @@
     {
         <EditForm Model="Input" FormName="bundle" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate>
             <DataAnnotationsValidator />
-            @if (error != null)
-            {
-                <div class="alert alert-danger" role="alert">@error</div>
-            }
+            <FormAlert Message="@error" />
 
             <div class="mb-3">
                 <label for="name" class="form-label">Name</label>
@@ -111,14 +108,14 @@
         heading = $"Edit {bundle.Name}";
     }
 
-    private async Task SaveAsync()
+    private async Task SaveAsync(EditContext form)
     {
         ServiceResult result = BundleId is int id
             ? await Courses.UpdateBundleAsync(OrganizationId, id, Input!.ToInput())
             : await Courses.CreateBundleAsync(OrganizationId, Input!.ToInput());
         if (!result.Succeeded)
         {
-            error = result.Error;
+            error = form.ShowRefusal(result);
             return;
         }
         Flash.Report(HttpContext, result);

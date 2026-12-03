@@ -28,9 +28,9 @@ public class RulesService(SecretariArtDbContext db, TimeProvider clock) : IRules
 
     public async Task<ServiceResult> SaveAsync(int organizationId, RulesInput input)
     {
-        if (Validate(input) is string problem)
+        if (Validate(input) is ServiceResult refused)
         {
-            return ServiceResult.Fail(problem);
+            return refused;
         }
 
         OrganizationRules? rules = await db.OrganizationRules.FirstOrDefaultAsync(r => r.OrganizationId == organizationId);
@@ -66,67 +66,68 @@ public class RulesService(SecretariArtDbContext db, TimeProvider clock) : IRules
               $"{string.Join(", ", misfits)}. They're marked on the Courses tab.");
     }
 
-    private static string? Validate(RulesInput input)
+    // Each refusal names the field it's about, as the form's own checks do (RulesViewModel.Validate): a comparison is
+    // put on the field that's second in the form (the day's end, the longest session).
+    private static ServiceResult? Validate(RulesInput input)
     {
         if (input.TeachingDays == TeachingDays.None)
         {
-            return "Choose at least one teaching day.";
+            return ServiceResult.Fail("Choose at least one teaching day.", nameof(RulesInput.TeachingDays));
         }
         if (input.DayEnds <= input.DayStarts)
         {
-            return "The day must end after it starts.";
+            return ServiceResult.Fail("The day must end after it starts.", nameof(RulesInput.DayEnds));
         }
         if (!OrganizationRulesDefaults.SlotChoices.Contains(input.SlotMinutes))
         {
-            return "Choose one of the start-time steps offered.";
+            return ServiceResult.Fail("Choose one of the start-time steps offered.", nameof(RulesInput.SlotMinutes));
         }
         if (input.MinSessionMinutes > input.MaxSessionMinutes)
         {
-            return "The shortest session can't be longer than the longest.";
+            return ServiceResult.Fail("The shortest session can't be longer than the longest.", nameof(RulesInput.MaxSessionMinutes));
         }
         if (input.MinSessionMinutes % input.SlotMinutes != 0 || input.MaxSessionMinutes % input.SlotMinutes != 0)
         {
-            return $"Session lengths must be multiples of the {input.SlotMinutes}-minute step.";
+            return ServiceResult.Fail($"Session lengths must be multiples of the {input.SlotMinutes}-minute step.",
+                input.MinSessionMinutes % input.SlotMinutes != 0 ? nameof(RulesInput.MinSessionMinutes) : nameof(RulesInput.MaxSessionMinutes));
         }
         if (input.MaxSessionMinutes > (input.DayEnds - input.DayStarts).TotalMinutes)
         {
-            return "The longest session doesn't fit in the teaching day.";
+            return ServiceResult.Fail("The longest session doesn't fit in the teaching day.", nameof(RulesInput.MaxSessionMinutes));
         }
         if (input.MinSessionsPerWeek > input.MaxSessionsPerWeek)
         {
-            return "The minimum sessions per week can't be more than the maximum.";
+            return ServiceResult.Fail("The minimum sessions per week can't be more than the maximum.", nameof(RulesInput.MaxSessionsPerWeek));
         }
         if (input.TermStarts is DateOnly starts && input.TermEnds is DateOnly ends && ends <= starts)
         {
-            return "The term must end after it starts.";
+            return ServiceResult.Fail("The term must end after it starts.", nameof(RulesInput.TermEnds));
         }
         if (input.TermStarts.HasValue != input.TermEnds.HasValue)
         {
-            return "Give both term dates, or neither.";
+            return ServiceResult.Fail("Give both term dates, or neither.",
+                input.TermStarts.HasValue ? nameof(RulesInput.TermEnds) : nameof(RulesInput.TermStarts));
         }
         return null;
     }
 }
 
-// Whether a course's length and frequency fit the organisation's rules. Used when saving a course (refused) and when
-// listing courses after the rules changed (flagged).
+// Whether a course's length and frequency fit the organisation's rules. Used when saving a course (refused, under the
+// field concerned) and when listing courses after the rules changed (flagged).
 public static class CourseRules
 {
-    public static IEnumerable<string> Problems(int sessionMinutes, int sessionsPerWeek, OrganizationRules rules)
-    {
-        if (sessionMinutes < rules.MinSessionMinutes || sessionMinutes > rules.MaxSessionMinutes)
-        {
-            yield return $"Sessions must last between {DisplayNames.Minutes(rules.MinSessionMinutes)} and " +
-                         $"{DisplayNames.Minutes(rules.MaxSessionMinutes)} (see Rules).";
-        }
-        else if (sessionMinutes % rules.SlotMinutes != 0)
-        {
-            yield return $"Session length must be a multiple of {rules.SlotMinutes} minutes (see Rules).";
-        }
+    public static IEnumerable<string> Problems(int sessionMinutes, int sessionsPerWeek, OrganizationRules rules) =>
+        new[] { LengthProblem(sessionMinutes, rules), FrequencyProblem(sessionsPerWeek, rules) }.OfType<string>();
 
-        if (sessionsPerWeek < rules.MinSessionsPerWeek || sessionsPerWeek > rules.MaxSessionsPerWeek)
-        {
-            yield return $"Sessions per week must be between {rules.MinSessionsPerWeek} and {rules.MaxSessionsPerWeek} (see Rules).";
-        }
-    }
+    public static string? LengthProblem(int sessionMinutes, OrganizationRules rules) =>
+        sessionMinutes < rules.MinSessionMinutes || sessionMinutes > rules.MaxSessionMinutes
+            ? $"Sessions must last between {DisplayNames.Minutes(rules.MinSessionMinutes)} and {DisplayNames.Minutes(rules.MaxSessionMinutes)} (see Rules)."
+            : sessionMinutes % rules.SlotMinutes != 0
+                ? $"Session length must be a multiple of {rules.SlotMinutes} minutes (see Rules)."
+                : null;
+
+    public static string? FrequencyProblem(int sessionsPerWeek, OrganizationRules rules) =>
+        sessionsPerWeek < rules.MinSessionsPerWeek || sessionsPerWeek > rules.MaxSessionsPerWeek
+            ? $"Sessions per week must be between {rules.MinSessionsPerWeek} and {rules.MaxSessionsPerWeek} (see Rules)."
+            : null;
 }

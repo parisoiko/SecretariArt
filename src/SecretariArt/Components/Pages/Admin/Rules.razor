@@ -51,7 +51,10 @@
         Input ??= RulesViewModel.From(rules);
     }
 
-    private async Task SaveAsync()
+    // The service names its own field for the days (a set of flags); the form has a list of them.
+    private static readonly Dictionary<string, string> Renamed = new() { [nameof(RulesInput.TeachingDays)] = nameof(RulesViewModel.Days) };
+
+    private async Task SaveAsync(EditContext form)
     {
         // Tightening the rules can flag classes already in the timetable: count them, so the admin hears about it
         // here rather than finding out on the Schedule tab (QA, S2).
@@ -59,7 +62,7 @@
         ServiceResult result = await RulesService.SaveAsync(OrganizationId, Input!.ToInput());
         if (!result.Succeeded)
         {
-            error = result.Error;
+            error = form.ShowRefusal(result, Renamed);
             return;
         }
 

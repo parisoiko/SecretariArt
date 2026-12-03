@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Components.Forms;
+using SecretariArt.Services;
 
 namespace SecretariArt.Components.Shared;
 
@@ -27,6 +28,20 @@ public static class FieldMessages
     {
         new ValidationMessageStore(form).Add(form.Field(field), message);
         form.NotifyValidationStateChanged();
+    }
+
+    // A refusal from the service: under its field when it names one this form has (by the same name, or renamed by
+    // `fields`: the service's name → the view model's), so it shows and links like the model's own messages; null is
+    // then returned. Otherwise its text is returned, for the page's alert above the form (a clash in the timetable).
+    public static string? ShowRefusal(this EditContext form, ServiceResult result, IReadOnlyDictionary<string, string>? fields = null)
+    {
+        string? field = result.Field is string named ? fields?.GetValueOrDefault(named) ?? named : null;
+        if (field == null || form.Model.GetType().GetProperty(field) == null)
+        {
+            return result.Error;
+        }
+        form.AddMessage(field, result.Error ?? "");
+        return null;
     }
 
     // aria-invalid for a field the form's input components don't cover (plain checkboxes, InputRadio): "true" when it

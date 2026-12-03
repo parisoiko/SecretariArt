@@ -195,16 +195,19 @@ public class CourseService(
         // The other side of "a teacher can't be a student in their own group".
         if (input.TeacherId != null && await db.Enrolments.AnyAsync(e => e.GroupId == groupId && e.StudentId == input.TeacherId))
         {
-            return ServiceResult.Fail("That teacher is enrolled as a student in this group. Remove them from it first, or choose another teacher.");
+            return ServiceResult.Fail("That teacher is enrolled as a student in this group. Remove them from it first, or choose another teacher.",
+                nameof(GroupInput.TeacherId));
         }
 
-        // Sessions follow the group's teacher, so a new teacher must be free at the group's class times.
+        // Sessions follow the group's teacher, so a new teacher must be free at the group's class times. Shown under the
+        // Teacher field: it's the only thing on this form that can fix it (the owner's decision, milestone 8).
         string? previousTeacher = group.TeacherId;
         string? newTeacher = string.IsNullOrEmpty(input.TeacherId) ? null : input.TeacherId;
         bool teacherChanges = newTeacher != previousTeacher;
         if (teacherChanges && newTeacher != null && await TimetableClashes.ForTeacherAsync(db, newTeacher, group) is string clash)
         {
-            return ServiceResult.Fail($"That teacher already teaches {clash}, when this group meets. Choose another teacher, or move the classes on the Schedule tab.");
+            return ServiceResult.Fail($"That teacher already teaches {clash}, when this group meets. Choose another teacher, or move the classes on the Schedule tab.",
+                nameof(GroupInput.TeacherId));
         }
 
         Apply(group, input);
@@ -316,20 +319,24 @@ public class CourseService(
         var others = await db.Courses.Where(c => c.OrganizationId == organizationId && c.Id != courseId).Select(c => c.Name).ToListAsync();
         if (others.Any(n => TextMatch.SameName(n, input.Name)))
         {
-            return ServiceResult.Fail($"There's already a course called {input.Name.Trim()}.");
+            return ServiceResult.Fail($"There's already a course called {input.Name.Trim()}.", nameof(CourseInput.Name));
         }
 
         OrganizationRules rules = await rulesService.GetAsync(organizationId);
-        if (CourseRules.Problems(input.SessionMinutes, input.SessionsPerWeek, rules).FirstOrDefault() is string problem)
+        if (CourseRules.LengthProblem(input.SessionMinutes, rules) is string length)
         {
-            return ServiceResult.Fail(problem);
+            return ServiceResult.Fail(length, nameof(CourseInput.SessionMinutes));
+        }
+        if (CourseRules.FrequencyProblem(input.SessionsPerWeek, rules) is string frequency)
+        {
+            return ServiceResult.Fail(frequency, nameof(CourseInput.SessionsPerWeek));
         }
 
         // Only this organisation's approved teachers: a posted id from elsewhere is refused, not silently dropped.
         var teachers = (await memberships.GetActivePeopleAsync(organizationId, MembershipRole.Teacher)).Select(t => t.Id).ToHashSet();
         if (input.TeacherIds.Any(id => !teachers.Contains(id)))
         {
-            return ServiceResult.Fail("Choose teachers from this organisation's approved teachers.");
+            return ServiceResult.Fail("Choose teachers from this organisation's approved teachers.", nameof(CourseInput.TeacherIds));
         }
         return null;
     }
@@ -339,15 +346,16 @@ public class CourseService(
         string name = input.Name.Trim();
         if (course.Groups.Any(g => g.Id != groupId && TextMatch.SameName(g.Name, name)))
         {
-            return ServiceResult.Fail($"{course.Name} already has a group called {name}.");
+            return ServiceResult.Fail($"{course.Name} already has a group called {name}.", nameof(GroupInput.Name));
         }
         if (input.Capacity < enrolled && course.Pricing != CoursePricing.PerClass)
         {
-            return ServiceResult.Fail($"Group {name} already has {DisplayNames.Plural(enrolled, "student")}; its places can't be fewer.");
+            return ServiceResult.Fail($"Group {name} already has {DisplayNames.Plural(enrolled, "student")}; its places can't be fewer.",
+                nameof(GroupInput.Capacity));
         }
         if (input.TeacherId != null && course.Teachers.All(t => t.TeacherId != input.TeacherId))
         {
-            return ServiceResult.Fail($"Choose one of {course.Name}'s teachers, or add the teacher to the course first.");
+            return ServiceResult.Fail($"Choose one of {course.Name}'s teachers, or add the teacher to the course first.", nameof(GroupInput.TeacherId));
         }
         return null;
     }
@@ -357,15 +365,16 @@ public class CourseService(
         var others = await db.Bundles.Where(b => b.OrganizationId == organizationId && b.Id != bundleId).Select(b => b.Name).ToListAsync();
         if (others.Any(n => TextMatch.SameName(n, input.Name)))
         {
-            return ServiceResult.Fail($"There's already a bundle called {input.Name.Trim()}.");
+            return ServiceResult.Fail($"There's already a bundle called {input.Name.Trim()}.", nameof(BundleInput.Name));
         }
         if (input.CourseIds.Count == 0)
         {
-            return ServiceResult.Fail("Choose at least one course for the bundle.");
+            return ServiceResult.Fail("Choose at least one course for the bundle.", nameof(BundleInput.CourseIds));
         }
 
         int found = await db.Courses.CountAsync(c => c.OrganizationId == organizationId && input.CourseIds.Contains(c.Id));
-        return found == input.CourseIds.Distinct().Count() ? null : ServiceResult.Fail("Choose courses from this organisation.");
+        return found == input.CourseIds.Distinct().Count() ? null
+            : ServiceResult.Fail("Choose courses from this organisation.", nameof(BundleInput.CourseIds));
     }
 
     // ---- Helpers ----

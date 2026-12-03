@@ -44,7 +44,7 @@ public class AvailabilityService(SecretariArtDbContext db, IMembershipService me
         }
         if (input.To <= input.From)
         {
-            return ServiceResult.Fail("The end time must be after the start time.");
+            return ServiceResult.Fail("The end time must be after the start time.", nameof(AvailabilityInput.To));
         }
 
         OrganizationRules organizationRules = await rules.GetAsync(input.OrganizationId);
