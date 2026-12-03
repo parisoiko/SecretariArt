@@ -138,7 +138,7 @@ else if (tab == ScheduleTabs.Book)
                         @if (item.Mine != null)
                         {
                             <button type="submit" form="cancel-booking" name="CancelBookingId" value="@item.Mine.Id" class="btn btn-sm btn-outline-danger"
-                                    data-confirm="@CancelQuestion(item, rules, cancelBy, lateNow)">Cancel</button>
+                                    data-confirm="@CancelQuestion(item, rules, cancelBy, lateNow)" aria-label="Cancel your check-in to @ClassName(item)">Cancel</button>
                         }
                         else if (item.Left == 0)
                         {
@@ -146,7 +146,8 @@ else if (tab == ScheduleTabs.Book)
                         }
                         else
                         {
-                            <button type="submit" form="book" name="Book" value="@BookValue(item)" class="btn btn-sm btn-primary">Check in</button>
+                            <button type="submit" form="book" name="Book" value="@BookValue(item)" class="btn btn-sm btn-primary"
+                                    aria-label="Check in to @ClassName(item)">Check in</button>
                             <div class="small text-muted mt-1">@DisplayNames.Plural(item.Left, "place") left</div>
                         }
                     </div>
@@ -351,6 +352,11 @@ else @* Availability *@
     private string? Current(string name) => tab == name ? "page" : null;
 
     private static string When(DateTime time) => $"{DisplayNames.ShortDate(DateOnly.FromDateTime(time))} {time:HH:mm}";
+
+    // Names each row's button for a screen reader's list of buttons, where every one would otherwise be just "Check in"
+    // (QA, B17): "Contemporary, Tue 8 Dec 18:00".
+    private static string ClassName(ClassDate item) =>
+        $"{item.Session.Group!.Course!.Name}, {DisplayNames.ShortDate(item.Date)} {item.Session.Starts:HH:mm}";
 
     private static string BookValue(ClassDate item) => $"{item.Session.Id}|{item.Date:yyyy-MM-dd}";
 

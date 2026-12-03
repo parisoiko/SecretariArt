@@ -66,6 +66,7 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         Assert.Contains("weekly classes placed", editor);
         Assert.Contains("Acting I · A", editor);
         Assert.Contains("2 of 2 a week", editor); // Acting I A meets twice, as the course says
+        Assert.Contains("10:00–22:00 · every week from 14 Sep 2026 to 29 Jan 2027", editor); // a space before "·" (QA, B16)
 
         HttpClient student = await SignedInAsync(Giorgos);
         string week = WebUtility.HtmlDecode(await student.GetStringAsync("/schedule"));

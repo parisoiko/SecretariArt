@@ -19,6 +19,10 @@ adds the TESTER.md rounds. You may only write under `qa/reports/`.
 
 ## 2. Run the tester (PowerShell, in the background)
 `claude -p --mcp-config qa/playwright.mcp.json --allowedTools "mcp__playwright__*" "Read" "Edit(qa/reports/**)" -- "<prompt>" *> qa/reports/tester-<name>.log`
+- Windows PowerShell 5.1 truncates a native argument at inner double quotes. Write the prompt to a file in
+  `qa/reports/` and pass `-- (Get-Content qa/reports/prompt-<name>.txt -Raw)`, or keep the prompt free of `"`.
+- Tell the tester the app is already running on :5200 and that it should only use the browser. Otherwise it may
+  take itself for the operator, try to start the app, get refused and stop.
 - **Milestone run:** "Read qa/TESTER.md and follow it. Rounds 1–N are done… do the <X> rounds and probes, findings
   with ids <P>1, <P>2… in a new section of today's run report, ledger section, short summary." Use the prefix the coordinator gives you.
   Prefixes used so far: F, M, S, P, G, A, B, N.

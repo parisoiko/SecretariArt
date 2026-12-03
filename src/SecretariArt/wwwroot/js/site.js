@@ -120,3 +120,12 @@ document.addEventListener('submit', e => {
     button.disabled = true;
     button.querySelector('span').textContent = 'Working it out…';
 });
+
+// A filter box inside a form (Add students on a course): Enter in it would post the form, adding whoever is ticked.
+// It only narrows the list, so Enter does nothing there. Marked data-no-submit; listening on the document covers
+// boxes a WebAssembly island renders later.
+document.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches?.('input[data-no-submit]')) {
+        e.preventDefault();
+    }
+});

@@ -260,7 +260,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
                 BooksFilter.Paid => c.IsPaid || c.CancelledAt != null,
                 _ => true,
             })
-            .Where(c => string.IsNullOrWhiteSpace(search) || TextMatch.Contains(c.Student!.FullName, search) || TextMatch.Contains(c.Description, search))
+            .Where(c => string.IsNullOrWhiteSpace(search) || Finds(c.Student!, search) || TextMatch.Contains(c.Description, search))
             .ToList();
         // Open and overdue lists: overdue first, then the soonest due. Paid and all: the latest first.
         bool latestFirst = filter is BooksFilter.Paid or BooksFilter.All;
@@ -271,7 +271,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             .ToList();
 
         var people = SummariseStudents(students.Concat(charges.Select(c => c.Student!)).DistinctBy(s => s.Id)
-            .Where(s => string.IsNullOrWhiteSpace(search) || TextMatch.Contains(s.FullName, search)), charges, discounted, today);
+            .Where(s => string.IsNullOrWhiteSpace(search) || Finds(s, search)), charges, discounted, today);
 
         return new Books(matching, people,
             charges.Where(c => c.IsOverdue(today)).Sum(c => c.Balance),
@@ -279,6 +279,11 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             charges.SelectMany(c => c.Payments).Where(p => p.PaidOn >= month).Sum(p => p.Amount),
             today, charges.Count(c => c.IsOverdue(today)));
     }
+
+    // A student by name or email: the desk often has only the email from a bank transfer (QA, B18). Both through
+    // TextMatch, so case and accents are ignored as for names.
+    private static bool Finds(ApplicationUser student, string search) =>
+        TextMatch.Contains(student.FullName, search) || TextMatch.Contains(student.Email, search);
 
     // Each student's totals for the books, the most overdue first.
     private static List<BooksStudent> SummariseStudents(

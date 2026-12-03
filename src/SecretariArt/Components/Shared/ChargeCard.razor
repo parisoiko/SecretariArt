@@ -62,7 +62,7 @@
                 <RecordPayment OrganizationId="OrganizationId" Charge="Charge" Today="Today" ReturnUrl="@ReturnUrl" />
             }
             <details class="inline-form">
-                <summary class="btn btn-sm btn-outline-secondary"><i class="bi bi-pencil" aria-hidden="true"></i> Change</summary>
+                <summary class="btn btn-sm btn-outline-secondary" aria-label="Change @Charge.Description"><i class="bi bi-pencil" aria-hidden="true"></i> Change</summary>
                 <form action="@Address" method="post" class="inline-form-body">
                     <AntiforgeryToken />
                     <div class="mb-2">
@@ -81,7 +81,7 @@
             @if (Charge.Balance > 0)
             {
                 <details class="inline-form">
-                    <summary class="btn btn-sm btn-outline-danger"><i class="bi bi-slash-circle" aria-hidden="true"></i> Waive</summary>
+                    <summary class="btn btn-sm btn-outline-danger" aria-label="Waive @Charge.Description"><i class="bi bi-slash-circle" aria-hidden="true"></i> Waive</summary>
                     <form action="@Address/waive" method="post" class="inline-form-body">
                         <AntiforgeryToken />
                         <p class="small mb-2">Waive the @DisplayNames.Money(Charge.Balance) still owed. It stays in the books, crossed out.</p>

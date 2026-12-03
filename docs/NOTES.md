@@ -136,6 +136,11 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   for JavaScript (`eval()` stays refused). Also `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, no
   framing (`frame-ancestors 'none'` and `X-Frame-Options: DENY`), `nosniff`, a same-origin referrer policy (so invite
   links don't leak) and a `Permissions-Policy` that turns off the camera, microphone and location.
+- **Static files** are endpoints (`MapStaticAssets()` in `Program.cs`): compressed, fingerprinted and cached for good,
+  open to signed-out visitors (the sign-in page's CSS) and outside the rate limits. There's no `<ImportMap />`, because
+  it's an inline script the CSP would refuse; Blazor finds its files without it. `appsettings.json` turns off the
+  Development catch-all for files added while running (`DisableStaticAssetNotFoundRuntimeFallback`), which had turned
+  `GET /account/logout` from 405 into 404; the cost is that a new file in `wwwroot` needs a rebuild.
 - **CSRF:** every form carries an anti-forgery token, and `UseAntiforgery()` checks it. Blazor pages refuse a bad or
   missing token by themselves; the minimal-API endpoints that answer shared forms (sign-out, approve, record payment…)
   are marked `.RequireAntiforgeryToken()` (`Extensions/AntiforgeryEndpoints.cs`), which refuses one with 400. Tests

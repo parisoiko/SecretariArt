@@ -1,4 +1,10 @@
 using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using SecretariArt.Models;
+using SecretariArt.Services;
 
 namespace SecretariArt.Tests.Integration;
 
@@ -38,13 +44,68 @@ public class HostingTests(SecretariArtFactory factory)
         Assert.Equal("/account/login", (await eleni.GetAsync("/")).RequestMessage!.RequestUri!.AbsolutePath);
     }
 
+    // The site's own files are endpoints (MapStaticAssets), which the fallback policy would otherwise close to visitors:
+    // the sign-in page must get its CSS and scripts, at their fingerprinted addresses, with the security headers.
+    [Fact]
+    public async Task StaticFiles_ReachVisitors_AtTheAddressesThePageNames()
+    {
+        HttpClient visitor = factory.CreateBrowser(followRedirects: false);
+        string login = await visitor.GetStringAsync("/account/login");
+
+        string[] files = System.Text.RegularExpressions.Regex.Matches(login, "(?:href|src)=\"((?:css|js|_framework)/[^\"]+)\"")
+            .Select(m => m.Groups[1].Value).ToArray();
+        Assert.Contains(files, f => f.StartsWith("css/site.") && f.EndsWith(".css") && f != "css/site.css");
+        Assert.Contains(files, f => f.StartsWith("js/site.") && f.EndsWith(".js") && f != "js/site.js");
+        Assert.Contains(files, f => f.StartsWith("_framework/blazor.web.") && f.EndsWith(".js"));
+        foreach (string file in files)
+        {
+            HttpResponseMessage response = await visitor.GetAsync("/" + file);
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"{file}: {response.StatusCode}");
+            Assert.True(response.Headers.Contains("Content-Security-Policy"), $"{file}: no CSP header");
+        }
+    }
+
+    // Blazor doesn't wait for async work while it renders an error page for a re-executed request, so MainNav's data is
+    // loaded before rendering (ErrorPageExtensions.UseErrorPageNavigation). Without that, the page has no sections or bell.
+    [Theory]
+    [InlineData("/no-such-page")]
+    [InlineData("/error/404")]
+    public async Task ErrorPages_HaveTheFullNavigation_ForSignedInPeople(string address)
+    {
+        // SQLite answers at once, so the work would finish before Blazor moved on even if it didn't wait: here the
+        // roles come back later, as they do from SQL Server.
+        using WebApplicationFactory<Program> slow = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+        {
+            services.AddScoped<CurrentUserMemberships>();
+            services.AddScoped<ICurrentUserMemberships>(sp => new SlowMemberships(sp.GetRequiredService<CurrentUserMemberships>()));
+        }));
+        HttpClient dimitra = slow.CreateClient();
+        await dimitra.SignInAsync("dimitra@demo.secretariart.app");
+
+        HttpResponseMessage response = await dimitra.GetAsync(address);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        string page = await response.Content.ReadAsStringAsync();
+        Assert.Contains("We couldn&#x27;t find that page", page);
+        Assert.Contains("<a href=\"schedule\" class=\"nav-link\">", page);
+        Assert.Contains("bell-link", page);
+    }
+
     // Error pages are a Blazor page (Components/Pages/Error.razor), reached by re-executing the failed request.
     [Fact]
     public async Task ErrorPages_ShowTheFriendlyPage_ForVisitorsAndSignedInPeople()
     {
         HttpResponseMessage visitor = await factory.CreateBrowser().GetAsync("/error/404");
         Assert.Equal(HttpStatusCode.NotFound, visitor.StatusCode);
-        Assert.Contains("We couldn&#x27;t find that page", await visitor.Content.ReadAsStringAsync());
+        string visitorPage = await visitor.Content.ReadAsStringAsync();
+        Assert.Contains("We couldn&#x27;t find that page", visitorPage);
+        // One H1, the page's own: the sign-in layout's tagline is a paragraph here (QA, final M7 run). On the sign-in
+        // page, whose card has an H2, the tagline is the H1.
+        Assert.Single(Regex.Matches(visitorPage, "<h1"));
+        Assert.Contains("<p class=\"auth-tagline\">", visitorPage);
+        string login = await factory.CreateBrowser().GetStringAsync("/account/login");
+        Assert.Single(Regex.Matches(login, "<h1"));
+        Assert.Contains("<h1 class=\"auth-tagline\">", login);
 
         // Another organisation's classroom: the admin pages answer 404, shown as the same page.
         HttpClient nikos = factory.CreateBrowser();
@@ -62,5 +123,20 @@ public class HostingTests(SecretariArtFactory factory)
         HttpResponseMessage formOnly = await nikos.GetAsync("/account/logout");
         Assert.Equal(HttpStatusCode.MethodNotAllowed, formOnly.StatusCode);
         Assert.Contains("We couldn&#x27;t find that page", await formOnly.Content.ReadAsStringAsync());
+    }
+
+    private sealed class SlowMemberships(ICurrentUserMemberships inner) : ICurrentUserMemberships
+    {
+        public async Task<IReadOnlyList<Membership>> GetAsync()
+        {
+            await Task.Delay(200);
+            return await inner.GetAsync();
+        }
+
+        public async Task<UserRoles> GetRolesAsync()
+        {
+            await Task.Delay(200);
+            return await inner.GetRolesAsync();
+        }
     }
 }

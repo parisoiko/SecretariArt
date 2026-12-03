@@ -1,4 +1,5 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using SecretariArt.Client.Members;
 
 namespace SecretariArt.Tests.Components;
@@ -81,5 +82,17 @@ public class PeopleTableTests : WebAssemblyIslandTest
 
         Assert.Empty(Names(cut));
         Assert.Equal("No one matches.", cut.Find("[role=status]").TextContent);
+    }
+
+    [Fact]
+    public void ServerRendered_ShowsEveryone_WithoutFilters()
+    {
+        // The first paint (and the whole page with JavaScript off): filters that can't work yet aren't shown (22d).
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+        IRenderedComponent<PeopleTable> cut = Render();
+
+        Assert.Equal(4, Names(cut).Count);
+        Assert.Empty(cut.FindAll(".segmented"));
+        Assert.Empty(cut.FindAll("input[type=search]"));
     }
 }

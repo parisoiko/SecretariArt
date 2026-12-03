@@ -53,6 +53,27 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         Assert.Contains("Paid and waived", mine); // last month's, paid in cash
     }
 
+    // A screen reader's list of buttons tells the rows apart (QA, B17): monthly fees share a description, so the Books'
+    // "Record payment" names the student too; a student's charge cards name their charge.
+    [Fact]
+    public async Task ChargeButtons_HaveDistinctNames()
+    {
+        HttpClient admin = await SignedInAsync(Eleni);
+        string books = WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/{Athens}/payments?filter=open"));
+        var record = Regex.Matches(books, @"aria-label=""(Record payment for [^""]+)""").Select(m => m.Groups[1].Value).ToList();
+        Assert.True(record.Count > 1);
+        Assert.Equal(record.Count, record.Distinct().Count());
+        Assert.Contains(record, r => r.EndsWith(", Eleftheria Kanellou"));
+
+        string eleftheria = factory.Query(db => db.Users.Single(u => u.Email == "eleftheria@demo.secretariart.app").Id);
+        string card = WebUtility.HtmlDecode(await admin.GetStringAsync($"/admin/{Athens}/payments/students/{eleftheria}"));
+        var labels = Regex.Matches(card, @"<summary[^>]*aria-label=""([^""]+)""").Select(m => m.Groups[1].Value).ToList();
+        Assert.Contains(labels, l => l.StartsWith("Record payment for Year 1 – Acting (bundle), "));
+        Assert.Contains(labels, l => l.StartsWith("Change Year 1 – Acting (bundle), "));
+        Assert.Contains(labels, l => l.StartsWith("Waive Year 1 – Acting (bundle), "));
+        Assert.Equal(labels.Count, labels.Distinct().Count());
+    }
+
     [Fact]
     public async Task AnAdmin_RecordsAPayment_AndTheStudentIsTold()
     {
@@ -206,6 +227,11 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         Assert.Contains("Contemporary", tab);
         Assert.Contains("You're checked in.", tab); // the demo check-in for next week
         Assert.Contains("Free cancellation until", tab);
+        // Every row's button names its class and date, for a screen reader's list of buttons (QA, B17).
+        int checkIns = Regex.Matches(tab, ">Check in</button>").Count;
+        Assert.True(checkIns > 1);
+        Assert.Equal(checkIns, Regex.Matches(tab, @"aria-label=""Check in to Contemporary, \w{3} \d{1,2} \w{3} \d\d:\d\d"">Check in</button>").Count);
+        Assert.Matches(@"aria-label=""Cancel your check-in to Contemporary, \w{3} \d{1,2} \w{3} \d\d:\d\d"">Cancel</button>", tab);
 
         int session = factory.Query(db => db.ClassSessions.Single(s => s.OrganizationId == Patras && s.Group!.Course!.Name == "Contemporary").Id);
         DateOnly booked = factory.Query(db => db.Bookings.Where(b => b.SessionId == session && b.Date > Today).Min(b => b.Date));

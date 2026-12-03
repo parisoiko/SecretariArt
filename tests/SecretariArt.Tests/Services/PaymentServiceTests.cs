@@ -330,6 +330,22 @@ public sealed class PaymentServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task BooksSearch_FindsAStudentByEmail_IgnoringCase()
+    {
+        // QA, B18: the desk often has only the email from a bank transfer.
+        await _billing.EnsureChargesAsync(_org);
+
+        Books byEmail = await _billing.GetBooksAsync(_org, BooksFilter.All, "STUDENT@Test.example");
+        Assert.NotEmpty(byEmail.Charges);
+        Assert.All(byEmail.Charges, c => Assert.Equal(_student.Id, c.StudentId));
+        Assert.Contains(byEmail.Students, s => s.Student.Id == _student.Id);
+
+        Books nobody = await _billing.GetBooksAsync(_org, BooksFilter.All, "nobody@test.example");
+        Assert.Empty(nobody.Charges);
+        Assert.Empty(nobody.Students);
+    }
+
+    [Fact]
     public async Task Reminders_GoOnce_AFewDaysBeforeTheDueDate()
     {
         Settings(billNoShows: false, dueDay: 10, reminderDays: 3);

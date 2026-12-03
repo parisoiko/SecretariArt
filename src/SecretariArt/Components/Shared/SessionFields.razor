@@ -178,7 +178,7 @@
     }
 
     // After every change. The rights are checked again first: the circuit can stay open for hours, and in that time
-    // the person may stop being an admin here, or the school may be suspended. Once refused, it stays refused.
+    // the person may stop being an admin here, or the school may stop being active. Once refused, it stays refused.
     private async Task CheckAsync()
     {
         if (allowed)

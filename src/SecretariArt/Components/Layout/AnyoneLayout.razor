@@ -5,9 +5,12 @@
     sign-in layout. A page names one layout with @layout, so this layout chooses between the two at run time and
     renders the page inside the chosen one with LayoutView. (The MVC view set Layout from User.Identity.)
 *@
-<LayoutView Layout="@(signedIn ? typeof(MainLayout) : typeof(AuthLayout))">
-    @Body
-</LayoutView>
+@* These pages have their own H1, so AuthLayout's tagline mustn't be a second one. *@
+<CascadingValue Name="PageHasHeading" Value="true" IsFixed="true">
+    <LayoutView Layout="@(signedIn ? typeof(MainLayout) : typeof(AuthLayout))">
+        @Body
+    </LayoutView>
+</CascadingValue>
 
 @code {
     [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;

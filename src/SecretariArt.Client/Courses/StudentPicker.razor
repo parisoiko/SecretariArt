@@ -5,8 +5,14 @@
     WebAssembly island (step 20) inside the group's plain form, which posts the ticked StudentIds to its endpoint as
     before. The filter only hides names; a ticked student stays ticked (and posted) while hidden.
 *@
-<input type="search" class="form-control form-control-sm mb-2" placeholder="Filter by name" aria-label="Filter students by name"
-       @bind="term" @bind:event="oninput" />
+@* Only once it runs in the browser: before that (or with JavaScript off) the box would filter nothing, and Enter in it
+   would post the form. Once it's there, data-no-submit has site.js cancel Enter in it, which would otherwise post
+   the group's form and add whoever is ticked. *@
+@if (RendererInfo.IsInteractive)
+{
+    <input type="search" class="form-control form-control-sm mb-2" placeholder="Filter by name" aria-label="Filter students by name"
+           data-no-submit @bind="term" @bind:event="oninput" />
+}
 <div class="check-grid students" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
     @foreach (StudentChoice student in Students)
     {

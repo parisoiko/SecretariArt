@@ -88,7 +88,7 @@
                     <InputText id="discount-name" aria-describedby="discount-name-error" @bind-Value="NewDiscount!.Name" maxlength="100" placeholder="e.g. Siblings" class="form-control form-control-sm" />
                 </div>
                 <div class="col-5">
-                    <label class="form-label small mb-1" for="discount-percent">%</label>
+                    <label class="form-label small mb-1" for="discount-percent"><span aria-hidden="true">%</span><span class="visually-hidden">Percentage off (%)</span></label>
                     @* Text, not a number field: "12,5" is how a percentage is written in Greek. *@
                     <InputText id="discount-percent" aria-describedby="discount-percent-error" @bind-Value="NewDiscount.Percent" inputmode="decimal" autocomplete="off" class="form-control form-control-sm" />
                 </div>

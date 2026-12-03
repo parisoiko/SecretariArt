@@ -71,6 +71,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `'wasm-unsafe-eval'` for WebAssembly: no inline `<script>` blocks, no inline event handlers (`onclick=`), no
   `javascript:` URLs. Scripts go in `wwwroot/js/site.js`, delegated on `document` (enhanced navigation swaps pages
   without rerunning scripts; per-page work runs on Blazor's `enhancedload` too).
+- Static files: `MapStaticAssets()` (anonymous, no rate limit); link them with `@Assets["…"]` in `App.razor`; no
+  `<ImportMap />` (inline script, CSP). A file added to `wwwroot` while running needs a rebuild.
 - Emails go through `IEmailSender`; the only implementation saves `.eml` files (`Email:PickupDirectory`). Links in
   emails use `Email:PublicUrl`. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
 - Forms (static SSR): `EditForm` + `[SupplyParameterFromForm]` with a `FormName`, several per page by name; buttons of
@@ -87,7 +89,10 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Islands in a static form: plain-data parameters (no server types; options as `Choice` lists), plain inputs named as
   the page's model so they post with its form, messages via `FieldMessages.Of(form)`, `@key` with a per-request key
   (`RenderKey` on admin pages; SessionForm has its own; siblings need distinct keys), one island around a whole table,
-  `data-live="on"` on islands that render state once started (tests wait for it).
+  `data-live="on"` on islands that render state once started (tests wait for it). Controls that only work live render
+  only when `RendererInfo.IsInteractive` (no dead controls without JavaScript).
+- Re-executed error pages (404/403/429) don't await components' async work: layout data comes preloaded
+  (`UseErrorPageNavigation`, `MainNavData`). Test such gaps with a deliberately slow service (SQLite answers at once).
 - An Interactive Server island re-checks authorization itself, on start and on every call, with a fresh scope per call.
 - Field messages: `<FieldMessage For Id="{field id}-error">` in an EditForm, `<FieldError>` in islands (never
   `ValidationMessage`); every field has `aria-describedby="{id}-error {hint id}"`; plain inputs and box groups set
@@ -114,7 +119,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 4 payments (prices, check-ins, discounts, charges, books; done) · 5 automatic generation with Google OR-Tools CP-SAT
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
-final QA and release checks to go, `docs/BLAZOR-NOTES.md`). Next: see `docs/BACKLOG.md`.
+done, `docs/BLAZOR-NOTES.md`). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

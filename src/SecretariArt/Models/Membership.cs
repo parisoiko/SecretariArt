@@ -23,8 +23,8 @@ public class Membership
     public DateTime? LastRejectedAt { get; set; }
     public string? RejectionReason { get; set; }
 
-    // What grants anything: approved, in an organisation that is itself active (not waiting or suspended). For lists
-    // already loaded with their Organization; queries use MembershipQueries.Live(). Not stored (no setter).
+    // What grants anything: approved, in an organisation that is itself active (not awaiting approval, not rejected).
+    // For lists already loaded with their Organization; queries use MembershipQueries.Live(). Not stored (no setter).
     public bool IsLive => Status == MembershipStatus.Active && Organization?.Status == OrganizationStatus.Active;
 }
 

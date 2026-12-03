@@ -2,7 +2,8 @@
 
 Milestone 7 moved SecretariArt's front end from ASP.NET Core MVC (controllers and Razor views) to Blazor, one small
 step at a time. Each section below is one step: the Blazor ideas it introduces, where to find them in our code, and the
-MVC piece they replaced. Paths are relative to `src/SecretariArt/`. The last section looks back over the whole move.
+MVC piece they replaced. Paths are relative to `src/SecretariArt/`. Section 22c looks back over the whole move; 22d
+and 22e close the milestone (release checks, then the final QA run). Milestone 7 is done.
 
 The plan in one paragraph: pages render on the server, like MVC views do ("static server-side rendering", static SSR).
 Interactivity is added only where it helps, as "islands": **Interactive Server** where the page needs live server data,
@@ -37,6 +38,8 @@ had moved (step 16), and MVC was removed in step 17.
 22. [Field errors a screen reader can follow](#22-field-errors-a-screen-reader-can-follow)
 22b. [Component tests](#22b-component-tests)
 22c. [Looking back: what milestone 7 changed, and where to go next](#22c-looking-back-what-milestone-7-changed-and-where-to-go-next)
+22d. [Release checks](#22d-release-checks)
+22e. [The final QA run](#22e-the-final-qa-run)
 
 ---
 
@@ -1926,14 +1929,15 @@ moving flash messages to the part of the page they belong to, scrolling the admi
     that something is absent.
 
 ### Where to go next
-- **First, closing the milestone.** 22d: release checks (production mode locally: `/health`, the headers, WebAssembly
-  under the CSP; the Docker image built in CI with both projects) and the final QA run (round 37 and the retests in
-  `qa/TESTER.md`). 22e: fix what they find, retest, and close milestone 7.
+- **Closing the milestone (done).** 22d: release checks (production mode locally: `/health`, the headers, WebAssembly
+  under the CSP; the Docker image built in CI with both projects). 22e: the final QA run (round 37), its fixes and the
+  retest. Milestone 7 is closed.
 - **More islands only where they pay.** A good candidate is a list that's already on the page and today needs a
   button press to filter. A poor one is a form where post, redirect and a message work well already. Ask rule 2's
   question each time.
 - **The small steps you chose next:** service refusals shown under the field they belong to, with focus moved to the
-  alert for a clash; our own wording for .NET's and Identity's default messages; then B6, removing a member (which also
+  alert for a clash; our own wording for .NET's and Identity's default messages (including the register page's
+  password messages, QA B15); then B6, removing a member (which also
   makes the "rights lost while the form is open" check testable by QA).
 - **Blazor ideas we didn't need, worth knowing:**
   - **Streaming rendering** (`@attribute [StreamRendering]`) sends a page at once and fills in slow parts as they
@@ -1944,3 +1948,146 @@ moving flash messages to the part of the page they belong to, scrolling the admi
 
 **Try it:** open the README's "How it's built" section and, for each island it lists, find the page that renders it
 (search for `@rendermode`). For each one, say which rule of thumb decided where it runs.
+
+## 22d. Release checks
+Before closing the milestone, the app was run as it would be in production (Release build, production settings) and
+checked: the headers, the islands starting under the CSP, and the 404 and 500 pages. CI built the Docker image with
+both projects. Three things changed on the way.
+
+### Static files as endpoints: `MapStaticAssets`
+WebAssembly islands make the browser download .NET itself: dozens of files under `_framework/`, the biggest
+(`dotnet.native.wasm`) 3.0 MB. `UseStaticFiles()` sent them as they were. `MapStaticAssets()` serves the copies the
+build already compressed (that file goes as 0.98 MB with Brotli), adds ETags, and gives each file a **fingerprinted**
+address (a hash of its contents in the name). The browser may keep a fingerprinted file for good: a new version has a
+new address. `Program.cs`:
+```csharp
+app.MapStaticAssets().AllowAnonymous().DisableRateLimiting();
+```
+Static files are now **endpoints**, so the sign-in rules and rate limits apply to them like to any page.
+`AllowAnonymous()` lets the sign-in page fetch its CSS under the "signed in" fallback policy, and
+`DisableRateLimiting()` keeps one page with an island (dozens of files) from using up a visitor's allowance.
+`App.razor` writes the addresses with `@Assets`, which turns a plain path into the fingerprinted one:
+```razor
+<link rel="stylesheet" href="@Assets["css/site.css"]" />
+```
+**A trade-off with the CSP.** The Blazor template also adds `<ImportMap />`, which maps module names to fingerprinted
+addresses. It writes an inline `<script type="importmap">`, and our CSP refuses every inline script. Blazor finds its
+`_framework` files without it, so we leave it out.
+
+**A Development cost.** In Development, the framework normally adds a catch-all GET route so a file you add to
+`wwwroot` while the app runs is still served. That route also answered `GET /account/logout` with 404 instead of 405
+("this address only takes a form post", QA B5). `appsettings.json` turns the route off
+(`DisableStaticAssetNotFoundRuntimeFallback: true`). The cost: a file added while the app runs isn't served until you
+rebuild.
+
+**What it replaced:** `app.UseStaticFiles()`, a middleware that ran before routing (so before sign-in), and plain
+`href="css/site.css"` links.
+
+### Something that only shows with a slow database: the signed-in 404
+Signed in, a made-up address showed the friendly 404 page, but the navigation had only Home: no Schedule, Payments or
+Administration, and no bell. The log had "The connection is closed" errors (17 in 20 tries).
+
+**Why.** The 404 page is reached by re-running the request (step 1's gotchas). On that re-run, .NET 10's renderer
+**doesn't wait** for components' async work: it sends what the synchronous part rendered. `MainNav` loads the person's
+roles in `OnInitializedAsync`, so the page went out before the roles came back, and the queries carried on after the
+request had ended, on a `DbContext` already thrown away. (The 500 page is reached by the exception handler, which
+does wait, so it was fine.)
+
+**The fix.** A middleware loads the navigation's data **before** Blazor renders, and `MainNav` takes it without
+awaiting anything (`Extensions/ErrorPageExtensions.cs`, `UseErrorPageNavigation`):
+```csharp
+context.Items[MainNavData.ItemKey] = await MainNavData.LoadAsync(context.RequestServices, context.User, countUnread: true);
+```
+`MainNavData` (`Components/Layout/MainNavData.cs`) is the roles and the unread count in one record, loaded the same way
+on normal pages and error pages. `MainNav.razor` checks `MainNavData.Preloaded(HttpContext)` first. In `Program.cs`
+the middleware sits after sign-in (it needs the person) and after the rate limiter (a refused request costs no
+queries). After: 0 errors in 20 tries.
+
+**The lesson for tests.** The first test passed even without the fix: SQLite in memory answers at once, so the work
+finished before Blazor moved on. The test (`HostingTests.ErrorPages_HaveTheFullNavigation_ForSignedInPeople`)
+therefore swaps in a role lookup that waits 200 ms, as SQL Server might. It's step 22b's rule again: a test that
+can't fail proves nothing. When the code awaits something, ask "what if that were slow?"
+
+**What it replaced:** nothing like it. MVC ran the action to the end before the view rendered, and a view component
+was awaited where it appeared.
+
+### No dead controls without JavaScript
+Members' role buttons and search, and Add students' name filter, work only once .NET runs in the browser. Before that,
+or with JavaScript off, they were on the page but did nothing, and Enter in the filter posted the group's form. You
+chose to show them only once the island is live (`Members/PeopleTable.razor`, in `SecretariArt.Client`):
+```razor
+@if (RendererInfo.IsInteractive)
+{
+    <div class="segmented" role="group" aria-label="Show">…</div>
+}
+```
+The first paint is the plain full list, which is all those pages need to be useful. Once the filter appears, it's
+marked `data-no-submit`, and `site.js` cancels Enter in it, so Enter can't add whoever is ticked. Two component tests
+render each island as the server does (`isInteractive: false`) and check the controls aren't there.
+
+**The rule:** a control that needs the browser appears only when the browser can run it. (Copy invite link is the
+exception: it shows greyed out until it runs, next to the invite code, which you can read and copy by hand.)
+
+**Try it:** run the app, open Members, and watch the role buttons appear a moment after the table. Then open
+http://localhost:5100/no-such-page signed in, and check the navigation has every section and the bell.
+
+## 22e. The final QA run
+The QA tester went through the whole app once more (round 37 in `qa/TESTER.md`). What it found was fixed, retested
+(`qa/reports/2026-12-03-run.md`) and milestone 7 closed. Most fixes were small, but four lessons are worth keeping.
+
+### Razor drops the whitespace before an `@if`
+The Schedule page's summary read "Mon–Sat, 09:00–21:00· every week from …": the space before "·" was gone (QA, B16).
+The markup had the space at the end of a line, then an `@if` for the term's dates. Razor treats the whitespace just
+before a code block as part of the layout of the source, not as text, and drops it. The fix builds the sentence as
+one string in C# (`Components/Pages/Admin/Schedule.razor`), where a space is just a character:
+```csharp
+private string RulesSummary() =>
+    $"{rules.TeachingDays.Display()}, {rules.DayStarts:HH:mm}–{rules.DayEnds:HH:mm}" +
+    (rules.TermStarts is DateOnly from && rules.TermEnds is DateOnly to
+        ? $" · every week from {from:d MMM yyyy} to {to:d MMM yyyy}" : "");
+```
+**The rule:** when text and conditions mix inside one sentence, build the sentence in C#. (`DisplayNames` does the
+same for `session.When()`.) MVC's Razor views follow the same whitespace rule, so this isn't new to Blazor.
+
+### Repeated buttons need names that tell them apart
+A screen reader can list every button on a page. On My schedule that list read "Check in, Check in, Check in…", with
+nothing to say which class each one was for (QA, B17). An `aria-label` gives a button a fuller **accessible name**
+(what assistive technology announces) without changing what's on screen. `Components/Pages/MySchedule.razor`:
+```razor
+<button … aria-label="Check in to @ClassName(item)">Check in</button>
+```
+which a screen reader announces as "Check in to Contemporary, Tue 8 Dec 18:00". The same was done for Cancel, the
+Books' "Record payment" (charge and student), the charge card's Change and Waive (`Components/Shared/ChargeCard.razor`),
+and Suggest times (with `group.Title()`).
+
+**"Label in name" (WCAG 2.5.3).** The name must *start with* the words on the button. Someone using voice control says
+"click Check in": if the name were "Book Contemporary…", nothing would match. So the visible text comes first and the
+detail follows.
+
+### Hidden from the eye, not from the ear
+On Schedule's week grid, a 45-minute class had room for two lines, not three (QA, B19). Blocks now come in sizes:
+under 35 minutes "tiny" (the title only), 35–59 minutes "short" (the title, then "teacher · room"). The time is still
+read out, and still in the block's hover title. The difference is in `wwwroot/css/site.css`:
+- `display: none` removes an element for everyone, screen readers included. The extra detail lines use it, because
+  the class page has them.
+- **Visually hidden** (Bootstrap's `visually-hidden` class, or the same rules written out for `.week-block.short
+  .wb-time`) shrinks the element to one clipped pixel: invisible, but still read. The time uses it, as do the "Clash: "
+  words before the red icon in `Components/Shared/WeekGrid.razor`.
+
+**The rule:** ask "should a screen reader still hear this?" If yes, hide it visually; if no, `display: none`.
+
+### A trap when starting the tester: quotes in a prompt
+The QA tester is started from PowerShell with its prompt as an argument. In Windows PowerShell 5.1, an argument to a
+program (a "native" command, not a PowerShell one) is cut short at an inner double quote, so a prompt that quoted a
+button's text arrived half-written, and the tester tested the wrong thing. The fix: write the prompt to a file and
+pass the file, so no quoting is involved. (PowerShell 7 passes such arguments whole, but a file is safe in both.)
+
+### The smaller fixes
+- The Books search also matches email; its placeholder reads "Student, email or course" (B18).
+- The percentage fields are named "Percentage off (%)", so the unit is in the name.
+- The signed-out error pages had two H1s: the page's and `AuthLayout`'s tagline. `AnyoneLayout` now passes
+  `PageHasHeading` down as a cascading value, and `AuthLayout` writes the tagline as a `<p>` there. One page, one H1.
+- Left for later: B15, the register page's password messages, belongs to the "own wording" step.
+
+**Try it:** with a screen reader (Narrator: Ctrl+Win+Enter) open My schedule as Dimitra and press Tab
+through the Check in buttons. Each should be read with its class and date.

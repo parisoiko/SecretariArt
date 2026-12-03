@@ -182,7 +182,7 @@ body.auth, .auth-screen { min-height: 100vh; background: radial-gradient(circle 
 .auth-intro { color: #fff; }
 .auth-brand { color: #fff; text-decoration: none; font-size: 1.5rem; display: inline-flex; align-items: center; }
 .auth-brand:hover { color: #fff; }
-.auth-intro h1 { font-size: 2.6rem; margin: 2rem 0 1rem; line-height: 1.15; }
+.auth-intro .auth-tagline { font-family: "Fraunces", Georgia, serif; letter-spacing: -0.01em; font-weight: 500; color: #fff; font-size: 2.6rem; margin: 2rem 0 1rem; line-height: 1.15; max-width: none; }
 .auth-intro p { color: rgba(255, 255, 255, 0.78); font-size: 1.1rem; max-width: 28rem; }
 .auth-card { background: var(--sa-card); border-radius: 1rem; padding: 2rem; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
 .auth-card h2 { font-size: 1.7rem; margin-bottom: 0.25rem; }
@@ -190,7 +190,7 @@ body.auth, .auth-screen { min-height: 100vh; background: radial-gradient(circle 
 
 @media (max-width: 860px) {
     .auth-panel { grid-template-columns: 1fr; gap: 1.5rem; }
-    .auth-intro h1 { font-size: 1.9rem; margin-top: 1rem; }
+    .auth-intro .auth-tagline { font-size: 1.9rem; margin-top: 1rem; }
 }
 
 /* ---- Administration (milestone 2) ---- */
@@ -299,16 +299,17 @@ a.week-block:hover, a.week-block:focus-visible { color: var(--sa-ink); box-shado
 .week-block .wb-time { font-weight: 600; font-size: 0.7rem; color: var(--sa-muted); }
 .week-block .wb-title { font-weight: 600; }
 .week-block .wb-line { color: #4d4660; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Under an hour there's room for the time and the title only: the rest is in the hover text and on the class page,
-   rather than a line cut through the middle of its letters. */
-.week-block.short .wb-line { display: none; }
-.week-block.short .wb-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Up to 90 minutes: a one-line title and one detail line, so a long title can't squeeze the rest into clipped
-   strips (QA, S11). */
-.week-block.medium .wb-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+   strips (QA, S11). Under an hour (e.g. 45 minutes) there's room for two lines: the title and who and where, rather than
+   the time (QA, B19). Under 35 minutes, the title only. The time is still read out (hidden visually, not removed) and
+   in the hover text; the rest is on the class page, rather than a line cut through the middle of its letters. */
+.week-block.tiny .wb-title, .week-block.short .wb-title, .week-block.medium .wb-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wb-both { display: none; }
-.week-block.medium .wb-line { display: none; }
-.week-block.medium .wb-both { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-block.tiny .wb-line, .week-block.short .wb-line, .week-block.medium .wb-line { display: none; }
+.week-block.short .wb-both, .week-block.medium .wb-both { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.week-block.tiny .wb-time, .week-block.short .wb-time {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
 .week-block.compact .wb-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* A clash: red and striped, plus a red icon and words (never colour alone). */
 .week-block.clash {

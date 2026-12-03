@@ -171,7 +171,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
 
     public static TheoryData<string> Outsiders =>
     [
-        "another organisation's admin", "a pending admin", "a student here", "a teacher here", "an admin of a suspended school", "signed out",
+        "another organisation's admin", "a pending admin", "a student here", "a teacher here", "an admin of a school not yet approved", "signed out",
     ];
 
     [Theory]
@@ -184,7 +184,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
             case "a pending admin": SignIn(_pending); break;
             case "a student here": SignIn(_student); break;
             case "a teacher here": SignIn(_teacher); break;
-            case "an admin of a suspended school": SignIn(_admin); SetSchoolStatus(OrganizationStatus.Pending); break;
+            case "an admin of a school not yet approved": SignIn(_admin); SetSchoolStatus(OrganizationStatus.Pending); break;
             default: _auth.SetNotAuthorized(); break;
         }
 
@@ -201,7 +201,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
 
     [Theory]
     [InlineData("no longer an admin")]
-    [InlineData("the school is suspended")]
+    [InlineData("the school is no longer active")]
     public void RightsLostWhileTheFormIsOpen_TheNextChangeGetsNoVerdict(string what)
     {
         SignIn(_admin);

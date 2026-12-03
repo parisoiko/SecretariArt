@@ -73,6 +73,15 @@ public class PaymentTogglesTests : WebAssemblyIslandTest
     }
 
     [Fact]
+    public void Discount_PercentField_IsNamedInWords()
+    {
+        // A screen reader read just "%" (QA, final M7 run): the label says it in words, the "%" is only for the eye.
+        var label = Discount().Find("label[for=discount-percent]");
+        Assert.Equal("Percentage off (%)", label.QuerySelector(".visually-hidden")!.TextContent);
+        Assert.Equal("true", label.QuerySelector("span:not(.visually-hidden)")!.GetAttribute("aria-hidden"));
+    }
+
+    [Fact]
     public void Discount_FieldsWithAMessage_StayVisible()
     {
         // Not a one-off now, but the percentage was refused: its field and message must still show.

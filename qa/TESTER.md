@@ -456,8 +456,10 @@ island is a part of a page that reacts while you choose or type, with no Save. E
 - **Add a class** and a class's **Move it** (Schedule): the verdict beside the fields ("It fits", "Can go here, with a
   note", "Can't go here"). This one runs on the server.
 - **Rules:** "In short" and the day bar follow the form.
-- **Members:** the role buttons, the search, and **Copy invite link**.
-- A group's **Add students** (on a course's page): the name filter.
+- **Members:** the role buttons, the search, and **Copy invite link**. The role buttons and the search aren't on the
+  page until the island has started: they appear a moment after the table.
+- A group's **Add students** (on a course's page): the name filter, which also appears only once the island has
+  started. Enter in it does nothing (it must not add anyone).
 - The payment toggles on **Prices**, **Settings & discounts** and a student's **Give discount**.
 
 37. **The islands, from every side.** As the admin of one organisation (note which in the ledger):
@@ -471,15 +473,26 @@ island is a part of a page that reacts while you choose or type, with no Save. E
       follow Rules in the sidebar again. Expected: the saved rules and their summary, not your change. Then do all four
       (Rules, Members, Add students, Add a class) once more by going to another section first and following a link
       back. `browser_console_messages`: no errors.
-    - **JavaScript off: Rules and Members.** Only if your browser tools can turn JavaScript off; if they can't, write
-      "not tested: JavaScript can't be turned off in this browser" in the report and go on. With it off:
+    - **Controls that appear once the island starts.** On Members, reload and watch: the table first, then the role
+      buttons and the search a moment later; no console error. On a group's Add students, type part of a name in the
+      filter and press **Enter**: nothing is posted, no one is added, and the ticks stay. Then add one student for real
+      (note it in the ledger) and remove them again.
+    - **The navigation on error pages.** Signed in as `multi-1`, then as an admin, open a made-up address
+      and `/error/404`. Expected: the friendly "We couldn't find that page", and the same navigation as on Home: every
+      section that person has (Schedule and Payments for `multi-1`, Administration for the admin) and the bell with its
+      count. Signed out: the same page with the signed-out navigation.
+    - **JavaScript off: Rules, Members and Add students.** Only if your browser tools can turn JavaScript off; if they
+      can't, write "not tested: JavaScript can't be turned off in this browser" in the report and go on. With it off:
       - **Rules:** every field and "In short" show the saved rules. Changing a field doesn't change the summary (that
         needs the script; expected). Save with every day unticked: refused, the message under the days, the rest as you
         typed it. Then save a real change and put it back.
-      - **Members:** the whole People table shows, with "All" pressed. The role buttons and the search do nothing
-        (expected). "Copy invite link" is greyed out, and the invite code is there to read. Approve and Reject a pending
-        member still work. Don't press "Make a new invite code": its "Are you sure?" is a script, so with JavaScript off
-        the code would change at once. If it happens, record the new code in the ledger.
+      - **Members:** the whole People table shows, with no role buttons and no search box (expected: they need the
+        script, so they aren't shown rather than shown and dead). "Copy invite link" is greyed out, and the invite code
+        is there to read. Approve and Reject a pending member still work. Don't press "Make a new invite code": its
+        "Are you sure?" is a script, so with JavaScript off the code would change at once. If it happens, record the
+        new code in the ledger.
+      - **Add students:** every name shows, with no filter box (expected). Ticking a name and adding still works; note
+        it in the ledger and remove them again.
     - **The live check after rights are lost: not tested here.** The idea was two admins at one school, one demoting
       the other while the class form is open. The app can't do that yet: an organisation has one admin (the person who
       requested it; joining as an admin is refused), there's no way to change a member's role or remove a member (B6),
@@ -559,6 +572,8 @@ open. B1–B4 are fixed and retested. B5 (typing the address of a form-only acti
 retest it (`/schedule/availability`, `/account/logout`, `/admin/{id}/payments/charges/{id}/payments`). B14 (field
 errors not linked to their fields) was fixed in Blazor step 22: retest it with the "field errors and focus" probes.
 For the final run of milestone 7, the full retest list (B14, G6, G8, G9) is under "Milestone 7: the final run".
+That run and its retest are done: B14 and B16–B19 are fixed and retested. B15 (the register page's password messages)
+stays open until the "own wording" step; retest it then.
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
@@ -571,15 +586,19 @@ through, note it there and put back the price, the no-show setting or the discou
 to be refused too: a classroom, bundle, charge or registration that goes through by mistake is noted and removed.
 
 For the final run (round 37 and the retests), add a "Milestone 7, final run" section: the organisation you used, any
-member approved or rejected with JavaScript off, a Rules change you saved and put back, a new invite code if one was
-made, and the G8/G9 drafts (time taken, classes per day, discarded).
+member approved or rejected with JavaScript off, a Rules change you saved and put back, students added to a group
+(and removed again), a new invite code if one was made, and the G8/G9 drafts (time taken, classes per day, discarded).
+An Enter in Add students' filter should add no one; if it does, note who was added.
 
 ## Future milestones (to extend as features land)
-Milestone 7 is complete once the final run (round 37 and its retests) is fixed and retested. Its islands are tested in
-rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37; don't add new rounds for them.
-The next small steps, each with its own probes when it lands:
+Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
+islands are tested in rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37 (which
+also covers the release checks: filters that appear once their island starts, and the navigation on error pages);
+don't add new rounds for them.
+The next QA run covers the next small steps and B6, each with its own probes when it lands:
 - service refusals that belong to one field shown under that field, and focus moved to the alert for a clash;
-- our own wording for .NET's and Identity's default messages (for example a number field given letters);
+- our own wording for .NET's and Identity's default messages (for example a number field given letters), including
+  B15, the register page's password messages;
 - B6: removing a member from an organisation (then the "live check after rights are lost" probe in round 37 can run).
 
 If you find a link to something unfinished, note it in the report.

@@ -35,11 +35,8 @@
     <div class="@(problemCount > 0 ? "text-danger" : "")"><strong>@problemCount</strong> <span>with a clash</span></div>
     <div class="@(warningCount > 0 ? "text-warning-emphasis" : "")"><strong>@warningCount</strong> <span>to check</span></div>
     <div class="text-muted small align-self-center">
-        @rules.TeachingDays.Display(), @rules.DayStarts.ToString("HH:mm")–@rules.DayEnds.ToString("HH:mm")
-        @if (rules.TermStarts is DateOnly termStarts && rules.TermEnds is DateOnly termEnds)
-        {
-            <span>· every week from @termStarts.ToString("d MMM yyyy") to @termEnds.ToString("d MMM yyyy")</span>
-        }
+        @* One string: Razor drops the whitespace before an @if, which lost the space before "·" (QA, B16). *@
+        @RulesSummary()
     </div>
 </div>
 
@@ -182,7 +179,8 @@
                         </div>
                         @if (!progress.Done)
                         {
-                            <a class="btn btn-sm btn-outline-primary" href="@Root?suggest=@progress.Group.Id#suggestions">Suggest times</a>
+                            <a class="btn btn-sm btn-outline-primary" href="@Root?suggest=@progress.Group.Id#suggestions"
+                               aria-label="Suggest times for @progress.Group.Title()">Suggest times</a>
                         }
                     </li>
                 }
@@ -221,6 +219,12 @@
     private string? error;
 
     private string Root => $"admin/{OrganizationId}/schedule";
+
+    // "Mon–Sat, 09:00–21:00", plus " · every week from … to …" when the term has dates.
+    private string RulesSummary() =>
+        $"{rules.TeachingDays.Display()}, {rules.DayStarts:HH:mm}–{rules.DayEnds:HH:mm}" +
+        (rules.TermStarts is DateOnly from && rules.TermEnds is DateOnly to
+            ? $" · every week from {from:d MMM yyyy} to {to:d MMM yyyy}" : "");
     private string EditUrl(int sessionId) => $"{Root}/{sessionId}/edit";
 
     protected override async Task LoadAsync()

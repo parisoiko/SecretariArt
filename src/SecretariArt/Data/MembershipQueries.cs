@@ -10,8 +10,8 @@ public static class MembershipQueries
     public static IQueryable<Membership> Live(this IQueryable<Membership> memberships) =>
         memberships.Where(m => m.Status == MembershipStatus.Active && m.Organization!.Status == OrganizationStatus.Active);
 
-    // Approved with this role (whatever the organisation's own status: billing and rosters still apply to a
-    // suspended one).
+    // Approved with this role (whatever the organisation's own status: billing and rosters still apply to an
+    // organisation that is no longer active).
     public static IQueryable<Membership> Approved(this IQueryable<Membership> memberships, MembershipRole role) =>
         memberships.Where(m => m.Role == role && m.Status == MembershipStatus.Active);
 

@@ -65,14 +65,17 @@
     protected override async Task OnInitializedAsync()
     {
         ClaimsPrincipal user = HttpContext.User;
-        roles = await ScopedServices.GetRequiredService<ICurrentUserMemberships>().GetRolesAsync();
         isPlatformAdmin = user.IsInRole(Policies.PlatformAdminRole);
-        // On the Notifications page itself they are all being read right now, so the bell has nothing new to show.
-        // (In MVC the page's action marked them read before the navigation was drawn; here both load together.)
-        bool onNotificationsPage = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] == "notifications";
-        if (!onNotificationsPage && user.FindFirstValue(ClaimTypes.NameIdentifier) is string userId)
+        // On an error page Blazor won't wait for anything awaited here, so the data was loaded before rendering
+        // (ErrorPageExtensions.UseErrorPageNavigation), and nothing is awaited.
+        MainNavData? data = MainNavData.Preloaded(HttpContext);
+        if (data == null)
         {
-            unread = await ScopedServices.GetRequiredService<INotificationService>().UnreadCountAsync(userId);
+            // On the Notifications page itself they are all being read right now, so the bell has nothing new to
+            // show. (In MVC the page's action marked them read before the navigation was drawn; here both load together.)
+            bool onNotificationsPage = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] == "notifications";
+            data = await MainNavData.LoadAsync(ScopedServices, user, countUnread: !onNotificationsPage);
         }
+        (roles, unread) = (data.Roles, data.Unread);
     }
 }

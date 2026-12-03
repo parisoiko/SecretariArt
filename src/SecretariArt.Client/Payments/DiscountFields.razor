@@ -33,7 +33,7 @@
         <FieldError Id="discount-scope-error" Message="@Errors.Message("Scope")" />
     </div>
     <div class="col-4 custom-only" hidden="@(!Custom && !Errors.ContainsKey("Percent"))">
-        <label class="form-label small mb-1" for="discount-percent">%</label>
+        <label class="form-label small mb-1" for="discount-percent"><span aria-hidden="true">%</span><span class="visually-hidden">Percentage off (%)</span></label>
         <input type="text" id="discount-percent" name="GiveDiscount.Percent" inputmode="decimal" autocomplete="off" required="@Custom"
                class="form-control form-control-sm" aria-invalid="@Errors.Invalid("Percent")" aria-describedby="discount-percent-error" @bind="percent" />
         <FieldError Id="discount-percent-error" Message="@Errors.Message("Percent")" />

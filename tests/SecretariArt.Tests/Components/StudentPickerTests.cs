@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using SecretariArt.Client.Courses;
 
 namespace SecretariArt.Tests.Components;
@@ -44,6 +45,19 @@ public class StudentPickerTests : WebAssemblyIslandTest
         cut.Find("input[type=search]").Input("maria");
         cut.Find("input[type=search]").Input("");
 
+        Assert.All(cut.FindAll("label.check-chip"), l => Assert.False(l.HasAttribute("hidden")));
+    }
+
+    [Fact]
+    public void ServerRendered_ListsEveryone_WithoutTheFilter()
+    {
+        // Before .NET runs in the browser (or with JavaScript off) the box would filter nothing, and Enter in it would
+        // post the form, so it isn't there (22d).
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+        IRenderedComponent<StudentPicker> cut = Render();
+
+        Assert.Empty(cut.FindAll("input[type=search]"));
+        Assert.Equal(3, cut.FindAll("label.check-chip").Count);
         Assert.All(cut.FindAll("label.check-chip"), l => Assert.False(l.HasAttribute("hidden")));
     }
 }

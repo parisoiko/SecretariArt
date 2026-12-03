@@ -14,8 +14,13 @@ public record WeekBlock(
     // Its colour, and red for a clash or amber for a note: the classes shared by the grid and the agenda list.
     public string StateClasses => DisplayNames.ToneClass(Tone) + (Alert != null ? " clash" : Note != null ? " note" : "");
 
-    // Shorter blocks show less text (site.css).
-    public string SizeClass => (Ends - Starts).TotalMinutes switch { < 60 => " short", < 90 => " medium", < 120 => " compact", _ => "" };
+    // Shorter blocks show less text (site.css). At WeekGrid's 1.1 px a minute, two lines need about 35 minutes and three
+    // about 50: a "tiny" block shows the title only, a "short" one (e.g. 45 minutes) the title and the detail line
+    // without the time (QA, B19), which stays in the hover text and for screen readers.
+    public string SizeClass => (Ends - Starts).TotalMinutes switch
+    {
+        < 35 => " tiny", < 60 => " short", < 90 => " medium", < 120 => " compact", _ => "",
+    };
 
     // Everything about the block, for its tooltip: the block itself may be too small to show it all.
     public string Tooltip => $"{Title}, {DisplayNames.TimeRange(Day, Starts, Ends)}" +

@@ -8,7 +8,7 @@
     (Extensions/PaymentEndpoints.cs), not a form of the page: no @@formname, so it needs its own <AntiforgeryToken />.
 *@
 <details class="inline-form text-start">
-    <summary class="btn btn-sm btn-primary"><i class="bi bi-cash-coin" aria-hidden="true"></i> Record payment</summary>
+    <summary class="btn btn-sm btn-primary" aria-label="@Label"><i class="bi bi-cash-coin" aria-hidden="true"></i> Record payment</summary>
     <form action="admin/@OrganizationId/payments/charges/@Charge.Id/payments" method="post" class="inline-form-body">
         <AntiforgeryToken />
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
@@ -48,6 +48,9 @@
     [Parameter] public string? ReturnUrl { get; set; }
 
     private string Id => $"pay-{Charge.Id}";
+
+    // Names the charge, and on the Books (where monthly fees share a description) its student too (QA, B17).
+    private string Label => $"Record payment for {Charge.Description}" + (Charge.Student is { } student ? $", {student.FullName}" : "");
 
     private static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

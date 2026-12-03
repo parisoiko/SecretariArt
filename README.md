@@ -61,7 +61,8 @@ static page that becomes interactive once the page has loaded. There are two kin
 
 The rule of thumb: stay static; add an island only where reacting while you type helps. Pick WebAssembly if the page
 already holds everything the island needs, and Interactive Server if it needs the database. Each island is rendered on
-the server first, so the page is complete before .NET starts in the browser. Its inputs post with the static form
+the server first, so the page is complete before .NET starts in the browser (controls that need it, like the people
+filter, appear once it runs). Its inputs post with the static form
 around it, and the page still validates and saves; the island only advises and shows.
 
 **Enhanced navigation:** following a link fetches the next page and Blazor swaps it in place, with no white flash and
@@ -82,7 +83,7 @@ The step-by-step story of the move from MVC, with what each Blazor idea replaced
 | Billing | idempotent charges keyed per course, student and month, made on page load and by a hosted service | `Services/BillingService.cs`, `Services/BillingWorker.cs` |
 | Time | the school's time zone (Europe/Athens) and an injected `TimeProvider`, so tests can move the clock | `Services/SchoolTime.cs` |
 | Security | Identity with lockout, password reset, rate limits, a Content Security Policy that runs script files only (no inline scripts), anti-forgery tokens on every form post | `Extensions/RateLimiting.cs`, `Extensions/SecurityHeaders.cs` |
-| Hosting | health check, forwarded headers behind a proxy, persisted data-protection keys, Dockerfile | `Extensions/HostingExtensions.cs`, `Dockerfile` |
+| Hosting | health check, forwarded headers behind a proxy, persisted data-protection keys, compressed and fingerprinted static files (`MapStaticAssets`), Dockerfile | `Extensions/HostingExtensions.cs`, `Program.cs`, `Dockerfile` |
 
 The reasoning behind these, and the alternatives I turned down, is in [docs/NOTES.md](docs/NOTES.md).
 
@@ -200,10 +201,9 @@ server or an email service.
 
 ## Status
 
-Built in six milestones: accounts and organisations · administration · schedules by hand · payments · automatic
-timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation). The
-seventh, a new front end in Blazor (it was ASP.NET Core MVC until then), is built and in its final checks: a last QA
-run and release checks. Next: clearer form messages, then removing a member who has left. Ideas for later: online
+Built in seven milestones: accounts and organisations · administration · schedules by hand · payments · automatic
+timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation) · a
+new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run. Next: clearer form messages, then removing a member who has left. Ideas for later: online
 payments, real email delivery, calendar export (iCal), and Greek alongside English.
 
 ## License

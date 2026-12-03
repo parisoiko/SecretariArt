@@ -25,18 +25,26 @@ app.UseSecurityHeaders(app.Environment);
 
 app.UseSecretariArtErrorPages();
 
-// Before authorization, so the login page gets its CSS.
-app.UseStaticFiles();
-
 app.UseRouting();
 app.UseAuthentication();
-// After authentication, so limits can be per signed-in person; after static files, which aren't counted.
+// After authentication, so limits can be per signed-in person. Static files are endpoints that opt out (below).
 app.UseRateLimiter();
+// Loads the navigation for error pages before they render (see the method for why): needs the signed-in user, and
+// after the rate limiter, so a refused request costs no database queries.
+app.UseErrorPageNavigation();
 app.UseAuthorization();
 // Every form post carries an anti-forgery token; this checks it. Blazor pages refuse a bad one by themselves, and the
 // endpoints through RequireAntiforgeryToken() (Extensions/AntiforgeryEndpoints.cs).
 app.UseAntiforgery();
 
+// wwwroot and the WebAssembly files (_framework), as endpoints: served compressed (the .br/.gz made at publish),
+// with ETags, and cached for good when the address carries a fingerprint (@Assets["…"] in App.razor). Anyone may
+// fetch them (the sign-in page needs its CSS), and they don't count towards the rate limits: a page with a
+// WebAssembly island loads dozens of files. Before AddInteractiveWebAssemblyRenderMode, which looks for them.
+// appsettings.json sets DisableStaticAssetNotFoundRuntimeFallback: in Development the framework otherwise adds a
+// catch-all GET route for files added while running, and a GET to a form-only address (/account/logout) then gets 404
+// instead of 405 (QA, B5).
+app.MapStaticAssets().AllowAnonymous().DisableRateLimiting();
 app.MapSecretariArtHealthChecks();
 app.MapAccountEndpoints();
 app.MapMemberEndpoints();
