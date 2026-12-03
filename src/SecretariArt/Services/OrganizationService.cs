@@ -37,7 +37,7 @@ public class OrganizationService(
         var taken = await db.Organizations.Where(o => o.Status != OrganizationStatus.Rejected).Select(o => o.Name).ToListAsync();
         if (taken.Any(n => TextMatch.SameName(n, name)))
         {
-            return ServiceResult.Fail("An organisation with this name already exists or is waiting for approval.");
+            return ServiceResult.Fail("An organisation with this name already exists or is waiting for approval.", nameof(OrganizationRequest.Name));
         }
 
         db.Organizations.Add(new Organization
@@ -106,7 +106,7 @@ public class OrganizationService(
 
         if (string.IsNullOrWhiteSpace(reason))
         {
-            return ServiceResult.Fail("Give a reason, so the requester knows why.");
+            return ServiceResult.Fail("Give a reason, so the requester knows why.", RejectionReasons.Field);
         }
 
         organization!.Status = OrganizationStatus.Rejected;

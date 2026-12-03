@@ -551,6 +551,41 @@ To check a field, use `browser_evaluate` as in those probes: `aria-invalid` is `
       "The end time must be after the start time." under **To**, the cursor in To, the day and both times as you typed
       them, and no message at the top of the page. Reload: the message is gone (it shows once). If the teacher is in two
       organisations, the message shows only under the form you used.
+    - **Prices** (Payments → Prices): in one save, give one course "-5", another "12,50,0" and a bundle "0". Expected:
+      each message under its own box ("A price can't be negative.", "… isn't an amount …", "Enter a price above €0, or
+      leave it empty …"), each box invalid, the cursor in the first, every price as typed, no alert. Then one price of
+      200000: "The most a price can be is €100,000.00." under that box.
+    - **Settings → Discounts:** Add discount with the name of one that exists (try other capitals): under Name. Then a
+      new name with 0, then 150: "Enter a percentage between 1 and 100." under %.
+    - **A student's page** (Payments → a student):
+      - Add a one-off charge with amount 0, then 200000: under "Amount (€)", the "What for" text kept, no alert.
+      - Give discount, "One-off…": % of 0 gives "Enter a percentage between 1 and 100." under %; a good % and only
+        spaces as the reason gives "Enter the reason for this discount." under Reason. Then give a named discount the
+        student already has on the same course: "… already has …" in the red alert above the fields (the cursor on it),
+        no field invalid.
+    - **The charge cards**, first on a student's page, then on **Books** with a filter on (Overdue, say) and a search.
+      The browser stops empty fields here, so to send one, first remove `required` with `browser_evaluate`. Each time,
+      expected: the page comes back with that charge's form **open**, the message under the field, what you typed
+      kept, the cursor in the field, nothing at the top of the page. Other charges' forms stay closed and clean. On
+      Books, the filter and search are still on.
+      - **Record payment:** an amount more than the balance ("That's more than the … still owed …", under Amount);
+        "abc" as the amount; an empty date (under the date).
+      - **Change:** an amount below what's been paid, or 0 (under Amount); 200000 (its own message, "between €0.01 and
+        €100,000.00"); an empty due date (under Due on).
+      - **Waive:** a reason of only spaces: "Say why it's waived: the student sees it." under Reason.
+      - Reload after each: the message is gone and the form is closed (it shows once).
+    - **Request an organisation** (as any user): the name of an organisation that exists, then of a request still
+      waiting (send one first, or use one from the ledger). Expected both times: "An organisation with this name already
+      exists or is waiting for approval." under Name, no alert. (A waiting request holds its name on purpose.)
+    - **Join** (`/join`): a code that matches nothing ("NOPE99"): "That invite code doesn't match any organisation …"
+      under the code. Then a good code for an organisation you're already in, same role: in the alert, no field invalid.
+    - **Reject with an empty reason:** as an admin, reject a pending member (as the platform admin, a pending
+      organisation request) with an empty reason, then with only spaces. Expected: under Reason, nobody is rejected.
+      (Use a pending member you made for this, and note it in the ledger.)
+    - **A return address that leaves the site:** on Books, with `browser_evaluate`, set a Record payment form's hidden
+      `ReturnUrl` to `"/\t/example.com"` (a real tab), then `"//example.com"`, then `"/\\example.com"`, and submit a
+      refused payment. Then, signed out, open `/account/login?returnUrl=%2F%09%2Fexample.com` and sign in. Expected
+      every time: you stay on the site (the student's page, or Home), never at example.com.
     - **The cursor stays put:** after any refusal above, click or Tab elsewhere straight away: focus must not jump back.
     - **No vanished refusal:** on every page above, a refused save always says why somewhere you can see. A page that
       reloads with nothing changed and no message is a finding (with what you typed).
@@ -633,8 +668,9 @@ member approved or rejected with JavaScript off, a Rules change you saved and pu
 An Enter in Add students' filter should add no one; if it does, note who was added.
 
 ## Ledger for milestone 8
-Add a "Milestone 8" section: the organisation and teacher you used, and the two groups for the teacher clash. Round 38
-should save nothing. If a classroom, course, group change, bundle, Rules change, class or availability goes through by
+Add a "Milestone 8" section: the organisation and teacher you used, the two groups for the teacher clash, the student
+and charges you used on the payment pages, the organisation request you sent for the name check, and the pending
+member or request you tried to reject. Round 38 should save nothing (apart from that request). If a classroom, course, group change, bundle, Rules change, class or availability goes through by
 mistake, note it there (it's a finding too) and put it back. Note the Rules as they were before you started.
 
 ## Future milestones (to extend as features land)
@@ -644,11 +680,10 @@ also covers the release checks: filters that appear once their island starts, an
 don't add new rounds for them.
 Milestone 8 (plain messages) has one QA run at its end, round 38. Its first step (refusals under their field on the
 setup pages, availability and the class form; the cursor on the alert for a clash) is in round 38 already. Add to
-round 38 as the next steps land:
-- step 2: the same for payments and organisations (payment settings, prices, named and one-off discounts, record
-  payment, organisation request, join code);
+round 38 as the next steps land. Step 2 (payments and organisations, including the charge cards' refusals through a
+redirect) is in round 38 too. Still to come:
 - step 3: our own wording for .NET's and Identity's default messages (for example a number field given letters),
-  including B15, the register page's password messages.
+  including B15, the register page's password messages, and Sign in's refusal in a form alert (the cursor on it).
 
 After that:
 - B6: removing a member from an organisation (then the "live check after rights are lost" probe in round 37 can run).

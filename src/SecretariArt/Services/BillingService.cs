@@ -351,7 +351,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         }
         if (input.Amount <= 0)
         {
-            return ServiceResult.Fail("Enter the amount received.");
+            return ServiceResult.Fail("Enter the amount received.", nameof(PaymentInput.Amount));
         }
         if (charge.Balance == 0)
         {
@@ -359,15 +359,15 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         }
         if (input.Amount > charge.Balance)
         {
-            return ServiceResult.Fail($"That's more than the {DisplayNames.Money(charge.Balance)} still owed for {charge.Description}.");
+            return ServiceResult.Fail($"That's more than the {DisplayNames.Money(charge.Balance)} still owed for {charge.Description}.", nameof(PaymentInput.Amount));
         }
         if (input.PaidOn > clock.SchoolToday())
         {
-            return ServiceResult.Fail("The payment date can't be in the future.");
+            return ServiceResult.Fail("The payment date can't be in the future.", nameof(PaymentInput.PaidOn));
         }
         if (input.Method == PaymentMethod.Online)
         {
-            return ServiceResult.Fail("Choose how it was paid: cash, card or bank transfer.");
+            return ServiceResult.Fail("Choose how it was paid: cash, card or bank transfer.", nameof(PaymentInput.Method));
         }
 
         charge.Payments.Add(new Payment
@@ -412,7 +412,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         }
         if (input.Amount is <= 0 or > PaymentDefaults.MaxPrice)
         {
-            return ServiceResult.Fail($"Enter an amount between €0.01 and {DisplayNames.Money(PaymentDefaults.MaxPrice)}.");
+            return ServiceResult.Fail($"Enter an amount between €0.01 and {DisplayNames.Money(PaymentDefaults.MaxPrice)}.", nameof(ChargeInput.Amount));
         }
 
         var charge = new Charge
@@ -440,11 +440,16 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         {
             return ServiceResult.Fail("That charge was waived; it can't be changed.");
         }
-        if (amount < charge.Paid || amount <= 0 || amount > PaymentDefaults.MaxPrice)
+        if (amount > PaymentDefaults.MaxPrice)
+        {
+            // Its own message: "can't be less than what's paid" would be wrong for an amount that's too high.
+            return ServiceResult.Fail($"Enter an amount between €0.01 and {DisplayNames.Money(PaymentDefaults.MaxPrice)}.", nameof(ChargeInput.Amount));
+        }
+        if (amount < charge.Paid || amount <= 0)
         {
             return ServiceResult.Fail(charge.Paid > 0
                 ? $"The amount can't be less than the {DisplayNames.Money(charge.Paid)} already paid."
-                : "Enter an amount above €0. To drop the charge, waive it.");
+                : "Enter an amount above €0. To drop the charge, waive it.", nameof(ChargeInput.Amount));
         }
 
         bool dueChanged = charge.DueOn != dueOn;

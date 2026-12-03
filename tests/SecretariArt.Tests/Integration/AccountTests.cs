@@ -112,6 +112,35 @@ public class AccountTests(SecretariArtFactory factory)
         Assert.Equal("http://localhost/", response.Headers.Location!.ToString());
     }
 
+    // Browsers drop tabs and line breaks from an address, so "/\t/evil.example" would become "//evil.example", another
+    // site; a backslash counts as a slash. Each of these must land on this site's Home, after signing in and after
+    // registering (security review, milestone 8).
+    [Theory]
+    [InlineData("/%09/evil.example")]
+    [InlineData("/%0a/evil.example")]
+    [InlineData("/%0d%0a/evil.example")]
+    [InlineData("/%5c%5cevil.example")]
+    [InlineData("/%5c/evil.example")]
+    [InlineData("~/%09/evil.example")]
+    [InlineData("%09//evil.example")]
+    public async Task SignInAndRegister_IgnoreReturnUrlsThatBrowsersReadAsAnotherSite(string returnUrl)
+    {
+        HttpClient browser = factory.CreateBrowser(followRedirects: false);
+        HttpResponseMessage signedIn = await browser.SubmitFormAsync("/account/login", $"/account/login?returnUrl={returnUrl}", new()
+        {
+            ["Input.Email"] = "giorgos@demo.secretariart.app", ["Input.Password"] = DbInitializer.DemoPassword,
+        });
+        Assert.Equal("http://localhost/", signedIn.Headers.Location?.ToString());
+
+        HttpClient newcomer = factory.CreateBrowser(followRedirects: false);
+        HttpResponseMessage registered = await newcomer.SubmitFormAsync("/account/register", $"/account/register?returnUrl={returnUrl}", new()
+        {
+            ["Input.FirstName"] = "Petra", ["Input.LastName"] = "Tester", ["Input.Email"] = $"petra.{Guid.NewGuid():N}@test.example",
+            ["Input.PhoneNumber"] = "+30 690 000 0000", ["Input.Password"] = DbInitializer.DemoPassword, ["Input.ConfirmPassword"] = DbInitializer.DemoPassword,
+        });
+        Assert.Equal("http://localhost/", registered.Headers.Location?.ToString());
+    }
+
     // Blazor's InputText writes a field's value into the page, password fields included: the account pages clear the
     // passwords before showing a refused form again, so a typed password never comes back in the HTML.
     [Fact]

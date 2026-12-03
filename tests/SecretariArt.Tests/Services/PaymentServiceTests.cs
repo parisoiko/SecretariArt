@@ -267,7 +267,91 @@ public sealed class PaymentServiceTests : IDisposable
         Assert.Equal(
             "Acting: a price can't be negative.\nLife drawing: use whole cents, e.g. 12.50.\n" +
             "Year 1 (bundle): enter a price above €0, or leave it empty to use its courses' prices.", refused.Error);
+        // Each one under its own price box, by the row's id (milestone 8).
+        Assert.Equal(
+            [
+                new FieldProblem($"Courses[{_acting.Id}].Price", "A price can't be negative."),
+                new FieldProblem($"Courses[{_drawing.Id}].Price", "Use whole cents, e.g. 12.50."),
+                new FieldProblem($"Bundles[{bundle.Id}].MonthlyPrice", "Enter a price above €0, or leave it empty to use its courses' prices."),
+            ],
+            refused.Problems);
         Assert.Equal(100m, _db.Courses.AsNoTracking().Single(c => c.Id == _acting.Id).Price);
+    }
+
+    // A crafted post with one course twice (review, milestone 8): refused whole, nothing saved.
+    [Fact]
+    public async Task Prices_WithTheSameCourseTwice_AreRefusedWhole()
+    {
+        ServiceResult refused = await _setup.SavePricesAsync(_org,
+            [new CoursePriceInput(_acting.Id, CoursePricing.Monthly, -1), new CoursePriceInput(_acting.Id, CoursePricing.Monthly, 120)], []);
+
+        Assert.Equal("Each course and bundle can have only one price. Reload the page and try again.", refused.Error);
+        Assert.Null(refused.Problems);
+        Assert.Null(refused.Field);
+        Assert.Equal(100m, _db.Courses.AsNoTracking().Single(c => c.Id == _acting.Id).Price);
+    }
+
+    // Changing a part-paid charge to more than any price may be: said as such, not as "less than what's paid" (review).
+    [Fact]
+    public async Task ChangingACharge_AboveTheMaximum_SaysSo_EvenWhenPartPaid()
+    {
+        await _billing.EnsureChargesAsync(_org);
+        Charge fee = Charges().Single();
+        Assert.True((await _billing.RecordPaymentAsync(_org, fee.Id, new PaymentInput(50, new DateOnly(2026, 9, 1), PaymentMethod.Cash, null), _admin.Id)).Succeeded);
+
+        ServiceResult tooMuch = await _billing.UpdateChargeAsync(_org, fee.Id, PaymentDefaults.MaxPrice + 1, fee.DueOn);
+        Assert.Equal(($"Enter an amount between €0.01 and {DisplayNames.Money(PaymentDefaults.MaxPrice)}.", nameof(ChargeInput.Amount)), (tooMuch.Error, tooMuch.Field));
+        ServiceResult tooLittle = await _billing.UpdateChargeAsync(_org, fee.Id, 40, fee.DueOn);
+        Assert.Equal("The amount can't be less than the €50.00 already paid.", tooLittle.Error);
+        Assert.Equal(100m, Charges().Single().Amount);
+    }
+
+    // Milestone 8: a refusal names the one field that can put it right, so the page shows it there; one that no single
+    // field can fix (already given, already waived) names none and goes in the form's alert.
+    [Fact]
+    public async Task Refusals_NameTheFieldThatCanFixThem()
+    {
+        Assert.Equal(("Enter a percentage between 1 and 100.", nameof(DiscountInput.Percent)),
+            Parts(await _setup.AddDiscountAsync(_org, new DiscountInput("Siblings", 120))));
+        Assert.True((await _setup.AddDiscountAsync(_org, new DiscountInput("Siblings", 25))).Succeeded);
+        Assert.Equal(("There's already a discount called siblings.", nameof(DiscountInput.Name)),
+            Parts(await _setup.AddDiscountAsync(_org, new DiscountInput("siblings", 10))));
+
+        // A one-off discount: the % and the reason each say what they lack.
+        Assert.Equal(("Enter a percentage between 1 and 100.", nameof(StudentDiscountInput.Percent)),
+            Parts(await _setup.GiveDiscountAsync(_org, _student.Id, new StudentDiscountInput(null, 120, "Teacher's child", null, null))));
+        Assert.Equal(("Enter the reason for this discount.", nameof(StudentDiscountInput.Reason)),
+            Parts(await _setup.GiveDiscountAsync(_org, _student.Id, new StudentDiscountInput(null, 10, " ", null, null))));
+        Assert.Equal(nameof(StudentDiscountInput.DiscountId),
+            (await _setup.GiveDiscountAsync(_org, _student.Id, new StudentDiscountInput(9999, null, null, null, null))).Field);
+        Assert.Equal(nameof(StudentDiscountInput.BundleId),
+            (await _setup.GiveDiscountAsync(_org, _student.Id, new StudentDiscountInput(null, 10, "Early", null, 9999))).Field);
+        int siblings = _db.Discounts.Single().Id;
+        Assert.True((await _setup.GiveDiscountAsync(_org, _student.Id, new StudentDiscountInput(siblings, null, null, null, null))).Succeeded);
+        Assert.Equal(("student already has Siblings on everything.", (string?)null),
+            Parts(await _setup.GiveDiscountAsync(_org, _student.Id, new StudentDiscountInput(siblings, null, null, null, null))));
+
+        // A one-off charge, and changing one.
+        Assert.Equal(nameof(ChargeInput.Amount),
+            (await _billing.AddChargeAsync(_org, _student.Id, new ChargeInput("Books", 0, new DateOnly(2026, 9, 30)))).Field);
+        Assert.Null((await _billing.AddChargeAsync(_org, _admin.Id, new ChargeInput("Books", 10, new DateOnly(2026, 9, 30)))).Field);
+        await _billing.EnsureChargesAsync(_org);
+        Charge fee = Charges().Single();
+        Assert.Equal(nameof(ChargeInput.Amount), (await _billing.UpdateChargeAsync(_org, fee.Id, 0, fee.DueOn)).Field);
+
+        // Recording a payment: too much and a date ahead are their fields'; a waived charge is no field's.
+        DateOnly today = new(2026, 9, 1);
+        Assert.Equal(nameof(PaymentInput.Amount),
+            (await _billing.RecordPaymentAsync(_org, fee.Id, new PaymentInput(150, today, PaymentMethod.Cash, null), _admin.Id)).Field);
+        Assert.Equal(nameof(PaymentInput.PaidOn),
+            (await _billing.RecordPaymentAsync(_org, fee.Id, new PaymentInput(10, today.AddDays(1), PaymentMethod.Cash, null), _admin.Id)).Field);
+        Assert.Equal(nameof(PaymentInput.Method),
+            (await _billing.RecordPaymentAsync(_org, fee.Id, new PaymentInput(10, today, PaymentMethod.Online, null), _admin.Id)).Field);
+        Assert.True((await _billing.WaiveChargeAsync(_org, fee.Id, "Moved away")).Succeeded);
+        Assert.Equal(("That charge was waived, so there's nothing to pay.", (string?)null),
+            Parts(await _billing.RecordPaymentAsync(_org, fee.Id, new PaymentInput(10, today, PaymentMethod.Cash, null), _admin.Id)));
+
+        static (string?, string?) Parts(ServiceResult r) => (r.Error, r.Field);
     }
 
     [Fact]

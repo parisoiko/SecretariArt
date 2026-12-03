@@ -1,45 +1,59 @@
 @using System.Globalization
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
+@inject FlashMessageService Flash
 
 @*
     "Record payment" on one charge: a small form that opens in place, prefilled with what's still owed and today's date.
     Replaces Views/Payments/_RecordPayment.cshtml. It is a plain HTML form posting to an endpoint
     (Extensions/PaymentEndpoints.cs), not a form of the page: no @@formname, so it needs its own <AntiforgeryToken />.
+    After a refusal that belongs to one field (more than is owed, a date in the future), the endpoint sends the person
+    back with it in the flash cookie: this charge's form is then open, as typed, with the message under that field
+    (milestone 8).
 *@
-<details class="inline-form text-start">
+<details class="inline-form text-start" open="@(refused != null)">
     <summary class="btn btn-sm btn-primary" aria-label="@Label"><i class="bi bi-cash-coin" aria-hidden="true"></i> Record payment</summary>
-    <form action="admin/@OrganizationId/payments/charges/@Charge.Id/payments" method="post" class="inline-form-body">
+    <form action="admin/@OrganizationId/payments/charges/@Charge.Id/payments" method="post" class="inline-form-body" id="@Id">
         <AntiforgeryToken />
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
         <p class="small mb-2"><strong>@Charge.Description</strong><br />@DisplayNames.Money(Charge.Balance) to pay</p>
         <div class="mb-2">
             <label class="form-label small mb-1" for="@Id-amount">Amount (€)</label>
             <input class="form-control form-control-sm" id="@Id-amount" name="Amount" type="text" inputmode="decimal" autocomplete="off"
-                   value="@MoneyText.Field(Charge.Balance, "0.00")" required />
+                   value="@refused.Typed("Amount", MoneyText.Field(Charge.Balance, "0.00"))" required
+                   aria-invalid="@refused.Invalid("Amount")" aria-describedby="@Id-amount-error" />
+            <FieldError Id="@($"{Id}-amount-error")" Message="@refused.MessageFor("Amount")" />
         </div>
         <div class="mb-2">
             <label class="form-label small mb-1" for="@Id-date">Paid on</label>
-            <input class="form-control form-control-sm" id="@Id-date" name="PaidOn" type="date" max="@Day(Today)" value="@Day(Today)" required />
+            <input class="form-control form-control-sm" id="@Id-date" name="PaidOn" type="date" max="@Day(Today)" value="@refused.Typed("PaidOn", Day(Today))" required
+                   aria-invalid="@refused.Invalid("PaidOn")" aria-describedby="@Id-date-error" />
+            <FieldError Id="@($"{Id}-date-error")" Message="@refused.MessageFor("PaidOn")" />
         </div>
         <div class="mb-2">
             <label class="form-label small mb-1" for="@Id-method">Paid by</label>
-            <select class="form-select form-select-sm" id="@Id-method" name="Method" required>
+            <select class="form-select form-select-sm" id="@Id-method" name="Method" required
+                    aria-invalid="@refused.Invalid("Method")" aria-describedby="@Id-method-error">
                 @foreach (var method in PaymentDisplay.DeskMethods)
                 {
-                    <option value="@method">@method.Display()</option>
+                    <option value="@method" selected="@(method.ToString() == refused.Typed("Method", null))">@method.Display()</option>
                 }
             </select>
+            <FieldError Id="@($"{Id}-method-error")" Message="@refused.MessageFor("Method")" />
         </div>
         <div class="mb-2">
             <label class="form-label small mb-1" for="@Id-ref">Receipt or reference <span class="text-muted">(optional)</span></label>
-            <input class="form-control form-control-sm" id="@Id-ref" name="Reference" maxlength="100" />
+            <input class="form-control form-control-sm" id="@Id-ref" name="Reference" maxlength="100" value="@refused.Typed("Reference", null)"
+                   aria-invalid="@refused.Invalid("Reference")" aria-describedby="@Id-ref-error" />
+            <FieldError Id="@($"{Id}-ref-error")" Message="@refused.MessageFor("Reference")" />
         </div>
         <button type="submit" class="btn btn-sm btn-primary w-100">Save payment</button>
     </form>
 </details>
 
 @code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
     [Parameter, EditorRequired] public int OrganizationId { get; set; }
     [Parameter, EditorRequired] public Charge Charge { get; set; } = default!;
     [Parameter, EditorRequired] public DateOnly Today { get; set; }
@@ -47,10 +61,17 @@
     // Where to come back to after saving: the page the form is on (the books, with its filter; or the student's page).
     [Parameter] public string? ReturnUrl { get; set; }
 
-    private string Id => $"pay-{Charge.Id}";
+    // This charge's form, which the endpoint sends a field's refusal back to.
+    public static string FormId(int chargeId) => $"pay-{chargeId}";
+
+    private FieldRefusal? refused;
+
+    private string Id => FormId(Charge.Id);
 
     // Names the charge, and on the Books (where monthly fees share a description) its student too (QA, B17).
     private string Label => $"Record payment for {Charge.Description}" + (Charge.Student is { } student ? $", {student.FullName}" : "");
+
+    protected override void OnParametersSet() => refused = Flash.TakeRefusal(HttpContext).For(Id);
 
     private static string Day(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }

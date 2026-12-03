@@ -23,10 +23,8 @@
 
     <EditForm Model="Input" FormName="request-organization" OnValidSubmit="SendAsync" method="post" class="form-card" novalidate>
         <DataAnnotationsValidator />
-        @if (problem != null)
-        {
-            <div class="alert alert-danger" role="alert">@problem</div>
-        }
+        @* A name already taken is under Name; too many requests waiting is about no field, so it's here. *@
+        <FormAlert Message="@problem" />
 
         <div class="mb-3">
             <label for="name" class="form-label">Organisation name</label>
@@ -80,14 +78,14 @@
 
     protected override void OnInitialized() => Input ??= new OrganizationRequestViewModel();
 
-    private async Task SendAsync()
+    private async Task SendAsync(EditContext form)
     {
         string userId = (await AuthenticationState).User.UserId();
         ServiceResult result = await Organizations.RequestAsync(userId, new OrganizationRequest(
             Input!.Name, Input.Type!.Value, Input.City, Input.ContactEmail, Input.ContactPhone));
         if (!result.Succeeded)
         {
-            problem = result.Error;
+            problem = form.ShowRefusal(result);
             return;
         }
 

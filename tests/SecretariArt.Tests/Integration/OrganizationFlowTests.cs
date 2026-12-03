@@ -126,7 +126,62 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
             ["Input.InviteCode"] = "NOPE2345", ["Input.Role"] = nameof(MembershipRole.Teacher),
         });
 
-        Assert.Contains("doesn&#x27;t match any organisation", await response.Content.ReadAsStringAsync());
+        // The code's refusal, under the code, with no alert (milestone 8).
+        string page = await response.Content.ReadAsStringAsync();
+        AssertErrorsLinked(page, new Dictionary<string, string> { ["invite-code"] = "That invite code doesn't match any organisation." });
+        AssertNoFormAlert(page);
+
+        // Already a member: another role or another code could be the fix, so it's the form's, in the alert.
+        HttpClient giorgos = factory.CreateBrowser();
+        await giorgos.SignInAsync("giorgos@demo.secretariart.app");
+        HttpResponseMessage member = await giorgos.SubmitFormAsync("/join", "/join", new()
+        {
+            ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Student),
+        });
+        AssertFormAlert(await member.Content.ReadAsStringAsync(), "You're already a student at Athens Drama School.");
+    }
+
+    // Milestone 8: a name already taken is the name's refusal; too many requests waiting is about no field.
+    [Fact]
+    public async Task RequestingAnOrganisation_PutsATakenNameUnderName_AndTooManyRequestsInTheAlert()
+    {
+        HttpClient browser = factory.CreateBrowser();
+        string email = await browser.RegisterNewUserAsync("Ilias");
+        Dictionary<string, string> Request(string name) => new()
+        {
+            ["Input.Name"] = name, ["Input.Type"] = nameof(OrganizationType.Conservatoire), ["Input.City"] = "Volos", ["Input.ContactEmail"] = "office@volos.example",
+        };
+
+        HttpResponseMessage taken = await browser.SubmitFormAsync("/organizations/request", "/organizations/request", Request("athens drama school"));
+        string page = await taken.Content.ReadAsStringAsync();
+        AssertErrorsLinked(page, new Dictionary<string, string> { ["name"] = "An organisation with this name already exists" });
+        AssertNoFormAlert(page);
+
+        string userId = factory.Query(db => db.Users.Single(u => u.Email == email).Id);
+        factory.Query(db =>
+        {
+            for (int i = 0; i < SecretariArt.Services.OrganizationService.MaxPendingRequestsPerUser; i++)
+            {
+                db.Organizations.Add(new Organization
+                {
+                    Name = $"Waiting {Guid.NewGuid():N}"[..20], City = "Volos", ContactEmail = "office@volos.example", RequestedById = userId,
+                });
+            }
+            return db.SaveChanges();
+        });
+        try
+        {
+            HttpResponseMessage tooMany = await browser.SubmitFormAsync("/organizations/request", "/organizations/request", Request($"Volos {Guid.NewGuid():N}"[..14]));
+            AssertFormAlert(await tooMany.Content.ReadAsStringAsync(), "You already have 3 requests waiting for approval.");
+        }
+        finally
+        {
+            factory.Query(db =>
+            {
+                db.Organizations.RemoveRange(db.Organizations.Where(o => o.RequestedById == userId));
+                return db.SaveChanges();
+            });
+        }
     }
 
     [Fact]

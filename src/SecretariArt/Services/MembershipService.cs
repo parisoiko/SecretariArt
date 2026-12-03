@@ -27,18 +27,22 @@ public class MembershipService(SecretariArtDbContext db, TimeProvider clock) : I
             .FirstOrDefaultAsync(o => o.InviteCode == normalized && o.Status == OrganizationStatus.Active);
     }
 
+    // The join form's fields a refusal can name (milestone 8). Already a member, or asked already: the form's, as
+    // another role or another code could each be the fix.
+    public const string InviteCodeField = "InviteCode", RoleField = "Role";
+
     public async Task<ServiceResult> JoinAsync(string userId, string inviteCode, MembershipRole role)
     {
         // Admins are appointed, never self-requested.
         if (role == MembershipRole.Admin)
         {
-            return ServiceResult.Fail("You can join as a student or a teacher.");
+            return ServiceResult.Fail("You can join as a student or a teacher.", RoleField);
         }
 
         Organization? organization = await FindByInviteCodeAsync(inviteCode);
         if (organization == null)
         {
-            return ServiceResult.Fail("That invite code doesn't match any organisation. Check it with the organisation.");
+            return ServiceResult.Fail("That invite code doesn't match any organisation. Check it with the organisation.", InviteCodeField);
         }
 
         Membership? existing = await db.Memberships.FirstOrDefaultAsync(m =>
@@ -136,7 +140,7 @@ public class MembershipService(SecretariArtDbContext db, TimeProvider clock) : I
 
         if (string.IsNullOrWhiteSpace(reason))
         {
-            return ServiceResult.Fail("Give a reason, so the person knows why.");
+            return ServiceResult.Fail("Give a reason, so the person knows why.", RejectionReasons.Field);
         }
 
         membership.Status = MembershipStatus.Rejected;

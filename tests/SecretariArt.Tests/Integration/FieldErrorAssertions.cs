@@ -35,10 +35,11 @@ public static partial class FieldErrorAssertions
     public static void AssertNoFormAlert(string html) => Assert.DoesNotContain("form-alert", html);
 
     // ...and one about the whole form shows it, focusable from script (tabindex -1, for site.js), with no field marked.
-    public static void AssertFormAlert(string html, string message)
+    // (A page with several forms gives each alert its own id.)
+    public static void AssertFormAlert(string html, string message, string id = "form-alert")
     {
-        Match alert = Regex.Match(html, """<div id="form-alert" class="alert alert-danger form-alert[^"]*" role="alert" tabindex="-1">([^<]*)</div>""");
-        Assert.True(alert.Success, "No focusable form alert.");
+        Match alert = Regex.Match(html, $"""<div id="{Regex.Escape(id)}" class="alert alert-danger form-alert[^"]*" role="alert" tabindex="-1">([^<]*)</div>""");
+        Assert.True(alert.Success, $"No focusable form alert #{id}.");
         Assert.Contains(message, WebUtility.HtmlDecode(alert.Groups[1].Value));
         Assert.DoesNotContain("aria-invalid=\"true\"", html);
     }

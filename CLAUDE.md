@@ -83,7 +83,10 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); `returnUrl` only through `LocalUrls`.
 - Refusals: one that belongs to one field names it (`ServiceResult.Fail(msg, nameof(XInput.Y))`) and the page shows it
   with `error = form.ShowRefusal(result, renames?)` (under the field, no alert); whole-form ones (clashes) go to
-  `<FormAlert Message="@error" />`. Via an endpoint redirect: `FlashMessageService.Refuse`/`TakeRefusal`.
+  `<FormAlert Message="@error" />`. Many rows at once (Prices): `ServiceResult.Fail(problems, error)` with
+  `Problems` (`FieldProblem`, field keyed by row id). Via an endpoint redirect: `Flash.Report(http, result, formId,
+  typed)`, read back with `TakeRefusal` + `FieldRefusals` (`For`, `MessageFor`, `Invalid`, `Typed`). Buttons with no
+  field stay flash messages.
 - A page whose data loads asynchronously starts with `@if (data == null) { return; }`: the first render runs before
   loading finishes (an admin page with a posted form: `@if (!Loaded || Input == null)`, because on a post the posted
   model is filled before loading ends). Layout components that use the database inherit `OwningComponentBase`.

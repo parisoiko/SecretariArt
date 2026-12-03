@@ -620,6 +620,8 @@ a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inheri
 .coming-list li.clash .text-danger { color: #b42318 !important; }
 /* Overdue amounts in the books: Bootstrap's red on the page background is 4.2:1; the same darker red passes. */
 .money.text-danger { color: #b42318 !important; }
+/* A field's message inside a table (a price on Prices, milestone 8): the cells are tinted, so the same darker red. */
+.table .invalid-feedback { color: #b42318; }
 .coming-list small { display: block; color: var(--sa-muted); }
 .coming-time { font-weight: 600; font-variant-numeric: tabular-nums; min-width: 3rem; }
 

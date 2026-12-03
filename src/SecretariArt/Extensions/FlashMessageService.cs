@@ -39,7 +39,35 @@ public class FlashMessageService(IDataProtectionProvider protection)
     // A refusal that belongs to one field of a form posted to an endpoint, which redirects back to the page (a teacher's
     // availability, milestone 8): the page shows it under that field, with what was typed, rather than <FlashMessages />
     // at the top.
-    public void Refuse(HttpContext http, FieldRefusal refusal) => Set(http, message: null, problem: null, refusal);
+    // Cut to size first: a browser drops a cookie over 4 KB, and the refusal (with the page's form) would vanish.
+    public void Refuse(HttpContext http, FieldRefusal refusal) => Set(http, message: null, problem: null, refusal with
+    {
+        Message = FieldRefusals.Cut(refusal.Message, MaxRefusalMessageLength),
+        Values = refusal.Values.ToDictionary(v => v.Key, v => FieldRefusals.Cut(v.Value, MaxTypedLength)),
+    });
+
+    // A refusal's message and each typed value at most, in characters. With JSON that keeps Greek as it is (2 bytes a
+    // letter in UTF-8, not 6 as \uXXXX), a refusal of four fields stays well under 4 KB once encrypted and encoded.
+    public const int MaxRefusalMessageLength = 300, MaxTypedLength = 200;
+
+    // The cookie's JSON is encrypted and never written into HTML, so it needn't escape non-ASCII or HTML characters;
+    // escaping them would make each Greek letter six bytes.
+    private static readonly JsonSerializerOptions Json = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    // The outcome of a form posted to an endpoint (a charge's Record payment, Change, Waive): a refusal naming one of
+    // its fields goes back under that field of that form (formId), with what was typed; anything else is a flash
+    // message at the top, as before.
+    public void Report(HttpContext http, ServiceResult result, string formId, IReadOnlyDictionary<string, string> typed)
+    {
+        if (!result.Succeeded && result.Field != null)
+        {
+            Refuse(http, new FieldRefusal(formId, result.Field, result.Error ?? "", typed));
+        }
+        else
+        {
+            Report(http, result);
+        }
+    }
 
     // Reads and removes the messages left for this request.
     public (string? Message, string? Problem) Take(HttpContext http)
@@ -84,7 +112,7 @@ public class FlashMessageService(IDataProtectionProvider protection)
         pending.Message = message ?? pending.Message;
         pending.Problem = problem ?? pending.Problem;
         pending.Refusal = refusal ?? pending.Refusal;
-        http.Response.Cookies.Append(CookieName, protector.Protect(JsonSerializer.Serialize(pending)), Options(http));
+        http.Response.Cookies.Append(CookieName, protector.Protect(JsonSerializer.Serialize(pending, Json)), Options(http));
     }
 
     private static CookieOptions Options(HttpContext http) => new()
@@ -103,3 +131,35 @@ public class FlashMessageService(IDataProtectionProvider protection)
 // Form: which form on the page ("availability-12"); Field: the input's name there ("To"); Values: what was typed, by
 // input name, so the form comes back as it was sent.
 public record FieldRefusal(string Form, string Field, string Message, IReadOnlyDictionary<string, string> Values);
+
+// What a form makes of the refusal left for the page (null when there's none, or it's another form's).
+public static class FieldRefusals
+{
+    // The text, at most this many characters (UTF-16 units), never ending on half of a character written as two (an
+    // emoji, say), which would no longer be valid text.
+    public static string Cut(string text, int maxLength)
+    {
+        if (text.Length <= maxLength)
+        {
+            return text;
+        }
+        if (maxLength <= 0)
+        {
+            return "";
+        }
+        return text[..(char.IsHighSurrogate(text[maxLength - 1]) ? maxLength - 1 : maxLength)];
+    }
+
+    // The refusal if it's this form's.
+    public static FieldRefusal? For(this FieldRefusal? refusal, string form) => refusal?.Form == form ? refusal : null;
+
+    // The field's message, or null.
+    public static string? MessageFor(this FieldRefusal? refusal, string field) => refusal?.Field == field ? refusal.Message : null;
+
+    // aria-invalid: "true" for the refused field, null (no attribute) for the others.
+    public static string? Invalid(this FieldRefusal? refusal, string field) => refusal?.Field == field ? "true" : null;
+
+    // What was typed in the field, or what the form shows when there was no refusal.
+    public static string? Typed(this FieldRefusal? refusal, string field, string? otherwise) =>
+        refusal != null && refusal.Values.TryGetValue(field, out string? typed) ? typed : otherwise;
+}

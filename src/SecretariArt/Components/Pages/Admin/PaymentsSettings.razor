@@ -79,9 +79,11 @@
             }
             <EditForm Model="NewDiscount" FormName="discount" action="@($"{Address}#named-discounts")" OnValidSubmit="AddDiscountAsync" method="post" class="row g-2 align-items-end" novalidate>
                 <DataAnnotationsValidator />
+                @* The service's refusals are all one field's (a name in use, a percentage out of range), shown under it;
+                   the alert is for anything else. *@
                 @if (discountError != null)
                 {
-                    <div class="col-12"><div class="alert alert-danger py-2 small mb-0" role="alert">@discountError</div></div>
+                    <div class="col-12"><FormAlert Message="@discountError" Class="py-2 small mb-0" /></div>
                 }
                 <div class="col-7">
                     <label class="form-label small mb-1" for="discount-name">Name</label>
@@ -137,7 +139,8 @@
     }
 
     // A refused discount stays in its form, with what was typed and why (the MVC page lost both on a redirect).
-    // A percentage that can't be read is shown under the field and linked to it (B14).
+    // A percentage that can't be read is shown under the field and linked to it (B14), as are the service's refusals,
+    // which each belong to one field (milestone 8).
     private async Task AddDiscountAsync(EditContext form)
     {
         if (!MoneyText.TryParse(NewDiscount!.Percent, out decimal? percent, out string? unclear) || percent is null)
@@ -148,7 +151,7 @@
         ServiceResult result = await Setup.AddDiscountAsync(OrganizationId, new DiscountInput(NewDiscount.Name, percent.Value));
         if (!result.Succeeded)
         {
-            discountError = result.Error;
+            discountError = form.ShowRefusal(result);
             return;
         }
         Flash.Report(HttpContext, result);

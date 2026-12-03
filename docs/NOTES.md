@@ -148,6 +148,11 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   post without a token to those endpoints, and check that every post form on the main pages carries its own token.
   (Until milestone 7 this was MVC's global anti-forgery filter, and the CSP allowed inline scripts with a per-request
   nonce.)
+- **Return addresses** (`Extensions/LocalUrls.cs`): a `returnUrl` is followed only inside the site, by the same rule as
+  MVC's `Url.IsLocalUrl`: `/path`, but not `//host` or `/\host`, which browsers read as another site. Since milestone 8
+  it also refuses any control character: browsers drop tabs and line breaks from an address, so `/<tab>/evil.example`
+  would become `//evil.example`. The security review found no way to use this (Blazor encoded the redirect, so the tab
+  never reached the browser), but the rule no longer depends on that, and `LocalUrlsTests` covers it.
 
 ## 8. Messages
 
@@ -176,6 +181,29 @@ How it works:
 - Availability posts to an endpoint that redirects back to My schedule, so the refusal can't stay in memory. It travels
   in the flash cookie as a `FieldRefusal` (form, field, message, and what was typed, as read):
   `FlashMessageService.Refuse` on the way out, `TakeRefusal` on the page.
+
+**Several fields at once.** Prices is one form of many rows, and three prices can be wrong in one save. The service
+returns `ServiceResult.Fail(problems, error)`: `Problems` is a list of `FieldProblem(Field, Message)`, each field named by
+the row's id (`PaymentSetupService.CoursePriceField(id)` gives `"Courses[12].Price"`), so each message goes under its own
+box. `Error` still holds them all as text, one per line, with the course's name, for anything that shows a refusal as
+text. A post that names the same course twice is refused as a whole, in the alert: it can only come from a crafted form.
+
+**Refusals through a redirect.** The charge cards' forms (Record payment, Change, Waive) post to endpoints that redirect
+back, to the student's page or to Books (with its filter kept, through `returnUrl`). The endpoint calls
+`flash.Report(http, result, formId, typed)`: a refusal that names a field goes into the flash cookie for that charge's
+form, with what was typed; anything else is a flash message at the top, as before. On the page, `FieldRefusals` helpers
+read it: `refusal.For(formId)` (only this charge's form), `MessageFor(field)`, `Invalid(field)` (for `aria-invalid`) and
+`Typed(field, otherwise)`. The refused form opens by itself (`<details open>`), as typed.
+
+**Cookie limits.** A browser drops a cookie over 4 KB, and the refusal would vanish with it. So the message is cut to 300
+characters and each typed value to 200 (`FieldRefusals.Cut`, which never cuts a two-part character such as an emoji in
+half), and the JSON keeps Greek letters as they are rather than escaping each to six bytes (`α`). That is safe
+because the cookie is encrypted and never written into HTML. The worst case stays under 4 KB.
+
+**What stays a flash message.** Buttons with no fields to fix: deleting a discount or a payment, Didn't come, Check in
+and Cancel, approvals, a new invite code. There's no field to put the message under, so it goes at the top. Some
+refusals stay in a form's alert because more than one field could fix them: "X already has this discount on Y" (another
+discount or another course would do), or joining an organisation you're already in (another role or another code).
 
 **The guard:** `ShowRefusal` puts a message on any property the form's model has, but a page only *shows* messages
 for fields it renders a message element for. A service that names a field the page forgot would make the refusal

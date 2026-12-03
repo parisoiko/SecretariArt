@@ -9,8 +9,9 @@
 @*
     Every course's and bundle's price, in one form of indexed rows (Input.Courses[0].Price…). Replaces
     PaymentsController.Prices and Views/Payments/Prices.cshtml. Amounts are posted as text and read with MoneyText, so a
-    refused form shows back exactly what was typed and names the course that's wrong. The Courses table is CoursePrices,
-    a WebAssembly island (step 21): it changes "a month"/"a class" and switches the price box off for "No price yet".
+    refused form shows back exactly what was typed, with each wrong price's message under its box (milestone 8). The
+    Courses table is CoursePrices, a WebAssembly island (step 21): it changes "a month"/"a class" and switches the price
+    box off for "No price yet".
 *@
 
 @* The first render runs before LoadAsync has finished: the island must be created with the prices, not without. *@
@@ -44,17 +45,9 @@ else
        and the service's, not data annotations. *@
     <form method="post" @formname="prices" @onsubmit="SaveAsync" novalidate>
         <AntiforgeryToken />
-        @if (problems.Count > 0)
-        {
-            <div class="alert alert-danger" role="alert">
-                <ul class="mb-0">
-                    @foreach (string problem in problems)
-                    {
-                        <li>@problem</li>
-                    }
-                </ul>
-            </div>
-        }
+        @* Each price that's wrong says so under its own box (milestone 8); this is for a refusal of the whole form (a
+           course deleted meanwhile). *@
+        <FormAlert Message="@error" />
 
         <h2 class="section-title">Courses</h2>
         @* A WebAssembly island (SecretariArt.Client): "a month"/"a class" and the price box follow the choice in the
@@ -78,11 +71,14 @@ else
                                     <div class="text-muted small">@row.CourseNames</div>
                                 </td>
                                 <td data-label="Monthly price (€)">
+                                    @{ string? problem = fieldProblems.GetValueOrDefault(PaymentSetupService.BundlePriceField(row.Id)); }
                                     <div class="input-group input-group-sm price-input">
                                         <span class="input-group-text">€</span>
-                                        <input class="form-control" type="text" inputmode="decimal" autocomplete="off" name="Input.Bundles[@i].MonthlyPrice"
-                                               value="@row.MonthlyPrice" placeholder="Courses' own prices" aria-label="Monthly price of @row.Name" />
+                                        <input class="form-control" type="text" inputmode="decimal" autocomplete="off" name="Input.Bundles[@i].MonthlyPrice" id="bundle-price-@i"
+                                               value="@row.MonthlyPrice" placeholder="Courses' own prices" aria-label="Monthly price of @row.Name"
+                                               aria-invalid="@(problem != null ? "true" : null)" aria-describedby="bundle-price-@i-error" />
                                     </div>
+                                    <FieldError Id="@($"bundle-price-{i}-error")" Message="@problem" />
                                 </td>
                             </tr>
                         }
@@ -108,7 +104,10 @@ else
 
     // What the page shows: the saved prices, with what was just typed on top after a refused post (QA, P3).
     private PricesViewModel shown = new();
-    private List<string> problems = [];
+    // After a refused post: each price's problem by its field (PaymentSetupService.CoursePriceField), and a refusal of
+    // the whole form.
+    private Dictionary<string, string> fieldProblems = [];
+    private string? error;
 
     protected override async Task LoadAsync()
     {
@@ -136,11 +135,14 @@ else
 
     private async Task SaveAsync()
     {
-        // An amount that isn't one is named with its course; otherwise the service checks every price.
+        // An amount that isn't one is noted under its box; otherwise the service checks every price. (A row the page
+        // no longer shows, deleted meanwhile, goes to the service as it is, which refuses the whole form.)
         var courses = new List<CoursePriceInput>();
         foreach (CoursePriceRow row in Input!.Courses)
         {
-            if (TryRead(row.Price, NameOf(row.Id, shown.Courses.Select(c => (c.Id, c.Name)), "A course"), out decimal? price))
+            bool shownRow = shown.Courses.Any(c => c.Id == row.Id);
+            decimal? price = null;
+            if (!shownRow || TryRead(row.Price, PaymentSetupService.CoursePriceField(row.Id), out price))
             {
                 courses.Add(new CoursePriceInput(row.Id, row.Pricing, price ?? 0));
             }
@@ -148,13 +150,14 @@ else
         var bundles = new List<BundlePriceInput>();
         foreach (BundlePriceRow row in Input.Bundles)
         {
-            string name = $"{NameOf(row.Id, shown.Bundles.Select(b => (b.Id, b.Name)), "A bundle")} (bundle)";
-            if (TryRead(row.MonthlyPrice, name, out decimal? price))
+            bool shownRow = shown.Bundles.Any(b => b.Id == row.Id);
+            decimal? price = null;
+            if (!shownRow || TryRead(row.MonthlyPrice, PaymentSetupService.BundlePriceField(row.Id), out price))
             {
                 bundles.Add(new BundlePriceInput(row.Id, price));
             }
         }
-        if (problems.Count > 0)
+        if (fieldProblems.Count > 0)
         {
             return;
         }
@@ -162,31 +165,37 @@ else
         ServiceResult result = await Setup.SavePricesAsync(OrganizationId, courses, bundles);
         if (!result.Succeeded)
         {
-            // One problem per line; the page shows them all, with what was typed (LoadAsync).
-            problems = result.Error!.Split('\n').ToList();
+            // Each price's problem under its box, with what was typed (LoadAsync); or one about the whole form.
+            if (result.Problems is { Count: > 0 } problems)
+            {
+                // One message per box, even if a field were named twice (never a 500 on a crafted post).
+                fieldProblems = problems.GroupBy(p => p.Field).ToDictionary(g => g.Key, g => g.First().Message);
+            }
+            else
+            {
+                error = result.Error;
+            }
             return;
         }
         Flash.Report(HttpContext, result);
         Navigation.NavigateTo($"admin/{OrganizationId}/payments/prices");
     }
 
-    // The amount (null when empty); or false, with the problem noted against the course or bundle.
-    private bool TryRead(string? typed, string name, out decimal? amount)
+    // The amount (null when empty); or false, with the problem noted under the price's box.
+    private bool TryRead(string? typed, string field, out decimal? amount)
     {
         if (MoneyText.TryParse(typed, out amount, out string? unclear))
         {
             return true;
         }
-        problems.Add(unclear != null ? $"{name}: {unclear}" : $"{name}: “{typed}” isn't an amount. Write it like 45 or 12.50.");
+        fieldProblems[field] = unclear ?? $"“{typed}” isn't an amount. Write it like 45 or 12.50.";
         return false;
     }
 
-    // The courses' rows as plain data for the island (it travels into the browser as JSON).
+    // The courses' rows as plain data for the island (it travels into the browser as JSON), each with its problem.
     private List<CoursePriceField> CourseFields() => shown.Courses.Select(c => new CoursePriceField
     {
         Id = c.Id, Name = c.Name, Lang = c.Name.Language(), Pricing = c.Pricing.ToString(), Price = c.Price,
+        Error = fieldProblems.GetValueOrDefault(PaymentSetupService.CoursePriceField(c.Id)),
     }).ToList();
-
-    private static string NameOf(int id, IEnumerable<(int Id, string Name)> rows, string otherwise) =>
-        rows.FirstOrDefault(r => r.Id == id).Name ?? otherwise;
 }

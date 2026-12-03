@@ -24,10 +24,9 @@
 
     <EditForm EditContext="editContext" FormName="join" OnValidSubmit="JoinAsync" method="post" class="form-card" novalidate>
         <DataAnnotationsValidator />
-        @if (problem != null)
-        {
-            <div class="alert alert-danger" role="alert">@problem</div>
-        }
+        @* A code that matches no organisation is under the code. Already a member, or asked already, is here: another
+           role or another code could each be the fix. *@
+        <FormAlert Message="@problem" />
 
         <div class="mb-3">
             <label for="invite-code" class="form-label">Invite code</label>
@@ -97,7 +96,7 @@
         ServiceResult result = await Memberships.JoinAsync(userId, Input!.InviteCode, Input.Role!.Value);
         if (!result.Succeeded)
         {
-            problem = result.Error;
+            problem = editContext.ShowRefusal(result);
             return;
         }
 

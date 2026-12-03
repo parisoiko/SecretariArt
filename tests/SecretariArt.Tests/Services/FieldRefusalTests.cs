@@ -78,4 +78,76 @@ public class FieldRefusalTests
         // Shown once: the cookie is deleted.
         Assert.Contains("expires=Thu, 01 Jan 1970", page.Response.Headers.SetCookie.ToString());
     }
+
+    // Step 2: a charge's small forms post to endpoints. A field's refusal goes back to that form; any other is the
+    // usual flash message at the top.
+    [Theory]
+    [InlineData("Amount", null, "pay-7")]
+    [InlineData(null, "That charge was waived, so there's nothing to pay.", null)]
+    public void AnEndpointsRefusal_GoesBackToItsForm_OnlyWhenItNamesAField(string? field, string? problem, string? form)
+    {
+        var flash = new FlashMessageService(new EphemeralDataProtectionProvider());
+        var post = new DefaultHttpContext();
+        ServiceResult result = field != null
+            ? ServiceResult.Fail("That's more than the €40.00 still owed.", field)
+            : ServiceResult.Fail("That charge was waived, so there's nothing to pay.");
+        flash.Report(post, result, "pay-7", new Dictionary<string, string> { ["Amount"] = "50" });
+
+        var page = new DefaultHttpContext();
+        page.Request.Headers.Cookie = post.Response.Headers.SetCookie.Last()!.Split(';')[0];
+        Assert.Equal(problem, flash.Take(page).Problem);
+        FieldRefusal? refusal = flash.TakeRefusal(page);
+        Assert.Equal(form, refusal?.Form);
+
+        // What the charge's form makes of it: only its own, with the message, aria-invalid and what was typed.
+        Assert.Null(refusal.For("pay-8"));
+        FieldRefusal? mine = refusal.For("pay-7");
+        Assert.Equal(field != null ? "That's more than the €40.00 still owed." : null, mine.MessageFor("Amount"));
+        Assert.Equal(field != null ? "true" : null, mine.Invalid("Amount"));
+        Assert.Null(mine.Invalid("PaidOn"));
+        Assert.Equal(field != null ? "50" : "40.00", mine.Typed("Amount", "40.00"));
+    }
+
+    // A browser drops a cookie over 4 KB, and the refusal would vanish (review): the worst a crafted post can send (four
+    // long fields and a long message, in Greek, which JSON would otherwise write as \uXXXX) still fits, and comes back.
+    [Fact]
+    public void AWorstCaseRefusal_StaysUnder4000Bytes_AndStillArrives()
+    {
+        var flash = new FlashMessageService(new EphemeralDataProtectionProvider());
+        var post = new DefaultHttpContext();
+        string greek = string.Concat(Enumerable.Repeat("Αιτιολογία ", 200));
+        flash.Refuse(post, new FieldRefusal("waive-123456", "Reason", greek, new Dictionary<string, string>
+        {
+            ["Amount"] = greek, ["PaidOn"] = greek, ["Method"] = greek, ["Reference"] = greek,
+        }));
+
+        string cookie = post.Response.Headers.SetCookie.Last()!.Split(';')[0];
+        Assert.True(cookie.Length < 4000, $"The cookie is {cookie.Length} bytes.");
+        var page = new DefaultHttpContext();
+        page.Request.Headers.Cookie = cookie;
+        FieldRefusal? refusal = flash.TakeRefusal(page);
+        Assert.Equal(FlashMessageService.MaxRefusalMessageLength, refusal?.Message.Length);
+        Assert.Equal(FlashMessageService.MaxTypedLength, refusal?.Values["Reference"].Length);
+    }
+
+    // An "amount" too long to be one is refused plainly, and the "could mean" message never echoes a page of text.
+    [Fact]
+    public void AnAmountTooLongToBeOne_IsRefused_WithoutEchoingIt()
+    {
+        Assert.False(MoneyText.TryParse(new string('9', 5000) + ".250", out _, out string? unclear));
+        Assert.Null(unclear);
+        Assert.False(MoneyText.TryParse("1" + new string(' ', 5000) + ".250", out _, out unclear));
+        Assert.Equal("“1.250” could mean 1250 or 1.25. Write whichever you mean, with no thousands separator.", unclear);
+        Assert.False(MoneyText.TryParse("€ 1.250", out _, out unclear));
+        Assert.StartsWith("“€ 1.250” could mean", unclear);
+    }
+
+    // Cutting text never leaves half of a character written as two UTF-16 units (an emoji).
+    [Theory]
+    [InlineData("abc", 5, "abc")]
+    [InlineData("abcdef", 3, "abc")]
+    [InlineData("ab😀cd", 3, "ab")]
+    [InlineData("ab😀cd", 4, "ab😀")]
+    [InlineData("abc", 0, "")]
+    public void Cut_KeepsWholeCharacters(string text, int max, string expected) => Assert.Equal(expected, FieldRefusals.Cut(text, max));
 }

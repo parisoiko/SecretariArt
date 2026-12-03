@@ -41,10 +41,16 @@
         }
     }
 
-    // Called by RejectForm (OnReject) once the reason is valid.
-    private async Task RejectAsync(string reason)
+    // Called by RejectForm (OnReject) once the reason is valid. A refusal of the reason stays on the form, under it; any
+    // other (the request was handled meanwhile) leaves nothing to fix here, so it goes back to Members, saying so.
+    private async Task<ServiceResult> RejectAsync(string reason)
     {
-        Flash.Report(HttpContext, await Memberships.RejectAsync(OrganizationId, MembershipId, reason));
-        Navigation.NavigateTo(MembersUrl);
+        ServiceResult result = await Memberships.RejectAsync(OrganizationId, MembershipId, reason);
+        if (result.Field == null)
+        {
+            Flash.Report(HttpContext, result);
+            Navigation.NavigateTo(MembersUrl);
+        }
+        return result;
     }
 }

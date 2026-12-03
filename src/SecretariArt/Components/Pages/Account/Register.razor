@@ -21,10 +21,8 @@
    (an email already taken, a password rule) next to their fields. *@
 <EditForm EditContext="editContext" FormName="register" OnValidSubmit="RegisterAsync" OnInvalidSubmit="ForgetPasswords" method="post" novalidate>
     <DataAnnotationsValidator />
-    @if (problem != null)
-    {
-        <div class="alert alert-danger" role="alert">@problem</div>
-    }
+    @* Identity's errors that belong to no field (an email or password rule goes under its field). *@
+    <FormAlert Message="@problem" />
 
     <div class="row g-3">
         <div class="col-sm-6">

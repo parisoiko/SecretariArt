@@ -1,12 +1,15 @@
 @using System.Globalization
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
+@inject FlashMessageService Flash
 
 @*
     One charge on a student's page: amounts, payments, and recording a payment, changing or waiving it. Replaces
     Views/Payments/_ChargeCard.cshtml. Record payment, Change and Waive are small forms posting to endpoints
     (Extensions/PaymentEndpoints.cs), each with its own token; removing a payment is a button of the page's form
-    (DeleteFormId), as the roster's buttons are.
+    (DeleteFormId), as the roster's buttons are. After a refusal that belongs to one field (an amount below what's paid,
+    no reason), the endpoint sends it back in the flash cookie, and that form is open, as typed, with the message under
+    the field (milestone 8).
 *@
 <article class="charge-card @(Charge.CancelledAt != null ? "waived" : "") @(Charge.IsOverdue(Today) ? "overdue" : "")" id="charge-@Charge.Id">
     <div class="charge-head">
@@ -61,33 +64,41 @@
             {
                 <RecordPayment OrganizationId="OrganizationId" Charge="Charge" Today="Today" ReturnUrl="@ReturnUrl" />
             }
-            <details class="inline-form">
+            <details class="inline-form" open="@(changeRefused != null)">
                 <summary class="btn btn-sm btn-outline-secondary" aria-label="Change @Charge.Description"><i class="bi bi-pencil" aria-hidden="true"></i> Change</summary>
-                <form action="@Address" method="post" class="inline-form-body">
+                <form action="@Address" method="post" class="inline-form-body" id="@ChangeFormId(Charge.Id)">
                     <AntiforgeryToken />
                     <div class="mb-2">
                         <label class="form-label small mb-1" for="amount-@Charge.Id">Amount (€)</label>
                         <input class="form-control form-control-sm" id="amount-@Charge.Id" name="Amount" type="text" inputmode="decimal" autocomplete="off"
-                               value="@MoneyText.Field(Charge.Amount, "0.00")" required />
+                               value="@changeRefused.Typed("Amount", MoneyText.Field(Charge.Amount, "0.00"))" required
+                               aria-invalid="@changeRefused.Invalid("Amount")" aria-describedby="amount-@Charge.Id-error" />
+                        <FieldError Id="@($"amount-{Charge.Id}-error")" Message="@changeRefused.MessageFor("Amount")" />
                     </div>
                     <div class="mb-2">
                         <label class="form-label small mb-1" for="due-@Charge.Id">Due on</label>
                         <input class="form-control form-control-sm" id="due-@Charge.Id" name="DueOn" type="date"
-                               value="@Charge.DueOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)" required />
+                               value="@changeRefused.Typed("DueOn", Charge.DueOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required
+                               aria-invalid="@changeRefused.Invalid("DueOn")" aria-describedby="due-@Charge.Id-error" />
+                        <FieldError Id="@($"due-{Charge.Id}-error")" Message="@changeRefused.MessageFor("DueOn")" />
                     </div>
                     <button type="submit" class="btn btn-sm btn-primary w-100">Save</button>
                 </form>
             </details>
             @if (Charge.Balance > 0)
             {
-                <details class="inline-form">
+                <details class="inline-form" open="@(waiveRefused != null)">
                     <summary class="btn btn-sm btn-outline-danger" aria-label="Waive @Charge.Description"><i class="bi bi-slash-circle" aria-hidden="true"></i> Waive</summary>
-                    <form action="@Address/waive" method="post" class="inline-form-body">
+                    <form action="@Address/waive" method="post" class="inline-form-body" id="@WaiveFormId(Charge.Id)">
                         <AntiforgeryToken />
                         <p class="small mb-2">Waive the @DisplayNames.Money(Charge.Balance) still owed. It stays in the books, crossed out.</p>
-                        <label class="form-label small mb-1" for="reason-@Charge.Id">Reason (the student sees it)</label>
-                        <input class="form-control form-control-sm mb-2" id="reason-@Charge.Id" name="Reason" maxlength="@RejectionReasons.MaxLength" required
-                               placeholder="e.g. Missed classes through illness" />
+                        <div class="mb-2">
+                            <label class="form-label small mb-1" for="reason-@Charge.Id">Reason (the student sees it)</label>
+                            <input class="form-control form-control-sm" id="reason-@Charge.Id" name="Reason" maxlength="@RejectionReasons.MaxLength" required
+                                   placeholder="e.g. Missed classes through illness" value="@waiveRefused.Typed("Reason", null)"
+                                   aria-invalid="@waiveRefused.Invalid("Reason")" aria-describedby="reason-@Charge.Id-error" />
+                            <FieldError Id="@($"reason-{Charge.Id}-error")" Message="@waiveRefused.MessageFor("Reason")" />
+                        </div>
                         <button type="submit" class="btn btn-sm btn-danger w-100">Waive @DisplayNames.Money(Charge.Balance)</button>
                     </form>
                 </details>
@@ -107,11 +118,26 @@
     // The id of the page's form that the "remove payment" buttons send.
     [Parameter, EditorRequired] public string DeleteFormId { get; set; } = "";
 
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // This charge's Change and Waive forms, which the endpoints send a field's refusal back to (milestone 8).
+    public static string ChangeFormId(int chargeId) => $"change-{chargeId}";
+
+    public static string WaiveFormId(int chargeId) => $"waive-{chargeId}";
+
     private (string Text, string Css) state;
+
+    // A refusal left for one of this charge's forms: that form is open, as typed, with the message under its field.
+    private FieldRefusal? changeRefused, waiveRefused;
 
     private string Address => $"admin/{OrganizationId}/payments/charges/{Charge.Id}";
 
-    protected override void OnParametersSet() => state = PaymentDisplay.State(Charge, Today);
+    protected override void OnParametersSet()
+    {
+        state = PaymentDisplay.State(Charge, Today);
+        FieldRefusal? refusal = Flash.TakeRefusal(HttpContext);
+        (changeRefused, waiveRefused) = (refusal.For(ChangeFormId(Charge.Id)), refusal.For(WaiveFormId(Charge.Id)));
+    }
 
     private static string PaymentLine(Payment payment) =>
         $"{DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)}, {payment.Method.Display().ToLowerInvariant()}"

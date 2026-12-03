@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Net;
 using System.Text.RegularExpressions;
 using SecretariArt.Models;
@@ -88,7 +89,13 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         {
             ["Amount"] = "500", ["PaidOn"] = Today.ToString("yyyy-MM-dd"), ["Method"] = nameof(PaymentMethod.Cash),
         });
-        Assert.Contains("That's more than the €180.00 still owed", await PageAsync(tooMuch));
+        // The amount's refusal: back to that charge's form, open, as typed, the message under Amount (milestone 8).
+        string tooMuchPage = await PageAsync(tooMuch);
+        AssertErrorsLinked(tooMuchPage, new Dictionary<string, string> { [$"pay-{charge}-amount"] = "That's more than the €180.00 still owed" });
+        AssertNoFormAlert(tooMuchPage);
+        Assert.Matches($@"<details class=""inline-form text-start"" open>\s*<summary[^>]*>.*?</summary>\s*<form[^>]*id=""pay-{charge}""", tooMuchPage);
+        Assert.Matches(@$"<input(?=[^>]*id=""pay-{charge}-amount"")(?=[^>]*value=""500"")[^>]*>", tooMuchPage);
+        Assert.DoesNotContain("show flash\"", tooMuchPage);
 
         HttpResponseMessage paid = await admin.SubmitFormAsync(page, $"/admin/{Athens}/payments/charges/{charge}/payments", new()
         {
@@ -112,8 +119,45 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         {
             ["Input.Courses[0].Id"] = ballet.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[0].Price"] = "",
         });
-        Assert.Contains("Ballet for beginners: enter the price, or choose “No price yet”.", await PageAsync(refused));
+        // Under Ballet's own price box, not in an alert above the table (milestone 8).
+        string html = await PageAsync(refused);
+        AssertErrorsLinked(html, new Dictionary<string, string> { [PriceFieldId(html, "Ballet for beginners")] = "Enter the price, or choose “No price yet”." });
+        AssertNoFormAlert(html);
         Assert.Equal(60m, factory.Query(db => db.Courses.Single(c => c.Id == ballet).Price));
+    }
+
+    // Milestone 8: every price the service refuses says so under its own box, all at once; a course that no longer
+    // exists is the whole form's problem, in the alert.
+    [Fact]
+    public async Task RefusedPrices_EachShowUnderTheirBox_AndAMissingCourseInTheAlert()
+    {
+        int athens = Athens;
+        string prices = $"/admin/{athens}/payments/prices";
+        var courses = factory.Query(db => db.Courses.Where(c => c.OrganizationId == athens).OrderBy(c => c.Name).Select(c => new { c.Id, c.Name }).Take(2).ToList());
+        var bundle = factory.Query(db => db.Bundles.Where(b => b.OrganizationId == athens).Select(b => new { b.Id, b.Name }).First());
+        HttpClient admin = await SignedInAsync(Eleni);
+
+        HttpResponseMessage refused = await admin.SubmitFormAsync(prices, prices, new()
+        {
+            ["Input.Courses[0].Id"] = courses[0].Id.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[0].Price"] = "-5",
+            ["Input.Courses[1].Id"] = courses[1].Id.ToString(), ["Input.Courses[1].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[1].Price"] = "12.5055",
+            ["Input.Bundles[0].Id"] = bundle.Id.ToString(), ["Input.Bundles[0].MonthlyPrice"] = "0",
+        });
+        string html = await PageAsync(refused);
+        AssertErrorsLinked(html, new Dictionary<string, string>
+        {
+            [PriceFieldId(html, courses[0].Name)] = "A price can't be negative.",
+            [PriceFieldId(html, courses[1].Name)] = "Use whole cents, e.g. 12.50.",
+            ["bundle-price-0"] = "Enter a price above €0, or leave it empty to use its courses' prices.",
+        });
+        AssertNoFormAlert(html);
+        Assert.Matches(PriceBox(courses[1].Name, "12.5055"), html);
+
+        HttpResponseMessage gone = await admin.SubmitFormAsync(prices, prices, new()
+        {
+            ["Input.Courses[0].Id"] = "999999", ["Input.Courses[0].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[0].Price"] = "10",
+        });
+        AssertFormAlert(await PageAsync(gone), "Some of those courses or bundles no longer exist. Reload the page and try again.");
     }
 
     [Fact]
@@ -127,8 +171,10 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         {
             ["Input.Courses[0].Id"] = contemporary.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.PerClass), ["Input.Courses[0].Price"] = "1.250,00",
         });
-        Assert.Contains("Contemporary: “1.250,00” isn't an amount. Write it like 45 or 12.50.", await PageAsync(wrong));
-        Assert.Contains("value=\"1.250,00\"", await PageAsync(wrong)); // shown back as typed
+        string wrongPage = await PageAsync(wrong);
+        AssertErrorsLinked(wrongPage, new Dictionary<string, string> { [PriceFieldId(wrongPage, "Contemporary")] = "“1.250,00” isn't an amount. Write it like 45 or 12.50." });
+        AssertNoFormAlert(wrongPage);
+        Assert.Contains("value=\"1.250,00\"", wrongPage); // shown back as typed
 
         HttpResponseMessage unclear = await admin.SubmitFormAsync(prices, prices, new()
         {
@@ -204,7 +250,9 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         });
 
         string html = await PageAsync(refused);
-        Assert.Contains("Choose a discount, or enter a percentage (1–100) and the reason for it.", html);
+        // The reason's refusal, under the reason (milestone 8).
+        AssertErrorsLinked(html, new Dictionary<string, string> { ["discount-reason"] = "Enter the reason for this discount." });
+        AssertNoFormAlert(html);
         // QA B12: "One-off…" is still chosen, written by the server (selected), not left to a script. B11: the form posts
         // to its own section, so the page comes back there.
         Assert.Contains("<option value=\"custom\" selected", html);
@@ -307,7 +355,11 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         {
             ["Amount"] = "12,50,0", ["PaidOn"] = Today.ToString("yyyy-MM-dd"), ["Method"] = nameof(PaymentMethod.Cash), ["ReturnUrl"] = books,
         });
-        Assert.Contains("Enter the amount as a number, e.g. 12.50.", await PageAsync(unreadable));
+        // On the books too, the charge's form comes back open, as typed, the message under Amount (milestone 8).
+        string unreadablePage = await PageAsync(unreadable);
+        AssertErrorsLinked(unreadablePage, new Dictionary<string, string> { [$"pay-{charge}-amount"] = "Enter the amount as a number, e.g. 12.50." });
+        Assert.Matches(@$"<input(?=[^>]*id=""pay-{charge}-amount"")(?=[^>]*value=""12,50,0"")[^>]*>", unreadablePage);
+        Assert.Matches(@$"<input(?=[^>]*id=""pay-{charge}-date"")(?=[^>]*value=""{Today:yyyy-MM-dd}"")[^>]*>", unreadablePage);
         Assert.Equal(books, unreadable.RequestMessage!.RequestUri!.PathAndQuery);
 
         // A returnUrl to another site is ignored: back to the student's page instead.
@@ -430,8 +482,15 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         string amount = fee.Amount.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
 
         HttpResponseMessage unreadable = await admin.SubmitFormAsync(page, change, new() { ["Amount"] = "12,50,0", ["DueOn"] = fee.DueOn.ToString("yyyy-MM-dd") });
-        Assert.Contains("Enter the amount as a number, e.g. 12.50.", await PageAsync(unreadable));
+        // Back to this charge's Change form, open, as typed, the message under Amount (milestone 8).
+        string unreadablePage = await PageAsync(unreadable);
+        AssertErrorsLinked(unreadablePage, new Dictionary<string, string> { [$"amount-{fee.Id}"] = "Enter the amount as a number, e.g. 12.50." });
+        Assert.Matches($@"<details class=""inline-form"" open>\s*<summary[^>]*aria-label=""Change ", unreadablePage);
+        Assert.Matches(@$"<input(?=[^>]*id=""amount-{fee.Id}"")(?=[^>]*value=""12,50,0"")[^>]*>", unreadablePage);
         Assert.Equal(page, unreadable.RequestMessage!.RequestUri!.AbsolutePath);
+        // The service's refusal of the amount, the same way.
+        HttpResponseMessage zero = await admin.SubmitFormAsync(page, change, new() { ["Amount"] = "0", ["DueOn"] = fee.DueOn.ToString("yyyy-MM-dd") });
+        AssertErrorsLinked(await PageAsync(zero), new Dictionary<string, string> { [$"amount-{fee.Id}"] = "Enter an amount above €0. To drop the charge, waive it." });
 
         try
         {
@@ -445,7 +504,10 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         Assert.Equal(fee.DueOn, factory.Query(db => db.Charges.Single(c => c.Id == fee.Id).DueOn));
 
         HttpResponseMessage noReason = await admin.SubmitFormAsync(page, $"{change}/waive", new() { ["Reason"] = "  " });
-        Assert.Contains("Say why it's waived: the student sees it.", await PageAsync(noReason));
+        string noReasonPage = await PageAsync(noReason);
+        AssertErrorsLinked(noReasonPage, new Dictionary<string, string> { [$"reason-{fee.Id}"] = "Say why it's waived: the student sees it." });
+        Assert.Matches($@"<details class=""inline-form"" open>\s*<summary[^>]*aria-label=""Waive ", noReasonPage);
+        Assert.DoesNotContain("show flash\"", noReasonPage);
 
         HttpResponseMessage tokenless = await admin.PostAsync($"{change}/waive", new FormUrlEncodedContent(new Dictionary<string, string> { ["Reason"] = "Illness" }));
         Assert.Equal(HttpStatusCode.BadRequest, tokenless.StatusCode);
@@ -460,6 +522,140 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         HttpResponseMessage theirs = await nikos.SubmitFormAsync($"/admin/{patras}/payments", $"{change}/waive", new() { ["Reason"] = "Illness" });
         Assert.Contains("/account/access-denied", theirs.RequestMessage!.RequestUri!.ToString());
         Assert.Null(factory.Query(db => db.Charges.Single(c => c.Id == fee.Id).CancelledAt));
+    }
+
+    // Milestone 8: every field of a charge's forms that the endpoint or the service can refuse comes back under that
+    // field on the student's page. Eleftheria owes last month's fee; every post is refused, so nothing changes.
+    [Theory]
+    [InlineData("payments", "PaidOn", "pay-{0}-date", "The payment date can't be in the future.")]
+    [InlineData("payments", "Method", "pay-{0}-method", "Choose how it was paid: cash, card or bank transfer.")]
+    [InlineData("payments", "Reference", "pay-{0}-ref", "Keep the receipt or reference to 100 characters.")]
+    [InlineData("change", "DueOn", "due-{0}", "Enter the due date.")]
+    public async Task EachChargeFormField_IsRefusedUnderItself(string form, string field, string fieldId, string message)
+    {
+        int athens = Athens;
+        string eleftheria = factory.Query(db => db.Users.Single(u => u.Email == "eleftheria@demo.secretariart.app").Id);
+        string page = $"/admin/{athens}/payments/students/{eleftheria}";
+        HttpClient admin = await SignedInAsync(Eleni);
+        await admin.GetStringAsync(page);
+        Charge charge = factory.Query(db => db.Charges.Include(c => c.Payments)
+            .Where(c => c.StudentId == eleftheria && c.OrganizationId == athens && c.CancelledAt == null).AsEnumerable().First(c => c.Balance > 0));
+        int payments = factory.Query(db => db.Payments.Count());
+
+        var fields = form == "payments"
+            ? new Dictionary<string, string>
+            {
+                ["Amount"] = "1", ["PaidOn"] = Today.ToString("yyyy-MM-dd"), ["Method"] = nameof(PaymentMethod.Cash), ["Reference"] = "",
+                ["ReturnUrl"] = $"{page}#charge-{charge.Id}",
+            }
+            : new Dictionary<string, string> { ["Amount"] = "1", ["DueOn"] = charge.DueOn.ToString("yyyy-MM-dd") };
+        fields[field] = field switch
+        {
+            "PaidOn" => Today.AddDays(1).ToString("yyyy-MM-dd"),
+            "Method" => nameof(PaymentMethod.Online),
+            "Reference" => new string('R', 101),
+            _ => "",
+        };
+        string endpoint = $"/admin/{athens}/payments/charges/{charge.Id}" + (form == "payments" ? "/payments" : "");
+        HttpResponseMessage refused = await admin.SubmitFormAsync(page, endpoint, fields);
+
+        string html = await PageAsync(refused);
+        AssertErrorsLinked(html, new Dictionary<string, string> { [string.Format(fieldId, charge.Id)] = message });
+        AssertNoFormAlert(html);
+        Assert.DoesNotContain("show flash\"", html);
+        Assert.Equal(page, refused.RequestMessage!.RequestUri!.AbsolutePath);
+        Assert.Equal(payments, factory.Query(db => db.Payments.Count()));
+        Assert.Equal((charge.Amount, charge.DueOn), factory.Query(db => db.Charges.Where(c => c.Id == charge.Id).Select(c => ValueTuple.Create(c.Amount, c.DueOn)).Single()));
+    }
+
+    // A crafted post with one course twice was a 500 (review, milestone 8): now the whole form is refused, in its alert.
+    [Fact]
+    public async Task Prices_WithTheSameCourseTwice_AreRefusedInTheAlert()
+    {
+        int patras = Patras;
+        string prices = $"/admin/{patras}/payments/prices";
+        int ballet = factory.Query(db => db.Courses.Single(c => c.OrganizationId == patras && c.Name == "Ballet for beginners").Id);
+        HttpClient admin = await SignedInAsync(Nikos);
+
+        HttpResponseMessage refused = await admin.SubmitFormAsync(prices, prices, new()
+        {
+            ["Input.Courses[0].Id"] = ballet.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[0].Price"] = "-1",
+            ["Input.Courses[1].Id"] = ballet.ToString(), ["Input.Courses[1].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[1].Price"] = "-2",
+        });
+        Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+        AssertFormAlert(await PageAsync(refused), "Each course and bundle can have only one price.");
+        Assert.Equal(60m, factory.Query(db => db.Courses.Single(c => c.Id == ballet).Price));
+    }
+
+    // Milestone 8: the named discount form's refusals each belong to a field, so each shows under it, with no alert.
+    [Fact]
+    public async Task ANamedDiscountsRefusals_ShowUnderNameOrPercentage()
+    {
+        int athens = Athens;
+        string settings = $"/admin/{athens}/payments/settings";
+        string existing = factory.Query(db => db.Discounts.Where(d => d.OrganizationId == athens).OrderBy(d => d.Name).First().Name);
+        int discounts = factory.Query(db => db.Discounts.Count(d => d.OrganizationId == athens));
+        HttpClient admin = await SignedInAsync(Eleni);
+
+        HttpResponseMessage taken = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "discount", ["NewDiscount.Name"] = existing.ToUpperInvariant(), ["NewDiscount.Percent"] = "10",
+        });
+        string html = await PageAsync(taken);
+        AssertErrorsLinked(html, new Dictionary<string, string> { ["discount-name"] = $"There's already a discount called {existing.ToUpperInvariant()}." });
+        AssertNoFormAlert(html);
+
+        HttpResponseMessage tooMuch = await admin.SubmitFormAsync(settings, settings, new()
+        {
+            ["_handler"] = "discount", ["NewDiscount.Name"] = "Everything free", ["NewDiscount.Percent"] = "120",
+        });
+        html = await PageAsync(tooMuch);
+        AssertErrorsLinked(html, new Dictionary<string, string> { ["discount-percent"] = "Enter a percentage between 1 and 100." });
+        AssertNoFormAlert(html);
+        Assert.Equal(discounts, factory.Query(db => db.Discounts.Count(d => d.OrganizationId == athens)));
+    }
+
+    // Milestone 8, a student's page: a one-off charge's amount and a one-off discount's % are their fields' refusals;
+    // a named discount the student already has on that is the form's (another discount or another scope could fix it),
+    // in that form's own alert, which the cursor goes to.
+    [Fact]
+    public async Task AStudentsForms_PutEachRefusalUnderItsFieldOrInTheirOwnAlert()
+    {
+        int athens = Athens;
+        var given = factory.Query(db => db.StudentDiscounts
+            .Where(d => d.OrganizationId == athens && d.DiscountId != null)
+            .Select(d => new { d.StudentId, d.DiscountId, d.CourseId, d.BundleId, Name = d.Discount!.Name }).First());
+        string page = $"/admin/{athens}/payments/students/{given.StudentId}";
+        HttpClient admin = await SignedInAsync(Eleni);
+        await admin.GetStringAsync(page); // opening it makes this month's fees, if no test has yet
+        int charges = factory.Query(db => db.Charges.Count(c => c.StudentId == given.StudentId));
+        int discounts = factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == given.StudentId));
+
+        HttpResponseMessage zero = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "charge", ["NewCharge.Description"] = "Books", ["NewCharge.Amount"] = "0", ["NewCharge.DueOn"] = Today.AddDays(14).ToString("yyyy-MM-dd"),
+        });
+        string html = await PageAsync(zero);
+        AssertErrorsLinked(html, new Dictionary<string, string> { ["charge-amount"] = "Enter an amount between €0.01 and" });
+        AssertNoFormAlert(html);
+
+        HttpResponseMessage tooMuch = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "discount", ["GiveDiscount.Kind"] = "custom", ["GiveDiscount.Percent"] = "120", ["GiveDiscount.Reason"] = "Teacher's child", ["GiveDiscount.Scope"] = "all",
+        });
+        html = await PageAsync(tooMuch);
+        AssertErrorsLinked(html, new Dictionary<string, string> { ["discount-percent"] = "Enter a percentage between 1 and 100." });
+        AssertNoFormAlert(html);
+
+        string scope = given.CourseId is int course ? $"course-{course}" : given.BundleId is int bundle ? $"bundle-{bundle}" : "all";
+        HttpResponseMessage twice = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "discount", ["GiveDiscount.Kind"] = given.DiscountId.ToString()!, ["GiveDiscount.Scope"] = scope,
+        });
+        AssertFormAlert(await PageAsync(twice), $"already has {given.Name} on", "discount-alert");
+
+        Assert.Equal(charges, factory.Query(db => db.Charges.Count(c => c.StudentId == given.StudentId)));
+        Assert.Equal(discounts, factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == given.StudentId)));
     }
 
     [Fact]
@@ -498,7 +694,9 @@ public class PaymentFlowTests(SecretariArtFactory factory)
             ["Input.Courses[1].Id"] = contemporary.ToString(), ["Input.Courses[1].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[1].Price"] = "abc",
         });
         string html = await PageAsync(refused);
-        Assert.Contains("Contemporary: “abc” isn't an amount.", html);
+        // The island draws the message under the box it was handed for (milestone 8), in the server's first paint.
+        AssertErrorsLinked(html, new Dictionary<string, string> { [PriceFieldId(html, "Contemporary")] = "“abc” isn't an amount." });
+        Assert.Matches("\"error\":\"[^\"]*abc", IslandParameters(html));
         Assert.Matches(PriceBox("Contemporary", "abc"), html);
         Assert.Matches(@"<input(?=[^>]*aria-label=""Price of Ballet for beginners"")(?=[^>]*\bdisabled\b)[^>]*>", html);
         Assert.Matches(@"aria-label=""How Ballet for beginners is paid""[^>]*>\s*<option value=""NotSet"" selected", html);
@@ -616,6 +814,14 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         });
         Assert.Matches("Discount Siblings[^<]* removed.", await PageAsync(removed));
         Assert.Equal(before, factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == stavros)));
+    }
+
+    // The id of a course's price box, found by its label (the island numbers the rows in the page's order).
+    private static string PriceFieldId(string html, string course)
+    {
+        Match box = Regex.Match(html, $@"<input(?=[^>]*aria-label=""Price of {Regex.Escape(course)}"")[^>]*\sid=""([^""]+)""");
+        Assert.True(box.Success, $"No price box for {course}.");
+        return box.Groups[1].Value;
     }
 
     // A price box with what it holds (attributes in any order).

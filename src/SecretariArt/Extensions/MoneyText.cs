@@ -9,6 +9,9 @@ namespace SecretariArt.Extensions;
 // exactly what was typed.
 public static class MoneyText
 {
+    // The longest amount read, spaces and € left out ("100000.00" is 9).
+    public const int MaxLength = 20;
+
     // True with the amount, or with null when nothing was typed. False when it isn't an amount; `unclear` then says
     // why when there's something specific to say ("“1.250” could mean 1250 or 1.25…"), or is null.
     public static bool TryParse(string? typed, out decimal? value, out string? unclear)
@@ -19,13 +22,20 @@ public static class MoneyText
         {
             return true;
         }
+        // No amount is this long; refusing it plainly also keeps the message below from echoing a page of text.
+        if (text.Length > MaxLength)
+        {
+            return false;
+        }
 
         // "1.250" or "1,250": thousands the Greek or the English way, or one and a quarter? Ask rather than guess (QA, P12).
         int separator = text.IndexOfAny(['.', ',']);
         if (separator > 0 && text.Length - separator - 1 == 3 && text.Count(c => c is '.' or ',') == 1 && text[(separator + 1)..].All(char.IsDigit))
         {
             string whole = text[..separator] + text[(separator + 1)..];
-            unclear = $"“{typed!.Trim()}” could mean {whole} or {text[..separator]}.{text[(separator + 1)..(separator + 3)]}. Write whichever you mean, with no thousands separator.";
+            // As typed ("€ 1.250"), unless padded out with spaces: then without them, so the echo stays short.
+            string shown = typed!.Trim() is var trimmed && trimmed.Length <= 2 * MaxLength ? trimmed : text;
+            unclear = $"“{shown}” could mean {whole} or {text[..separator]}.{text[(separator + 1)..(separator + 3)]}. Write whichever you mean, with no thousands separator.";
             return false;
         }
 

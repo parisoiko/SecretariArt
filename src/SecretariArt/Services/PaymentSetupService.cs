@@ -70,16 +70,27 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         {
             return ServiceResult.Fail("Some of those courses or bundles no longer exist. Reload the page and try again.");
         }
+        // The form has one row per course and bundle: the same one twice is a crafted or garbled post, refused whole
+        // rather than saved with whichever row came last.
+        if (courses.Select(c => c.CourseId).Distinct().Count() != courses.Count || bundles.Select(b => b.BundleId).Distinct().Count() != bundles.Count)
+        {
+            return ServiceResult.Fail("Each course and bundle can have only one price. Reload the page and try again.");
+        }
 
-        // Every problem at once, one per line, in words that fit the value (QA, P3); nothing is saved until all are fixed.
+        // Every problem at once, each under its own price box, in words that fit the value (QA, P3; milestone 8);
+        // nothing is saved until all are fixed.
         var problems = courses
             .Where(c => c.Pricing != CoursePricing.NotSet)
-            .Select(c => PriceProblem(allCourses[c.CourseId].Name, c.Price, emptyAllowed: false))
-            .Concat(bundles.Where(b => b.MonthlyPrice != null).Select(b => PriceProblem($"{allBundles[b.BundleId].Name} (bundle)", b.MonthlyPrice!.Value, emptyAllowed: true)))
-            .OfType<string>().ToList();
+            .Select(c => (Field: CoursePriceField(c.CourseId), Name: allCourses[c.CourseId].Name, Problem: PriceProblem(c.Price, emptyAllowed: false)))
+            .Concat(bundles.Where(b => b.MonthlyPrice != null).Select(b =>
+                (Field: BundlePriceField(b.BundleId), Name: $"{allBundles[b.BundleId].Name} (bundle)", Problem: PriceProblem(b.MonthlyPrice!.Value, emptyAllowed: true))))
+            .Where(p => p.Problem != null)
+            .ToList();
         if (problems.Count > 0)
         {
-            return ServiceResult.Fail(string.Join("\n", problems));
+            return ServiceResult.Fail(
+                problems.Select(p => new FieldProblem(p.Field, p.Problem!)).ToList(),
+                string.Join("\n", problems.Select(p => $"{p.Name}: {char.ToLowerInvariant(p.Problem![0])}{p.Problem[1..]}")));
         }
 
         foreach (CoursePriceInput input in courses)
@@ -98,12 +109,18 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         return ServiceResult.Ok("Prices saved." + (await billing.RepriceAsync(organizationId, null)).Describe());
     }
 
-    private static string? PriceProblem(string name, decimal price, bool emptyAllowed) => price switch
+    // The fields of Prices a refusal names, by the row's id (not its position, which can shift).
+    public static string CoursePriceField(int courseId) => $"Courses[{courseId}].Price";
+
+    public static string BundlePriceField(int bundleId) => $"Bundles[{bundleId}].MonthlyPrice";
+
+    // What's wrong with one price, as it reads under the price's box (the box's label names the course).
+    private static string? PriceProblem(decimal price, bool emptyAllowed) => price switch
     {
-        < 0 => $"{name}: a price can't be negative.",
-        0 => emptyAllowed ? $"{name}: enter a price above €0, or leave it empty to use its courses' prices." : $"{name}: enter the price, or choose “No price yet”.",
-        > PaymentDefaults.MaxPrice => $"{name}: the most a price can be is {DisplayNames.Money(PaymentDefaults.MaxPrice)}.",
-        _ when price != Math.Round(price, 2) => $"{name}: use whole cents, e.g. 12.50.",
+        < 0 => "A price can't be negative.",
+        0 => emptyAllowed ? "Enter a price above €0, or leave it empty to use its courses' prices." : "Enter the price, or choose “No price yet”.",
+        > PaymentDefaults.MaxPrice => $"The most a price can be is {DisplayNames.Money(PaymentDefaults.MaxPrice)}.",
+        _ when price != Math.Round(price, 2) => "Use whole cents, e.g. 12.50.",
         _ => null,
     };
 
@@ -116,11 +133,11 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         var existing = await db.Discounts.Where(d => d.OrganizationId == organizationId).Select(d => d.Name).ToListAsync();
         if (existing.Any(n => TextMatch.SameName(n, name)))
         {
-            return ServiceResult.Fail($"There's already a discount called {name}.");
+            return ServiceResult.Fail($"There's already a discount called {name}.", nameof(DiscountInput.Name));
         }
         if (input.Percent is <= 0 or > 100)
         {
-            return ServiceResult.Fail("Enter a percentage between 1 and 100.");
+            return ServiceResult.Fail("Enter a percentage between 1 and 100.", nameof(DiscountInput.Percent));
         }
 
         db.Discounts.Add(new Discount { OrganizationId = organizationId, Name = name, Percent = Math.Round(input.Percent, 2) });
@@ -160,16 +177,22 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
             named = await db.Discounts.FirstOrDefaultAsync(d => d.Id == input.DiscountId && d.OrganizationId == organizationId);
             if (named == null)
             {
-                return ServiceResult.Fail("That discount doesn't exist any more.");
+                // Deleted meanwhile: choosing another one is the fix.
+                return ServiceResult.Fail("That discount doesn't exist any more.", nameof(StudentDiscountInput.DiscountId));
             }
         }
-        else if (input.Percent is not (> 0 and <= 100) || string.IsNullOrWhiteSpace(input.Reason))
+        // A one-off: each of its two fields says what it lacks (milestone 8).
+        else if (input.Percent is not (> 0 and <= 100))
         {
-            return ServiceResult.Fail("Choose a discount, or enter a percentage (1–100) and the reason for it.");
+            return ServiceResult.Fail("Enter a percentage between 1 and 100.", nameof(StudentDiscountInput.Percent));
+        }
+        else if (string.IsNullOrWhiteSpace(input.Reason))
+        {
+            return ServiceResult.Fail("Enter the reason for this discount.", nameof(StudentDiscountInput.Reason));
         }
         if (input.CourseId != null && input.BundleId != null)
         {
-            return ServiceResult.Fail("Choose either a course or a bundle, not both.");
+            return ServiceResult.Fail("Choose either a course or a bundle, not both.", nameof(StudentDiscountInput.CourseId));
         }
 
         string scope = "everything";
@@ -185,7 +208,8 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         }
         if (scope == "")
         {
-            return ServiceResult.Fail("That course or bundle doesn't exist any more.");
+            return ServiceResult.Fail("That course or bundle doesn't exist any more.",
+                input.CourseId != null ? nameof(StudentDiscountInput.CourseId) : nameof(StudentDiscountInput.BundleId));
         }
 
         // The same named discount twice on the same thing would apply twice (QA, P5).

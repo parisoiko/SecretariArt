@@ -1,5 +1,6 @@
 using System.Globalization;
 using SecretariArt.Authorization;
+using SecretariArt.Components.Shared;
 using SecretariArt.Models;
 using SecretariArt.Services;
 
@@ -12,6 +13,10 @@ public static class PaymentEndpoints
     // (Components/Shared/ChargeCard.razor). Endpoints rather than forms of the pages: every charge has its own form
     // with its own fields, and one shared form would post every charge's fields at once (as the course page's
     // "Add students" in step 11). Replaces PaymentsController.RecordPayment, UpdateCharge and Waive.
+    //
+    // A refusal that belongs to one field (an amount more than is owed, a date in the future, no reason) goes back to
+    // that charge's form, open, under the field, with what was typed (milestone 8). Any other (the charge was waived
+    // meanwhile) is a flash message, as before.
     public static void MapPaymentEndpoints(this WebApplication app)
     {
         // The policy reads {organizationId} from these addresses, as for the admin pages.
@@ -22,10 +27,11 @@ public static class PaymentEndpoints
                 async (int organizationId, int chargeId, HttpRequest request, IBillingService billing, FlashMessageService flash) =>
                 {
                     IFormCollection form = await request.ReadFormAsync();
-                    (PaymentInput? input, string? problem) = ReadPayment(form);
-                    flash.Report(request.HttpContext, input != null
-                        ? await billing.RecordPaymentAsync(organizationId, chargeId, input, request.HttpContext.User.UserId())
-                        : ServiceResult.Fail(problem!));
+                    ServiceResult result = ReadPayment(form, out PaymentInput? input)
+                        ?? await billing.RecordPaymentAsync(organizationId, chargeId, input!, request.HttpContext.User.UserId());
+                    flash.Report(request.HttpContext, result, RecordPayment.FormId(chargeId), Typed(form,
+                        (nameof(PaymentInput.Amount), MaxAmountLength), (nameof(PaymentInput.PaidOn), MaxDateLength),
+                        (nameof(PaymentInput.Method), MaxMethodLength), (nameof(PaymentInput.Reference), MaxReferenceLength)));
 
                     // Back to where the admin was: the books (with their filter) or the student's page, only inside the site.
                     string? returnUrl = form["ReturnUrl"];
@@ -39,12 +45,14 @@ public static class PaymentEndpoints
                 async (int organizationId, int chargeId, HttpRequest request, IBillingService billing, FlashMessageService flash) =>
                 {
                     IFormCollection form = await request.ReadFormAsync();
+                    const string amountField = nameof(ChargeInput.Amount), dueField = nameof(ChargeInput.DueOn);
                     ServiceResult result =
-                        !MoneyText.TryParse(form["Amount"], out decimal? amount, out string? unclear) ? ServiceResult.Fail(unclear ?? "Enter the amount as a number, e.g. 12.50.")
-                        : amount is not decimal value ? ServiceResult.Fail("Enter the amount.")
-                        : !TryDate(form["DueOn"], out DateOnly dueOn) ? ServiceResult.Fail("Enter the due date.")
+                        !MoneyText.TryParse(form[amountField], out decimal? amount, out string? unclear) ? ServiceResult.Fail(unclear ?? "Enter the amount as a number, e.g. 12.50.", amountField)
+                        : amount is not decimal value ? ServiceResult.Fail("Enter the amount.", amountField)
+                        : !TryDate(form[dueField], out DateOnly dueOn) ? ServiceResult.Fail("Enter the due date.", dueField)
                         : await billing.UpdateChargeAsync(organizationId, chargeId, value, dueOn);
-                    flash.Report(request.HttpContext, result);
+                    flash.Report(request.HttpContext, result, ChargeCard.ChangeFormId(chargeId),
+                        Typed(form, (amountField, MaxAmountLength), (dueField, MaxDateLength)));
                     return await BackToChargeAsync(organizationId, chargeId, billing);
                 })
             .RequireAntiforgeryToken();
@@ -52,16 +60,22 @@ public static class PaymentEndpoints
         charges.MapPost("/waive",
                 async (int organizationId, int chargeId, HttpRequest request, IBillingService billing, FlashMessageService flash) =>
                 {
-                    string reason = (await request.ReadFormAsync())["Reason"].ToString().Trim();
+                    IFormCollection form = await request.ReadFormAsync();
+                    string reason = form[RejectionReasons.Field].ToString().Trim();
                     ServiceResult result =
-                        reason.Length == 0 ? ServiceResult.Fail("Say why it's waived: the student sees it.")
-                        : reason.Length > RejectionReasons.MaxLength ? ServiceResult.Fail($"Keep the reason to {RejectionReasons.MaxLength} characters.")
+                        reason.Length == 0 ? ServiceResult.Fail("Say why it's waived: the student sees it.", RejectionReasons.Field)
+                        : reason.Length > RejectionReasons.MaxLength ? ServiceResult.Fail($"Keep the reason to {RejectionReasons.MaxLength} characters.", RejectionReasons.Field)
                         : await billing.WaiveChargeAsync(organizationId, chargeId, reason);
-                    flash.Report(request.HttpContext, result);
+                    flash.Report(request.HttpContext, result, ChargeCard.WaiveFormId(chargeId),
+                        Typed(form, (RejectionReasons.Field, RejectionReasons.MaxLength)));
                     return await BackToChargeAsync(organizationId, chargeId, billing);
                 })
             .RequireAntiforgeryToken();
     }
+
+    // How much of each field a refused form gets back, in the flash cookie: what the field allows, and for an amount
+    // enough to show what was typed ("1.250,00"), which its message may be about.
+    private const int MaxAmountLength = 30, MaxDateLength = 10, MaxMethodLength = 20, MaxReferenceLength = 100;
 
     // The student's page, at the charge; or the books if there's no such charge here.
     private static async Task<IResult> BackToChargeAsync(int organizationId, int chargeId, IBillingService billing) =>
@@ -69,33 +83,40 @@ public static class PaymentEndpoints
             ? Results.LocalRedirect($"/admin/{organizationId}/payments/students/{charge.StudentId}#charge-{chargeId}")
             : Results.LocalRedirect($"/admin/{organizationId}/payments");
 
-    // The payment form's fields, or what's wrong with the first one that's missing or unreadable. (The service checks
-    // the rest: more than is owed, a date in the future.)
-    private static (PaymentInput? Input, string? Problem) ReadPayment(IFormCollection form)
+    // Null with the payment form's fields read; or a refusal naming the first one that's missing or unreadable. (The
+    // service checks the rest: more than is owed, a date in the future.)
+    private static ServiceResult? ReadPayment(IFormCollection form, out PaymentInput? input)
     {
-        if (!MoneyText.TryParse(form["Amount"], out decimal? amount, out string? unclear))
+        input = null;
+        if (!MoneyText.TryParse(form[nameof(PaymentInput.Amount)], out decimal? amount, out string? unclear))
         {
-            return (null, unclear ?? "Enter the amount as a number, e.g. 12.50.");
+            return ServiceResult.Fail(unclear ?? "Enter the amount as a number, e.g. 12.50.", nameof(PaymentInput.Amount));
         }
         if (amount is not decimal received)
         {
-            return (null, "Enter the amount received.");
+            return ServiceResult.Fail("Enter the amount received.", nameof(PaymentInput.Amount));
         }
-        if (!TryDate(form["PaidOn"], out DateOnly paidOn))
+        if (!TryDate(form[nameof(PaymentInput.PaidOn)], out DateOnly paidOn))
         {
-            return (null, "Enter the date it was paid.");
+            return ServiceResult.Fail("Enter the date it was paid.", nameof(PaymentInput.PaidOn));
         }
-        if (!Enum.TryParse(form["Method"], out PaymentMethod method) || !Enum.IsDefined(method))
+        if (!Enum.TryParse(form[nameof(PaymentInput.Method)], out PaymentMethod method) || !Enum.IsDefined(method))
         {
-            return (null, "Choose how it was paid.");
+            return ServiceResult.Fail("Choose how it was paid.", nameof(PaymentInput.Method));
         }
-        string? reference = string.IsNullOrWhiteSpace(form["Reference"]) ? null : form["Reference"].ToString().Trim();
-        if (reference?.Length > 100)
+        string typedReference = form[nameof(PaymentInput.Reference)].ToString().Trim();
+        string? reference = typedReference.Length == 0 ? null : typedReference;
+        if (reference?.Length > MaxReferenceLength)
         {
-            return (null, "Keep the receipt or reference to 100 characters.");
+            return ServiceResult.Fail($"Keep the receipt or reference to {MaxReferenceLength} characters.", nameof(PaymentInput.Reference));
         }
-        return (new PaymentInput(received, paidOn, method, reference), null);
+        input = new PaymentInput(received, paidOn, method, reference);
+        return null;
     }
+
+    // What was typed in these fields, trimmed and cut to their length, for a refused form to show again.
+    private static Dictionary<string, string> Typed(IFormCollection form, params (string Field, int MaxLength)[] fields) =>
+        fields.ToDictionary(f => f.Field, f => FieldRefusals.Cut(form[f.Field].ToString().Trim(), f.MaxLength));
 
     // "2026-12-05", as a date field sends it.
     private static bool TryDate(string? text, out DateOnly date) =>

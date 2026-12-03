@@ -656,14 +656,32 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
     [InlineData("group", "name capacity teacher")]
     [InlineData("bundles/new", "name courses")]
     [InlineData("rules", "days day-ends slot min-session max-session max-per-week term-starts term-ends")]
+    // Step 2: payments and organisations. On a student's page, {charge} is the first charge with forms (Record
+    // payment, Change, Waive, each posting to an endpoint that sends a field's refusal back).
+    [InlineData("payments/prices", "price-0 price-1 bundle-price-0")]
+    [InlineData("payments/settings", "discount-name discount-percent")]
+    [InlineData("student", "charge-description charge-amount charge-due discount-kind discount-scope discount-percent discount-reason " +
+                           "pay-{charge}-amount pay-{charge}-date pay-{charge}-method pay-{charge}-ref amount-{charge} due-{charge} reason-{charge}")]
+    [InlineData("reject", "reason")]
+    [InlineData("/organizations/request", "name")]
+    [InlineData("/join", "invite-code role")]
     public async Task EveryFieldAServiceCanName_HasAMessageTheFieldNames(string page, string fields)
     {
         HttpClient admin = await SignedInAsync(Eleni);
-        string url = page == "group"
-            ? GroupEditUrl(factory.Query(db => db.CourseGroups.First(g => g.OrganizationId == Athens).Id))
-            : $"/admin/{Athens}/{page}";
+        int athens = Athens;
+        string url = page switch
+        {
+            "group" => GroupEditUrl(factory.Query(db => db.CourseGroups.First(g => g.OrganizationId == athens).Id)),
+            // Eleftheria owes last month's fee, so her charge has all three forms.
+            "student" => $"/admin/{athens}/payments/students/{factory.Query(db => db.Users.Single(u => u.Email == "eleftheria@demo.secretariart.app").Id)}",
+            // Katerina's request to join is waiting.
+            "reject" => $"/admin/{athens}/members/{factory.Query(db => db.Memberships.First(m => m.OrganizationId == athens && m.Status == MembershipStatus.Pending).Id)}/reject",
+            _ when page.StartsWith('/') => page,
+            _ => $"/admin/{athens}/{page}",
+        };
         string html = await admin.GetStringAsync(url);
-        foreach (string field in fields.Split(' '))
+        string charge = Regex.Match(html, @"<form[^>]*\sid=""pay-(\d+)""").Groups[1].Value;
+        foreach (string field in fields.Replace("{charge}", charge).Split(' '))
         {
             Assert.True(html.Split($" id=\"{field}-error\"").Length - 1 == 1, $"{url}: no single #{field}-error.");
             Assert.Matches($"""aria-describedby="(?:[^"]* )?{field}-error[ "]""", html);

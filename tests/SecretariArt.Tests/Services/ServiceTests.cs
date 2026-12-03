@@ -75,8 +75,11 @@ public sealed class ServiceTests : IDisposable
             Assert.True((await _organizations.RequestAsync(user.Id, Request($"School {i}"))).Succeeded);
         }
 
-        Assert.False((await _organizations.RequestAsync(user.Id, Request("One too many"))).Succeeded);
-        Assert.False((await _organizations.RequestAsync(AddUser("copycat").Id, Request("School 0"))).Succeeded);
+        // Too many waiting is about no field (the form's alert); a name in use is the name's (milestone 8).
+        ServiceResult tooMany = await _organizations.RequestAsync(user.Id, Request("One too many"));
+        Assert.Equal((false, null), (tooMany.Succeeded, tooMany.Field));
+        ServiceResult copy = await _organizations.RequestAsync(AddUser("copycat").Id, Request("School 0"));
+        Assert.Equal((false, nameof(OrganizationRequest.Name)), (copy.Succeeded, copy.Field));
     }
 
     [Fact]
@@ -86,7 +89,9 @@ public sealed class ServiceTests : IDisposable
         ApplicationUser student = AddUser("student");
 
         Assert.True((await _memberships.JoinAsync(student.Id, organization.InviteCode!.ToLowerInvariant(), MembershipRole.Student)).Succeeded);
-        Assert.False((await _memberships.JoinAsync(student.Id, organization.InviteCode!, MembershipRole.Student)).Succeeded);
+        // Asked already: another role or another code could be the fix, so it's the form's, not one field's.
+        ServiceResult again = await _memberships.JoinAsync(student.Id, organization.InviteCode!, MembershipRole.Student);
+        Assert.Equal((false, null), (again.Succeeded, again.Field));
 
         Membership membership = _db.Memberships.Single(m => m.UserId == student.Id);
         await _memberships.RejectAsync(organization.Id, membership.Id, "Classes are full.");
@@ -116,12 +121,14 @@ public sealed class ServiceTests : IDisposable
         await _memberships.JoinAsync(student.Id, organization.InviteCode!, MembershipRole.Student);
         int requestId = _db.Memberships.Single(m => m.UserId == student.Id).Id;
 
-        Assert.False((await _memberships.RejectAsync(organization.Id, requestId, "   ")).Succeeded);
+        ServiceResult noReason = await _memberships.RejectAsync(organization.Id, requestId, "   ");
+        Assert.Equal((false, RejectionReasons.Field), (noReason.Succeeded, noReason.Field));
         Assert.Equal(MembershipStatus.Pending, _db.Memberships.Single(m => m.Id == requestId).Status);
 
         await _organizations.RequestAsync(AddUser("hopeful").Id, Request("Hopeful Studio"));
         int pendingOrganization = _db.Organizations.Single(o => o.Name == "Hopeful Studio").Id;
-        Assert.False((await _organizations.RejectAsync(pendingOrganization, "")).Succeeded);
+        ServiceResult empty = await _organizations.RejectAsync(pendingOrganization, "");
+        Assert.Equal((false, RejectionReasons.Field), (empty.Succeeded, empty.Field));
         Assert.True((await _organizations.RejectAsync(pendingOrganization, " Not an arts school. ")).Succeeded);
         Assert.Equal("Not an arts school.", _db.Organizations.Single(o => o.Id == pendingOrganization).RejectionReason);
     }
@@ -155,8 +162,10 @@ public sealed class ServiceTests : IDisposable
         Organization organization = await ActiveOrganizationAsync("Admins Only", AddUser("adminowner"));
         ApplicationUser user = AddUser("climber");
 
-        Assert.False((await _memberships.JoinAsync(user.Id, organization.InviteCode!, MembershipRole.Admin)).Succeeded);
-        Assert.False((await _memberships.JoinAsync(user.Id, "ZZZZZZZZ", MembershipRole.Student)).Succeeded);
+        ServiceResult asAdmin = await _memberships.JoinAsync(user.Id, organization.InviteCode!, MembershipRole.Admin);
+        Assert.Equal((false, MembershipService.RoleField), (asAdmin.Succeeded, asAdmin.Field));
+        ServiceResult unknown = await _memberships.JoinAsync(user.Id, "ZZZZZZZZ", MembershipRole.Student);
+        Assert.Equal((false, MembershipService.InviteCodeField), (unknown.Succeeded, unknown.Field));
     }
 
     [Fact]

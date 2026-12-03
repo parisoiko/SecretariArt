@@ -4,6 +4,8 @@
     "Reject … and say why": the reason the person will see. The page that uses it says what is being rejected and does
     the rejecting; this component asks for the reason and refuses to go on without one. Replaces Views/Shared/Reject.cshtml.
     On an admin page the heading belongs to AdminLayout (ShowHeading="false", and the page uses <AdminHeading>).
+    A refusal the page hands back is shown here: under Reason when it's the reason's, otherwise above the form
+    (milestone 8).
 *@
 
 <PageTitle>@Heading · SecretariArt</PageTitle>
@@ -19,6 +21,7 @@
 
     <EditForm Model="Input" FormName="reject" OnValidSubmit="RejectAsync" method="post" class="form-card" novalidate>
         <DataAnnotationsValidator />
+        <FormAlert Message="@error" />
         <div class="mb-4">
             <label for="reason" class="form-label">Reason (the person will see this)</label>
             <InputTextArea id="reason" aria-describedby="reason-error" @bind-Value="Input!.Reason" class="form-control" rows="3" maxlength="@RejectionReasons.MaxLength"
@@ -38,13 +41,24 @@
     // False inside AdminLayout, which shows the heading itself (through the page's <AdminHeading>).
     [Parameter] public bool ShowHeading { get; set; } = true;
 
-    // What the page does with a valid reason. An EventCallback is how a child calls back into its parent: the parent
-    // writes OnReject="RejectAsync", and the child doesn't need to know what rejecting means.
-    [Parameter, EditorRequired] public EventCallback<string> OnReject { get; set; }
+    // What the page does with a valid reason, and how it went. A delegate parameter is how a child calls back into its
+    // parent: the parent writes OnReject="RejectAsync", and the child doesn't need to know what rejecting means. (An
+    // EventCallback would do, but it returns nothing, and the form needs to know if the reason was refused.) The page
+    // moves on by itself after anything but a refusal it wants shown on the form.
+    [Parameter, EditorRequired] public Func<string, Task<ServiceResult>> OnReject { get; set; } = default!;
 
     [SupplyParameterFromForm] private RejectViewModel? Input { get; set; }
 
+    private string? error;
+
     protected override void OnInitialized() => Input ??= new RejectViewModel();
 
-    private Task RejectAsync() => OnReject.InvokeAsync(Input!.Reason);
+    private async Task RejectAsync(EditContext form)
+    {
+        ServiceResult result = await OnReject(Input!.Reason);
+        if (!result.Succeeded)
+        {
+            error = form.ShowRefusal(result);
+        }
+    }
 }

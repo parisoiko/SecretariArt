@@ -32,9 +32,11 @@
                         <div class="input-group input-group-sm price-input">
                             <span class="input-group-text">€</span>
                             <input class="form-control" type="text" inputmode="decimal" autocomplete="off" name="Input.Courses[@i].Price" id="price-@i"
-                                   @bind="row.Price" disabled="@PriceUnit.IsOff(row.Pricing)" aria-label="Price of @row.Name" />
+                                   @bind="row.Price" disabled="@PriceUnit.IsOff(row.Pricing)" aria-label="Price of @row.Name"
+                                   aria-invalid="@(row.Error != null ? "true" : null)" aria-describedby="price-@i-error" />
                             <span class="input-group-text price-unit" id="unit-@i">@PriceUnit.For(row.Pricing)</span>
                         </div>
+                        <FieldError Id="@($"price-{i}-error")" Message="@row.Error" />
                     </td>
                 </tr>
             }
