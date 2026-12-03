@@ -36,6 +36,8 @@ school's data**. Never edit or write files, and never change git state.
 - Clash warnings reveal times at other organisations (by design).
 - Hard lockout is kept, because a password reset unlocks the account.
 - Enrolment stays silent about overlaps with another organisation's classes (privacy, B7).
+- Register says "There's already an account with this email", and lockout has its own message (both reveal that an account exists; kept until confirmation emails exist).
+- "Name taken" on Request an organisation also counts pending requests (a waiting request holds its name).
 
 ## Report
 The user isn't a security specialist. For each finding give:

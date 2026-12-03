@@ -77,11 +77,15 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
             return ServiceResult.Fail("Each course and bundle can have only one price. Reload the page and try again.");
         }
 
-        // Every problem at once, each under its own price box, in words that fit the value (QA, P3; milestone 8);
-        // nothing is saved until all are fixed.
+        // Every problem at once, each under its own box, in words that fit the value (QA, P3; milestone 8); nothing is
+        // saved until all are fixed. A way to pay that isn't one (only a crafted post sends it) is refused under its row:
+        // saved as it came, it would be no way to pay at all and wipe the course's price.
         var problems = courses
-            .Where(c => c.Pricing != CoursePricing.NotSet)
-            .Select(c => (Field: CoursePriceField(c.CourseId), Name: allCourses[c.CourseId].Name, Problem: PriceProblem(c.Price, emptyAllowed: false)))
+            .Where(c => !Enum.IsDefined(c.Pricing))
+            .Select(c => (Field: CoursePricingField(c.CourseId), Name: allCourses[c.CourseId].Name, Problem: (string?)ChooseHowItsPaid))
+            .Concat(courses
+                .Where(c => Enum.IsDefined(c.Pricing) && c.Pricing != CoursePricing.NotSet)
+                .Select(c => (Field: CoursePriceField(c.CourseId), Name: allCourses[c.CourseId].Name, Problem: PriceProblem(c.Price, emptyAllowed: false))))
             .Concat(bundles.Where(b => b.MonthlyPrice != null).Select(b =>
                 (Field: BundlePriceField(b.BundleId), Name: $"{allBundles[b.BundleId].Name} (bundle)", Problem: PriceProblem(b.MonthlyPrice!.Value, emptyAllowed: true))))
             .Where(p => p.Problem != null)
@@ -111,6 +115,10 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
 
     // The fields of Prices a refusal names, by the row's id (not its position, which can shift).
     public static string CoursePriceField(int courseId) => $"Courses[{courseId}].Price";
+
+    public static string CoursePricingField(int courseId) => $"Courses[{courseId}].Pricing";
+
+    public const string ChooseHowItsPaid = "Choose how it's paid.";
 
     public static string BundlePriceField(int bundleId) => $"Bundles[{bundleId}].MonthlyPrice";
 

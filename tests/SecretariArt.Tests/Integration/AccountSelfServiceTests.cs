@@ -37,7 +37,7 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
     // The Blazor form (Components/Pages/Account/ForgotPassword.razor): the email from the sign-in page's link, and the
     // validation messages of ForgotPasswordViewModel, checked on the server.
     [Theory]
-    [InlineData("", "The Email field is required.")]
+    [InlineData("", "Enter your email address.")]
     [InlineData("not-an-email", "Enter a valid email address")]
     public async Task ForgotPassword_RefusesAMissingOrInvalidEmail_AndSendsNothing(string typed, string expectedError)
     {
@@ -212,6 +212,62 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
             Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
             Assert.DoesNotMatch(@"<script(?![^>]*src=)[^>]*>", await response.Content.ReadAsStringAsync());
         }
+    }
+
+    // QA B15 on the reset link's form: every missing rule in one sentence under New password; the link still works after.
+    [Theory]
+    [InlineData("abc", "Your password needs at least 8 characters, a capital Latin letter (A–Z) and a number.")]
+    [InlineData("abcdefgh", "Your password needs a capital Latin letter (A–Z) and a number.")]
+    [InlineData("Abcdefgh", "Your password needs a number.")]
+    public async Task ResetPassword_WithAWeakPassword_SaysEverythingItLacks(string weak, string expected)
+    {
+        string email = await factory.CreateBrowser().RegisterNewUserAsync("Weakreset");
+        await factory.CreateBrowser().SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = email });
+        string link = ResetLink(Assert.Single(factory.Emails.To(email)));
+        HttpClient visitor = factory.CreateBrowser();
+
+        string refused = await (await visitor.SubmitFormAsync(link, "/account/reset-password", ResetFields(link, weak))).Content.ReadAsStringAsync();
+
+        FieldErrorAssertions.AssertErrorsLinked(refused, new Dictionary<string, string> { ["password"] = expected });
+        Assert.Matches($@"id=""password-error"" class=""[^""]*"">{Regex.Escape(expected)}</div>", WebUtility.HtmlDecode(refused));
+        Assert.Contains("At least 8 characters, with a capital and a small Latin letter (A–Z, a–z) and a number.", WebUtility.HtmlDecode(refused));
+        Assert.Contains("Your password has been changed", await (await visitor.SubmitFormAsync(link, "/account/reset-password", ResetFields(link, NewPassword))).Content.ReadAsStringAsync());
+    }
+
+    // An expired or used link is the form's problem, not a field's: the focusable alert (milestone 8).
+    [Fact]
+    public async Task ResetPassword_WithAnExpiredLink_ShowsTheFormsAlert()
+    {
+        string email = await factory.CreateBrowser().RegisterNewUserAsync("Oldlink");
+        string link = $"/account/reset-password?email={Uri.EscapeDataString(email)}&code=bm90LWEtdG9rZW4";
+
+        string page = await (await factory.CreateBrowser().SubmitFormAsync(link, "/account/reset-password", ResetFields(link, NewPassword))).Content.ReadAsStringAsync();
+
+        FieldErrorAssertions.AssertFormAlert(page, "This reset link has expired or has already been used. Ask for a new one.");
+    }
+
+    // QA B15 on My account: the new password's missing rules in one sentence; a wrong current password under its own field.
+    [Theory]
+    [InlineData("abc", "Your password needs at least 8 characters, a capital Latin letter (A–Z) and a number.")]
+    [InlineData("abcdefgh", "Your password needs a capital Latin letter (A–Z) and a number.")]
+    [InlineData("Abcdefgh", "Your password needs a number.")]
+    public async Task MyAccount_WithAWeakNewPassword_SaysEverythingItLacks(string weak, string expected)
+    {
+        HttpClient browser = factory.CreateBrowser();
+        await browser.RegisterNewUserAsync("Weakchange");
+        var fields = PasswordFields(DbInitializer.DemoPassword);
+        fields["Password.NewPassword"] = weak;
+        fields["Password.ConfirmPassword"] = weak;
+
+        string refused = await (await browser.SubmitFormAsync("/account/profile", "/account/profile", fields)).Content.ReadAsStringAsync();
+
+        FieldErrorAssertions.AssertErrorsLinked(refused, new Dictionary<string, string> { ["Password_NewPassword"] = expected });
+        Assert.Matches($@"id=""Password_NewPassword-error"" class=""[^""]*"">{Regex.Escape(expected)}</div>", WebUtility.HtmlDecode(refused));
+        Assert.Contains("At least 8 characters, with a capital and a small Latin letter (A–Z, a–z) and a number. Other devices will be signed out.", WebUtility.HtmlDecode(refused));
+
+        // A wrong current password with a good new one: Identity's PasswordMismatch, in our words, under Current password.
+        string wrong = await (await browser.SubmitFormAsync("/account/profile", "/account/profile", PasswordFields("Wrong!2026"))).Content.ReadAsStringAsync();
+        FieldErrorAssertions.AssertErrorsLinked(wrong, new Dictionary<string, string> { ["Password_CurrentPassword"] = "That isn't your current password." });
     }
 
     private static string ResetLink(EmailMessage message) =>

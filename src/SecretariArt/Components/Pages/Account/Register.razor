@@ -62,7 +62,7 @@
             <InputText id="confirm-password" aria-describedby="confirm-password-error" type="password" @bind-Value="Input!.ConfirmPassword" class="form-control" autocomplete="new-password" />
             <FieldMessage For="() => Input!.ConfirmPassword" Id="confirm-password-error" />
         </div>
-        <div class="col-12 form-text mt-1" id="password-hint">At least 8 characters, with an upper-case letter, a lower-case letter and a digit.</div>
+        <div class="col-12 form-text mt-1" id="password-hint">@PasswordRules.Hint(Users.Options.Password)</div>
     </div>
 
     <button type="submit" class="btn btn-primary w-100 mt-4">Create account</button>
@@ -118,25 +118,34 @@
 
         // The user name is the email, so both duplicate errors mean the same thing: report it once, plainly, with a
         // way to sign in. (This does tell people the email has an account; hiding that would need confirmation
-        // emails, which the app doesn't send yet. A deliberate choice, see the QA report, F8.)
-        if (result.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))
+        // emails, which the app doesn't send yet. A deliberate choice, see the QA report, F8.) The words are
+        // PlainIdentityErrors'.
+        IdentityError? taken = result.Errors.FirstOrDefault(e => e.Code is "DuplicateEmail" or "DuplicateUserName");
+        if (taken != null)
         {
-            serverErrors.Add(() => Input.Email, "There's already an account with this email.");
+            serverErrors.Add(() => Input.Email, taken.Description);
             emailTaken = true;
         }
-        foreach (IdentityError error in result.Errors.Where(e => e.Code is not ("DuplicateEmail" or "DuplicateUserName")))
+        // The form's model checks the password rules already ([PasswordRules]); should Identity still refuse one,
+        // every failing rule goes under Password as one sentence.
+        if (PasswordRules.Message(result.Errors, Users.Options.Password) is string password)
         {
-            if (error.Code == "InvalidEmail")
+            serverErrors.Add(() => Input.Password, password);
+        }
+        foreach (IdentityError error in result.Errors.Where(e => e.Code is not ("DuplicateEmail" or "DuplicateUserName") && !PasswordRules.IsRule(e)))
+        {
+            // Both say the same (the user name is the email): once is enough.
+            if (error.Code is "InvalidEmail" or "InvalidUserName")
             {
-                serverErrors.Add(() => Input.Email, error.Description);
-            }
-            else if (error.Code.StartsWith("Password"))
-            {
-                serverErrors.Add(() => Input.Password, error.Description);
+                if (!editContext.GetValidationMessages(() => Input.Email).Contains(error.Description))
+                {
+                    serverErrors.Add(() => Input.Email, error.Description);
+                }
             }
             else
             {
-                problem = error.Description;
+                // Several (unlikely) all show, one after the other.
+                problem = problem == null ? error.Description : $"{problem} {error.Description}";
             }
         }
         editContext.NotifyValidationStateChanged();

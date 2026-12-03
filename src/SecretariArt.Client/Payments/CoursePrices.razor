@@ -21,12 +21,14 @@
                         <strong lang="@row.Lang">@row.Name</strong>
                     </td>
                     <td data-label="Paid">
-                        <select class="form-select form-select-sm pricing-select" name="Input.Courses[@i].Pricing" aria-label="How @row.Name is paid" @bind="row.Pricing">
+                        <select class="form-select form-select-sm pricing-select" name="Input.Courses[@i].Pricing" id="pricing-@i" aria-label="How @row.Name is paid" @bind="row.Pricing"
+                                aria-invalid="@(row.PricingError != null ? "true" : null)" aria-describedby="pricing-@i-error">
                             @foreach (Choice option in Options)
                             {
                                 <option value="@option.Value">@option.Label</option>
                             }
                         </select>
+                        <FieldError Id="@($"pricing-{i}-error")" Message="@row.PricingError" />
                     </td>
                     <td data-label="Price (€)">
                         <div class="input-group input-group-sm price-input">

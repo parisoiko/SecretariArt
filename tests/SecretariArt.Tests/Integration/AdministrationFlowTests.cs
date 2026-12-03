@@ -577,7 +577,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         AssertErrorsLinked(course, new Dictionary<string, string> { ["minutes"] = "Sessions must last between" });
         AssertNoFormAlert(course);
         course = await RefusedAsync($"{root}/courses/new", Course("Fencing", "90", "14"));
-        AssertErrorsLinked(course, new Dictionary<string, string> { ["per-week"] = "Sessions per week must be between" });
+        AssertErrorsLinked(course, new Dictionary<string, string> { ["per-week"] = "sessions a week (see Rules)." });
         AssertNoFormAlert(course);
         Assert.Equal(courses, factory.Query(db => db.Courses.Count()));
 
@@ -630,16 +630,39 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
             .Where(g => g.OrganizationId == Athens && g.Course!.Groups.Count >= 2)
             .Select(g => new { g.Id, g.Name, g.Capacity, g.TeacherId, Other = g.Course!.Groups.First(o => o.Id != g.Id).Name,
                                Teachers = g.Course.Teachers.Select(t => t.TeacherId).ToList() }).First());
-        string offCourse = factory.Query(db => db.Memberships
-            .Where(m => m.OrganizationId == Athens && m.Role == MembershipRole.Teacher && m.Status == MembershipStatus.Active)
-            .Select(m => m.UserId).AsEnumerable().First(id => !pair.Teachers.Contains(id)));
+        // A teacher of Athens who isn't on the course: our own, so the test doesn't depend on which teachers other tests
+        // have added (the seed's two both teach that course). Removed again at the end.
+        string offEmail = await factory.CreateBrowser().RegisterNewUserAsync("Offcourse");
+        string offCourse = factory.Query(db => db.Users.Single(u => u.Email == offEmail).Id);
+        int athens = Athens;
+        factory.Query(db =>
+        {
+            db.Memberships.Add(new Membership
+            {
+                UserId = offCourse, OrganizationId = athens, Role = MembershipRole.Teacher, Status = MembershipStatus.Active,
+                RequestedAt = DateTime.UtcNow, DecidedAt = DateTime.UtcNow,
+            });
+            return db.SaveChanges();
+        });
         Dictionary<string, string> Group(string name, string teacher) => new()
         {
             ["_handler"] = "group", ["Input.Name"] = name, ["Input.Capacity"] = pair.Capacity.ToString(), ["Input.TeacherId"] = teacher,
         };
-        string notOnCourse = await RefusedAsync(GroupEditUrl(pair.Id), Group(pair.Name, offCourse));
-        AssertErrorsLinked(notOnCourse, new Dictionary<string, string> { ["teacher"] = "or add the teacher to the course first" });
-        AssertNoFormAlert(notOnCourse);
+        try
+        {
+            string notOnCourse = await RefusedAsync(GroupEditUrl(pair.Id), Group(pair.Name, offCourse));
+            AssertErrorsLinked(notOnCourse, new Dictionary<string, string> { ["teacher"] = "or add the teacher to the course first" });
+            AssertNoFormAlert(notOnCourse);
+        }
+        finally
+        {
+            factory.Query(db =>
+            {
+                db.Memberships.RemoveRange(db.Memberships.Where(m => m.UserId == offCourse));
+                db.Users.RemoveRange(db.Users.Where(u => u.Id == offCourse));
+                return db.SaveChanges();
+            });
+        }
         string nameInUse = await RefusedAsync(GroupEditUrl(pair.Id), Group(pair.Other.ToLowerInvariant(), pair.TeacherId ?? ""));
         AssertErrorsLinked(nameInUse, new Dictionary<string, string> { ["name"] = $"already has a group called {pair.Other.ToLowerInvariant()}." });
         Assert.Contains("aria-describedby=\"name-error\"", nameInUse);

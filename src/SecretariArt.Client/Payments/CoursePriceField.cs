@@ -12,4 +12,7 @@ public class CoursePriceField
     public string Pricing { get; set; } = PriceUnit.NotSet;
     public string? Price { get; set; }
     public string? Error { get; set; }
+
+    // A way to pay the server couldn't read (only a crafted post sends one), shown under the select.
+    public string? PricingError { get; set; }
 }

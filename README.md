@@ -168,7 +168,8 @@ Four kinds of test, from fastest to slowest. Test a rule in the fastest kind tha
 - **Integration tests** (`Integration/`) start the whole app in memory and go through the real forms with
   anti-forgery tokens. They cover sign-in, registration and password reset, organisation requests, invite codes and
   approvals, authorization between organisations (including a form that names a different school), every admin
-  page, the islands' first paint, field errors linked to their fields, rate limits and the security headers.
+  page, the islands' first paint, field errors linked to their fields, every form's messages in our own words (no
+  .NET or Identity default wording), rate limits and the security headers.
 - **In a real browser:** during development, Playwright scripts drive the app in Edge for what only a browser shows
   (WebAssembly starting under the security policy, focus, accessibility checks with axe). And each milestone was
   tested by a QA agent: a separate Claude session that drives a copy of the app in a browser, following

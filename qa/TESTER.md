@@ -586,6 +586,47 @@ To check a field, use `browser_evaluate` as in those probes: `aria-invalid` is `
       `ReturnUrl` to `"/\t/example.com"` (a real tab), then `"//example.com"`, then `"/\\example.com"`, and submit a
       refused payment. Then, signed out, open `/account/login?returnUrl=%2F%09%2Fexample.com` and sign in. Expected
       every time: you stay on the site (the student's page, or Home), never at example.com.
+    - **Our own wording** (the last step of the milestone). The app's messages are now ours, not .NET's or Identity's.
+      A ".NET phrase" is any of: "The field …", "The value '…' is not valid for …", "must be a string with a …
+      length", "is not a valid e-mail address", "Passwords must have …", "uppercase ('A'-'Z')", "non alphanumeric",
+      "Invalid token", "Incorrect password", or a field's code name (`CurrentPassword`, `Capacity`, `Input.…`).
+      Finding any of them is a finding, with the page and what you typed.
+      - **Register** (signed out, a new `student-*` address; don't finish creating the account unless the ledger needs
+        it): try each password below, with the confirmation the same. Expected each time: **one** sentence under
+        Password listing only what's missing, beginning "Your password needs", the cursor in Password, nothing in an
+        alert. The hint under the field says the same rules in advance.
+        - `abc`: at least 8 characters, a capital Latin letter (A–Z) and a number.
+        - `abcdefgh`: a capital Latin letter (A–Z) and a number.
+        - `Abcdefgh`: a number only.
+        - 8 spaces: "Choose a password." only (one message, not a list of rules as well).
+        - a Greek password such as `Αθήνα2026`: the message must say **Latin** ("a capital Latin letter (A–Z)" or
+          "a small Latin letter (a–z)"), since Greek letters don't count. A Greek password with Latin letters too
+          (`Αθήνα2026Ab`) must be accepted.
+        - Also: an email already in use gives "There's already an account with this email." under Email (kept on
+          purpose).
+      - **Reset password** (Forgot password, then the link from the newest `.eml` in `qa/reports/mail/`): a weak new
+        password gives the same one-sentence wording under the password. Then open a link you've already used (or set a
+        password with it twice): "This reset link has expired or has already been used. Ask for a new one." in the alert
+        above the form, the cursor on the alert, no field invalid. Note the accounts whose passwords you changed.
+      - **My account** (`/account/profile`, Change password): a wrong current password gives "That isn't your current
+        password." under **Current password**, the cursor there. A weak new password with the right current one: the
+        "Your password needs …" sentence under **New password**. My account now shares sign-in's rate limit (posts
+        only). The QA app raises the limits by default, so a few quick wrong tries won't reach it: only check the
+        "Too many attempts" page if the app was started with `-RealRateLimits`, and say which in the report. Don't lock
+        an account you need later; if you do, reset its password.
+      - **Sign in:** a wrong password for a real account, then an email that has no account. Expected: the **same**
+        alert both times ("Wrong email or password."), above the fields, with the cursor on it
+        (`document.activeElement` is the `.form-alert`). Five wrong passwords give the distinct lockout message instead
+        (kept on purpose); only do that on an account you can reset.
+      - **Prices** (Payments → Prices), only if you can: with `browser_evaluate`, add an option with the value
+        `Nonsense` to one course's "How … is paid" select, choose it, and save. Expected: "Choose how it's paid." under
+        that row's select (marked invalid), the course's saved price and way of paying unchanged, no error page. If the
+        select can't be changed that way, say so and skip it.
+      - **A sweep:** open every form you've met in this round (and Register, Sign in, Forgot and Reset password, My
+        account's two forms, Request an organisation, Join), submit it **empty**, and check that no .NET phrase shows.
+        Where the browser stops an empty field, remove `required` with `browser_evaluate` first. On number fields, also
+        try letters or `1.5` (remove `type="number"` first): "Enter a whole number." or "Enter a number." under the
+        field, one message only.
     - **The cursor stays put:** after any refusal above, click or Tab elsewhere straight away: focus must not jump back.
     - **No vanished refusal:** on every page above, a refused save always says why somewhere you can see. A page that
       reloads with nothing changed and no message is a finding (with what you typed).
@@ -671,21 +712,21 @@ An Enter in Add students' filter should add no one; if it does, note who was add
 Add a "Milestone 8" section: the organisation and teacher you used, the two groups for the teacher clash, the student
 and charges you used on the payment pages, the organisation request you sent for the name check, and the pending
 member or request you tried to reject. Round 38 should save nothing (apart from that request). If a classroom, course, group change, bundle, Rules change, class or availability goes through by
-mistake, note it there (it's a finding too) and put it back. Note the Rules as they were before you started.
+mistake, note it there (it's a finding too) and put it back. Note the Rules as they were before you started. For the
+wording probes, note any account you registered, any password you changed (and its new value), any account you
+locked, whether the app ran with `-RealRateLimits`, and the course whose Prices select you edited.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
 islands are tested in rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37 (which
 also covers the release checks: filters that appear once their island starts, and the navigation on error pages);
 don't add new rounds for them.
-Milestone 8 (plain messages) has one QA run at its end, round 38. Its first step (refusals under their field on the
-setup pages, availability and the class form; the cursor on the alert for a clash) is in round 38 already. Add to
-round 38 as the next steps land. Step 2 (payments and organisations, including the charge cards' refusals through a
-redirect) is in round 38 too. Still to come:
-- step 3: our own wording for .NET's and Identity's default messages (for example a number field given letters),
-  including B15, the register page's password messages, and Sign in's refusal in a form alert (the cursor on it).
+Milestone 8 (plain messages) is built and ready for its QA run: round 38 covers all three steps (refusals under their
+field on the setup pages, availability and the class form; payments and organisations, including the charge cards'
+refusals through a redirect; our own wording, the password sentence (B15) and Sign in's alert). Don't add new rounds
+for it.
 
-After that:
+Still to come:
 - B6: removing a member from an organisation (then the "live check after rights are lost" probe in round 37 can run).
 
 If you find a link to something unfinished, note it in the report.

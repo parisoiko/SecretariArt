@@ -1,6 +1,9 @@
 @page "/account/profile"
+@* Guessing the current password is guessing a password: it shares sign-in's limit (per address, posts only). *@
+@attribute [EnableRateLimiting(RateLimitPolicies.SignIn)]
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Identity
+@using Microsoft.AspNetCore.RateLimiting
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
 @inject UserManager<ApplicationUser> Users
@@ -69,7 +72,7 @@
                 <label for="Password_NewPassword" class="form-label">New password</label>
                 <InputText id="Password_NewPassword" type="password" @bind-Value="Password!.NewPassword" class="form-control" autocomplete="new-password"
                            aria-describedby="Password_NewPassword-error password-hint" />
-                <div id="password-hint" class="form-text">At least 8 characters, with an upper-case letter, a lower-case letter and a digit. Other devices will be signed out.</div>
+                <div id="password-hint" class="form-text">@PasswordRules.Hint(Users.Options.Password) Other devices will be signed out.</div>
                 <FieldMessage For="() => Password!.NewPassword" Id="Password_NewPassword-error" />
             </div>
             <div class="mb-4">
@@ -135,16 +138,19 @@
             return;
         }
 
-        foreach (IdentityError error in result.Errors)
+        // A wrong current password goes under Current password; the password rules (should the form's own check let
+        // one through) under New password as one sentence; anything else there too. The words are PlainIdentityErrors'.
+        if (result.Errors.FirstOrDefault(e => e.Code == "PasswordMismatch") is { } mismatch)
         {
-            if (error.Code == "PasswordMismatch")
-            {
-                passwordErrors.Add(() => Password.CurrentPassword, "That isn't your current password.");
-            }
-            else
-            {
-                passwordErrors.Add(() => Password.NewPassword, error.Description);
-            }
+            passwordErrors.Add(() => Password.CurrentPassword, mismatch.Description);
+        }
+        if (PasswordRules.Message(result.Errors, Users.Options.Password) is string rules)
+        {
+            passwordErrors.Add(() => Password.NewPassword, rules);
+        }
+        foreach (IdentityError error in result.Errors.Where(e => e.Code != "PasswordMismatch" && !PasswordRules.IsRule(e)))
+        {
+            passwordErrors.Add(() => Password.NewPassword, error.Description);
         }
         passwordContext.NotifyValidationStateChanged();
         ForgetPasswords();

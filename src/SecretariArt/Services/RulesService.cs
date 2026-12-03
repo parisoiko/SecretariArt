@@ -128,6 +128,6 @@ public static class CourseRules
 
     public static string? FrequencyProblem(int sessionsPerWeek, OrganizationRules rules) =>
         sessionsPerWeek < rules.MinSessionsPerWeek || sessionsPerWeek > rules.MaxSessionsPerWeek
-            ? $"Sessions per week must be between {rules.MinSessionsPerWeek} and {rules.MaxSessionsPerWeek} (see Rules)."
+            ? $"Enter between {rules.MinSessionsPerWeek} and {rules.MaxSessionsPerWeek} sessions a week (see Rules)."
             : null;
 }

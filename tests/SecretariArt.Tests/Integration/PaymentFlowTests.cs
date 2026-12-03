@@ -126,6 +126,30 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         Assert.Equal(60m, factory.Query(db => db.Courses.Single(c => c.Id == ballet).Price));
     }
 
+    // A way to pay that isn't one (a crafted post: a name, or a number past the last) used to bind to "No price yet" and
+    // wipe the course's price. Now it's refused under that row's "Paid" select, and nothing changes (milestone 8 review).
+    [Theory]
+    [InlineData("Nonsense")]
+    [InlineData("7")]
+    public async Task AWayToPayThatIsntOne_IsRefusedUnderItsRow_AndChangesNothing(string pricing)
+    {
+        HttpClient admin = await SignedInAsync(Nikos);
+        string prices = $"/admin/{Patras}/payments/prices";
+        int ballet = factory.Query(db => db.Courses.Single(c => c.OrganizationId == Patras && c.Name == "Ballet for beginners").Id);
+        var before = factory.Query(db => db.Courses.Where(c => c.Id == ballet).Select(c => new { c.Pricing, c.Price }).Single());
+
+        HttpResponseMessage refused = await admin.SubmitFormAsync(prices, prices, new()
+        {
+            ["Input.Courses[0].Id"] = ballet.ToString(), ["Input.Courses[0].Pricing"] = pricing, ["Input.Courses[0].Price"] = "70",
+        });
+
+        string html = await PageAsync(refused);
+        string select = Regex.Match(html, @"<select(?=[^>]*aria-label=""How Ballet for beginners is paid"")[^>]*\sid=""([^""]+)""").Groups[1].Value;
+        AssertErrorsLinked(html, new Dictionary<string, string> { [select] = "Choose how it's paid." });
+        AssertNoFormAlert(html);
+        Assert.Equal(before, factory.Query(db => db.Courses.Where(c => c.Id == ballet).Select(c => new { c.Pricing, c.Price }).Single()));
+    }
+
     // Milestone 8: every price the service refuses says so under its own box, all at once; a course that no longer
     // exists is the whole form's problem, in the alert.
     [Fact]

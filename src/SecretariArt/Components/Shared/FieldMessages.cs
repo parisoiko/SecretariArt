@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Microsoft.AspNetCore.Components.Forms;
 using SecretariArt.Services;
+using SecretariArt.ViewModels;
 
 namespace SecretariArt.Components.Shared;
 
@@ -16,9 +17,19 @@ public static class FieldMessages
             .ToDictionary(m => m.Name, m => m.Message!);
 
     // All of a field's messages in one, as FieldMessage shows them; null when there are none.
-    public static string? Joined(EditContext form, string field)
+    public static string? Joined(EditContext form, string field) => Joined(form, form.Field(field));
+
+    // A value the form couldn't read ("1.5" for a whole number) leaves the field empty, so [Required] adds its message
+    // too; only ours for the unreadable value shows ("Enter a whole number.", Messages.Unreadable), not Blazor's
+    // "The value '1.5' is not valid for 'Capacity'." (milestone 8).
+    public static string? Joined(EditContext form, FieldIdentifier field)
     {
-        string[] messages = form.GetValidationMessages(form.Field(field)).ToArray();
+        string[] messages = form.GetValidationMessages(field).ToArray();
+        if (messages.Any(Messages.IsUnreadable))
+        {
+            Type type = field.Model.GetType().GetProperty(field.FieldName)?.PropertyType ?? typeof(string);
+            return Messages.Unreadable(type);
+        }
         return messages.Length == 0 ? null : string.Join(" ", messages);
     }
 

@@ -6,16 +6,16 @@ namespace SecretariArt.ViewModels;
 
 public class OrganizationRequestViewModel
 {
-    [Required(ErrorMessage = "Enter the name of your organisation."), StringLength(150, MinimumLength = 2), Display(Name = "Organisation name")]
+    [Required(ErrorMessage = "Enter the name of your organisation."), StringLength(150, MinimumLength = 2, ErrorMessage = Messages.Between), Display(Name = "Organisation name")]
     public string Name { get; set; } = "";
 
     [Required(ErrorMessage = "Choose the kind of organisation."), Display(Name = "Type")]
     public OrganizationType? Type { get; set; }
 
-    [Required(ErrorMessage = "Enter the city."), StringLength(100)]
+    [Required(ErrorMessage = "Enter the city."), StringLength(100, ErrorMessage = Messages.UpTo)]
     public string City { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter an email address we can reach you at."), EmailAddress(ErrorMessage = Messages.InvalidEmail), StringLength(256), Display(Name = "Contact email")]
+    [Required(ErrorMessage = "Enter an email address we can reach you at."), EmailAddress(ErrorMessage = Messages.InvalidEmail), StringLength(256, ErrorMessage = Messages.UpTo), Display(Name = "Contact email")]
     public string ContactEmail { get; set; } = "";
 
     [Display(Name = "Contact phone (optional)")]
@@ -26,7 +26,7 @@ public class OrganizationRequestViewModel
 
 public class JoinViewModel
 {
-    [Required(ErrorMessage = "Enter the invite code your organisation gave you."), StringLength(20), Display(Name = "Invite code")]
+    [Required(ErrorMessage = "Enter the invite code your organisation gave you."), StringLength(20, ErrorMessage = Messages.UpTo), Display(Name = "Invite code")]
     public string InviteCode { get; set; } = "";
 
     [Required(ErrorMessage = "Choose whether you're joining as a student or a teacher."), Display(Name = "I'm joining as")]
@@ -113,7 +113,7 @@ public record SetupStep(bool Done, string Label, string Section);
 // The reject page, for a join request or an organisation request: the reason is shown to the person turned down.
 public class RejectViewModel
 {
-    [Required(ErrorMessage = "Give a reason, so they know why."), StringLength(RejectionReasons.MaxLength)]
+    [Required(ErrorMessage = "Give a reason, so they know why."), StringLength(RejectionReasons.MaxLength, ErrorMessage = Messages.UpTo)]
     [Display(Name = "Reason")]
     public string Reason { get; set; } = "";
 

@@ -122,14 +122,19 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
 
 ## 7. Security
 
-- **Sign-in:** Identity with lockout (5 tries, 10 minutes) and one message for "unknown email" and "wrong password".
-  Registration does say an email is taken, which is a deliberate trade-off until emails are confirmed. A password reset
-  also clears a lockout, so a locked-out person has a way back in.
+- **Sign-in:** Identity with lockout (5 tries, 10 minutes) and one message for "unknown email" and "wrong password"
+  ("Wrong email or password."). A password reset also clears a lockout, so a locked-out person has a way back in.
+- **Two messages that say an account exists, kept on purpose:** Register's "There's already an account with this email",
+  and Sign in's own lockout message ("Too many failed attempts…"), which only an existing account can reach. Hiding them
+  would leave a new student puzzled or a locked-out one retrying in vain, and without confirmation emails there's no
+  other way to tell them. Revisit both once confirmation emails exist.
 - **Password reset:** the same answer whether or not the email has an account, links valid for two hours and usable
   once, and links built from a configured `Email:PublicUrl`, so a forged `Host` header can't point a reset link at someone
   else's site.
 - **Rate limits** (`Extensions/RateLimiting.cs`): a global flood guard, plus sliding windows for sign-in, registration and
-  password recovery (per IP), and for invite codes, organisation requests and timetable generation (per person).
+  password recovery (per IP), and for invite codes, organisation requests and timetable generation (per person). Since
+  milestone 8, My account's posts share sign-in's window: changing your password means typing the current one, so it
+  could be used to guess it.
 - **Browser headers** (`Extensions/SecurityHeaders.cs`): a Content Security Policy that runs scripts only from
   *files*, the site's own and Bootstrap's on jsdelivr (`script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net`).
   No page has an inline script, so there is no nonce: an injected `<script>` block is refused by the browser even if it
@@ -213,6 +218,47 @@ checks that every field its service can name has exactly one message element, na
 Rejected: a short "Please check the form" alert as well as the message under the field. On a long form it would be
 easier to spot, but two places would say the same thing, and since B14 every other field error shows only under its
 field.
+
+### Our own wording
+
+.NET and Identity come with their own messages: "The field Name must be a string with a maximum length of 100",
+"The value '1.5' is not valid for 'Capacity'", "Passwords must have at least one uppercase ('A'-'Z')". They're written
+for developers. Since milestone 8 every message a person can reach is ours, and it lives in one of three places:
+
+- **`ViewModels/Messages.cs`:** the wording several forms share ("Use up to {1} characters.", the email and phone
+  messages). Every validation attribute on a view model gives its own `ErrorMessage`. When a post can't be read as the
+  field's type (letters in a number box), Blazor writes its own sentence; `FieldMessages.Joined` swaps it for ours by
+  the field's type (`Messages.Unreadable`: "Enter a whole number.", "Enter a date.", "Choose one of the options."), and
+  shows only that one, not "required" as well.
+- **`Services/PlainIdentityErrors.cs`:** an `IdentityErrorDescriber` (registered with `.AddErrorDescriber`) that
+  rewords every Identity error, even ones no page shows yet. The account pages put each under its field: a taken email
+  under Email, a wrong current password under Current password, a password rule under Password; an expired reset link
+  goes in the form's alert.
+- **`Services/PasswordRules.cs`:** the password rules themselves (`Apply`, used when Identity is registered) and the
+  words for them. Identity reports each broken rule separately, and the form used to stop at the length, so a new
+  student fixed one thing and met the next (B15). Now one sentence lists only what's missing: "Your password needs at
+  least 8 characters, a capital Latin letter (A–Z) and a number." It says *Latin* because Identity counts only A–Z and
+  a–z: a Greek capital doesn't count, and people should know why. The hint under the field comes from the same options.
+
+**Why the form checks too.** `[PasswordRules]` (`ViewModels/PasswordRulesAttribute.cs`) runs the same rules with the
+form's other fields, so every problem shows at once, on the first try. Identity still runs its own validator when the
+password is saved; the two read the same options, and a test makes sure they agree.
+
+**The guards** (`tests/.../Integration/PlainWordingTests.cs`):
+- `EveryRefusedForm_SpeaksOurWords`: 21 forms, posted empty and then with every field wrong. No .NET phrase may appear,
+  and each posted field gets its own message.
+- `EveryValidationAttribute_HasOurMessage`: a reflection scan of both assemblies (the server and the WebAssembly
+  islands). A new attribute without a message fails here before any page is opened.
+- `TheFormsCheck_AgreesWithIdentity`: the form's check and Identity's real `PasswordValidator` give the same verdict on
+  every sample password, Greek letters and emoji included, under our rules and under stricter ones.
+
+**Found on the way.** Prices read "how it's paid" straight into the enum, so a crafted post with another value could
+wipe a course's price or crash the page. It's now posted as text, and an unknown value is refused under that row
+("Choose how it's paid.").
+
+**Kept on purpose:** Register's "There's already an account with this email" and Sign in's lockout message (see
+section 7). Sign in's other refusal, the same for an unknown email and a wrong password, is now a `<FormAlert>`, so the
+cursor lands on it.
 
 ## 9. Testing
 

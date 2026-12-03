@@ -63,7 +63,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Primary constructors for injection; `TimeProvider` for "now" (testable).
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
-  sliding windows on sign-in, registration and password recovery (per IP), invite codes, organisation requests and
+  sliding windows on sign-in (My account shares it), registration and password recovery (per IP), invite codes, organisation requests and
   timetable generation (per person). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
   (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*` (`Extensions/HostingExtensions.cs`),
   or every visitor shares the proxy's address. Tests raise the limits (`SecretariArtFactory.Limits`).
@@ -79,7 +79,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   many rows share one always-present form (`form="id"` + name/value); per-row forms with their own fields, or actions
   several pages share, post to minimal-API endpoints (`Extensions/*Endpoints.cs`) with `.RequireAuthorization(...)` and
   `.RequireAntiforgeryToken()`, and a plain `<form>` there needs `<AntiforgeryToken />`. `[Required]` is always explicit
-  on view models. Amounts are posted as text and read with `MoneyText`. After a post: `FlashMessageService` (a
+  on view models. Validation attributes always carry our message (`ViewModels/Messages`); Identity wording lives in
+  `PlainIdentityErrors`; password rules in `PasswordRules` (the form and Identity read the same options). Amounts are posted as text and read with `MoneyText`. After a post: `FlashMessageService` (a
   protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); `returnUrl` only through `LocalUrls`.
 - Refusals: one that belongs to one field names it (`ServiceResult.Fail(msg, nameof(XInput.Y))`) and the page shows it
   with `error = form.ShowRefusal(result, renames?)` (under the field, no alert); whole-form ones (clashes) go to

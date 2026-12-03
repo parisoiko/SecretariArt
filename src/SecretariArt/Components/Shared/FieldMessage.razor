@@ -6,7 +6,7 @@
 @*
     A field's messages in an EditForm, in one FieldError with an id the field names in aria-describedby, so a screen
     reader reads "invalid" and the reason together (QA, B14). Instead of <ValidationMessage>, which can't take an id and
-    writes a div per message. Several messages (Identity's password rules) are joined into one.
+    writes a div per message. Several messages are joined into one (FieldMessages.Joined).
         <InputText id="name" … aria-describedby="name-error" />
         <FieldMessage For="() => Input.Name" Id="name-error" />
 *@
@@ -47,11 +47,7 @@
         StateHasChanged();
     }
 
-    private string? Joined()
-    {
-        string[] messages = EditContext.GetValidationMessages(field).ToArray();
-        return messages.Length == 0 ? null : string.Join(" ", messages);
-    }
+    private string? Joined() => FieldMessages.Joined(EditContext, field);
 
     private void Unsubscribe()
     {

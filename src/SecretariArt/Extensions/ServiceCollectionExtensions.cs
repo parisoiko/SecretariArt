@@ -22,13 +22,15 @@ public static class ServiceCollectionExtensions
         services.AddIdentity<ApplicationUser, IdentityRole>(options =>
             {
                 options.User.RequireUniqueEmail = true;
-                options.Password.RequiredLength = 8;
-                options.Password.RequireNonAlphanumeric = false;
+                // At least 8 characters, a capital and a small Latin letter and a number (no symbol needed).
+                PasswordRules.Apply(options.Password);
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
             })
             .AddEntityFrameworkStores<SecretariArtDbContext>()
             .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>()
+            // Identity's messages in our own words (milestone 8).
+            .AddErrorDescriber<PlainIdentityErrors>()
             .AddDefaultTokenProviders();
 
         // A password-reset link works for two hours (the default is a day): long enough to find the email, short

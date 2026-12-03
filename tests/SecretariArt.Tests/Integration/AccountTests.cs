@@ -32,9 +32,9 @@ public class AccountTests(SecretariArtFactory factory)
     [Theory]
     [InlineData("PhoneNumber", "abc", "Enter a phone number")]
     [InlineData("Email", "not-an-email", "Enter a valid email address")]
-    [InlineData("ConfirmPassword", "Different!2026", "The passwords don&#x27;t match.")]
-    [InlineData("Password", "short", "minimum length of 8")]
-    [InlineData("FirstName", "", "The First name field is required.")]
+    [InlineData("ConfirmPassword", "Different!2026", "The passwords don't match.")]
+    [InlineData("Password", "short", "Your password needs at least 8 characters, a capital Latin letter (A–Z) and a number.")]
+    [InlineData("FirstName", "", "Enter your first name.")]
     public async Task Register_RejectsInvalidInput(string field, string value, string expectedError)
     {
         var fields = new Dictionary<string, string>
@@ -46,7 +46,7 @@ public class AccountTests(SecretariArtFactory factory)
 
         HttpResponseMessage response = await factory.CreateBrowser().SubmitFormAsync("/account/register", "/account/register", fields);
 
-        Assert.Contains(expectedError, await response.Content.ReadAsStringAsync());
+        Assert.Contains(expectedError, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
     }
 
     [Fact]
@@ -64,28 +64,44 @@ public class AccountTests(SecretariArtFactory factory)
         Assert.Contains("account/login?email=eleni%40demo.secretariart.app", page);
     }
 
-    // Identity's password rules can refuse a password several times over: one message, named by the field (QA, B14).
-    [Fact]
-    public async Task Register_WithAWeakPassword_LinksEveryRuleToThePasswordField()
+    // QA B15: every rule the password breaks, in one sentence under Password, at the first try (not the length first and
+    // Identity's rules on the next), named by the field (B14). Also when another field is wrong too.
+    [Theory]
+    [InlineData("abc", "Your password needs at least 8 characters, a capital Latin letter (A–Z) and a number.")]
+    [InlineData("abcdefgh", "Your password needs a capital Latin letter (A–Z) and a number.")]
+    [InlineData("Abcdefgh", "Your password needs a number.")]
+    [InlineData("ABCDEFG1", "Your password needs a small Latin letter (a–z).")]
+    // Spaces alone are no password: one message, not the rules as well.
+    [InlineData("        ", "Choose a password.")]
+    public async Task Register_WithAWeakPassword_SaysEverythingItLacks_InOneMessage(string password, string expected)
     {
-        HttpResponseMessage response = await factory.CreateBrowser().SubmitFormAsync("/account/register", "/account/register", new()
+        foreach (string email in new[] { $"weak-{Guid.NewGuid():N}@example.com", "not-an-email" })
         {
-            ["Input.FirstName"] = "Weak", ["Input.LastName"] = "Password", ["Input.Email"] = $"weak-{Guid.NewGuid():N}@example.com",
-            ["Input.PhoneNumber"] = "+30 690 000 0000", ["Input.Password"] = "abcdefgh", ["Input.ConfirmPassword"] = "abcdefgh",
-        });
+            HttpResponseMessage response = await factory.CreateBrowser().SubmitFormAsync("/account/register", "/account/register", new()
+            {
+                ["Input.FirstName"] = "Weak", ["Input.LastName"] = "Password", ["Input.Email"] = email,
+                ["Input.PhoneNumber"] = "+30 690 000 0000", ["Input.Password"] = password, ["Input.ConfirmPassword"] = password,
+            });
 
-        string page = await response.Content.ReadAsStringAsync();
-        AssertErrorsLinked(page, "Passwords must have at least one digit", "Passwords must have at least one uppercase");
-        Assert.Matches(@"<input(?=[^>]*id=""password"")(?=[^>]*aria-invalid=""true"")(?=[^>]*aria-describedby=""password-error password-hint"")[^>]*>", page);
-        Assert.Single(System.Text.RegularExpressions.Regex.Matches(page, @"id=""password-error"""));
+            string page = await response.Content.ReadAsStringAsync();
+            AssertErrorsLinked(page, new Dictionary<string, string> { ["password"] = expected });
+            Assert.Matches(@"<input(?=[^>]*id=""password"")(?=[^>]*aria-invalid=""true"")(?=[^>]*aria-describedby=""password-error password-hint"")[^>]*>", page);
+            // Exactly this sentence, nothing else (no second rule, no .NET wording).
+            Assert.Matches($@"id=""password-error"" class=""[^""]*"">{System.Text.RegularExpressions.Regex.Escape(expected)}</div>", WebUtility.HtmlDecode(page));
+            Assert.Contains("At least 8 characters, with a capital and a small Latin letter (A–Z, a–z) and a number.", WebUtility.HtmlDecode(page));
+        }
     }
 
+    // The wrong-password message is the form's, not a field's: a focusable alert (milestone 8), the same for an unknown
+    // email, so it never says which of the two was wrong.
     [Fact]
-    public async Task SignIn_WithTheWrongPassword_ShowsOneGenericMessage()
+    public async Task SignIn_WithTheWrongPassword_ShowsOneGenericAlert()
     {
-        HttpResponseMessage response = await factory.CreateBrowser().SignInAsync("giorgos@demo.secretariart.app", "Wrong!2026");
+        string wrongPassword = await (await factory.CreateBrowser().SignInAsync("giorgos@demo.secretariart.app", "Wrong!2026")).Content.ReadAsStringAsync();
+        string unknownEmail = await (await factory.CreateBrowser().SignInAsync($"nobody.{Guid.NewGuid():N}@test.example", "Wrong!2026")).Content.ReadAsStringAsync();
 
-        Assert.Contains("Wrong email or password.", await response.Content.ReadAsStringAsync());
+        AssertFormAlert(wrongPassword, "Wrong email or password.");
+        AssertFormAlert(unknownEmail, "Wrong email or password.");
     }
 
     [Fact]

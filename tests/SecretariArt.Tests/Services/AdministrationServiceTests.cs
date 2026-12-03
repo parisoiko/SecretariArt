@@ -208,7 +208,7 @@ public sealed class AdministrationServiceTests : IDisposable
 
         Assert.StartsWith("Sessions must last between 45 min and 3 h", tooLong.Error);
         Assert.Equal("Session length must be a multiple of 15 minutes (see Rules).", offGrid.Error);
-        Assert.Equal("Sessions per week must be between 1 and 5 (see Rules).", tooOften.Error);
+        Assert.Equal("Enter between 1 and 5 sessions a week (see Rules).", tooOften.Error);
         Assert.Equal((nameof(CourseInput.SessionMinutes), nameof(CourseInput.SessionMinutes), nameof(CourseInput.SessionsPerWeek)),
             (tooLong.Field, offGrid.Field, tooOften.Field));
         Assert.Empty(_db.Courses);

@@ -121,7 +121,8 @@ else
         {
             if (Input.Courses.FirstOrDefault(c => c.Id == row.Id) is CoursePriceRow typed)
             {
-                (row.Pricing, row.Price) = (typed.Pricing, typed.Price);
+                // A way to pay that isn't one shows as saved, with its message under it.
+                (row.Pricing, row.Price) = (typed.ReadPricing() is { } pricing ? pricing.ToString() : row.Pricing, typed.Price);
             }
         }
         foreach (BundlePriceRow row in shown.Bundles)
@@ -141,10 +142,17 @@ else
         foreach (CoursePriceRow row in Input!.Courses)
         {
             bool shownRow = shown.Courses.Any(c => c.Id == row.Id);
+            CoursePricing? pricing = row.ReadPricing();
+            if (shownRow && pricing == null)
+            {
+                // Not a way to pay (only a crafted post sends one). Never taken as NotSet, which would wipe the price.
+                fieldProblems[PaymentSetupService.CoursePricingField(row.Id)] = PaymentSetupService.ChooseHowItsPaid;
+                continue;
+            }
             decimal? price = null;
             if (!shownRow || TryRead(row.Price, PaymentSetupService.CoursePriceField(row.Id), out price))
             {
-                courses.Add(new CoursePriceInput(row.Id, row.Pricing, price ?? 0));
+                courses.Add(new CoursePriceInput(row.Id, pricing ?? CoursePricing.NotSet, price ?? 0));
             }
         }
         var bundles = new List<BundlePriceInput>();
@@ -195,7 +203,8 @@ else
     // The courses' rows as plain data for the island (it travels into the browser as JSON), each with its problem.
     private List<CoursePriceField> CourseFields() => shown.Courses.Select(c => new CoursePriceField
     {
-        Id = c.Id, Name = c.Name, Lang = c.Name.Language(), Pricing = c.Pricing.ToString(), Price = c.Price,
+        Id = c.Id, Name = c.Name, Lang = c.Name.Language(), Pricing = c.Pricing ?? nameof(CoursePricing.NotSet), Price = c.Price,
         Error = fieldProblems.GetValueOrDefault(PaymentSetupService.CoursePriceField(c.Id)),
+        PricingError = fieldProblems.GetValueOrDefault(PaymentSetupService.CoursePricingField(c.Id)),
     }).ToList();
 }

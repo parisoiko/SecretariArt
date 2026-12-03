@@ -278,6 +278,17 @@ public sealed class PaymentServiceTests : IDisposable
         Assert.Equal(100m, _db.Courses.AsNoTracking().Single(c => c.Id == _acting.Id).Price);
     }
 
+    // A way to pay that isn't one (review, milestone 8) is refused under its row, and the price stays.
+    [Fact]
+    public async Task Prices_WithAWayToPayThatIsntOne_AreRefusedUnderItsRow()
+    {
+        ServiceResult refused = await _setup.SavePricesAsync(_org, [new CoursePriceInput(_acting.Id, (CoursePricing)7, 120)], []);
+
+        Assert.Equal([new FieldProblem($"Courses[{_acting.Id}].Pricing", "Choose how it's paid.")], refused.Problems);
+        Course acting = _db.Courses.AsNoTracking().Single(c => c.Id == _acting.Id);
+        Assert.Equal((CoursePricing.Monthly, 100m), (acting.Pricing, acting.Price));
+    }
+
     // A crafted post with one course twice (review, milestone 8): refused whole, nothing saved.
     [Fact]
     public async Task Prices_WithTheSameCourseTwice_AreRefusedWhole()

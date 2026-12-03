@@ -14,6 +14,7 @@ public class TinyLimitFactory(string limit, int permits) : SecretariArtFactory
 public class SignInLimitFactory() : TinyLimitFactory("SignIn", 3);
 public class RegisterLimitFactory() : TinyLimitFactory("Register", 2);
 public class InviteCodeLimitFactory() : TinyLimitFactory("InviteCodes", 2);
+public class MyAccountLimitFactory() : TinyLimitFactory("SignIn", 3);
 
 public class SignInLimitTests(SignInLimitFactory factory) : IClassFixture<SignInLimitFactory>
 {
@@ -129,5 +130,33 @@ public class GenerationLimitTests(GenerationLimitFactory factory) : IClassFixtur
             Assert.Equal(HttpStatusCode.OK, (await admin.SubmitFormAsync(page, page, fillGaps)).StatusCode);
         }
         Assert.Equal(HttpStatusCode.TooManyRequests, (await admin.SubmitFormAsync(page, page, fillGaps)).StatusCode);
+    }
+}
+
+// Guessing the current password on My account counts against sign-in's limit (the owner's decision, milestone 8).
+public class MyAccountLimitTests(MyAccountLimitFactory factory) : IClassFixture<MyAccountLimitFactory>
+{
+    [Fact]
+    public async Task GuessingTheCurrentPassword_IsStopped()
+    {
+        HttpClient browser = factory.CreateBrowser();
+        await browser.RegisterNewUserAsync("Guesspass");
+        var guess = new Dictionary<string, string>
+        {
+            ["_handler"] = "password", ["Password.CurrentPassword"] = "Wrong!2026",
+            ["Password.NewPassword"] = "Brand!New2026", ["Password.ConfirmPassword"] = "Brand!New2026",
+        };
+
+        for (int i = 0; i < 3; i++)
+        {
+            HttpResponseMessage refused = await browser.SubmitFormAsync("/account/profile", "/account/profile", guess);
+            Assert.Equal(HttpStatusCode.OK, refused.StatusCode);
+            Assert.Contains("That isn&#x27;t your current password.", await refused.Content.ReadAsStringAsync());
+        }
+
+        HttpResponseMessage stopped = await browser.SubmitFormAsync("/account/profile", "/account/profile", guess);
+        Assert.Equal(HttpStatusCode.TooManyRequests, stopped.StatusCode);
+        // Opening the page isn't an attempt.
+        Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/account/profile")).StatusCode);
     }
 }

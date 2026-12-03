@@ -99,7 +99,7 @@ public class RulesViewModel : IValidatableObject
 
 public class ClassroomViewModel
 {
-    [Required(ErrorMessage = "Give the classroom a name."), StringLength(100, ErrorMessage = "Keep the name under 100 characters.")]
+    [Required(ErrorMessage = "Give the classroom a name."), StringLength(100, ErrorMessage = Messages.UpTo)]
     [Display(Name = "Name")]
     public string Name { get; set; } = "";
 
@@ -117,7 +117,7 @@ public class ClassroomViewModel
     [Display(Name = "Step-free access")]
     public bool StepFreeAccess { get; set; }
 
-    [StringLength(500, ErrorMessage = "Keep the notes under 500 characters."), Display(Name = "Notes (optional)")]
+    [StringLength(500, ErrorMessage = Messages.UpTo), Display(Name = "Notes (optional)")]
     public string? Notes { get; set; }
 
     public static ClassroomViewModel From(Classroom classroom) => new()
@@ -135,11 +135,11 @@ public class ClassroomViewModel
 
 public class CourseViewModel
 {
-    [Required(ErrorMessage = "Give the course a name."), StringLength(150, ErrorMessage = "Keep the name under 150 characters.")]
+    [Required(ErrorMessage = "Give the course a name."), StringLength(150, ErrorMessage = Messages.UpTo)]
     [Display(Name = "Name")]
     public string Name { get; set; } = "";
 
-    [StringLength(500, ErrorMessage = "Keep the description under 500 characters."), Display(Name = "Description (optional)")]
+    [StringLength(500, ErrorMessage = Messages.UpTo), Display(Name = "Description (optional)")]
     public string? Description { get; set; }
 
     [Required(ErrorMessage = "Enter how long each session lasts."), Range(5, 600, ErrorMessage = "Enter between 5 and 600 minutes.")]
@@ -170,7 +170,7 @@ public class CourseViewModel
 
 public class GroupViewModel
 {
-    [Required(ErrorMessage = "Give the group a name, e.g. A or Evening."), StringLength(50, ErrorMessage = "Keep the name under 50 characters.")]
+    [Required(ErrorMessage = "Give the group a name, e.g. A or Evening."), StringLength(50, ErrorMessage = Messages.UpTo)]
     [Display(Name = "Group name")]
     public string Name { get; set; } = "";
 
@@ -186,11 +186,11 @@ public class GroupViewModel
 
 public class BundleViewModel
 {
-    [Required(ErrorMessage = "Give the bundle a name, e.g. Year 1."), StringLength(150, ErrorMessage = "Keep the name under 150 characters.")]
+    [Required(ErrorMessage = "Give the bundle a name, e.g. Year 1."), StringLength(150, ErrorMessage = Messages.UpTo)]
     [Display(Name = "Name")]
     public string Name { get; set; } = "";
 
-    [StringLength(500, ErrorMessage = "Keep the description under 500 characters."), Display(Name = "Description (optional)")]
+    [StringLength(500, ErrorMessage = Messages.UpTo), Display(Name = "Description (optional)")]
     public string? Description { get; set; }
 
     [Required(ErrorMessage = "Choose at least one course."), MinLength(1, ErrorMessage = "Choose at least one course."), Display(Name = "Courses")]

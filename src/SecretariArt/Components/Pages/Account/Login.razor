@@ -19,10 +19,8 @@
 
 <EditForm Model="Input" FormName="login" OnValidSubmit="SignInAsync" OnInvalidSubmit="ForgetPassword" method="post" novalidate>
     <DataAnnotationsValidator />
-    @if (problem != null)
-    {
-        <div class="alert alert-danger" role="alert">@problem</div>
-    }
+    @* The form's alert: the cursor goes to it (site.js), so a screen reader reads it at once (milestone 8). *@
+    <FormAlert Message="@problem" />
 
     <div class="mb-3">
         <label for="email" class="form-label">Email</label>

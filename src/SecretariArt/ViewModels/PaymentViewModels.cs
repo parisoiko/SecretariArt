@@ -10,7 +10,7 @@ namespace SecretariArt.ViewModels;
 public class ChargeFormViewModel
 {
     [Required(ErrorMessage = "Say what the charge is for.")]
-    [StringLength(200, ErrorMessage = "Keep it to 200 characters.")]
+    [StringLength(200, ErrorMessage = Messages.UpTo)]
     public string Description { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the amount.")]
@@ -28,7 +28,7 @@ public class GiveDiscountViewModel
 
     public string? Percent { get; set; }
 
-    [StringLength(StudentDiscount.ReasonMaxLength)]
+    [StringLength(StudentDiscount.ReasonMaxLength, ErrorMessage = Messages.UpTo)]
     public string? Reason { get; set; }
 
     // "all", "course-5" or "bundle-3".
@@ -56,7 +56,7 @@ public class PricesViewModel
     {
         Courses = prices.Courses.Select(c => new CoursePriceRow
         {
-            Id = c.Id, Name = c.Name, Pricing = c.Pricing, Price = c.Pricing == CoursePricing.NotSet ? null : MoneyText.Field(c.Price),
+            Id = c.Id, Name = c.Name, Pricing = c.Pricing.ToString(), Price = c.Pricing == CoursePricing.NotSet ? null : MoneyText.Field(c.Price),
         }).ToList(),
         Bundles = prices.Bundles.Select(b => new BundlePriceRow
         {
@@ -71,8 +71,15 @@ public class CoursePriceRow
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
-    public CoursePricing Pricing { get; set; }
+    // The way to pay as posted, a CoursePricing name, read by the page (as amounts are, with MoneyText): a value that
+    // isn't one (only a crafted post sends it) is then refused under its row. Bound as the enum, it would fail
+    // Blazor's form mapping, and a plain form gets no model at all.
+    public string? Pricing { get; set; }
     public string? Price { get; set; }
+
+    // The posted way to pay, or null when it isn't one of the names (a number, even a defined one, isn't a name).
+    public CoursePricing? ReadPricing() =>
+        !int.TryParse(Pricing, out _) && Enum.TryParse(Pricing, out CoursePricing pricing) && Enum.IsDefined(pricing) ? pricing : null;
 }
 
 public class BundlePriceRow
@@ -115,7 +122,7 @@ public class PaymentSettingsViewModel
 public class DiscountFormViewModel
 {
     [Required(ErrorMessage = "Enter a name, e.g. Siblings.")]
-    [StringLength(100, ErrorMessage = "Keep the name to 100 characters.")]
+    [StringLength(100, ErrorMessage = Messages.UpTo)]
     public string Name { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the percentage.")]
