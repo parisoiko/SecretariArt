@@ -76,7 +76,7 @@ public class EnrolmentService(
         if (current != null)
         {
             string from = current.Group!.Name;
-            await CancelCheckInsAsync(current, $"you moved to group {group.Name}");
+            await CancelCheckInsAsync(db, notifications, clock, current, $"you moved to group {group.Name}");
             current.GroupId = groupId;
             await db.SaveChangesAsync();
             return ServiceResult.Ok($"{name} moved from group {from} to group {group.Name} of {group.Course!.Name}.");
@@ -238,14 +238,23 @@ public class EnrolmentService(
             return ServiceResult.Fail("We couldn't find that enrolment.");
         }
 
-        await CancelCheckInsAsync(enrolment, $"you're no longer enrolled in {enrolment.Course!.Name}");
-        db.Enrolments.Remove(enrolment);
+        await EndAsync(db, notifications, clock, enrolment);
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"{enrolment.Student!.FullName} is no longer enrolled in {enrolment.Group!.Title()}.");
     }
 
+    // Ends a place in a group: its upcoming check-ins are cancelled (the student is told) and the enrolment goes.
+    // Static so that removing a student (MembershipService, which this service depends on) ends places the same way.
+    // The enrolment needs its Course loaded; the caller saves.
+    public static async Task EndAsync(SecretariArtDbContext db, INotificationService notifications, TimeProvider clock, Enrolment enrolment)
+    {
+        await CancelCheckInsAsync(db, notifications, clock, enrolment, $"you're no longer enrolled in {enrolment.Course!.Name}");
+        db.Enrolments.Remove(enrolment);
+    }
+
     // Leaving a group (or moving to another) cancels the student's upcoming check-ins to its classes.
-    private async Task CancelCheckInsAsync(Enrolment enrolment, string why)
+    private static async Task CancelCheckInsAsync(
+        SecretariArtDbContext db, INotificationService notifications, TimeProvider clock, Enrolment enrolment, string why)
     {
         var sessionIds = await db.ClassSessions.Where(s => s.GroupId == enrolment.GroupId).Select(s => s.Id).ToListAsync();
         await BookingService.CancelUpcomingAsync(db, notifications, clock, sessionIds, why, enrolment.StudentId);

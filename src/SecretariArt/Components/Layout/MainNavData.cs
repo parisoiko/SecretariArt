@@ -3,8 +3,9 @@ using SecretariArt.Services;
 
 namespace SecretariArt.Components.Layout;
 
-// What MainNav shows: the person's roles (which sections) and how many notifications are unread (the bell).
-public sealed record MainNavData(UserRoles Roles, int Unread)
+// What MainNav shows: the person's roles (which sections), how many notifications are unread, and whether they have
+// any at all (the bell).
+public sealed record MainNavData(UserRoles Roles, int Unread, bool HasNotifications = false)
 {
     // Where an error page finds it, loaded before rendering (ErrorPageExtensions.UseErrorPageNavigation).
     public const string ItemKey = nameof(MainNavData);
@@ -14,10 +15,13 @@ public sealed record MainNavData(UserRoles Roles, int Unread)
     public static async Task<MainNavData> LoadAsync(IServiceProvider services, ClaimsPrincipal user, bool countUnread)
     {
         UserRoles roles = await services.GetRequiredService<ICurrentUserMemberships>().GetRolesAsync();
-        int unread = countUnread && user.FindFirstValue(ClaimTypes.NameIdentifier) is string userId
-            ? await services.GetRequiredService<INotificationService>().UnreadCountAsync(userId)
-            : 0;
-        return new MainNavData(roles, unread);
+        var notifications = services.GetRequiredService<INotificationService>();
+        string? userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        int unread = countUnread && userId != null ? await notifications.UnreadCountAsync(userId) : 0;
+        // Teachers and students always get the bell; anyone else once they have notifications (read or not).
+        bool hasNotifications = roles.IsTeacher || roles.IsStudent || unread > 0 ||
+                                (userId != null && await notifications.HasAnyAsync(userId));
+        return new MainNavData(roles, unread, hasNotifications);
     }
 
     public static MainNavData? Preloaded(HttpContext context) => context.Items[ItemKey] as MainNavData;

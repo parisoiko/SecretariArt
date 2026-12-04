@@ -1,18 +1,38 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 4 Dec 2026 (milestone 8 closed; next: B6).
+records them. Updated 4 Dec 2026 (milestone 8 closed; now: B6, decided; next: email notifications).
 
 ## Now
 - **B6: remove a member from an organisation.** A school needs to take people off the list when they leave: a student
   who quit, a teacher who moved on. Today an admin can't. The owner chose to do it after M7. Still open (design
   needed): what happens to their enrolments, unpaid and future charges, upcoming classes and check-ins, a teacher's
   groups, and whether they can rejoin. Also unlocks QA of the class form's live "rights lost" check (see below).
-  Source: QA B6 (1 Dec), owner's decision.
+  Design: `docs/plans/2026-12-04-remove-member.md` (soft removal, a Removed status, 8 steps). Owner's answers
+  (4 Dec): several admins per school, never the last; a tick per role; a teacher's groups unassigned automatically;
+  no "Leave" yet; back through the invite code; the person gets a bell notification and an email, no reason typed;
+  every charge stays. Source: QA B6 (1 Dec), owner's decision.
+
+## Next
+- **Milestone: email notifications.** Today nobody receives anything by email: reminders that a fee is due, "your
+  class moved" and (after B6) "you were removed" sit under the bell, which people only see when they sign in.
+  A school's families and teachers live in their inbox, so the office ends up phoning or messaging them anyway. This
+  milestone delivers email for real and sends the app's notifications by email too. Source: owner (4 Dec).
+  - What exists: `IEmailSender` with one implementation, `PickupDirectoryEmailSender`, which saves `.eml` files to
+    `Email:PickupDirectory` (plain text, the subject written straight into a header line); `Email:PublicUrl` for
+    links in emails; the password reset email (`PasswordResetService`) as its only user before B6, then B6's removal
+    email; `INotificationService` (bell notifications: one row per person, with an organisation and a link) for
+    schedule changes, check-in cancellations, teacher changes and payment reminders (`BillingWorker`).
+  - To settle when we get there: the provider (SMTP from the school's own mail, or a service such as SendGrid,
+    Postmark or Amazon SES; secrets and sender domain set-up); which notifications also go by email (all, or a
+    chosen few such as reminders and class changes) and whether they're sent at once or as a daily digest; opting out
+    per person (and per kind); templates (plain text or HTML, the school's name and logo); failed sends and retries;
+    Greek alongside English later (wording kept in one place, as milestone 8 did).
+- After that, B6's own email becomes a real one with no further change (it already goes through `IEmailSender`).
 
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
-- **Real email delivery**: today emails are saved as `.eml` files, so invites and reminders don't actually reach people.
+- ~~Real email delivery~~: moved to Next as the email notifications milestone (owner, 4 Dec).
 - **Calendar export (iCal)**: teachers and students see their classes in their phone's calendar.
 - **Greek alongside English**: most staff and families at a Greek school work in Greek. (Milestone 8 gathers our
   messages in one wording; that makes a later translation easier, but isn't its aim.)

@@ -764,6 +764,12 @@ namespace SecretariArt.Data.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<DateTime?>("RemovedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RemovedById")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime>("RequestedAt")
                         .HasColumnType("datetime2");
 
@@ -784,6 +790,8 @@ namespace SecretariArt.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("OrganizationId");
+
+                    b.HasIndex("RemovedById");
 
                     b.HasIndex("UserId", "OrganizationId", "Role")
                         .IsUnique();
@@ -1429,6 +1437,11 @@ namespace SecretariArt.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("SecretariArt.Models.ApplicationUser", "RemovedBy")
+                        .WithMany()
+                        .HasForeignKey("RemovedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SecretariArt.Models.ApplicationUser", "User")
                         .WithMany("Memberships")
                         .HasForeignKey("UserId")
@@ -1436,6 +1449,8 @@ namespace SecretariArt.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Organization");
+
+                    b.Navigation("RemovedBy");
 
                     b.Navigation("User");
                 });

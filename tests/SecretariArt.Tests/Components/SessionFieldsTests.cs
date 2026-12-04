@@ -36,6 +36,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
         Services.AddScoped<IMembershipService, MembershipService>();
         Services.AddScoped<IRulesService, RulesService>();
         Services.AddScoped<INotificationService, NotificationService>();
+        Services.AddScoped<IBillingService, BillingService>();
         Services.AddScoped<IScheduleService, ScheduleService>();
         _auth = AddAuthorization();
         // As in the page: an Interactive Server island, live on its circuit.

@@ -9,6 +9,10 @@ public interface INotificationService
     // Adds the notifications to the unit of work; the caller's SaveChanges stores them with the change they describe.
     void Add(IEnumerable<string> userIds, int organizationId, string text, string? url);
     Task<int> UnreadCountAsync(string userId);
+
+    // Whether they have any, read or not: the bell and the page are there for anyone who has (B6: a removed student
+    // keeps the notice of their cancelled check-ins).
+    Task<bool> HasAnyAsync(string userId);
     Task<List<Notification>> GetAsync(string userId, int take = 50);
     Task MarkAllReadAsync(string userId);
 }
@@ -26,6 +30,8 @@ public class NotificationService(SecretariArtDbContext db, TimeProvider clock) :
             });
         }
     }
+
+    public Task<bool> HasAnyAsync(string userId) => db.Notifications.AnyAsync(n => n.UserId == userId);
 
     public Task<int> UnreadCountAsync(string userId) =>
         db.Notifications.CountAsync(n => n.UserId == userId && n.ReadAt == null);

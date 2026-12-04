@@ -50,6 +50,9 @@ public class HomeViewModel
     public IReadOnlyList<PersonalSession> TodaysClasses { get; init; } = [];
     public IReadOnlyList<Charge> PaymentsDue { get; init; } = [];
 
+    // Charges somewhere (B6: a removed student still owes what they owe there), so not a newcomer.
+    public bool HasCharges { get; init; }
+
     // Only for platform admins: organisation requests waiting for a decision.
     public int? PlatformRequestsWaiting { get; init; }
 
@@ -58,15 +61,18 @@ public class HomeViewModel
     public IReadOnlyList<IGrouping<int, Membership>> ActiveOrganizations =>
         Memberships.Where(m => m.IsLive).GroupBy(m => m.OrganizationId).ToList();
 
-    // Join requests this person sent that are still pending, or were turned down.
-    public IReadOnlyList<Membership> WaitingMemberships => Memberships.Where(m => m.Status != MembershipStatus.Active).ToList();
+    // Join requests this person sent that are still pending, or were turned down. Named, not "not Active": a removed
+    // membership (B6) is no request, and would otherwise show as "Waiting for approval".
+    public IReadOnlyList<Membership> WaitingMemberships =>
+        Memberships.Where(m => m.Status is MembershipStatus.Pending or MembershipStatus.Rejected).ToList();
 
     public bool IsPlatformAdmin => PlatformRequestsWaiting != null;
 
     public bool HasRequests => WaitingMemberships.Count > 0 || OrganizationRequests.Count > 0;
 
-    // Someone with nothing yet gets the welcome; a platform admin has their own work.
-    public bool IsNewcomer => ActiveOrganizations.Count == 0 && !IsPlatformAdmin;
+    // Someone with nothing yet gets the welcome; a platform admin has their own work, and someone billed somewhere
+    // has payments to see.
+    public bool IsNewcomer => ActiveOrganizations.Count == 0 && !IsPlatformAdmin && !HasCharges;
 }
 
 public class MembersViewModel

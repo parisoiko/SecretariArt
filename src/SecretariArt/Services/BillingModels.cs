@@ -53,4 +53,9 @@ public static class ChargeKeys
     public static string Monthly(int courseId, string studentId, DateOnly month) => $"M:{courseId}:{studentId}:{month:yyyy-MM}";
 
     public static string PerClass(int courseId, string studentId, DateOnly month) => $"P:{courseId}:{studentId}:{month:yyyy-MM}";
+
+    // B6: the classes a removed student attended, billed at the removal. Its own format, so the month's usual key
+    // stays free for classes after a return; named by the first check-in it bills.
+    public static string PerClassAtRemoval(int courseId, string studentId, DateOnly month, int firstBookingId) =>
+        $"PR:{courseId}:{studentId}:{month:yyyy-MM}:{firstBookingId}";
 }

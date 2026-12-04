@@ -11,6 +11,10 @@ public interface IBillingService
     Task<int> EnsureChargesAsync(int organizationId, string? studentId = null);
     Task<int> SendRemindersAsync();
 
+    // B6: a student being removed is billed now for the classes they attended; the preview shows that amount first.
+    Task<int> BillAttendedAsync(int organizationId, string studentId);
+    Task<decimal> UnbilledAttendedAsync(int organizationId, string studentId);
+
     // Unpaid fees for this month follow today's prices and discounts. Returns how many changed.
     Task<RepriceResult> RepriceAsync(int organizationId, string? studentId);
 
@@ -33,7 +37,69 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         DateOnly today = clock.SchoolToday();
         DateOnly month = today.FirstOfMonth();
         OrganizationRules? rules = await db.OrganizationRules.AsNoTracking().FirstOrDefaultAsync(r => r.OrganizationId == organizationId);
+        var (run, enrolments) = await NewRunAsync(organizationId, studentId, today);
 
+        // Monthly fees, for this month, if the term runs in it.
+        var added = rules.TermRunsIn(month) ? MonthlyCharges(run, month, enrolments) : [];
+
+        // Classes checked in to in months that are over. By the course on the check-in, so a class taken off the
+        // timetable since is still billed.
+        var perClassCourses = await db.Courses.PerClassAsync(organizationId);
+        var settled = await SettledAtRemovalAsync(organizationId, studentId);
+        var bookings = (await db.Bookings.Include(b => b.Session)
+                .Where(b => b.OrganizationId == organizationId && b.ChargeId == null && b.Date < month &&
+                            (studentId == null || b.StudentId == studentId))
+                .ToListAsync())
+            .Where(b => perClassCourses.ContainsKey(b.CourseId) && !Settled(settled, b)).ToList();
+        var perClass = PerClassCharges(run, bookings, perClassCourses, (courseId, student, billedMonth, _) => ChargeKeys.PerClass(courseId, student, billedMonth));
+        added.AddRange(perClass.Select(p => p.Charge));
+
+        return await SaveNewChargesAsync(added, perClass);
+    }
+
+    // B6: a student who is removed is billed at once for every class they attended that isn't billed yet (this
+    // month's too, and any earlier month's not billed yet), with their discounts and bundles as they are now, before
+    // those go. Returns how many charges it made. Their check-ins to classes that started before the removal count as
+    // settled from then on, so a later run never bills a class their bundle covered (see SettledAtRemovalAsync).
+    public async Task<int> BillAttendedAsync(int organizationId, string studentId)
+    {
+        var perClass = await AttendedChargesAsync(organizationId, studentId);
+        return await SaveNewChargesAsync(perClass.Select(p => p.Charge).ToList(), perClass);
+    }
+
+    // What BillAttendedAsync would bill now, for the remove page's preview. Nothing is saved.
+    public async Task<decimal> UnbilledAttendedAsync(int organizationId, string studentId) =>
+        (await AttendedChargesAsync(organizationId, studentId)).Sum(p => p.Charge.Amount);
+
+    // The student's per-class check-ins not billed yet whose class has started, or that were cancelled (of any date:
+    // a late cancellation can be billed as a no-show, which Billable judges), as charges by course and month. The
+    // same run as EnsureChargesAsync (discounts and bundle coverage as they are now), but each charge gets its own
+    // key: the month's usual one stays free, so if the student comes back that month, their later classes are billed
+    // on the 1st as usual. The key names the first check-in it bills, so two removals at once can't bill twice.
+    private async Task<List<(Charge Charge, List<Booking> Bookings)>> AttendedChargesAsync(int organizationId, string studentId)
+    {
+        DateTime now = clock.SchoolNow();
+        DateOnly today = DateOnly.FromDateTime(now);
+        var (run, _) = await NewRunAsync(organizationId, studentId, today);
+
+        var perClassCourses = await db.Courses.PerClassAsync(organizationId);
+        var settled = await SettledAtRemovalAsync(organizationId, studentId);
+        var bookings = (await db.Bookings.Include(b => b.Session)
+                .Where(b => b.OrganizationId == organizationId && b.ChargeId == null && b.StudentId == studentId &&
+                            (b.Date <= today || b.CancelledAt != null))
+                .ToListAsync())
+            .Where(b => perClassCourses.ContainsKey(b.CourseId) && !Settled(settled, b) &&
+                        (b.CancelledAt != null || ClassStart(b) <= now))
+            .ToList();
+        return PerClassCharges(run, bookings, perClassCourses,
+            (courseId, student, billedMonth, these) => ChargeKeys.PerClassAtRemoval(courseId, student, billedMonth, these.Min(b => b.Id)));
+    }
+
+    // A billing run for the organisation (or one student): approved students' places, the charge keys that exist,
+    // discounts and bundle coverage as they are today.
+    private async Task<(BillingRun Run, List<Enrolment> Enrolments)> NewRunAsync(int organizationId, string? studentId, DateOnly today)
+    {
+        DateOnly month = today.FirstOfMonth();
         var students = (await db.Memberships.AsNoTracking().Approved(MembershipRole.Student)
                 .Where(m => m.OrganizationId == organizationId && (studentId == null || m.UserId == studentId))
                 .Select(m => m.UserId).ToListAsync()).ToHashSet();
@@ -45,23 +111,25 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             organizationId, await db.PaymentSettings.ForOrganizationAsync(organizationId), today, clock.GetUtcNow().UtcDateTime,
             await DiscountsAsync(organizationId, studentId), existingKeys.ToHashSet(),
             BundleCoverage(enrolments, await SettledCourseFeesAsync(organizationId, studentId, month), out _));
-
-        // Monthly fees, for this month, if the term runs in it.
-        var added = rules.TermRunsIn(month) ? MonthlyCharges(run, month, enrolments) : [];
-
-        // Classes checked in to in months that are over. By the course on the check-in, so a class taken off the
-        // timetable since is still billed.
-        var perClassCourses = await db.Courses.PerClassAsync(organizationId);
-        var bookings = (await db.Bookings
-                .Where(b => b.OrganizationId == organizationId && b.ChargeId == null && b.Date < month &&
-                            (studentId == null || b.StudentId == studentId))
-                .ToListAsync())
-            .Where(b => perClassCourses.ContainsKey(b.CourseId)).ToList();
-        var perClass = PerClassCharges(run, bookings, perClassCourses);
-        added.AddRange(perClass.Select(p => p.Charge));
-
-        return await SaveNewChargesAsync(added, perClass);
+        return (run, enrolments);
     }
+
+    // Students removed here (B6) → when they were removed, in school time. Their check-ins to classes that started
+    // before then were billed at the removal (BillAttendedAsync); what wasn't billed then (covered by their bundle, or
+    // not billable) stays unbilled, even though their places and bundle are gone now. Classes after the removal (if
+    // they come back) are billed as usual.
+    private async Task<Dictionary<string, DateTime>> SettledAtRemovalAsync(int organizationId, string? studentId) =>
+        (await db.Memberships.AsNoTracking()
+            .Where(m => m.OrganizationId == organizationId && m.Role == MembershipRole.Student && m.RemovedAt != null &&
+                        (studentId == null || m.UserId == studentId))
+            .Select(m => new { m.UserId, m.RemovedAt }).ToListAsync())
+        .ToDictionary(m => m.UserId, m => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(m.RemovedAt!.Value, DateTimeKind.Utc), SchoolTime.Zone));
+
+    // Needs the check-in's Session loaded; a class taken off the timetable since counts from the start of its day.
+    private static bool Settled(Dictionary<string, DateTime> settled, Booking booking) =>
+        settled.TryGetValue(booking.StudentId, out DateTime removedAt) && ClassStart(booking) < removedAt;
+
+    private static DateTime ClassStart(Booking booking) => booking.Date.ToDateTime(booking.Session?.Starts ?? TimeOnly.MinValue);
 
     // What every charge made in one billing run shares. Keys holds every charge key that exists, and grows as charges
     // are made, so nothing is billed twice.
@@ -107,7 +175,8 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
     // One charge per student, course and month for the billable check-ins (due the next month), with the check-ins it
     // covers. A course covered by a priced bundle isn't charged per class.
     private static List<(Charge Charge, List<Booking> Bookings)> PerClassCharges(
-        BillingRun run, List<Booking> bookings, Dictionary<int, Course> courses)
+        BillingRun run, List<Booking> bookings, Dictionary<int, Course> courses,
+        Func<int, string, DateOnly, List<Booking>, string> keyOf)
     {
         var charges = new List<(Charge, List<Booking>)>();
         foreach (var group in bookings.GroupBy(b => (b.StudentId, b.CourseId, Month: b.Date.FirstOfMonth())))
@@ -115,7 +184,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             var (student, courseId, billedMonth) = group.Key;
             Course course = courses[courseId];
             int billable = group.Count(b => BookingService.Billable(b, run.Settings));
-            string key = ChargeKeys.PerClass(course.Id, student, billedMonth);
+            string key = keyOf(course.Id, student, billedMonth, group.ToList());
             if (billable == 0 || course.Price <= 0 || run.Bundled.ContainsKey((student, course.Id)) || !run.Keys.Add(key))
             {
                 continue;
@@ -188,6 +257,11 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
                         (c.Kind == ChargeKind.Monthly || c.Kind == ChargeKind.Bundle) && !c.Payments.Any() &&
                         (studentId == null || c.StudentId == studentId))
             .ToListAsync();
+        // Only current students' fees follow changes. A removed student's (B6) keep their amounts: with their places
+        // and discounts gone, repricing would otherwise delete or raise what they owe.
+        var students = (await db.Memberships.AsNoTracking().Approved(MembershipRole.Student)
+            .Where(m => m.OrganizationId == organizationId).Select(m => m.UserId).ToListAsync()).ToHashSet();
+        charges = charges.Where(c => students.Contains(c.StudentId)).ToList();
 
         var courses = await db.Courses.AsNoTracking().Where(c => c.OrganizationId == organizationId).ToDictionaryAsync(c => c.Id);
         var bundled = BundleCoverage(await EnrolmentsAsync(organizationId, studentId), await SettledCourseFeesAsync(organizationId, studentId, month), out var waiting);
@@ -610,12 +684,14 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         List<StudentDiscount> discounts, Dictionary<int, Bundle> bundled, DateOnly month, DateOnly today)
     {
         var perClassCourses = await db.Courses.PerClassAsync(organizationId);
-        var bookings = await db.Bookings.AsNoTracking()
+        var bookings = await db.Bookings.AsNoTracking().Include(b => b.Session)
             .Where(b => b.OrganizationId == organizationId && b.StudentId == studentId && b.Date >= month && b.Date <= today &&
                         b.ChargeId == null)
             .ToListAsync();
+        var settled = await SettledAtRemovalAsync(organizationId, studentId);
         return bookings
-            .Where(b => perClassCourses.ContainsKey(b.CourseId) && BookingService.Billable(b, settings) && !bundled.ContainsKey(b.CourseId))
+            .Where(b => perClassCourses.ContainsKey(b.CourseId) && BookingService.Billable(b, settings) && !bundled.ContainsKey(b.CourseId) &&
+                        !Settled(settled, b))
             .GroupBy(b => b.CourseId)
             .Select(g =>
             {

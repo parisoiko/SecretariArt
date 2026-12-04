@@ -241,18 +241,11 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
         SecretariArtDbContext db, INotificationService? notifications, TimeProvider clock, IReadOnlyCollection<int> sessionIds, string why,
         string? studentId = null)
     {
-        if (sessionIds.Count == 0)
+        var upcoming = await UpcomingAsync(db, clock, sessionIds, studentId);
+        if (upcoming.Count == 0)
         {
             return 0;
         }
-        DateTime now = clock.SchoolNow();
-        DateOnly today = DateOnly.FromDateTime(now);
-        var upcoming = (await db.Bookings.Include(b => b.Session).ThenInclude(s => s!.Group).ThenInclude(g => g!.Course)
-                .Where(b => b.SessionId != null && sessionIds.Contains(b.SessionId.Value) && b.CancelledAt == null && b.Date >= today &&
-                            (studentId == null || b.StudentId == studentId))
-                .ToListAsync())
-            .Where(b => b.Date.ToDateTime(b.Session!.Starts) > now)
-            .ToList();
         var organizationIds = upcoming.Select(b => b.OrganizationId).Distinct().ToList();
         var names = await db.Organizations.Where(o => organizationIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.Name);
         foreach (Booking booking in upcoming)
@@ -265,6 +258,25 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
         }
         db.Bookings.RemoveRange(upcoming);
         return upcoming.Count;
+    }
+
+    // The check-ins CancelUpcomingAsync would cancel: not cancelled, to classes that haven't started yet (school
+    // time). Also what the remove page counts before anything happens (B6).
+    public static async Task<List<Booking>> UpcomingAsync(
+        SecretariArtDbContext db, TimeProvider clock, IReadOnlyCollection<int> sessionIds, string? studentId = null)
+    {
+        if (sessionIds.Count == 0)
+        {
+            return [];
+        }
+        DateTime now = clock.SchoolNow();
+        DateOnly today = DateOnly.FromDateTime(now);
+        return (await db.Bookings.Include(b => b.Session).ThenInclude(s => s!.Group).ThenInclude(g => g!.Course)
+                .Where(b => b.SessionId != null && sessionIds.Contains(b.SessionId.Value) && b.CancelledAt == null && b.Date >= today &&
+                            (studentId == null || b.StudentId == studentId))
+                .ToListAsync())
+            .Where(b => b.Date.ToDateTime(b.Session!.Starts) > now)
+            .ToList();
     }
 
     // ---- Helpers ----

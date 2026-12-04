@@ -37,7 +37,7 @@ public sealed class ScheduleServiceTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var memberships = new MembershipService(_db, _clock);
+        var memberships = new MembershipService(_db, _clock, new NotificationService(_db, _clock), new BillingService(_db, new NotificationService(_db, _clock), _clock));
         var notifications = new NotificationService(_db, _clock);
         _rules = new RulesService(_db, _clock);
         _classrooms = new ClassroomService(_db);

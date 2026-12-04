@@ -23,6 +23,12 @@ public class Membership
     public DateTime? LastRejectedAt { get; set; }
     public string? RejectionReason { get; set; }
 
+    // B6: an admin took this role away (Status Removed). The row stays rather than being deleted, so the history
+    // survives (who was here, why a balance belongs to someone) and the row is re-used if the person comes back.
+    public DateTime? RemovedAt { get; set; }
+    public string? RemovedById { get; set; }
+    public ApplicationUser? RemovedBy { get; set; }
+
     // What grants anything: approved, in an organisation that is itself active (not awaiting approval, not rejected).
     // For lists already loaded with their Organization; queries use MembershipQueries.Live(). Not stored (no setter).
     public bool IsLive => Status == MembershipStatus.Active && Organization?.Status == OrganizationStatus.Active;
@@ -40,4 +46,7 @@ public enum MembershipStatus
     Pending,
     Active,
     Rejected,
+
+    // Was Active until an admin removed it (B6). Grants nothing, like every status but Active.
+    Removed,
 }

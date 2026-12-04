@@ -77,6 +77,12 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             membership.HasOne(m => m.Organization).WithMany(o => o.Memberships)
                 .HasForeignKey(m => m.OrganizationId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            // Who removed the person (B6). Restrict: SQL Server refuses a second cascading path from users to
+            // memberships, and accounts are never deleted.
+            membership.HasOne(m => m.RemovedBy).WithMany()
+                .HasForeignKey(m => m.RemovedById)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         ConfigureAdministration(builder);

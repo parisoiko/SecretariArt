@@ -31,6 +31,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   Admin / Teacher / Student; a person can hold different roles in different organisations (or several in one).
 - New organisations: requested by any user → approved by a platform admin (Identity role `PlatformAdmin`) → requester becomes Admin.
 - Joining: invite code / link (`/join/{code}`) → pending membership → an admin of that organisation approves.
+  Leaving: `MembershipService.RemoveAsync` marks the row Removed (never delete a membership); joining again re-opens it as Pending.
 - Everything requires sign-in (fallback policy). Organisation admin pages use the `OrganizationAdmin` policy, which reads
   `{organizationId}` from the route: every admin route must contain it. Pages and endpoints read the organisation from
   the route only; the policy refuses a request whose form or query names another organisation.
@@ -45,7 +46,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Payments: a course is paid monthly (billed automatically) or per class attended (students check in to dated classes,
   `BookingService`; places are per class, enrolment isn't capped). `BillingService.EnsureChargesAsync` makes what's due
   (idempotent via `Charge.Key`) when pages open and hourly in `BillingWorker` (`Billing:RunInBackground=false` in tests).
-  Charges keep their amounts; only this month's unpaid fees follow price or discount changes. A named discount
+  Charges keep their amounts; only current students' unpaid fees this month follow price or discount changes. A removed
+  student's attended classes are billed at removal (`BillAttendedAsync`, `PR:` keys). A named discount
   applies to a fee at most once (`PaymentSetupService.GiveDiscountAsync`). Times and dates are the
   school's (`SchoolTime`, Europe/Athens). SQLite can't sum or compare decimals: do money maths in memory.
 - Timetable generation: `TimetableGenerator` (pure, CP-SAT over one week axis in minutes) plans from a `ScheduleContext`;

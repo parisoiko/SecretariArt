@@ -22,7 +22,7 @@
     {
         <li class="nav-item"><NavLink class="nav-link" href="schedule"><i class="bi bi-calendar3" aria-hidden="true"></i> Schedule</NavLink></li>
     }
-    @if (roles.IsStudent)
+    @if (roles.SeesPayments)
     {
         <li class="nav-item"><NavLink class="nav-link" href="payments"><i class="bi bi-wallet2" aria-hidden="true"></i> Payments</NavLink></li>
     }
@@ -35,9 +35,9 @@
         <li class="nav-item"><NavLink class="nav-link" href="platform/organizations"><i class="bi bi-shield-check" aria-hidden="true"></i> Platform</NavLink></li>
     }
 </ul>
-@* Notifications go to teachers and students; anyone else would see a bell that never rings. Shown anyway if something
-   is unread, e.g. for someone who has since left their last class. On the right, with the account. *@
-@if (roles.IsTeacher || roles.IsStudent || unread > 0)
+@* Notifications go to teachers and students; anyone else would see a bell that never rings. Shown anyway to anyone
+   who has notifications, e.g. someone removed from their last school (B6). On the right, with the account. *@
+@if (hasNotifications)
 {
     <ul class="navbar-nav bell-nav">
         <li class="nav-item">
@@ -59,6 +59,7 @@
     private UserRoles roles = new(false, false, false);
     private bool isPlatformAdmin;
     private int unread;
+    private bool hasNotifications;
 
     private string BellLabel => unread == 0 ? "Notifications" : $"Notifications, {unread} new";
 
@@ -76,6 +77,6 @@
             bool onNotificationsPage = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0] == "notifications";
             data = await MainNavData.LoadAsync(ScopedServices, user, countUnread: !onNotificationsPage);
         }
-        (roles, unread) = (data.Roles, data.Unread);
+        (roles, unread, hasNotifications) = (data.Roles, data.Unread, data.HasNotifications);
     }
 }

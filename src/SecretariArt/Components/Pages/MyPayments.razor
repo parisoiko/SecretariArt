@@ -150,7 +150,7 @@
     protected override async Task OnInitializedAsync()
     {
         UserRoles roles = await CurrentMemberships.GetRolesAsync();
-        if (!roles.IsStudent)
+        if (!roles.SeesPayments)
         {
             Navigation.NavigateTo("/");
             return;

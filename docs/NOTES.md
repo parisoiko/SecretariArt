@@ -31,6 +31,13 @@ without being told where. Other schools' names stay private.
 - Nobody grants themselves anything. A new organisation is a request that a **platform admin** approves; joining is an
   invite code that leads to a **pending** membership, which the organisation's admin approves or rejects (with a reason the
   person sees).
+- **Leaving is a status, not a deletion** (B6). An admin removes a person's role: the row becomes **Removed**, with when
+  and by whom (`RemovedAt`, `RemovedById`), and grants nothing, like every status but Active. Keeping the row keeps the
+  history (who was here, why a balance belongs to someone). If they come back through the invite code, the same row
+  becomes a pending request again; their old places and discounts don't return. Approve takes Pending or Rejected
+  only, so a crafted post can't bring a removed person straight back.
+- A removed student keeps **My payments** (its link and Home's payments due) while they have charges anywhere, so the
+  office can still be paid, and keeps their notifications. Everything else about that school goes from their pages.
 - Identity roles are used for one thing only: `PlatformAdmin`. Everything per-organisation is data, not roles, so it can be
   queried and shown ("pending since 3 Nov") instead of being buried in claims.
 
@@ -104,6 +111,15 @@ classes are billed at the start of the next). `Services/BillingService.cs`:
 
 - **Idempotent.** Every charge has a `Key` such as `M:{course}:{student}:{2026-11}`, unique per organisation. Billing
   can run from many places: when a payments page opens, and hourly in `BillingWorker`. Running it twice makes nothing new.
+  The formats live in `ChargeKeys` and never change, because stored keys must keep matching: `M:` monthly fees, `P:`
+  a month's classes attended, and `PR:{course}:{student}:{month}:{first check-in}` classes billed when a student is
+  removed (below).
+- **Removal bills what was attended, at once** (B6, owner's decision). `BillAttendedAsync` bills a removed student's
+  attended and late-cancelled per-class check-ins straight away, this month's included, with the discounts and bundle
+  cover they have *now*, before those go. It uses its own `PR:` key so the month's usual `P:` key stays free if they come
+  back that month. From then on, their check-ins to classes that started before the removal count as settled: a later
+  run never bills a class their bundle covered. `RepriceAsync` only touches current students, so a removed student's
+  fees keep their amounts.
 - **Charges keep their amounts.** A price or discount change only updates *this month's unpaid* fees (and says what it
   changed). Anything paid, part paid, waived or from an earlier month stays as it was billed.
 - **Bundles:** the bundle price replaces its courses' prices only for students who take every course of the bundle,

@@ -58,10 +58,10 @@
     {
         string userId = (await AuthenticationState).User.UserId();
 
-        // Same rule as the bell (QA, S10): only teachers and students get notifications, so anyone else is sent Home,
-        // unless something is still unread.
+        // Same rule as the bell (QA, S10): teachers and students, and anyone who has notifications (B6: someone removed
+        // from their last school keeps theirs); anyone else is sent Home.
         UserRoles roles = await CurrentMemberships.GetRolesAsync();
-        if (!roles.IsTeacher && !roles.IsStudent && await NotificationService.UnreadCountAsync(userId) == 0)
+        if (!roles.IsTeacher && !roles.IsStudent && !await NotificationService.HasAnyAsync(userId))
         {
             Navigation.NavigateTo("/");
             return;

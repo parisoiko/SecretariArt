@@ -4,6 +4,15 @@ using SecretariArt.Models;
 
 namespace SecretariArt.Services;
 
+// What removing a person from an organisation would take with it (B6), for the remove page to show before anything
+// happens. Roles: what they hold here now (approved). Student: set when they're a student here. A teacher's side
+// (their groups) joins in step 2.
+public record RemovalPreview(ApplicationUser Person, IReadOnlyList<MembershipRole> Roles, StudentRemoval? Student);
+
+// A student's side: places that end, upcoming check-ins that are cancelled, discounts that go, and what they still
+// owe here (which stays in the books).
+public record StudentRemoval(int Enrolments, int UpcomingCheckIns, int Discounts, decimal Owed);
+
 public interface IMembershipService
 {
     Task<Organization?> FindByInviteCodeAsync(string code);
@@ -16,9 +25,12 @@ public interface IMembershipService
     Task<bool> IsActiveAdminAsync(string userId, int organizationId);
     Task<List<ApplicationUser>> GetActivePeopleAsync(int organizationId, MembershipRole role);
     Task<bool> HasActiveRoleAsync(string userId, int organizationId, MembershipRole role);
+    Task<RemovalPreview?> PreviewRemovalAsync(int organizationId, string userId);
+    Task<ServiceResult> RemoveAsync(int organizationId, string userId, IReadOnlyCollection<MembershipRole> roles, string byUserId);
 }
 
-public class MembershipService(SecretariArtDbContext db, TimeProvider clock) : IMembershipService
+public class MembershipService(
+    SecretariArtDbContext db, TimeProvider clock, INotificationService notifications, IBillingService billing) : IMembershipService
 {
     public Task<Organization?> FindByInviteCodeAsync(string code)
     {
@@ -70,6 +82,13 @@ public class MembershipService(SecretariArtDbContext db, TimeProvider clock) : I
                 existing.RequestedAt = Now;
                 existing.DecidedAt = null;
                 break;
+            case MembershipStatus.Removed:
+                // Coming back after a removal (B6, Q5): the same row becomes a request again, for the admin to
+                // decide. RemovedAt and RemovedById stay, so the admin sees they removed this person before.
+                existing.Status = MembershipStatus.Pending;
+                existing.RequestedAt = Now;
+                existing.DecidedAt = null;
+                break;
             default:
                 db.Memberships.Add(new Membership
                 {
@@ -113,8 +132,9 @@ public class MembershipService(SecretariArtDbContext db, TimeProvider clock) : I
             return ServiceResult.Fail("We couldn't find that request.");
         }
 
-        // A rejection can be undone by approving after all, so a mistaken Reject isn't final.
-        if (membership.Status == MembershipStatus.Active)
+        // A rejection can be undone by approving after all, so a mistaken Reject isn't final. A removal can't (B6): a
+        // removed person asks again through the invite code, so nobody comes back by a crafted approve.
+        if (membership.Status is not (MembershipStatus.Pending or MembershipStatus.Rejected))
         {
             return ServiceResult.Fail("This request has already been handled.");
         }
@@ -166,6 +186,150 @@ public class MembershipService(SecretariArtDbContext db, TimeProvider clock) : I
 
     public Task<bool> HasActiveRoleAsync(string userId, int organizationId, MembershipRole role) =>
         db.Memberships.HasApprovedAsync(userId, organizationId, role);
+
+    // ---- Removing a person (B6) ----
+
+    // The remove form's field a refusal can name: the roles ticked.
+    public const string RolesField = "Roles";
+
+    public async Task<RemovalPreview?> PreviewRemovalAsync(int organizationId, string userId)
+    {
+        var held = await db.Memberships.AsNoTracking().Include(m => m.User)
+            .Where(m => m.OrganizationId == organizationId && m.UserId == userId && m.Status == MembershipStatus.Active)
+            .OrderBy(m => m.Role).ToListAsync();
+        if (held.Count == 0)
+        {
+            return null;
+        }
+
+        var roles = held.Select(m => m.Role).ToList();
+        StudentRemoval? student = null;
+        if (roles.Contains(MembershipRole.Student))
+        {
+            var groupIds = await db.Enrolments.Where(e => e.OrganizationId == organizationId && e.StudentId == userId)
+                .Select(e => e.GroupId).ToListAsync();
+            var sessionIds = await db.ClassSessions.Where(s => s.OrganizationId == organizationId && groupIds.Contains(s.GroupId))
+                .Select(s => s.Id).ToListAsync();
+            int discounts = await db.StudentDiscounts.CountAsync(d => d.OrganizationId == organizationId && d.StudentId == userId);
+            // In memory: SQLite (the tests) can't sum decimals. Owed includes the classes attended but not billed yet,
+            // which the removal bills.
+            var charges = await db.Charges.AsNoTracking().Include(c => c.Payments)
+                .Where(c => c.OrganizationId == organizationId && c.StudentId == userId).ToListAsync();
+            decimal owed = charges.Sum(c => c.Balance) + await billing.UnbilledAttendedAsync(organizationId, userId);
+            student = new StudentRemoval(groupIds.Count, (await BookingService.UpcomingAsync(db, clock, sessionIds, userId)).Count,
+                discounts, owed);
+        }
+        return new RemovalPreview(held[0].User!, roles, student);
+    }
+
+    // Takes the ticked roles away from a person here. The membership rows stay, marked Removed with when and by whom.
+    // A student is first billed for the classes they attended (with their discounts and bundles as they are now);
+    // then their places end as Unenrol ends them (upcoming check-ins cancelled, the student told) and their discounts
+    // here go, in one save. Every charge and payment stays, so what they owe is still in the books and on their My
+    // payments. Only this organisation's rows are touched: a person's other schools see nothing.
+    public async Task<ServiceResult> RemoveAsync(
+        int organizationId, string userId, IReadOnlyCollection<MembershipRole> roles, string byUserId)
+    {
+        var (removing, refusal) = await RemovableAsync(organizationId, userId, roles);
+        if (refusal != null)
+        {
+            return refusal;
+        }
+
+        if (removing!.Any(m => m.Role == MembershipRole.Student))
+        {
+            // Its own save, before the places and discounts go. Billing clears the unit of work if another request
+            // made the same charges a moment ago, so what's removed is looked up again after it.
+            await billing.BillAttendedAsync(organizationId, userId);
+            (removing, refusal) = await RemovableAsync(organizationId, userId, roles);
+            if (refusal != null)
+            {
+                return refusal;
+            }
+            await RemoveStudentSideAsync(organizationId, userId);
+        }
+
+        string name = removing![0].User!.FullName;
+        string what = string.Join(" and ", removing.Select(m => m.Role.LowerName()));
+        DateTime now = Now;
+        foreach (Membership membership in removing)
+        {
+            membership.Status = MembershipStatus.Removed;
+            membership.RemovedAt = now;
+            membership.RemovedById = byUserId;
+        }
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Another admin removed them at the same moment (their places were already gone): theirs stands.
+            db.ChangeTracker.Clear();
+            return AlreadyRemoved(name, what);
+        }
+        return ServiceResult.Ok($"{name} is no longer a {what} here.");
+    }
+
+    // The memberships to remove (tracked), or why not.
+    private async Task<(List<Membership>? Removing, ServiceResult? Refusal)> RemovableAsync(
+        int organizationId, string userId, IReadOnlyCollection<MembershipRole> roles)
+    {
+        if (roles.Count == 0)
+        {
+            return (null, ServiceResult.Fail("Tick the roles to remove.", RolesField));
+        }
+
+        var memberships = await db.Memberships.Include(m => m.User)
+            .Where(m => m.OrganizationId == organizationId && m.UserId == userId).ToListAsync();
+        if (memberships.Count == 0)
+        {
+            return (null, ServiceResult.Fail("We couldn't find that person here."));
+        }
+
+        string name = memberships[0].User!.FullName;
+        var removing = new List<Membership>();
+        foreach (MembershipRole role in roles.Distinct().Order())
+        {
+            Membership? membership = memberships.FirstOrDefault(m => m.Role == role);
+            switch (membership?.Status)
+            {
+                case MembershipStatus.Removed:
+                    // A second click on Remove, or another admin was quicker.
+                    return (null, AlreadyRemoved(name, role.LowerName()));
+                case MembershipStatus.Active:
+                    removing.Add(membership);
+                    break;
+                default:
+                    return (null, ServiceResult.Fail($"{name} isn't a {role.LowerName()} here.", RolesField));
+            }
+        }
+
+        // The teacher's side comes in B6 step 2, the admin's (never the last one) in step 7.
+        if (removing.Any(m => m.Role != MembershipRole.Student))
+        {
+            return (null, ServiceResult.Fail("Only a student can be removed for now.", RolesField));
+        }
+        return (removing, null);
+    }
+
+    private static ServiceResult AlreadyRemoved(string name, string what) =>
+        ServiceResult.Fail($"{name} was already removed as a {what}.");
+
+    // Their places end (as Unenrol does) and their discounts here go: a returning student's are decided again.
+    // Charges, payments and past check-ins stay. The caller saves.
+    private async Task RemoveStudentSideAsync(int organizationId, string userId)
+    {
+        var enrolments = await db.Enrolments.Include(e => e.Course)
+            .Where(e => e.OrganizationId == organizationId && e.StudentId == userId).ToListAsync();
+        foreach (Enrolment enrolment in enrolments)
+        {
+            await EnrolmentService.EndAsync(db, notifications, clock, enrolment);
+        }
+
+        db.StudentDiscounts.RemoveRange(
+            await db.StudentDiscounts.Where(d => d.OrganizationId == organizationId && d.StudentId == userId).ToListAsync());
+    }
 
     // Filtering by organisation too means an admin can never decide on another organisation's requests.
     private Task<Membership?> FindForDecisionAsync(int organizationId, int membershipId) =>

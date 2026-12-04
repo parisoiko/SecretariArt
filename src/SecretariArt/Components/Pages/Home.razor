@@ -211,6 +211,20 @@
                 </div>
             </section>
         }
+        else if (!model.IsPlatformAdmin)
+        {
+            @* No organisation any more, but charges somewhere (B6: removed, still owing): the way back in stays. *@
+            <section aria-label="Join or register">
+                <div class="org-card-dashed">
+                    <p class="org-card-dashed-title">Joining a school?</p>
+                    <p class="text-muted small mb-0">Your school gives you an invite code. Run one yourself? Register it here.</p>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <a class="btn btn-primary" href="join">Join with a code</a>
+                        <a class="btn btn-outline-secondary" href="organizations/request">Register one</a>
+                    </div>
+                </div>
+            </section>
+        }
     </div>
 
     <aside class="home-aside" aria-label="Requests and what's coming up">
@@ -333,6 +347,7 @@
             Today = today,
             TodaysClasses = todaysClasses,
             PaymentsDue = paymentsDue,
+            HasCharges = roles.HasCharges,
             FirstName = user.FindFirstValue(ClaimTypes.GivenName) ?? "",
             Memberships = memberships,
             OrganizationRequests = requests,
