@@ -297,7 +297,7 @@ public sealed class TimetableGeneratorTests : IDisposable
         Assert.Equal(3, _db.ClassSessions.Count(s => s.OrganizationId == _org));
         Assert.False(await _drafts.ExistsAsync(_org));
         string notice = Assert.Single(_db.Notifications.Where(n => n.UserId == _student.Id).Select(n => n.Text));
-        Assert.StartsWith("Athens: The timetable has been rebuilt. Your classes: ", notice);
+        Assert.StartsWith("Athens: the timetable has been rebuilt. Your classes: ", notice);
         Assert.Contains("(group A)", notice);
         // Each class with its room. Which room is the solver's choice (any suitable room is as good, and with several
         // workers it can pick another from run to run), so the test reads them back rather than expecting "Hall".

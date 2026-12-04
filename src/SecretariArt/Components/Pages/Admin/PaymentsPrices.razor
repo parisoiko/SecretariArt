@@ -165,19 +165,25 @@ else
                 bundles.Add(new BundlePriceInput(row.Id, price));
             }
         }
-        if (fieldProblems.Count > 0)
+        // With an unreadable amount nothing is saved, but the rows that could be read are still checked, so every box's
+        // problem shows in one go (QA, W2: "-5" and "0" were left unmarked beside "abc").
+        ServiceResult result = fieldProblems.Count > 0
+            ? await Setup.CheckPricesAsync(OrganizationId, courses, bundles)
+            : await Setup.SavePricesAsync(OrganizationId, courses, bundles);
+        if (result.Succeeded && fieldProblems.Count > 0)
         {
             return;
         }
-
-        ServiceResult result = await Setup.SavePricesAsync(OrganizationId, courses, bundles);
         if (!result.Succeeded)
         {
             // Each price's problem under its box, with what was typed (LoadAsync); or one about the whole form.
             if (result.Problems is { Count: > 0 } problems)
             {
                 // One message per box, even if a field were named twice (never a 500 on a crafted post).
-                fieldProblems = problems.GroupBy(p => p.Field).ToDictionary(g => g.Key, g => g.First().Message);
+                foreach (var field in problems.GroupBy(p => p.Field).Where(g => !fieldProblems.ContainsKey(g.Key)))
+                {
+                    fieldProblems[field.Key] = field.First().Message;
+                }
             }
             else
             {

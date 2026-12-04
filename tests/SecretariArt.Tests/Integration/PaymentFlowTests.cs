@@ -184,6 +184,39 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         AssertFormAlert(await PageAsync(gone), "Some of those courses or bundles no longer exist. Reload the page and try again.");
     }
 
+    // QA, W2: an amount that can't be read used to hide the other rows' problems until it was fixed. Now every box
+    // says what's wrong with it in the same save, and nothing is saved.
+    [Fact]
+    public async Task AnUnreadablePrice_DoesntHideTheOtherRowsRefusals()
+    {
+        int athens = Athens;
+        string prices = $"/admin/{athens}/payments/prices";
+        var courses = factory.Query(db => db.Courses.Where(c => c.OrganizationId == athens).OrderBy(c => c.Name)
+            .Select(c => new { c.Id, c.Name, c.Pricing, c.Price }).Take(2).ToList());
+        var bundle = factory.Query(db => db.Bundles.Where(b => b.OrganizationId == athens).Select(b => new { b.Id, b.MonthlyPrice }).First());
+        HttpClient admin = await SignedInAsync(Eleni);
+
+        HttpResponseMessage refused = await admin.SubmitFormAsync(prices, prices, new()
+        {
+            ["Input.Courses[0].Id"] = courses[0].Id.ToString(), ["Input.Courses[0].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[0].Price"] = "-5",
+            ["Input.Courses[1].Id"] = courses[1].Id.ToString(), ["Input.Courses[1].Pricing"] = nameof(CoursePricing.Monthly), ["Input.Courses[1].Price"] = "12,50,0",
+            ["Input.Bundles[0].Id"] = bundle.Id.ToString(), ["Input.Bundles[0].MonthlyPrice"] = "0",
+        });
+        string html = await PageAsync(refused);
+
+        AssertErrorsLinked(html, new Dictionary<string, string>
+        {
+            [PriceFieldId(html, courses[0].Name)] = "A price can't be negative.",
+            [PriceFieldId(html, courses[1].Name)] = "“12,50,0” isn't an amount. Write it like 45 or 12.50.",
+            ["bundle-price-0"] = "Enter a price above €0, or leave it empty to use its courses' prices.",
+        });
+        AssertNoFormAlert(html);
+        Assert.Matches(PriceBox(courses[1].Name, "12,50,0"), html);
+        Assert.Equal(courses.Select(c => (c.Pricing, c.Price)), factory.Query(db => db.Courses
+            .Where(c => c.OrganizationId == athens).OrderBy(c => c.Name).Take(2).AsEnumerable().Select(c => (c.Pricing, c.Price)).ToList()));
+        Assert.Equal(bundle.MonthlyPrice, factory.Query(db => db.Bundles.Single(b => b.Id == bundle.Id).MonthlyPrice));
+    }
+
     [Fact]
     public async Task Amounts_TakeADecimalComma_AndSayWhichCourseIsWrong()
     {
@@ -626,7 +659,7 @@ public class PaymentFlowTests(SecretariArtFactory factory)
             ["_handler"] = "discount", ["NewDiscount.Name"] = existing.ToUpperInvariant(), ["NewDiscount.Percent"] = "10",
         });
         string html = await PageAsync(taken);
-        AssertErrorsLinked(html, new Dictionary<string, string> { ["discount-name"] = $"There's already a discount called {existing.ToUpperInvariant()}." });
+        AssertErrorsLinked(html, new Dictionary<string, string> { ["discount-name"] = $"There's already a discount called {existing}." });
         AssertNoFormAlert(html);
 
         HttpResponseMessage tooMuch = await admin.SubmitFormAsync(settings, settings, new()
@@ -830,6 +863,26 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         });
         Assert.Contains("Discount Siblings (25%) given", await PageAsync(given));
         int discount = factory.Query(db => db.StudentDiscounts.Single(d => d.StudentId == stavros && d.DiscountId == siblings).Id);
+
+        // QA, W4: the same discount on one of his courses would apply twice to that fee: refused in the alert. Each
+        // Remove button says which discount and on what, so a screen reader can tell two apart.
+        int course = factory.Query(db => db.Courses.Where(c => c.OrganizationId == athens).Select(c => c.Id).First());
+        HttpResponseMessage twice = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "discount", ["GiveDiscount.Kind"] = siblings.ToString(), ["GiveDiscount.Scope"] = $"course-{course}",
+        });
+        html = await PageAsync(twice);
+        AssertFormAlert(html, "already has Siblings on everything.", "discount-alert");
+        Assert.Equal(1, factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == stavros && d.DiscountId == siblings)));
+        Assert.Contains("aria-label=\"Remove the Siblings discount on everything\"", html);
+
+        // A scope that is none of the choices (a crafted post) is refused under the choice, not given on everything.
+        HttpResponseMessage garbled = await admin.SubmitFormAsync(page, page, new()
+        {
+            ["_handler"] = "discount", ["GiveDiscount.Kind"] = siblings.ToString(), ["GiveDiscount.Scope"] = "course-abc",
+        });
+        AssertErrorsLinked(await PageAsync(garbled), new Dictionary<string, string> { ["discount-scope"] = "Choose one of the options." });
+        Assert.Equal(1, factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == stavros && d.DiscountId == siblings)));
 
         // Put the demo data back.
         HttpResponseMessage removed = await admin.SubmitFormAsync(page, page, new()

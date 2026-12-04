@@ -21,7 +21,7 @@ public class ChargeFormViewModel
 }
 
 // Giving a student a discount: a named one, or "custom" with Percent (text, read with MoneyText) and Reason.
-public class GiveDiscountViewModel
+public class GiveDiscountViewModel : IValidatableObject
 {
     [Required(ErrorMessage = "Choose a discount.")]
     public string Kind { get; set; } = "";
@@ -41,6 +41,19 @@ public class GiveDiscountViewModel
         Kind == "custom" ? Reason : null,
         Scope.StartsWith("course-") && int.TryParse(Scope["course-".Length..], out int course) ? course : null,
         Scope.StartsWith("bundle-") && int.TryParse(Scope["bundle-".Length..], out int bundle) ? bundle : null);
+
+    // A scope that is none of the three ("course-abc", only from a crafted post) is refused under the choice, rather than
+    // read as no course and no bundle, which would give the discount on everything (review, milestone 8).
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        bool readable = Scope == "all"
+            || (Scope.StartsWith("course-") && int.TryParse(Scope["course-".Length..], out _))
+            || (Scope.StartsWith("bundle-") && int.TryParse(Scope["bundle-".Length..], out _));
+        if (!readable)
+        {
+            yield return new ValidationResult(Messages.ChooseAnOption, [nameof(Scope)]);
+        }
+    }
 }
 
 // The Prices form (Components/Pages/Admin/PaymentsPrices.razor): one row per course and bundle, posted as

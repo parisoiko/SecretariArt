@@ -102,6 +102,7 @@ public class SessionFormViewModel
 {
     [Required(ErrorMessage = "Choose the group.")]
     [Display(Name = "Group")]
+    [Choice]
     public int? GroupId { get; set; }
 
     [Required(ErrorMessage = "Choose the day.")]
@@ -114,6 +115,7 @@ public class SessionFormViewModel
 
     [Required(ErrorMessage = "Choose the classroom.")]
     [Display(Name = "Classroom")]
+    [Choice]
     public int? ClassroomId { get; set; }
 
     public SessionInput ToInput() => new(GroupId!.Value, ClassroomId!.Value, Day!.Value, Starts!.Value);

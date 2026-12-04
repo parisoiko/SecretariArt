@@ -1,6 +1,8 @@
 using System.Globalization;
 using SecretariArt.Components.Pages;
+using SecretariArt.Models;
 using SecretariArt.Services;
+using SecretariArt.ViewModels;
 
 namespace SecretariArt.Extensions;
 
@@ -13,31 +15,80 @@ public static class MyScheduleEndpoints
     // they're an approved teacher.
     public static void MapMyScheduleEndpoints(this WebApplication app) =>
         app.MapPost("/schedule/availability",
-                async (HttpRequest request, IAvailabilityService availability, FlashMessageService flash) =>
+                async (HttpRequest request, IAvailabilityService availability, IMembershipService memberships, FlashMessageService flash) =>
                 {
                     IFormCollection form = await request.ReadFormAsync();
-                    bool read = int.TryParse(form["OrganizationId"], out int organizationId)
-                        & Enum.TryParse(form["Day"], out DayOfWeek day) & Enum.IsDefined(day)
-                        & TimeOnly.TryParse(form["From"], CultureInfo.InvariantCulture, out TimeOnly from)
-                        & TimeOnly.TryParse(form["To"], CultureInfo.InvariantCulture, out TimeOnly to);
-                    ServiceResult result = read
-                        ? await availability.AddAsync(request.HttpContext.User.UserId(), new AvailabilityInput(organizationId, day, from, to))
-                        : ServiceResult.Fail("Choose the organisation and the day, and enter both times.");
-                    if (result.Field != null)
+                    string userId = request.HttpContext.User.UserId();
+                    // A refusal under a field needs that organisation's form on the page, which only its approved
+                    // teachers have. Anything else (only a crafted post) gets the message at the top, where it shows.
+                    if (!int.TryParse(form["OrganizationId"], out int organizationId))
                     {
-                        // One field's (the end before the start): back to that organisation's form, under the field,
-                        // with what was typed, as read (never the raw post) (milestone 8).
-                        string formId = MySchedule.AvailabilityForm(organizationId);
-                        flash.Refuse(request.HttpContext, new FieldRefusal(formId, result.Field, result.Error ?? "", new Dictionary<string, string>
-                        {
-                            ["Day"] = day.ToString(), ["From"] = from.ToString("HH:mm", CultureInfo.InvariantCulture),
-                            ["To"] = to.ToString("HH:mm", CultureInfo.InvariantCulture),
-                        }));
-                        return Results.LocalRedirect($"/schedule?tab=availability#{formId}");
+                        flash.Report(request.HttpContext, ServiceResult.Fail("Choose the organisation and the day, and enter both times."));
+                        return Results.LocalRedirect("/schedule?tab=availability");
                     }
-                    flash.Report(request.HttpContext, result);
-                    return Results.LocalRedirect("/schedule?tab=availability");
+                    if (!await memberships.HasActiveRoleAsync(userId, organizationId, MembershipRole.Teacher))
+                    {
+                        flash.Report(request.HttpContext, ServiceResult.Fail(AvailabilityService.NotATeacher));
+                        return Results.LocalRedirect("/schedule?tab=availability");
+                    }
+
+                    bool dayRead = Enum.TryParse(form["Day"], out DayOfWeek day) && Enum.IsDefined(day);
+                    TimeOnly? from = ReadTime(form["From"]);
+                    TimeOnly? to = ReadTime(form["To"]);
+
+                    // A day or time missing or unreadable (only when the browser's checks are bypassed): every one
+                    // under its own field at once, as the end before the start is, not a flash at the top (QA, W5).
+                    var problems = new Dictionary<string, string>();
+                    if (!dayRead)
+                    {
+                        problems[nameof(AvailabilityInput.Day)] = "Choose the day.";
+                    }
+                    if (from == null)
+                    {
+                        problems[nameof(AvailabilityInput.From)] = TimeProblem(form["From"], "Enter the start time.");
+                    }
+                    if (to == null)
+                    {
+                        problems[nameof(AvailabilityInput.To)] = TimeProblem(form["To"], "Enter the end time.");
+                    }
+                    if (problems.Count == 0)
+                    {
+                        ServiceResult result = await availability.AddAsync(userId, new AvailabilityInput(organizationId, day, from!.Value, to!.Value));
+                        if (result.Field == null)
+                        {
+                            flash.Report(request.HttpContext, result);
+                            return Results.LocalRedirect("/schedule?tab=availability");
+                        }
+                        problems[result.Field] = result.Error ?? "";
+                    }
+
+                    // Back to that organisation's form, each message under its field (the first one named, where the
+                    // cursor goes), with each field's value as read (never the raw post): one that couldn't be read
+                    // comes back empty, and a day that isn't one leaves the form's own default (milestone 8).
+                    string formId = MySchedule.AvailabilityForm(organizationId);
+                    var typed = new Dictionary<string, string>
+                    {
+                        ["From"] = from?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "",
+                        ["To"] = to?.ToString("HH:mm", CultureInfo.InvariantCulture) ?? "",
+                    };
+                    if (dayRead)
+                    {
+                        typed["Day"] = day.ToString();
+                    }
+                    var (field, message) = problems.First();
+                    flash.Refuse(request.HttpContext, new FieldRefusal(formId, field, message, typed)
+                    {
+                        Others = problems.Skip(1).ToDictionary(p => p.Key, p => p.Value),
+                    });
+                    return Results.LocalRedirect($"/schedule?tab=availability#{formId}");
                 })
             .RequireAuthorization()
             .RequireAntiforgeryToken();
+
+    private static TimeOnly? ReadTime(string? posted) =>
+        TimeOnly.TryParse(posted, CultureInfo.InvariantCulture, out TimeOnly time) ? time : null;
+
+    // Nothing there: what to enter. Something that isn't a time: "Enter a time." (Messages.Unreadable).
+    private static string TimeProblem(string? posted, string whenEmpty) =>
+        string.IsNullOrWhiteSpace(posted) ? whenEmpty : Messages.Unreadable(typeof(TimeOnly));
 }

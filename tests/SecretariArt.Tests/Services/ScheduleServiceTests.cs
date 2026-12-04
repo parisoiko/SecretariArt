@@ -160,7 +160,7 @@ public sealed class ScheduleServiceTests : IDisposable
         Assert.True(result.Succeeded, result.Error);
         ClassSession session = _db.ClassSessions.AsNoTracking().Single();
         Assert.Equal(new TimeOnly(12, 0), session.Ends); // the course's 2 hours
-        Assert.Contains("Athens: New class: Acting (group A) on Monday 10:00–12:00 in Hall.", NotificationsOf(_student));
+        Assert.Contains("Athens: new class: Acting (group A) on Monday 10:00–12:00 in Hall.", NotificationsOf(_student));
         Assert.Single(NotificationsOf(_teacher));
     }
 

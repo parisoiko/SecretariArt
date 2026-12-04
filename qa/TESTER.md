@@ -514,7 +514,7 @@ island is a part of a page that reacts while you choose or type, with no Save. E
   screen reader; whether the Books search finds a payer by email; and the space before "·" in the Schedule tab's
   summary. File each one that's still so.
 
-### Milestone 8: plain messages (round 38, run once the milestone is done)
+### Milestone 8: plain messages (round 38; done, `qa/reports/2026-12-03-run.md`)
 When the app refuses a save, the reason now shows where the fix is. A refusal that one field can fix shows **under that
 field only** (no alert at the top), the field is marked invalid, and the cursor lands in it. A refusal about the whole
 form (a clash in the timetable) shows in a red alert above the fields, and the cursor lands on the alert. These are
@@ -691,7 +691,8 @@ retest it (`/schedule/availability`, `/account/logout`, `/admin/{id}/payments/ch
 errors not linked to their fields) was fixed in Blazor step 22: retest it with the "field errors and focus" probes.
 For the final run of milestone 7, the full retest list (B14, G6, G8, G9) is under "Milestone 7: the final run".
 That run and its retest are done: B14 and B16–B19 are fixed and retested. B15 (the register page's password messages)
-stays open until the "own wording" step; retest it then.
+was confirmed fixed in round 38. Round 38's W1–W5 were fixed and retested on 4 Dec (all fixed); W6 (a crafted classroom value on the class form
+said "Enter a whole number.") was fixed after that retest: check it in your next run.
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
@@ -721,10 +722,10 @@ Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/report
 islands are tested in rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37 (which
 also covers the release checks: filters that appear once their island starts, and the navigation on error pages);
 don't add new rounds for them.
-Milestone 8 (plain messages) is built and ready for its QA run: round 38 covers all three steps (refusals under their
-field on the setup pages, availability and the class form; payments and organisations, including the charge cards'
-refusals through a redirect; our own wording, the password sentence (B15) and Sign in's alert). Don't add new rounds
-for it.
+Milestone 8 (plain messages) is done: round 38 ran (`qa/reports/2026-12-03-run.md`, section "Milestone 8") and covers
+all three steps (refusals under their field on the setup pages, availability and the class form; payments and
+organisations, including the charge cards' refusals through a redirect; our own wording, the password sentence (B15)
+and Sign in's alert). Its findings W1–W5 are fixed and retested; W6 is fixed (see "Retesting"). Don't add new rounds for it.
 
 Still to come:
 - B6: removing a member from an organisation (then the "live check after rights are lost" probe in round 37 can run).

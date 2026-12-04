@@ -27,8 +27,9 @@ public static class FieldMessages
         string[] messages = form.GetValidationMessages(field).ToArray();
         if (messages.Any(Messages.IsUnreadable))
         {
-            Type type = field.Model.GetType().GetProperty(field.FieldName)?.PropertyType ?? typeof(string);
-            return Messages.Unreadable(type);
+            return field.Model.GetType().GetProperty(field.FieldName) is { } property
+                ? Messages.Unreadable(property)
+                : Messages.Unreadable(typeof(string));
         }
         return messages.Length == 0 ? null : string.Join(" ", messages);
     }

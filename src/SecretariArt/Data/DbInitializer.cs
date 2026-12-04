@@ -319,7 +319,7 @@ public static class DbInitializer
                 db.Notifications.Add(new Notification
                 {
                     UserId = userId, OrganizationId = organization.Id, CreatedAt = now.AddDays(-3), Url = "/schedule",
-                    Text = $"{organization.Name}: New class: {course} (group {group}) on {day} {starts:HH:mm}–{starts.AddMinutes(g.Course.SessionMinutes):HH:mm} in {room}.",
+                    Text = $"{organization.Name}: new class: {course} (group {group}) on {day} {starts:HH:mm}–{starts.AddMinutes(g.Course.SessionMinutes):HH:mm} in {room}.",
                 });
             }
         }

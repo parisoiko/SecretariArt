@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/parisoiko/SecretariArt/actions/workflows/ci.yml/badge.svg)](https://github.com/parisoiko/SecretariArt/actions/workflows/ci.yml)
 ![.NET 10](https://img.shields.io/badge/.NET-10-512BD4)
-![License: MIT](https://img.shields.io/badge/license-MIT-green)
+![Licence: MIT](https://img.shields.io/badge/license-MIT-green)
 
 **The front office for schools of the arts.** SecretariArt helps drama schools, conservatoires, dance studios, ateliers
 and rehearsal spaces with the hardest part of running them: fitting students, courses, teachers and classrooms into a
@@ -77,7 +77,7 @@ The step-by-step story of the move from MVC, with what each Blazor idea replaced
 | Concern | How | Where |
 |---|---|---|
 | Multi-tenancy | every organisation-owned row has `OrganizationId`; services take it on every lookup | `Services/`, `Data/SecretariArtDbContext.cs` |
-| Authorization | a fallback "signed in" policy; an `OrganizationAdmin` policy that reads the organisation from the route (and refuses a form that names another); admin pages inherit `OrganizationPage` | `Authorization/`, `Components/Pages/Admin/OrganizationPage.cs` |
+| Authorisation | a fallback "signed in" policy; an `OrganizationAdmin` policy that reads the organisation from the route (and refuses a form that names another); admin pages inherit `OrganizationPage` | `Authorization/`, `Components/Pages/Admin/OrganizationPage.cs` |
 | Clash rules | one pure checker (problems refuse, warnings note), shared by the editor, enrolments, the generator and drafts | `Services/ScheduleChecker.cs` |
 | Timetable generation | CP-SAT over one week axis in minutes: optional intervals, no-overlap per room/teacher/group/student, ordered soft costs | `Services/TimetableGenerator.cs` |
 | Billing | idempotent charges keyed per course, student and month, made on page load and by a hosted service | `Services/BillingService.cs`, `Services/BillingWorker.cs` |
@@ -167,7 +167,7 @@ Four kinds of test, from fastest to slowest. Test a rule in the fastest kind tha
   copy button (with the clipboard faked), and the live clash check answering only an active admin of the school.
 - **Integration tests** (`Integration/`) start the whole app in memory and go through the real forms with
   anti-forgery tokens. They cover sign-in, registration and password reset, organisation requests, invite codes and
-  approvals, authorization between organisations (including a form that names a different school), every admin
+  approvals, authorisation between organisations (including a form that names a different school), every admin
   page, the islands' first paint, field errors linked to their fields, every form's messages in our own words (no
   .NET or Identity default wording), rate limits and the security headers.
 - **In a real browser:** during development, Playwright scripts drive the app in Edge for what only a browser shows
@@ -202,11 +202,12 @@ server or an email service.
 
 ## Status
 
-Built in seven milestones: accounts and organisations · administration · schedules by hand · payments · automatic
+Built in eight milestones: accounts and organisations · administration · schedules by hand · payments · automatic
 timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation) · a
-new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run. Next: clearer form messages, then removing a member who has left. Ideas for later: online
-payments, real email delivery, calendar export (iCal), and Greek alongside English.
+new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run ·
+plain messages (a refusal shows under the field that can fix it, in our own words). Next: removing a member who has
+left. Ideas for later: online payments, real email delivery, calendar export (iCal), and Greek alongside English.
 
-## License
+## Licence
 
 [MIT](LICENSE)

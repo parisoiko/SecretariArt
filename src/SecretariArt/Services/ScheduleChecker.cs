@@ -77,11 +77,11 @@ public static class ScheduleChecker
         // Per-class courses: check-ins never exceed the room (BookingService), so only the places matter.
         if (room.Capacity < group.Enrolments.Count && course.Pricing != CoursePricing.PerClass)
         {
-            problems.Add($"{room.Name} holds {room.Capacity}, but group {group.Name} has {group.Enrolments.Count} students.");
+            problems.Add($"{room.Name} holds {room.Capacity}, but group {group.Name} has {DisplayNames.Plural(group.Enrolments.Count, "student")}.");
         }
         else if (room.Capacity < group.Capacity)
         {
-            warnings.Add($"{room.Name} holds {room.Capacity}, fewer than the group's {group.Capacity} places.");
+            warnings.Add($"{room.Name} holds {room.Capacity}, fewer than the group's {DisplayNames.Plural(group.Capacity, "place")}.");
         }
 
         int gap = rules.BreakBetweenSessionsMinutes;
@@ -89,7 +89,7 @@ public static class ScheduleChecker
         {
             bool onlyTheGap = !other.Overlaps(day, starts, ends);
             problems.Add($"{room.Name} is taken by {Describe(context, other)}" +
-                         (onlyTheGap ? $", and the room needs {gap} minutes between classes (see Rules)." : "."));
+                         (onlyTheGap ? $", and the room needs {DisplayNames.Plural(gap, "minute")} between classes (see Rules)." : "."));
         }
 
         // ---- The group itself ----

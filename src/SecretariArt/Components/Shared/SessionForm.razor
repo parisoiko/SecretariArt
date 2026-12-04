@@ -11,6 +11,8 @@
 
 <EditForm Model="Input" FormName="@FormName" OnValidSubmit="OnValidSubmit" method="post" novalidate Context="form">
     <DataAnnotationsValidator />
+    @* Both pages call their model Input: a tampered value ("abc" for the day) gets ours, not "Choose the day." *@
+    <PostedValueValidator Prefix="Input" />
     @* Every refusal here is the whole form's: ScheduleChecker's problems (clashes, the rules) and a forged group or room. *@
     <FormAlert Message="@Error" Class="small" />
     @* After a refused post, the messages for each field go to the island, which shows them under their fields. A new

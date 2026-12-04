@@ -81,7 +81,7 @@ public partial class PlainWordingTests(SecretariArtFactory factory)
                 ("Input.City", Kind.Text), ("Input.ContactEmail", Kind.Email), ("Input.ContactPhone", Kind.Text)]),
             new("Join", "new", At("/join"), null, [("Input.InviteCode", Kind.Text), ("Input.Role", Kind.Option)]),
             new("Rules", Eleni, At($"{admin}/rules"), "rules", [("Input.Days", Kind.Options), ("Input.DayStarts", Kind.Time), ("Input.DayEnds", Kind.Time),
-                ("Input.SlotMinutes", Kind.WholeNumber), ("Input.MinSessionMinutes", Kind.WholeNumber), ("Input.MaxSessionMinutes", Kind.WholeNumber),
+                ("Input.SlotMinutes", Kind.Option), ("Input.MinSessionMinutes", Kind.WholeNumber), ("Input.MaxSessionMinutes", Kind.WholeNumber),
                 ("Input.MinSessionsPerWeek", Kind.WholeNumber), ("Input.MaxSessionsPerWeek", Kind.WholeNumber),
                 ("Input.BreakBetweenSessionsMinutes", Kind.WholeNumber), ("Input.MaxTeachingHoursPerDay", Kind.WholeNumber),
                 ("Input.TermStarts", Kind.Date), ("Input.TermEnds", Kind.Date)]),
@@ -93,8 +93,8 @@ public partial class PlainWordingTests(SecretariArtFactory factory)
                 ("Input.TeacherId", Kind.Unchecked)]),
             new("Bundle", Eleni, At($"{admin}/bundles/new"), "bundle", [("Input.Name", Kind.Text), ("Input.Description", Kind.Text),
                 ("Input.CourseIds", Kind.Options)]),
-            new("Add a class", Eleni, At($"{admin}/schedule"), "add-class", [("Input.GroupId", Kind.WholeNumber), ("Input.Day", Kind.Option),
-                ("Input.Starts", Kind.Time), ("Input.ClassroomId", Kind.WholeNumber)]),
+            new("Add a class", Eleni, At($"{admin}/schedule"), "add-class", [("Input.GroupId", Kind.Option), ("Input.Day", Kind.Option),
+                ("Input.Starts", Kind.Time), ("Input.ClassroomId", Kind.Option)]),
             new("Payment settings", Eleni, At($"{admin}/payments/settings"), "settings", [("Input.DueDay", Kind.WholeNumber),
                 ("Input.ReminderDays", Kind.WholeNumber), ("Input.CancelHours", Kind.WholeNumber)]),
             new("Named discount", Eleni, At($"{admin}/payments/settings"), "discount", [("NewDiscount.Name", Kind.Text), ("NewDiscount.Percent", Kind.Unchecked)]),
@@ -158,6 +158,73 @@ public partial class PlainWordingTests(SecretariArtFactory factory)
         FieldErrorAssertions.AssertErrorsLinked(page, new Dictionary<string, string> { ["capacity"] = "Enter a whole number.", ["floor"] = "Choose one of the options." });
         Assert.Matches(@"id=""capacity-error"" class=""[^""]*"">Enter a whole number\.</div>", page);
         Assert.DoesNotContain("Enter how many people it holds.", page);
+    }
+
+    // Payment settings the same (QA, W3): letters in the due day, reminder days and cancellation hours (only by tampering,
+    // the boxes are type="number") get "Enter a whole number.", not the empty-box message. The server writes back what
+    // was sent, so the box shows it where a browser can ("1.5"; a number box clears "abc").
+    [Theory]
+    [InlineData("abc")]
+    [InlineData("1.5")]
+    public async Task PaymentSettings_AnUnreadableNumber_GetsOneMessageInOurWords(string typed)
+    {
+        int athens = factory.Query(db => db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id);
+        HttpClient admin = await SignedIn(Eleni);
+        string url = $"/admin/{athens}/payments/settings";
+
+        string page = await (await admin.SubmitFormAsync(url, url, new()
+        {
+            ["_handler"] = "settings", ["Input.DueDay"] = typed, ["Input.ReminderDays"] = typed, ["Input.CancelHours"] = typed,
+        })).Content.ReadAsStringAsync();
+
+        FieldErrorAssertions.AssertErrorsLinked(page, new Dictionary<string, string>
+        {
+            ["due-day"] = "Enter a whole number.", ["reminder-days"] = "Enter a whole number.", ["cancel-hours"] = "Enter a whole number.",
+        });
+        Assert.DoesNotContain("Enter the day of the month.", page);
+        Assert.DoesNotContain("Enter the number of days", page);
+        Assert.DoesNotContain("Enter the number of hours.", page);
+        foreach (string id in new[] { "due-day", "reminder-days", "cancel-hours" })
+        {
+            Assert.Matches($@"<input(?=[^>]*id=""{id}"")(?=[^>]*value=""{Regex.Escape(typed)}"")[^>]*>", page);
+        }
+    }
+
+    // The other forms of pages with several forms (a FormName) had the same gap as Payment settings: Add a class (a day
+    // and a time that aren't one, a group and room id that aren't numbers) and a student's one-off charge (a due date).
+    [Fact]
+    public async Task OtherNamedForms_AnUnreadableValue_GetsOneMessageInOurWords()
+    {
+        int athens = factory.Query(db => db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id);
+        string giorgos = factory.Query(db => db.Users.Single(u => u.Email == "giorgos@demo.secretariart.app").Id);
+        HttpClient admin = await SignedIn(Eleni);
+        string schedule = $"/admin/{athens}/schedule";
+        int sessions = factory.Query(db => db.ClassSessions.Count());
+        // Opening a student's page bills what's due, so count only one-off charges like the one posted.
+        int charges = factory.Query(db => db.Charges.Count(c => c.StudentId == giorgos && c.Kind == ChargeKind.Other));
+
+        string classPage = await (await admin.SubmitFormAsync(schedule, schedule, new()
+        {
+            ["_handler"] = "add-class", ["Input.GroupId"] = "one", ["Input.Day"] = "Funday", ["Input.Starts"] = "noon", ["Input.ClassroomId"] = "x",
+        })).Content.ReadAsStringAsync();
+        FieldErrorAssertions.AssertErrorsLinked(classPage, new Dictionary<string, string>
+        {
+            ["add-class-group"] = "Choose one of the options.", ["add-class-day"] = "Choose one of the options.",
+            ["add-class-starts"] = "Enter a time.", ["add-class-room"] = "Choose one of the options.",
+        });
+        Assert.DoesNotContain("Choose the day.", classPage);
+        Assert.DoesNotContain("Enter the start time.", classPage);
+
+        string student = $"/admin/{athens}/payments/students/{giorgos}";
+        string chargePage = await (await admin.SubmitFormAsync(student, student, new()
+        {
+            ["_handler"] = "charge", ["NewCharge.Description"] = "Books", ["NewCharge.Amount"] = "10", ["NewCharge.DueOn"] = "soon",
+        })).Content.ReadAsStringAsync();
+        FieldErrorAssertions.AssertErrorsLinked(chargePage, new Dictionary<string, string> { ["charge-due"] = "Enter a date." });
+        Assert.DoesNotContain("Enter the due date.", chargePage);
+
+        Assert.Equal(sessions, factory.Query(db => db.ClassSessions.Count()));
+        Assert.Equal(charges, factory.Query(db => db.Charges.Count(c => c.StudentId == giorgos && c.Kind == ChargeKind.Other)));
     }
 
     // The form's own check and Identity's PasswordValidator agree on every password, rule by rule.

@@ -25,6 +25,7 @@ public interface IPaymentSetupService
 
     Task<PriceList> GetPricesAsync(int organizationId);
     Task<ServiceResult> SavePricesAsync(int organizationId, IReadOnlyCollection<CoursePriceInput> courses, IReadOnlyCollection<BundlePriceInput> bundles);
+    Task<ServiceResult> CheckPricesAsync(int organizationId, IReadOnlyCollection<CoursePriceInput> courses, IReadOnlyCollection<BundlePriceInput> bundles);
 
     Task<List<Discount>> GetDiscountsAsync(int organizationId);
     Task<ServiceResult> AddDiscountAsync(int organizationId, DiscountInput input);
@@ -64,6 +65,34 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
     public async Task<ServiceResult> SavePricesAsync(
         int organizationId, IReadOnlyCollection<CoursePriceInput> courses, IReadOnlyCollection<BundlePriceInput> bundles)
     {
+        ServiceResult check = await CheckPricesAsync(organizationId, courses, bundles);
+        if (!check.Succeeded)
+        {
+            return check;
+        }
+        var allCourses = await db.Courses.Where(c => c.OrganizationId == organizationId).ToDictionaryAsync(c => c.Id);
+        var allBundles = await db.Bundles.Where(b => b.OrganizationId == organizationId).ToDictionaryAsync(b => b.Id);
+        foreach (CoursePriceInput input in courses)
+        {
+            Course course = allCourses[input.CourseId];
+            course.Pricing = input.Pricing;
+            course.Price = input.Pricing == CoursePricing.NotSet ? 0 : input.Price;
+        }
+        foreach (BundlePriceInput input in bundles)
+        {
+            allBundles[input.BundleId].MonthlyPrice = input.MonthlyPrice;
+        }
+        await db.SaveChangesAsync();
+
+        // This month's unpaid fees follow the new prices; anything paid or from earlier months stays as it was.
+        return ServiceResult.Ok("Prices saved." + (await billing.RepriceAsync(organizationId, null)).Describe());
+    }
+
+    // What SavePricesAsync would refuse, without saving anything. Prices also calls it with only the rows whose amounts
+    // it could read, so one unreadable amount doesn't hide the other rows' problems (QA, W2).
+    public async Task<ServiceResult> CheckPricesAsync(
+        int organizationId, IReadOnlyCollection<CoursePriceInput> courses, IReadOnlyCollection<BundlePriceInput> bundles)
+    {
         var allCourses = await db.Courses.Where(c => c.OrganizationId == organizationId).ToDictionaryAsync(c => c.Id);
         var allBundles = await db.Bundles.Where(b => b.OrganizationId == organizationId).ToDictionaryAsync(b => b.Id);
         if (courses.Any(c => !allCourses.ContainsKey(c.CourseId)) || bundles.Any(b => !allBundles.ContainsKey(b.BundleId)))
@@ -96,21 +125,7 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
                 problems.Select(p => new FieldProblem(p.Field, p.Problem!)).ToList(),
                 string.Join("\n", problems.Select(p => $"{p.Name}: {char.ToLowerInvariant(p.Problem![0])}{p.Problem[1..]}")));
         }
-
-        foreach (CoursePriceInput input in courses)
-        {
-            Course course = allCourses[input.CourseId];
-            course.Pricing = input.Pricing;
-            course.Price = input.Pricing == CoursePricing.NotSet ? 0 : input.Price;
-        }
-        foreach (BundlePriceInput input in bundles)
-        {
-            allBundles[input.BundleId].MonthlyPrice = input.MonthlyPrice;
-        }
-        await db.SaveChangesAsync();
-
-        // This month's unpaid fees follow the new prices; anything paid or from earlier months stays as it was.
-        return ServiceResult.Ok("Prices saved." + (await billing.RepriceAsync(organizationId, null)).Describe());
+        return ServiceResult.Ok("");
     }
 
     // The fields of Prices a refusal names, by the row's id (not its position, which can shift).
@@ -139,9 +154,9 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
     {
         string name = input.Name.Trim();
         var existing = await db.Discounts.Where(d => d.OrganizationId == organizationId).Select(d => d.Name).ToListAsync();
-        if (existing.Any(n => TextMatch.SameName(n, name)))
+        if (existing.FirstOrDefault(n => TextMatch.SameName(n, name)) is string taken)
         {
-            return ServiceResult.Fail($"There's already a discount called {name}.", nameof(DiscountInput.Name));
+            return ServiceResult.Fail($"There's already a discount called {taken}.", nameof(DiscountInput.Name));
         }
         if (input.Percent is <= 0 or > 100)
         {
@@ -220,12 +235,27 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
                 input.CourseId != null ? nameof(StudentDiscountInput.CourseId) : nameof(StudentDiscountInput.BundleId));
         }
 
-        // The same named discount twice on the same thing would apply twice (QA, P5).
-        if (named != null && await db.StudentDiscounts.AnyAsync(d => d.StudentId == studentId && d.OrganizationId == organizationId &&
-                                                                    d.DiscountId == named.Id && d.CourseId == input.CourseId && d.BundleId == input.BundleId))
+        // A named discount applies to a fee at most once (QA, P5 and W4). A fee is a course's or a bundle's, so the same
+        // discount overlaps only on the same course or bundle, or where either of the two is on everything: on a course
+        // when they have it on everything, or on everything when they have it on a course. Course and bundle never meet.
+        if (named != null)
         {
-            string name = await db.Users.Where(u => u.Id == studentId).Select(u => u.FirstName).FirstAsync();
-            return ServiceResult.Fail($"{name} already has {named.Name} on {scope}.");
+            bool everything = input.CourseId == null && input.BundleId == null;
+            var overlap = await db.StudentDiscounts
+                .Where(d => d.StudentId == studentId && d.OrganizationId == organizationId && d.DiscountId == named.Id &&
+                            (everything || (d.CourseId == null && d.BundleId == null) || (d.CourseId == input.CourseId && d.BundleId == input.BundleId)))
+                .OrderBy(d => d.CourseId != null || d.BundleId != null)
+                .Select(d => new { Course = d.Course!.Name, Bundle = d.Bundle!.Name })
+                .FirstOrDefaultAsync();
+            if (overlap != null)
+            {
+                string name = await db.Users.Where(u => u.Id == studentId).Select(u => u.FirstName).FirstAsync();
+                bool hasOnEverything = overlap.Course == null && overlap.Bundle == null;
+                string has = overlap.Course ?? overlap.Bundle ?? "everything";
+                // Giving it on everything over one on a course or bundle: the way forward is to remove that one first.
+                return ServiceResult.Fail($"{name} already has {named.Name} on {has}." +
+                    (everything && !hasOnEverything ? " Remove it there first to give it on everything." : ""));
+            }
         }
 
         var discount = new StudentDiscount

@@ -278,13 +278,13 @@ public class TimetableDraftService(
                 string.Join("; ", described.Take(3)) + (described.Count > 3 ? $"; and {described.Count - 3} more on your Schedule." : ".");
             string text = mode == GenerationMode.StartOver
                 ? described.Count == 0
-                    ? $"{organization}: The timetable has been rebuilt, and your classes there are off it for now."
+                    ? $"{organization}: the timetable has been rebuilt, and your classes there are off it for now."
                     : before.Count == 0
-                        ? $"{organization}: The timetable is ready. Your classes: {list}"
-                        : $"{organization}: The timetable has been rebuilt. Your classes: {list}"
+                        ? $"{organization}: the timetable is ready. Your classes: {list}"
+                        : $"{organization}: the timetable has been rebuilt. Your classes: {list}"
                 : described.Count == 1
-                    ? $"{organization}: New class: {list}"
-                    : $"{organization}: New classes: {list}";
+                    ? $"{organization}: new class: {list}"
+                    : $"{organization}: new classes: {list}";
             notifications.Add([person], context.Organization.Id, DisplayNames.Truncate(text, TextLimits.Long), "/schedule");
         }
     }

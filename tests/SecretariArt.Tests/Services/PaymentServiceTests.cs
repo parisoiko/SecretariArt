@@ -218,7 +218,7 @@ public sealed class PaymentServiceTests : IDisposable
         await _billing.DeletePaymentAsync(_org, _db.Payments.Single().Id);
 
         Assert.Contains(_db.Notifications.Where(n => n.UserId == _student.Id), n =>
-            n.Text == "Atelier: The payment of €100.00 on Tue 1 Sept for Acting, September 2026 was removed from your account, so it's owed again. Ask the office if you think that's a mistake.");
+            n.Text == "Atelier: the payment of €100.00 on Tue 1 Sept for Acting, September 2026 was removed from your account, so it's owed again. Ask the office if you think that's a mistake.");
     }
 
     [Fact]
@@ -325,7 +325,7 @@ public sealed class PaymentServiceTests : IDisposable
         Assert.Equal(("Enter a percentage between 1 and 100.", nameof(DiscountInput.Percent)),
             Parts(await _setup.AddDiscountAsync(_org, new DiscountInput("Siblings", 120))));
         Assert.True((await _setup.AddDiscountAsync(_org, new DiscountInput("Siblings", 25))).Succeeded);
-        Assert.Equal(("There's already a discount called siblings.", nameof(DiscountInput.Name)),
+        Assert.Equal(("There's already a discount called Siblings.", nameof(DiscountInput.Name)),
             Parts(await _setup.AddDiscountAsync(_org, new DiscountInput("siblings", 10))));
 
         // A one-off discount: the % and the reason each say what they lack.
@@ -374,7 +374,33 @@ public sealed class PaymentServiceTests : IDisposable
         Assert.True((await _setup.GiveDiscountAsync(_org, _student.Id, input)).Succeeded);
 
         Assert.Equal("student already has Siblings on everything.", (await _setup.GiveDiscountAsync(_org, _student.Id, input)).Error);
-        Assert.True((await _setup.GiveDiscountAsync(_org, _student.Id, input with { CourseId = _acting.Id })).Succeeded);
+    }
+
+    // QA, W4 (the owner's decision): a named discount applies to a fee at most once. On everything it covers every
+    // course and bundle, so the same one on a course is refused, and the other way round; two courses never meet.
+    [Fact]
+    public async Task TheSameNamedDiscount_AppliesToAFeeAtMostOnce()
+    {
+        await _setup.AddDiscountAsync(_org, new DiscountInput("Siblings", 25));
+        await _setup.AddDiscountAsync(_org, new DiscountInput("Scholarship", 10));
+        int siblings = _db.Discounts.Single(d => d.Name == "Siblings").Id;
+        int scholarship = _db.Discounts.Single(d => d.Name == "Scholarship").Id;
+        var everything = new StudentDiscountInput(siblings, null, null, null, null);
+        var onActing = everything with { CourseId = _acting.Id };
+        Assert.True((await _setup.GiveDiscountAsync(_org, _student.Id, everything)).Succeeded);
+
+        ServiceResult overEverything = await _setup.GiveDiscountAsync(_org, _student.Id, onActing);
+        Assert.Equal(("student already has Siblings on everything.", (string?)null), (overEverything.Error, overEverything.Field));
+        Assert.True((await _setup.GiveDiscountAsync(_org, _student.Id, new StudentDiscountInput(scholarship, null, null, _acting.Id, null))).Succeeded);
+
+        await _setup.RemoveStudentDiscountAsync(_org, _db.StudentDiscounts.Single(d => d.DiscountId == siblings).Id);
+        Assert.True((await _setup.GiveDiscountAsync(_org, _student.Id, onActing)).Succeeded);
+        Assert.Equal("student already has Siblings on Acting.", (await _setup.GiveDiscountAsync(_org, _student.Id, onActing)).Error);
+        Assert.Equal("student already has Siblings on Acting. Remove it there first to give it on everything.",
+            (await _setup.GiveDiscountAsync(_org, _student.Id, everything)).Error);
+        Assert.True((await _setup.GiveDiscountAsync(_org, _student.Id, everything with { CourseId = _drawing.Id })).Succeeded);
+
+        Assert.Equal(2, _db.StudentDiscounts.Count(d => d.DiscountId == siblings));
     }
 
     [Fact]
@@ -409,7 +435,7 @@ public sealed class PaymentServiceTests : IDisposable
 
         ServiceResult part = await _billing.RecordPaymentAsync(_org, fee.Id, new PaymentInput(60, today, PaymentMethod.BankTransfer, "TR-1"), _admin.Id);
         Assert.Contains("€40.00 still to pay", part.Message);
-        Assert.Contains(_db.Notifications.Where(n => n.UserId == _student.Id), n => n.Text.Contains("Payment of €60.00 received"));
+        Assert.Contains(_db.Notifications.Where(n => n.UserId == _student.Id), n => n.Text.Contains(": payment of €60.00 received"));
 
         // After the due day, what's left is overdue; waiving it clears the books but keeps the line.
         SetSchoolTime(9, 7, 10);
@@ -455,6 +481,20 @@ public sealed class PaymentServiceTests : IDisposable
     }
 
     // ---- Checking in to per-class courses ----
+
+    [Fact]
+    public async Task AClassOfOnePlace_SaysPlaceInTheSingularWhenFull()
+    {
+        _drawingA.Capacity = 1;
+        await _db.SaveChangesAsync();
+        ApplicationUser other = AddStudent("drawer1");
+        Enrol(other, _drawingA);
+
+        Assert.True((await _bookings.BookAsync(_student.Id, _drawingClass.Id, Wednesday)).Succeeded);
+
+        Assert.Equal("Life drawing on Wednesday 2 September at 19:00 is full (1 place). Try another class.",
+            (await _bookings.BookAsync(other.Id, _drawingClass.Id, Wednesday)).Error);
+    }
 
     [Fact]
     public async Task CheckingIn_KeepsWithinThePlaces_AndSaysWhenToCancelBy()
@@ -594,7 +634,7 @@ public sealed class PaymentServiceTests : IDisposable
         Booking past = _db.Bookings.AsNoTracking().Single();
         Assert.Equal((Wednesday, (int?)null), (past.Date, past.SessionId));
         Assert.Contains(_db.Notifications.Where(n => n.UserId == _student.Id), n =>
-            n.Text == "Atelier: Your check-in to Life drawing on Wednesday 9 September at 19:00 was cancelled because the class was taken off " +
+            n.Text == "Atelier: your check-in to Life drawing on Wednesday 9 September at 19:00 was cancelled because the class was taken off " +
                       "the timetable. You won't be billed for it: check in to another class on your Schedule.");
 
         // The class that did happen is billed at the end of the month, though its weekly class is gone.

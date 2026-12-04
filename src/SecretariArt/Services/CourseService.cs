@@ -317,9 +317,10 @@ public class CourseService(
     {
         // Same name ignoring case and accents (TextMatch): "ΘΕΑΤΡΟ" is "Θέατρο".
         var others = await db.Courses.Where(c => c.OrganizationId == organizationId && c.Id != courseId).Select(c => c.Name).ToListAsync();
-        if (others.Any(n => TextMatch.SameName(n, input.Name)))
+        // The refusal quotes the stored name ("Solfège"), not what was typed ("solfege").
+        if (others.FirstOrDefault(n => TextMatch.SameName(n, input.Name)) is string course)
         {
-            return ServiceResult.Fail($"There's already a course called {input.Name.Trim()}.", nameof(CourseInput.Name));
+            return ServiceResult.Fail($"There's already a course called {course}.", nameof(CourseInput.Name));
         }
 
         OrganizationRules rules = await rulesService.GetAsync(organizationId);
@@ -344,9 +345,9 @@ public class CourseService(
     private static ServiceResult? CheckGroup(Course course, int? groupId, GroupInput input, int enrolled)
     {
         string name = input.Name.Trim();
-        if (course.Groups.Any(g => g.Id != groupId && TextMatch.SameName(g.Name, name)))
+        if (course.Groups.FirstOrDefault(g => g.Id != groupId && TextMatch.SameName(g.Name, name)) is CourseGroup same)
         {
-            return ServiceResult.Fail($"{course.Name} already has a group called {name}.", nameof(GroupInput.Name));
+            return ServiceResult.Fail($"{course.Name} already has a group called {same.Name}.", nameof(GroupInput.Name));
         }
         if (input.Capacity < enrolled && course.Pricing != CoursePricing.PerClass)
         {
@@ -363,9 +364,9 @@ public class CourseService(
     private async Task<ServiceResult?> CheckBundleAsync(int organizationId, int? bundleId, BundleInput input)
     {
         var others = await db.Bundles.Where(b => b.OrganizationId == organizationId && b.Id != bundleId).Select(b => b.Name).ToListAsync();
-        if (others.Any(n => TextMatch.SameName(n, input.Name)))
+        if (others.FirstOrDefault(n => TextMatch.SameName(n, input.Name)) is string bundle)
         {
-            return ServiceResult.Fail($"There's already a bundle called {input.Name.Trim()}.", nameof(BundleInput.Name));
+            return ServiceResult.Fail($"There's already a bundle called {bundle}.", nameof(BundleInput.Name));
         }
         if (input.CourseIds.Count == 0)
         {
@@ -420,7 +421,7 @@ public class CourseService(
         {
             if (suitable.Count > 0 && group.Capacity > largestRoom)
             {
-                groupWarnings[group.Id] = $"{group.Capacity} places, but the largest suitable room holds {largestRoom}.";
+                groupWarnings[group.Id] = $"{DisplayNames.Plural(group.Capacity, "place")}, but the largest suitable room holds {largestRoom}.";
             }
             // When the course has no teachers at all, the course-level warning already says so.
             else if (group.TeacherId == null && course.Teachers.Count > 0)

@@ -109,6 +109,10 @@ classes are billed at the start of the next). `Services/BillingService.cs`:
 - **Bundles:** the bundle price replaces its courses' prices only for students who take every course of the bundle,
   and never both in one month.
 - **Discounts** stack multiplicatively (25% then 10% is 32.5% off) and can apply to everything, one course or one bundle.
+  A named discount applies to a fee at most once (`PaymentSetupService.GiveDiscountAsync`): Siblings on everything and
+  Siblings on Music Theory would take 25% twice off that course's fee, so the second is refused, whichever way round
+  they're given. Siblings on a course and on a bundle can both stand, because a month's fee is either the bundle's or
+  the course's, never both (QA, W4).
 - **Time is the school's** (`SchoolTime`, Europe/Athens), so "this month" and due days don't shift with the server's time zone.
 - **Money maths happens in memory.** SQLite, used by the tests, can't sum or compare `decimal` on the server, and
   the amounts per organisation are small.
@@ -185,13 +189,27 @@ How it works:
   screen reader reads the reason at once. Flash messages after a button aren't form alerts and don't take focus.
 - Availability posts to an endpoint that redirects back to My schedule, so the refusal can't stay in memory. It travels
   in the flash cookie as a `FieldRefusal` (form, field, message, and what was typed, as read):
-  `FlashMessageService.Refuse` on the way out, `TakeRefusal` on the page.
+  `FlashMessageService.Refuse` on the way out, `TakeRefusal` on the page. One post can be wrong in several places (no
+  day and no start time, only possible if the browser's checks are bypassed), so a `FieldRefusal` can also carry
+  `Others`: more fields' messages, by input name. `MessageFor` and `Invalid` read both, so every bad field shows at
+  once, and the cursor goes to the first. Before the QA fix, a missing time gave one vague flash at the top (QA, W5).
+  A post naming an organisation where the person isn't an approved teacher still gets a flash at the top: that
+  organisation has no form on their page to put a message under.
 
 **Several fields at once.** Prices is one form of many rows, and three prices can be wrong in one save. The service
 returns `ServiceResult.Fail(problems, error)`: `Problems` is a list of `FieldProblem(Field, Message)`, each field named by
 the row's id (`PaymentSetupService.CoursePriceField(id)` gives `"Courses[12].Price"`), so each message goes under its own
 box. `Error` still holds them all as text, one per line, with the course's name, for anything that shows a refusal as
 text. A post that names the same course twice is refused as a whole, in the alert: it can only come from a crafted form.
+Every row's problem shows in one save, even when one box can't be read at all ("12,50,0"). The page then saves
+nothing, but still passes the rows it could read to `PaymentSetupService.CheckPricesAsync` (the checks of
+`SavePricesAsync`, without the saving), and merges those problems with its own "isn't an amount" ones. Before the QA
+fix, one unreadable box hid a "-5" and a "0" beside it, so the admin found them one save at a time (QA, W2).
+
+**Quote what exists.** Names are compared ignoring case and accents (`TextMatch`), so "solfege" matches "Solfège". The
+refusal quotes the stored name, "There's already a course called Solfège.", not what was typed: the typed one may not
+exist anywhere, and the stored one tells the admin which item is in the way (classrooms, courses, groups, bundles and
+named discounts; QA, W1).
 
 **Refusals through a redirect.** The charge cards' forms (Record payment, Change, Waive) post to endpoints that redirect
 back, to the student's page or to Books (with its filter kept, through `returnUrl`). The endpoint calls
@@ -202,8 +220,8 @@ read it: `refusal.For(formId)` (only this charge's form), `MessageFor(field)`, `
 
 **Cookie limits.** A browser drops a cookie over 4 KB, and the refusal would vanish with it. So the message is cut to 300
 characters and each typed value to 200 (`FieldRefusals.Cut`, which never cuts a two-part character such as an emoji in
-half), and the JSON keeps Greek letters as they are rather than escaping each to six bytes (`α`). That is safe
-because the cookie is encrypted and never written into HTML. The worst case stays under 4 KB.
+half), and the JSON keeps Greek letters as they are rather than escaping each to six bytes (a backslash, `u` and four
+hex digits). That is safe because the cookie is encrypted and never written into HTML. The worst case stays under 4 KB.
 
 **What stays a flash message.** Buttons with no fields to fix: deleting a discount or a payment, Didn't come, Check in
 and Cancel, approvals, a new invite code. There's no field to put the message under, so it goes at the top. Some
@@ -240,6 +258,26 @@ for developers. Since milestone 8 every message a person can reach is ours, and 
   least 8 characters, a capital Latin letter (A–Z) and a number." It says *Latin* because Identity counts only A–Z and
   a–z: a Greek capital doesn't count, and people should know why. The hint under the field comes from the same options.
 
+**A gap: forms with a `FormName`.** The swap above needs Blazor's sentence to reach the form, and it only does when the
+page's `[SupplyParameterFromForm]` has no `FormName` (Rules, Add classroom). A page with several forms names each one,
+and then Blazor's form mapping keeps the error to itself: the field just comes back empty, so `[Required]` answered
+"abc" in "Fees are due on day" with "Enter the day of the month." (QA, W3). Two small components close the gap
+(`Components/Shared/`):
+- `PostedValueValidator`, placed inside the `EditForm` as `<PostedValueValidator Prefix="Input" />`: on submit it looks
+  at each posted number, date, time or choice; one that was sent with something but came out empty gets Blazor's own
+  sentence, which `FieldMessages.Joined` then turns into ours ("Enter a whole number."). `Prefix` is the name of the
+  page's model property, since the posted fields are called `Input.DueDay` and so on. Used on Payment settings, a
+  student's one-off charge and the class form (`SessionForm`).
+- `PostedInputNumber`, an `InputNumber` that writes back what was posted when it couldn't be read, so the box shows
+  "1.5" again rather than coming back blank.
+Only a tampered post can reach this (a number box won't take letters), but the message should still be the right one.
+A select whose values are numbers (a group or room id, "Sessions start every") is marked `[Choice]` on the view model, so
+an unreadable value says "Choose one of the options." rather than "Enter a whole number." (`Messages.Unreadable`).
+
+**Counts and notifications.** A count in a message goes through `DisplayNames.Plural` ("1 place", "3 places"), never
+"{n} places". Notifications start with the organisation's name and carry on in lowercase ("Athens Drama School: new
+class: …"), because the name is the start of the sentence, not a heading.
+
 **Why the form checks too.** `[PasswordRules]` (`ViewModels/PasswordRulesAttribute.cs`) runs the same rules with the
 form's other fields, so every problem shows at once, on the first try. Identity still runs its own validator when the
 password is saved; the two read the same options, and a test makes sure they agree.
@@ -270,7 +308,7 @@ cursor lands on it.
   rights check: an outsider, a pending admin or a signed-out visitor gets no verdict, and nothing from the database
   appears in the markup. Each test was seen to fail against a deliberately broken copy before it was trusted.
 - **Integration tests** start the whole app in memory (`WebApplicationFactory`) and go through the real forms: get the
-  page, take its anti-forgery token, post the fields, follow the redirect. They cover the authorization boundaries
+  page, take its anti-forgery token, post the fields, follow the redirect. They cover the authorisation boundaries
   between organisations, rate limits (with low limits), password reset (emails are captured in memory), the security
   headers, the islands' first paint (their parameters decoded from the page), and field errors linked to their fields
   (`AssertErrorsLinked`).

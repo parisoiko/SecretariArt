@@ -45,7 +45,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Payments: a course is paid monthly (billed automatically) or per class attended (students check in to dated classes,
   `BookingService`; places are per class, enrolment isn't capped). `BillingService.EnsureChargesAsync` makes what's due
   (idempotent via `Charge.Key`) when pages open and hourly in `BillingWorker` (`Billing:RunInBackground=false` in tests).
-  Charges keep their amounts; only this month's unpaid fees follow price or discount changes. Times and dates are the
+  Charges keep their amounts; only this month's unpaid fees follow price or discount changes. A named discount
+  applies to a fee at most once (`PaymentSetupService.GiveDiscountAsync`). Times and dates are the
   school's (`SchoolTime`, Europe/Athens). SQLite can't sum or compare decimals: do money maths in memory.
 - Timetable generation: `TimetableGenerator` (pure, CP-SAT over one week axis in minutes) plans from a `ScheduleContext`;
   hard constraints = ScheduleChecker's problems, soft ones = its warnings. `TimetableDraftService` stores one draft per
@@ -58,8 +59,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Business rules live in services returning `ServiceResult`; pages and endpoints stay thin.
 - Shared helpers, use them rather than writing the logic again: `MembershipQueries` (`Live()`, `Approved(role)`,
   `HasApprovedAsync`) and `Membership.IsLive` for "who counts here"; `PaymentQueries` (settings or defaults, per-class
-  courses); `DisplayNames` (`group.Title()`, `session.When()`, `TimeRange`, `WeekIndex`, `ToneClass`, `Truncate`);
-  `User.UserId()`; `ChargeKeys` (stored formats, never change them); `PaymentDefaults` for payment constants.
+  courses); `DisplayNames` (`group.Title()`, `session.When()`, `TimeRange`, `WeekIndex`, `ToneClass`, `Truncate`,
+  `Plural` for every count in a message); `User.UserId()`; `ChargeKeys` (stored formats, never change them); `PaymentDefaults` for payment constants.
 - Primary constructors for injection; `TimeProvider` for "now" (testable).
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
@@ -80,14 +81,17 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   several pages share, post to minimal-API endpoints (`Extensions/*Endpoints.cs`) with `.RequireAuthorization(...)` and
   `.RequireAntiforgeryToken()`, and a plain `<form>` there needs `<AntiforgeryToken />`. `[Required]` is always explicit
   on view models. Validation attributes always carry our message (`ViewModels/Messages`); Identity wording lives in
-  `PlainIdentityErrors`; password rules in `PasswordRules` (the form and Identity read the same options). Amounts are posted as text and read with `MoneyText`. After a post: `FlashMessageService` (a
+  `PlainIdentityErrors`; password rules in `PasswordRules` (the form and Identity read the same options). A
+  `FormName` model loses Blazor's "value not valid" errors (the field comes back empty, so `[Required]` speaks): put
+  `<PostedValueValidator Prefix="Input" />` in the EditForm (the property's name) and use `PostedInputNumber` for
+  number boxes. Mark a select with number values `[Choice]`. Amounts are posted as text and read with `MoneyText`. After a post: `FlashMessageService` (a
   protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); `returnUrl` only through `LocalUrls`.
 - Refusals: one that belongs to one field names it (`ServiceResult.Fail(msg, nameof(XInput.Y))`) and the page shows it
   with `error = form.ShowRefusal(result, renames?)` (under the field, no alert); whole-form ones (clashes) go to
   `<FormAlert Message="@error" />`. Many rows at once (Prices): `ServiceResult.Fail(problems, error)` with
   `Problems` (`FieldProblem`, field keyed by row id). Via an endpoint redirect: `Flash.Report(http, result, formId,
-  typed)`, read back with `TakeRefusal` + `FieldRefusals` (`For`, `MessageFor`, `Invalid`, `Typed`). Buttons with no
-  field stay flash messages.
+  typed)`, read back with `TakeRefusal` + `FieldRefusals` (`For`, `MessageFor`, `Invalid`, `Typed`); several fields
+  at once via `FieldRefusal.Others`. Buttons with no field stay flash messages. "Already exists" quotes the stored name.
 - A page whose data loads asynchronously starts with `@if (data == null) { return; }`: the first render runs before
   loading finishes (an admin page with a posted form: `@if (!Loaded || Input == null)`, because on a post the posted
   model is filled before loading ends). Layout components that use the database inherit `OwningComponentBase`.
@@ -100,7 +104,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   only when `RendererInfo.IsInteractive` (no dead controls without JavaScript).
 - Re-executed error pages (404/403/429) don't await components' async work: layout data comes preloaded
   (`UseErrorPageNavigation`, `MainNavData`). Test such gaps with a deliberately slow service (SQLite answers at once).
-- An Interactive Server island re-checks authorization itself, on start and on every call, with a fresh scope per call.
+- An Interactive Server island re-checks authorisation itself, on start and on every call, with a fresh scope per call.
 - Field messages: `<FieldMessage For Id="{field id}-error">` in an EditForm, `<FieldError>` in islands (never
   `ValidationMessage`); every field has `aria-describedby="{id}-error {hint id}"`; plain inputs and box groups set
   `aria-invalid` themselves (`Errors.Invalid`, `context.Invalid`); page-level field problems via `form.AddMessage`.
@@ -126,7 +130,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 4 payments (prices, check-ins, discounts, charges, books; done) · 5 automatic generation with Google OR-Tools CP-SAT
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
-done, `docs/BLAZOR-NOTES.md`). Next: see `docs/BACKLOG.md`.
+done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

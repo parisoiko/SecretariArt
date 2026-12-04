@@ -378,7 +378,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         });
         bool settled = charge.Balance == 0;
         notifications.Add([charge.StudentId], organizationId,
-            $"{await OrganizationNameAsync(organizationId)}: Payment of {DisplayNames.Money(input.Amount)} received for {charge.Description}." +
+            $"{await OrganizationNameAsync(organizationId)}: payment of {DisplayNames.Money(input.Amount)} received for {charge.Description}." +
             (settled ? " It's paid in full." : $" {DisplayNames.Money(charge.Balance)} still to pay."), "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"{DisplayNames.Money(input.Amount)} from {charge.Student!.FullName} recorded for {charge.Description}." +
@@ -397,7 +397,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         db.Payments.Remove(payment);
         // The student was told when it was recorded, so they're told it's gone (QA, P14).
         notifications.Add([payment.Charge!.StudentId], organizationId,
-            $"{await OrganizationNameAsync(organizationId)}: The payment of {DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)} " +
+            $"{await OrganizationNameAsync(organizationId)}: the payment of {DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)} " +
             $"for {payment.Charge.Description} was removed from your account, so it's owed again. Ask the office if you think that's a mistake.", "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"Payment of {DisplayNames.Money(payment.Amount)} for {payment.Charge!.Description} removed: it's owed again.");
@@ -423,7 +423,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         };
         db.Charges.Add(charge);
         notifications.Add([studentId], organizationId,
-            $"{await OrganizationNameAsync(organizationId)}: New charge: {charge.Description}, {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.", "/payments");
+            $"{await OrganizationNameAsync(organizationId)}: new charge: {charge.Description}, {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.", "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"{charge.Description} ({DisplayNames.Money(charge.Amount)}) added to {student.FullName}'s account.", charge.Id);
     }

@@ -31,17 +31,18 @@
     <div class="col-lg-7">
         <EditForm Model="Input" FormName="settings" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate Context="form">
             <DataAnnotationsValidator />
+            <PostedValueValidator Prefix="Input" />
             <h2 class="section-title">Due dates and reminders</h2>
 
             <div class="mb-3">
                 <label for="due-day" class="form-label">Fees are due on day</label>
-                <InputNumber id="due-day" @bind-Value="Input!.DueDay" min="1" max="28" class="form-control w-auto" aria-describedby="due-day-error due-day-help" />
+                <PostedInputNumber id="due-day" @bind-Value="Input!.DueDay" min="1" max="28" class="form-control w-auto" aria-describedby="due-day-error due-day-help" />
                 <FieldMessage For="() => Input.DueDay" Id="due-day-error" />
                 <div class="form-text" id="due-day-help">Monthly fees are due on this day of their month; per-class charges on this day of the next month.</div>
             </div>
             <div class="mb-4">
                 <label for="reminder-days" class="form-label">Remind students this many days before</label>
-                <InputNumber id="reminder-days" @bind-Value="Input.ReminderDays" min="0" max="30" class="form-control w-auto" aria-describedby="reminder-days-error reminder-help" />
+                <PostedInputNumber id="reminder-days" @bind-Value="Input.ReminderDays" min="0" max="30" class="form-control w-auto" aria-describedby="reminder-days-error reminder-help" />
                 <FieldMessage For="() => Input.ReminderDays" Id="reminder-days-error" />
                 <div class="form-text" id="reminder-help">Students get a notification before a charge is due. 0: no reminders.</div>
             </div>

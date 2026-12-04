@@ -366,8 +366,8 @@ else @* Availability *@
     // Each organisation's Add form; the endpoint sends a refusal back to it (#availability-12).
     public static string AvailabilityForm(int organizationId) => $"availability-{organizationId}";
 
-    private static string? Problem(FieldRefusal? refused, string field) => refused?.Field == field ? refused.Message : null;
-    private static string? Invalid(FieldRefusal? refused, string field) => refused?.Field == field ? "true" : null;
+    private static string? Problem(FieldRefusal? refused, string field) => refused.MessageFor(field);
+    private static string? Invalid(FieldRefusal? refused, string field) => refused.Invalid(field);
 
     private static string When(DateTime time) => $"{DisplayNames.ShortDate(DateOnly.FromDateTime(time))} {time:HH:mm}";
 

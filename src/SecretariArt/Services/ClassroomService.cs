@@ -26,9 +26,9 @@ public class ClassroomService(SecretariArtDbContext db) : IClassroomService
 
     public async Task<ServiceResult> CreateAsync(int organizationId, ClassroomInput input)
     {
-        if (await NameTakenAsync(organizationId, input.Name, exceptId: null))
+        if (await TakenNameAsync(organizationId, input.Name, exceptId: null) is string taken)
         {
-            return NameTaken(input.Name);
+            return NameTaken(taken);
         }
 
         var classroom = new Classroom { OrganizationId = organizationId };
@@ -45,9 +45,9 @@ public class ClassroomService(SecretariArtDbContext db) : IClassroomService
         {
             return NotFound;
         }
-        if (await NameTakenAsync(organizationId, input.Name, classroomId))
+        if (await TakenNameAsync(organizationId, input.Name, classroomId) is string taken)
         {
-            return NameTaken(input.Name);
+            return NameTaken(taken);
         }
 
         Apply(classroom, input);
@@ -85,13 +85,14 @@ public class ClassroomService(SecretariArtDbContext db) : IClassroomService
         classroom.Notes = string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim();
     }
 
-    // Ignoring case and accents (TextMatch), the same on every database: "ΧΑΡΑΚΤΙΚΗ" is "Χαρακτική".
-    private async Task<bool> NameTakenAsync(int organizationId, string name, int? exceptId) =>
+    // Ignoring case and accents (TextMatch), the same on every database: "ΧΑΡΑΚΤΙΚΗ" is "Χαρακτική". Returns the stored
+    // name, so the refusal quotes the room that exists ("Studio 1"), not what was typed ("studio 1").
+    private async Task<string?> TakenNameAsync(int organizationId, string name, int? exceptId) =>
         (await db.Classrooms.Where(c => c.OrganizationId == organizationId && c.Id != exceptId).Select(c => c.Name).ToListAsync())
-            .Any(n => TextMatch.SameName(n, name));
+            .FirstOrDefault(n => TextMatch.SameName(n, name));
 
     private static ServiceResult NameTaken(string name) =>
-        ServiceResult.Fail($"There's already a classroom called {name.Trim()}.", nameof(ClassroomInput.Name));
+        ServiceResult.Fail($"There's already a classroom called {name}.", nameof(ClassroomInput.Name));
 
     private static readonly ServiceResult NotFound = ServiceResult.Fail("We couldn't find that classroom.");
 }

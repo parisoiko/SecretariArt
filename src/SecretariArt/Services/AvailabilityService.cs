@@ -18,6 +18,8 @@ public interface IAvailabilityService
 
 public class AvailabilityService(SecretariArtDbContext db, IMembershipService memberships, IRulesService rules) : IAvailabilityService
 {
+    public const string NotATeacher = "You can post availability only where you're an approved teacher.";
+
     public async Task<List<TeachingPlace>> GetForTeacherAsync(string teacherId)
     {
         var organizations = await db.Memberships.AsNoTracking()
@@ -40,7 +42,7 @@ public class AvailabilityService(SecretariArtDbContext db, IMembershipService me
     {
         if (!await memberships.HasActiveRoleAsync(teacherId, input.OrganizationId, MembershipRole.Teacher))
         {
-            return ServiceResult.Fail("You can post availability only where you're an approved teacher.");
+            return ServiceResult.Fail(NotATeacher);
         }
         if (input.To <= input.From)
         {

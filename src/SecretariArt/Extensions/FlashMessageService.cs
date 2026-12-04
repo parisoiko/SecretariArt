@@ -44,6 +44,7 @@ public class FlashMessageService(IDataProtectionProvider protection)
     {
         Message = FieldRefusals.Cut(refusal.Message, MaxRefusalMessageLength),
         Values = refusal.Values.ToDictionary(v => v.Key, v => FieldRefusals.Cut(v.Value, MaxTypedLength)),
+        Others = refusal.Others?.ToDictionary(o => o.Key, o => FieldRefusals.Cut(o.Value, MaxRefusalMessageLength)),
     });
 
     // A refusal's message and each typed value at most, in characters. With JSON that keeps Greek as it is (2 bytes a
@@ -129,8 +130,12 @@ public class FlashMessageService(IDataProtectionProvider protection)
 }
 
 // Form: which form on the page ("availability-12"); Field: the input's name there ("To"); Values: what was typed, by
-// input name, so the form comes back as it was sent.
-public record FieldRefusal(string Form, string Field, string Message, IReadOnlyDictionary<string, string> Values);
+// input name, so the form comes back as it was sent. Others: more fields' messages, by input name, when one post was
+// wrong in several places (a teacher's availability with no day and no times): every one shows at once, Field first.
+public record FieldRefusal(string Form, string Field, string Message, IReadOnlyDictionary<string, string> Values)
+{
+    public IReadOnlyDictionary<string, string>? Others { get; init; }
+}
 
 // What a form makes of the refusal left for the page (null when there's none, or it's another form's).
 public static class FieldRefusals
@@ -154,10 +159,11 @@ public static class FieldRefusals
     public static FieldRefusal? For(this FieldRefusal? refusal, string form) => refusal?.Form == form ? refusal : null;
 
     // The field's message, or null.
-    public static string? MessageFor(this FieldRefusal? refusal, string field) => refusal?.Field == field ? refusal.Message : null;
+    public static string? MessageFor(this FieldRefusal? refusal, string field) =>
+        refusal?.Field == field ? refusal.Message : refusal?.Others?.GetValueOrDefault(field);
 
-    // aria-invalid: "true" for the refused field, null (no attribute) for the others.
-    public static string? Invalid(this FieldRefusal? refusal, string field) => refusal?.Field == field ? "true" : null;
+    // aria-invalid: "true" for each refused field, null (no attribute) for the others.
+    public static string? Invalid(this FieldRefusal? refusal, string field) => refusal.MessageFor(field) != null ? "true" : null;
 
     // What was typed in the field, or what the form shows when there was no refusal.
     public static string? Typed(this FieldRefusal? refusal, string field, string? otherwise) =>

@@ -12,6 +12,23 @@ namespace SecretariArt.Tests.Services;
 // B14's messages are) instead of in the alert above the form.
 public class FieldRefusalTests
 {
+    // QA, W6: a select whose values are ids or minutes ([Choice]) says a crafted value is no option; a number box says
+    // it isn't a whole number.
+    [Theory]
+    [InlineData(typeof(SessionFormViewModel), nameof(SessionFormViewModel.GroupId), "Choose one of the options.")]
+    [InlineData(typeof(SessionFormViewModel), nameof(SessionFormViewModel.ClassroomId), "Choose one of the options.")]
+    [InlineData(typeof(RulesViewModel), nameof(RulesViewModel.SlotMinutes), "Choose one of the options.")]
+    [InlineData(typeof(RulesViewModel), nameof(RulesViewModel.MinSessionMinutes), "Enter a whole number.")]
+    [InlineData(typeof(ClassroomViewModel), nameof(ClassroomViewModel.Capacity), "Enter a whole number.")]
+    public void AnUnreadableValue_IsAnOptionForASelect_AndANumberForABox(Type model, string field, string expected)
+    {
+        var form = new EditContext(Activator.CreateInstance(model)!);
+        var messages = new ValidationMessageStore(form);
+        messages.Add(form.Field(field), $"The value 'xyz' is not valid for '{field}'.");
+
+        Assert.Equal(expected, FieldMessages.Joined(form, field));
+    }
+
     [Fact]
     public void ARefusal_NamesItsFieldOnlyWhenGivenOne()
     {

@@ -138,7 +138,7 @@ public class EnrolmentService(
         if (!group.PlacesPerClass && toAdd.Count > free)
         {
             return ServiceResult.Fail($"Group {group.Name} has {DisplayNames.Plural(free, "free place")}; " +
-                                      $"you chose {toAdd.Count} new students. Raise its places or choose fewer.");
+                                      $"you chose {DisplayNames.Plural(toAdd.Count, "new student")}. Raise its places or choose fewer.");
         }
 
         foreach (ApplicationUser student in toAdd)
@@ -284,7 +284,7 @@ public class EnrolmentService(
         enrolments.OrderBy(e => e.Course!.Name).ToList();
 
     private static ServiceResult Full(CourseGroup group) =>
-        ServiceResult.Fail($"Group {group.Name} of {group.Course!.Name} is full ({group.Capacity} places). Choose another group or raise its places.");
+        ServiceResult.Fail($"Group {group.Name} of {group.Course!.Name} is full ({DisplayNames.Plural(group.Capacity, "place")}). Choose another group or raise its places.");
 
     // Someone who teaches a group can't also be one of its students (a clash by definition once it's scheduled).
     // "Choose another group" only when the course has one; otherwise say what would make it possible.

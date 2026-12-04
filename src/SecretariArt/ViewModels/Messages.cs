@@ -20,6 +20,13 @@ public static partial class Messages
 
     public const string PasswordsDontMatch = "The passwords don't match.";
 
+    public const string ChooseAnOption = "Choose one of the options.";
+
+    // The same for a property: one marked [Choice] is a select whose values happen to be numbers (a group or room id),
+    // so a crafted "xyz" there is an option that doesn't exist, not a number typed wrong (QA, W6).
+    public static string Unreadable(System.Reflection.PropertyInfo property) =>
+        Attribute.IsDefined(property, typeof(ChoiceAttribute)) ? ChooseAnOption : Unreadable(property.PropertyType);
+
     // A posted value the form couldn't read as its field's type ("1.5" for a whole number, a typed-over date). Blazor
     // writes "The value '1.5' is not valid for 'Capacity'." (or, in an interactive form, "The Capacity field must be a
     // number."); FieldMessages shows ours instead, by the field's type.
@@ -31,7 +38,7 @@ public static partial class Messages
             && typeof(System.Collections.IEnumerable).IsAssignableFrom(fieldType))
         {
             Type held = Nullable.GetUnderlyingType(element) ?? element;
-            return held.IsEnum || held.IsPrimitive ? "Choose one of the options." : Unreadable(held);
+            return held.IsEnum || held.IsPrimitive ? ChooseAnOption : Unreadable(held);
         }
         Type type = Nullable.GetUnderlyingType(fieldType) ?? fieldType;
         return type switch
@@ -40,7 +47,7 @@ public static partial class Messages
             _ when type == typeof(decimal) || type == typeof(double) || type == typeof(float) => "Enter a number.",
             _ when type == typeof(DateOnly) || type == typeof(DateTime) || type == typeof(DateTimeOffset) => "Enter a date.",
             _ when type == typeof(TimeOnly) || type == typeof(TimeSpan) => "Enter a time.",
-            { IsEnum: true } => "Choose one of the options.",
+            { IsEnum: true } => ChooseAnOption,
             _ => "Check what you typed here.",
         };
     }
@@ -53,3 +60,8 @@ public static partial class Messages
     [GeneratedRegex(@"^The value '.*' is not valid for '.*'\.$|^The .+ field (must be a (number|date|time|date and time|year and month)|is not valid)\.$", RegexOptions.Singleline)]
     private static partial Regex Unreadables();
 }
+
+// On a view model property whose form control is a select of options, though the value is a number (an id): a value
+// that can't be read is then "Choose one of the options.", as for a day, not "Enter a whole number." (Messages.Unreadable).
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class ChoiceAttribute : Attribute;

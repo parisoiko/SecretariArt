@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using SecretariArt.Models;
 using static SecretariArt.Tests.Integration.FieldErrorAssertions;
 
@@ -234,6 +235,67 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         Assert.DoesNotContain("aria-invalid=\"true\"", again);
     }
 
+    // QA, W5: a day or time left out or unreadable (only with the browser's checks bypassed) is refused under its own
+    // field, like the end before the start, every one at once, with what could be read kept: not a flash at the top
+    // with the times reset. Expected: "field=message" pairs, separated by "|".
+    [Theory]
+    [InlineData("Thursday", "", "12:00", "from=Enter the start time.")]
+    [InlineData("Thursday", "10:00", "", "to=Enter the end time.")]
+    [InlineData("Thursday", "", "", "from=Enter the start time.|to=Enter the end time.")]
+    [InlineData("Thursday", "10:00", "noon", "to=Enter a time.")]
+    [InlineData("Funday", "", "12:00", "day=Choose the day.|from=Enter the start time.")]
+    [InlineData("Funday", "x", "y", "day=Choose the day.|from=Enter a time.|to=Enter a time.")]
+    public async Task AvailabilityWithADayOrTimeMissing_IsShownUnderEachField(string day, string from, string to, string expected)
+    {
+        HttpClient teacher = await SignedInAsync(Dimitra);
+        int athens = Athens;
+        int before = factory.Query(db => db.TeacherAvailability.Count());
+        var messages = expected.Split('|').Select(p => p.Split('=')).ToDictionary(p => $"{p[0]}-{athens}", p => p[1]);
+
+        HttpResponseMessage refused = await teacher.SubmitFormAsync("/schedule?tab=availability", "/schedule/availability", new()
+        {
+            ["OrganizationId"] = athens.ToString(), ["Day"] = day, ["From"] = from, ["To"] = to,
+        });
+        string page = await refused.Content.ReadAsStringAsync();
+
+        Assert.Equal($"/schedule?tab=availability", refused.RequestMessage!.RequestUri!.PathAndQuery);
+        AssertErrorsLinked(page, messages);
+        Assert.DoesNotContain("alert-warning", page);
+        int start = page.IndexOf($"id=\"availability-{athens}\"", StringComparison.Ordinal);
+        string athensForm = page[start..page.IndexOf("</form>", start, StringComparison.Ordinal)];
+        Assert.Equal(messages.Count, Regex.Matches(athensForm, "aria-invalid=\"true\"").Count);
+        if (day == "Thursday")
+        {
+            Assert.Matches("""<option value="Thursday" selected>""", athensForm);
+        }
+        // Each time as read: one that could be read comes back, one that couldn't comes back empty.
+        string keptFrom = from == "10:00" ? "10:00" : "";
+        string keptTo = to == "12:00" ? "12:00" : "";
+        Assert.Matches($"id=\"from-{athens}\"[^>]*value=\"{keptFrom}\"|value=\"{keptFrom}\"[^>]*id=\"from-{athens}\"", athensForm);
+        Assert.Matches($"id=\"to-{athens}\"[^>]*value=\"{keptTo}\"|value=\"{keptTo}\"[^>]*id=\"to-{athens}\"", athensForm);
+        Assert.Equal(before, factory.Query(db => db.TeacherAvailability.Count()));
+    }
+
+    // A post for an organisation where the person has no availability form (only a crafted one: Dimitra is a student
+    // at Patras) can't be shown under a field there, so it's the message at the top, which shows.
+    [Fact]
+    public async Task AvailabilityForAnOrganisationWithoutTheForm_IsAFlashAtTheTop()
+    {
+        HttpClient teacher = await SignedInAsync(Dimitra);
+        int before = factory.Query(db => db.TeacherAvailability.Count());
+
+        HttpResponseMessage refused = await teacher.SubmitFormAsync("/schedule?tab=availability", "/schedule/availability", new()
+        {
+            ["OrganizationId"] = Patras.ToString(), ["Day"] = "Funday", ["From"] = "", ["To"] = "",
+        });
+        string page = await refused.Content.ReadAsStringAsync();
+
+        Assert.Contains("You can post availability only where you&#x27;re an approved teacher.", page);
+        Assert.Contains("alert-warning", page);
+        Assert.DoesNotContain("aria-invalid=\"true\"", page);
+        Assert.Equal(before, factory.Query(db => db.TeacherAvailability.Count()));
+    }
+
     // SubmitFormAsync borrows the page's first token, so a form missing its own would still pass the other tests;
     // a real browser posts only the form's own fields and gets 400 (seen once, on the Add a class form).
     [Theory]
@@ -354,7 +416,7 @@ public class ScheduleFlowTests(SecretariArtFactory factory)
         }));
         Assert.Equal(HttpStatusCode.BadRequest, tokenless.StatusCode);
         HttpResponseMessage incomplete = await teacher.SubmitFormAsync(tab, "/schedule/availability", new() { ["OrganizationId"] = Athens.ToString(), ["Day"] = "Funday" });
-        Assert.Contains("Choose the organisation and the day, and enter both times.", await PageAsync(incomplete));
+        AssertErrorsLinked(await PageAsync(incomplete), new Dictionary<string, string> { [$"day-{Athens}"] = "Choose the day." });
         Assert.Equal(before, factory.Query(db => db.TeacherAvailability.Count()));
     }
 }

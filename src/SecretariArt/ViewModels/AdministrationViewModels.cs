@@ -18,6 +18,7 @@ public class RulesViewModel : IValidatableObject
     public TimeOnly? DayEnds { get; set; }
 
     [Required(ErrorMessage = "Choose the start-time step."), Display(Name = "Sessions start every")]
+    [Choice]
     public int? SlotMinutes { get; set; }
 
     [Required(ErrorMessage = "Enter the shortest session length."), Range(5, 600, ErrorMessage = "Enter between 5 and 600 minutes.")]

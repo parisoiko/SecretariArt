@@ -1361,7 +1361,7 @@ server only the verdict goes out. (Steps 19–21 use WebAssembly where the oppos
 already on the page.)
 
 ### Things that are different once a component is interactive
-- **Authorization inside the component.** The page's policy ran once, for the page request. The island keeps running
+- **Authorisation inside the component.** The page's policy ran once, for the page request. The island keeps running
   afterwards on its own connection, so it checks again that the person is an active admin of this organisation
   (`IsActiveAdminAsync`) before loading anything, and again on every change (step 22b): a circuit can stay open for
   hours, and the person may stop being an admin, or the school stop being active. Once refused, the open form stays
@@ -1370,7 +1370,7 @@ already on the page.)
   long as the connection, and change events can overlap. Each check therefore takes a fresh scope
   (`IServiceScopeFactory.CreateAsyncScope()`), so its own `DbContext`, and a counter drops answers that arrive after a
   newer one.
-- **`@bind` and `@bind:after`.** `@bind="groupId"` keeps the field and the field in the component in step on each
+- **`@bind` and `@bind:after`.** `@bind="groupId"` keeps the input and the component's field in step on each
   `change`; `@bind:after="CheckAsync"` runs the check afterwards.
 - **The time field.** `@bind` on `<input type="time">` is special in Razor: it binds a `DateTime`. With a `TimeOnly?`
   and `@bind:format` it never accepted the browser's "18:00", and the field emptied itself after every change. The
@@ -1394,7 +1394,7 @@ changes its text on submit), so it stays a script: no server round trip is neede
   - `aria-live` and axe are fine;
   - a refused add still posts and comes back with the message under the room;
   - "Move it" is checked on arrival and again at 03:00.
-- The island's own authorization check isn't covered by a test yet: it needs a component test (bUnit, step 22).
+- The island's own authorisation check isn't covered by a test yet: it needs a component test (bUnit, step 22b).
 
 **Try it:** open Schedule › Add a class and pick a group, a day, a time and a room; then change the room. Open your
 browser's developer tools › Network › WS and watch the small messages go back and forth.
@@ -1928,6 +1928,32 @@ moving flash messages to the part of the page they belong to, scrolling the admi
 10. **Test in the cheapest kind that can see it,** and wait for something positive (`data-live="on"`) before testing
     that something is absent.
 
+### Found later: a gap in forms with a `FormName` (milestone 8)
+When a posted value can't be read ("abc" in a number box), Blazor's **form mapping** (the step that fills
+`[SupplyParameterFromForm]` from the post, like MVC's model binding) writes "The value 'abc' is not valid for
+'DueDay'." and leaves the property empty. On a page with **one** form, that sentence reaches the `EditForm`, just as
+`ModelState` errors reached an MVC view, and we swap it for ours ("Enter a whole number."). But once the parameter has
+a `FormName`, as on any page with several forms, the sentence never arrives. The field is simply empty, so
+`[Required]` speaks instead: "Enter the day of the month." for a box that wasn't empty (QA, W3).
+
+The fix is a component with no markup that joins the form's validation, the same tool as step 4's
+`ValidationMessageStore`. `Components/Shared/PostedValueValidator.cs` listens to `EditContext.OnValidationRequested`
+and, for each field that was posted with something but came out empty, adds the mapping's sentence back:
+```razor
+<EditForm Model="Input" FormName="settings" …>
+    <DataAnnotationsValidator />
+    <PostedValueValidator Prefix="Input" />
+```
+`Prefix` is the property's name, because the posted fields are called `Input.DueDay`. Its partner,
+`PostedInputNumber.cs`, puts the typed "1.5" back in the box rather than leaving it blank. Both are in
+`Components/Pages/Admin/PaymentsSettings.razor`.
+
+**The lesson:** a framework's defaults can differ between two set-ups that look alike. Our wording test already
+posted "1.5" to Payment settings, but it only checked that no .NET phrase showed, and "Enter the day of the month." is
+ours, so it passed. The QA tester noticed it was the wrong message of ours. `PlainWordingTests` now checks for
+"Enter a whole number." on the named forms (`PaymentSettings_AnUnreadableNumber_GetsOneMessageInOurWords`,
+`OtherNamedForms_AnUnreadableValue_GetsOneMessageInOurWords`).
+
 ### Where to go next
 - **Closing the milestone (done).** 22d: release checks (production mode locally: `/health`, the headers, WebAssembly
   under the CSP; the Docker image built in CI with both projects). 22e: the final QA run (round 37), its fixes and the
@@ -1937,14 +1963,14 @@ moving flash messages to the part of the page they belong to, scrolling the admi
   question each time.
 - **The small steps you chose next:** service refusals shown under the field they belong to, with focus moved to the
   alert for a clash; our own wording for .NET's and Identity's default messages (including the register page's
-  password messages, QA B15); then B6, removing a member (which also
-  makes the "rights lost while the form is open" check testable by QA).
+  password messages, QA B15). Both done in milestone 8 (`docs/NOTES.md`, section 8). Next is B6, removing a member
+  (which also makes the "rights lost while the form is open" check testable by QA).
 - **Blazor ideas we didn't need, worth knowing:**
   - **Streaming rendering** (`@attribute [StreamRendering]`) sends a page at once and fills in slow parts as they
     arrive.
   - **`InteractiveAuto`** starts an island on the server and moves it to WebAssembly once the browser has downloaded it.
   - A **WebAssembly island that calls an API** is what you'd need once an island must fetch data after the page has
-    loaded. It needs an endpoint, with authorization and rate limits, like the ones in `Extensions/`.
+    loaded. It needs an endpoint, with authorisation and rate limits, like the ones in `Extensions/`.
 
 **Try it:** open the README's "How it's built" section and, for each island it lists, find the page that renders it
 (search for `@rendermode`). For each one, say which rule of thumb decided where it runs.
@@ -2087,7 +2113,8 @@ pass the file, so no quoting is involved. (PowerShell 7 passes such arguments wh
 - The percentage fields are named "Percentage off (%)", so the unit is in the name.
 - The signed-out error pages had two H1s: the page's and `AuthLayout`'s tagline. `AnyoneLayout` now passes
   `PageHasHeading` down as a cascading value, and `AuthLayout` writes the tagline as a `<p>` there. One page, one H1.
-- Left for later: B15, the register page's password messages, belongs to the "own wording" step.
+- Left for later: B15, the register page's password messages, belongs to the "own wording" step (fixed in
+  milestone 8).
 
 **Try it:** with a screen reader (Narrator: Ctrl+Win+Enter) open My schedule as Dimitra and press Tab
 through the Check in buttons. Each should be read with its class and date.

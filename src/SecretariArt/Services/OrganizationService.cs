@@ -30,7 +30,7 @@ public class OrganizationService(
             .CountAsync(o => o.RequestedById == userId && o.Status == OrganizationStatus.Pending);
         if (pending >= MaxPendingRequestsPerUser)
         {
-            return ServiceResult.Fail($"You already have {pending} requests waiting for approval.");
+            return ServiceResult.Fail($"You already have {DisplayNames.Plural(pending, "request")} waiting for approval.");
         }
 
         string name = request.Name.Trim();

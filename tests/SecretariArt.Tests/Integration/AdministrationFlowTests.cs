@@ -561,7 +561,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         {
             ["_handler"] = "classroom", ["Input.Name"] = "main STAGE", ["Input.Capacity"] = "10", ["Input.Floor"] = nameof(FloorType.Standard),
         });
-        AssertErrorsLinked(room, new Dictionary<string, string> { ["name"] = "There's already a classroom called main STAGE." });
+        AssertErrorsLinked(room, new Dictionary<string, string> { ["name"] = "There's already a classroom called Main stage." });
         AssertNoFormAlert(room);
 
         // A course: the name, then a length and a frequency the rules don't allow (the model's own ranges allow them).
@@ -571,7 +571,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
             ["_handler"] = "course", ["Input.Name"] = name, ["Input.SessionMinutes"] = minutes, ["Input.SessionsPerWeek"] = perWeek,
         };
         string course = await RefusedAsync($"{root}/courses/new", Course("acting i", "90", "1"));
-        AssertErrorsLinked(course, new Dictionary<string, string> { ["name"] = "There's already a course called acting i." });
+        AssertErrorsLinked(course, new Dictionary<string, string> { ["name"] = "There's already a course called Acting I." });
         AssertNoFormAlert(course);
         course = await RefusedAsync($"{root}/courses/new", Course("Fencing", "5", "1"));
         AssertErrorsLinked(course, new Dictionary<string, string> { ["minutes"] = "Sessions must last between" });
@@ -600,7 +600,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         {
             ["_handler"] = "bundle", ["Input.Name"] = "Year 1 – acting", ["Input.CourseIds"] = mine.ToString(),
         });
-        AssertErrorsLinked(bundle, new Dictionary<string, string> { ["name"] = "There's already a bundle called Year 1 – acting." });
+        AssertErrorsLinked(bundle, new Dictionary<string, string> { ["name"] = "There's already a bundle called Year 1 – Acting." });
         AssertNoFormAlert(bundle);
         HttpResponseMessage forged = await admin.SubmitFormPairsAsync($"{root}/bundles/new", $"{root}/bundles/new",
         [
@@ -664,7 +664,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
             });
         }
         string nameInUse = await RefusedAsync(GroupEditUrl(pair.Id), Group(pair.Other.ToLowerInvariant(), pair.TeacherId ?? ""));
-        AssertErrorsLinked(nameInUse, new Dictionary<string, string> { ["name"] = $"already has a group called {pair.Other.ToLowerInvariant()}." });
+        AssertErrorsLinked(nameInUse, new Dictionary<string, string> { ["name"] = $"already has a group called {pair.Other}." });
         Assert.Contains("aria-describedby=\"name-error\"", nameInUse);
         AssertNoFormAlert(nameInUse);
         var unchanged = factory.Query(db => db.CourseGroups.Where(g => g.Id == pair.Id).Select(g => new { g.Name, g.TeacherId }).Single());

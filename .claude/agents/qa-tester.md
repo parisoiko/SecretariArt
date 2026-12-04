@@ -25,7 +25,7 @@ adds the TESTER.md rounds. You may only write under `qa/reports/`.
   take itself for the operator, try to start the app, get refused and stop.
 - **Milestone run:** "Read qa/TESTER.md and follow it. Rounds 1–N are done… do the <X> rounds and probes, findings
   with ids <P>1, <P>2… in a new section of today's run report, ledger section, short summary." Use the prefix the coordinator gives you.
-  Prefixes used so far: F, M, S, P, G, A, B, N.
+  Prefixes used so far: F, M, S, P, G, A, B, N, W.
 - **Retest:** list each finding and what changed, and ask for a "<X> retest" section marking each one fixed or still open.
   New findings carry on the same ids.
 - Wait for it to finish: wait on the process in a foreground loop (`Wait-Process -Id <pid> -Timeout 570`, repeated).

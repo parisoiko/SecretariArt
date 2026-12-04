@@ -99,7 +99,7 @@ public class ScheduleService(
             Day = input.Day, Starts = input.Starts, Ends = check.Ends, UpdatedAt = Now,
         };
         db.ClassSessions.Add(session);
-        Notify(context, group, $"New class: {group.Title()} on {session.When()} in {room.Name}.");
+        Notify(context, group, $"new class: {group.Title()} on {session.When()} in {room.Name}.");
         await db.SaveChangesAsync();
         return Saved($"{group.Title()} added on {session.When()} in {room.Name}.", check, session.Id);
     }

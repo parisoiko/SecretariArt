@@ -97,7 +97,7 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
         int taken = await db.Bookings.CountAsync(b => b.SessionId == sessionId && b.Date == date && b.CancelledAt == null);
         if (taken >= Places(session))
         {
-            return ServiceResult.Fail($"{name} is full ({Places(session)} places). Try another class.");
+            return ServiceResult.Fail($"{name} is full ({DisplayNames.Plural(Places(session), "place")}). Try another class.");
         }
 
         if (booking == null)
@@ -259,7 +259,7 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
         {
             ClassSession session = booking.Session!;
             notifications?.Add([booking.StudentId], session.OrganizationId,
-                $"{names[session.OrganizationId]}: Your check-in to {ClassName(session, booking.Date)} " +
+                $"{names[session.OrganizationId]}: your check-in to {ClassName(session, booking.Date)} " +
                 $"was cancelled because {why}. You won't be billed for it: check in to another class on your Schedule.",
                 "/schedule?tab=book");
         }

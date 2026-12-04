@@ -180,7 +180,7 @@ public sealed class AdministrationServiceTests : IDisposable
         ServiceResult elsewhere = await _classrooms.CreateAsync(_otherOrg, Room("Studio A"));
 
         Assert.False(duplicate.Succeeded);
-        Assert.Equal("There's already a classroom called studio a.", duplicate.Error);
+        Assert.Equal("There's already a classroom called Studio A.", duplicate.Error);
         Assert.Equal(nameof(ClassroomInput.Name), duplicate.Field);
         Assert.True(elsewhere.Succeeded);
     }
@@ -252,11 +252,20 @@ public sealed class AdministrationServiceTests : IDisposable
     {
         // Greek capitals drop the accent: "ΧΑΡΑΚΤΙΚΗ" is the same room as "Χαρακτική" (QA, M1).
         await _classrooms.CreateAsync(_org, Room("Χαρακτική"));
-        Assert.Equal("There's already a classroom called ΧΑΡΑΚΤΙΚΗ.", (await _classrooms.CreateAsync(_org, Room("ΧΑΡΑΚΤΙΚΗ"))).Error);
+        Assert.Equal("There's already a classroom called Χαρακτική.", (await _classrooms.CreateAsync(_org, Room("ΧΑΡΑΚΤΙΚΗ"))).Error);
         Assert.False((await _classrooms.CreateAsync(_org, Room("χαρακτικη"))).Succeeded);
 
         await AddCourseAsync("Θέατρο Δρόμου");
         Assert.False((await _courses.CreateAsync(_org, Course("ΘΕΑΤΡΟ ΔΡΟΜΟΥ"))).Succeeded);
+
+        // The refusal names what exists, not what was typed (QA, W1): "solfege" isn't a course anywhere.
+        int solfege = await AddCourseAsync("Solfège");
+        Assert.Equal("There's already a course called Solfège.", (await _courses.CreateAsync(_org, Course("solfege"))).Error);
+        await _courses.CreateBundleAsync(_org, new BundleInput("Foundation", null, [solfege]));
+        Assert.Equal("There's already a bundle called Foundation.",
+            (await _courses.CreateBundleAsync(_org, new BundleInput("foundation ", null, [solfege]))).Error);
+        await AddGroupAsync(solfege, "B");
+        Assert.Equal("Solfège already has a group called B.", (await _courses.CreateGroupAsync(_org, solfege, new GroupInput(" b ", 10, null))).Error);
 
         Assert.True(TextMatch.Contains("Άννα Γεωργίου", "ΓΕΩΡΓΙΟΥ"));
         Assert.True(TextMatch.Contains("Άννα Γεωργίου", "αννα"));
@@ -306,7 +315,7 @@ public sealed class AdministrationServiceTests : IDisposable
 
         ServiceResult duplicate = await _courses.CreateGroupAsync(_org, courseId, new GroupInput("a", 10, null));
 
-        Assert.Equal("Acting I already has a group called a.", duplicate.Error);
+        Assert.Equal("Acting I already has a group called A.", duplicate.Error);
         Assert.Equal(nameof(GroupInput.Name), duplicate.Field);
     }
 
@@ -391,7 +400,7 @@ public sealed class AdministrationServiceTests : IDisposable
         ServiceResult full = await _enrolments.EnrolAsync(_org, second.Id, a);
         ServiceResult moved = await _enrolments.EnrolAsync(_org, first.Id, b);
 
-        Assert.StartsWith("Group A of Acting I is full (1 places)", full.Error);
+        Assert.StartsWith("Group A of Acting I is full (1 place)", full.Error);
         Assert.Equal("first Test moved from group A to group B of Acting I.", moved.Message);
         Assert.Equal(b, _db.Enrolments.AsNoTracking().Single().GroupId);
     }
@@ -455,6 +464,21 @@ public sealed class AdministrationServiceTests : IDisposable
         Assert.StartsWith("Group A has 2 free places; you chose 3 new students.", tooMany.Error);
         Assert.Equal("2 students added to Acting I, group A. 1 student already took the course and stayed in their group.", ok.Message);
         Assert.Equal(b, _db.Enrolments.AsNoTracking().Single(e => e.StudentId == s1.Id).GroupId);
+    }
+
+    [Fact]
+    public async Task AGroupOfOnePlace_SaysPlaceAndStudentInTheSingular()
+    {
+        int courseId = await AddCourseAsync("Acting I");
+        int a = await AddGroupAsync(courseId, "A", capacity: 1);
+        await _enrolments.EnrolAsync(_org, AddMember("first", _org, MembershipRole.Student).Id, a);
+        ApplicationUser second = AddMember("second", _org, MembershipRole.Student);
+
+        ServiceResult full = await _enrolments.EnrolAsync(_org, second.Id, a);
+        ServiceResult tooMany = await _enrolments.EnrolManyAsync(_org, a, [second.Id]);
+
+        Assert.Equal("Group A of Acting I is full (1 place). Choose another group or raise its places.", full.Error);
+        Assert.Equal("Group A has 0 free places; you chose 1 new student. Raise its places or choose fewer.", tooMany.Error);
     }
 
     [Fact]

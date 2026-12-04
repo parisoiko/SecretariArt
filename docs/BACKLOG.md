@@ -1,21 +1,9 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 3 Dec 2026 (milestone 7 closed; next: plain messages, then B6).
+records them. Updated 4 Dec 2026 (milestone 8 closed; next: B6).
 
-## Now: milestone 8, plain messages (proposed)
-Design: `docs/plans/2026-12-03-plain-messages.md` (three small steps, one QA run; open questions there).
-- **(a) A refusal that belongs to one field shows under that field.** When the service says no (a duplicate
-  classroom name, a one-off % out of range, an empty reason), today the message sits in a box at the top and the
-  field looks fine: Eleni has to work out which field it means, and a screen-reader user hears nothing at the field.
-  Refusals that belong to no field (timetable clashes) stay in the alert, and focus moves to it so it's read at once.
-  Source: owner's decision (2 Dec), follows B14.
-- **(b) Our own plain British English instead of .NET's and Identity's default messages**, including **B15**:
-  Register with "abc" shows only "The field Password must be a string with a minimum length of 8 and a maximum
-  length of 100." Every failing password rule should show as one message in our wording, so a new student fixes
-  the password in one go. Source: owner's decision (2 Dec), QA B15 (2 Dec).
-
-## Next
+## Now
 - **B6: remove a member from an organisation.** A school needs to take people off the list when they leave: a student
   who quit, a teacher who moved on. Today an admin can't. The owner chose to do it after M7. Still open (design
   needed): what happens to their enrolments, unpaid and future charges, upcoming classes and check-ins, a teacher's
@@ -30,6 +18,12 @@ Design: `docs/plans/2026-12-03-plain-messages.md` (three small steps, one QA run
   messages in one wording; that makes a later translation easier, but isn't its aim.)
 
 ## Decided / done
+- **Milestone 8 (plain messages): done.** Step 1 (refusals under their field on the setup pages), step 2 (payment
+  and organisation pages, the charge cards' refusals through a redirect), step 3 (our own wording, including B15).
+  QA run `qa/reports/2026-12-03-run.md` (round 38): W1–W5 fixed afterwards, with a typo and plural pass. Design:
+  `docs/plans/2026-12-03-plain-messages.md`. Source: owner's decision (2 Dec), QA.
+- W4: a named discount applies to a fee at most once. The same discount on everything and on one course is refused
+  either way round; on a course and on a bundle both can stand (a fee is one or the other). Source: QA W4.
 - **Milestone 7 (Blazor): done.** Steps 1–21, then 22 (field errors linked to their fields, B14), 22b (component
   tests, bUnit), 22c (docs), 22d (release checks, final QA run) and 22e (fixes, retest). Final run
   `qa/reports/2026-12-02-run.md`; retest `2026-12-03-run.md` confirmed B16–B19 fixed (B15 moved to milestone 8 on
