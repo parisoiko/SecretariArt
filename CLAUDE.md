@@ -68,8 +68,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Primary constructors for injection; `TimeProvider` for "now" (testable).
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
-  sliding windows on sign-in (My account shares it), registration and password recovery (per IP), invite codes, organisation requests and
-  timetable generation (per person). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
+  sliding windows on sign-in (My account shares it), registration and password recovery (per IP), invite codes, organisation requests,
+  timetable generation and removing members (per person). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
   (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*` (`Extensions/HostingExtensions.cs`),
   or every visitor shares the proxy's address. Tests raise the limits (`SecretariArtFactory.Limits`).
 - Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from files (the site's, jsdelivr), plus
@@ -89,7 +89,10 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `FormName` model loses Blazor's "value not valid" errors (the field comes back empty, so `[Required]` speaks): put
   `<PostedValueValidator Prefix="Input" />` in the EditForm (the property's name) and use `PostedInputNumber` for
   number boxes. Mark a select with number values `[Choice]`. Amounts are posted as text and read with `MoneyText`. After a post: `FlashMessageService` (a
-  protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); `returnUrl` only through `LocalUrls`.
+  protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); next-step links via `Flash.Success(http, text, links)` (cut to the cookie
+  budget); `returnUrl` only through `LocalUrls`. A form that some states hide: on a post, render an empty EditForm with
+  the same FormName there (otherwise Blazor answers 400). Checkbox lists: on a post, start from an empty model (nothing
+  ticked leaves `Input` null).
 - Refusals: one that belongs to one field names it (`ServiceResult.Fail(msg, nameof(XInput.Y))`) and the page shows it
   with `error = form.ShowRefusal(result, renames?)` (under the field, no alert); whole-form ones (clashes) go to
   `<FormAlert Message="@error" />`. Many rows at once (Prices): `ServiceResult.Fail(problems, error)` with
