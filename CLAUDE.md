@@ -32,6 +32,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - New organisations: requested by any user → approved by a platform admin (Identity role `PlatformAdmin`) → requester becomes Admin.
 - Joining: invite code / link (`/join/{code}`) → pending membership → an admin of that organisation approves.
   Leaving: `MembershipService.RemoveAsync` marks the row Removed (never delete a membership); joining again re-opens it as Pending.
+  A removed teacher comes off groups (classes stay, no teacher), course lists and availability there. One transaction
+  that claims the rows (Active → Removed, conditional update); race tests use `RemovalRaces.cs`.
 - Everything requires sign-in (fallback policy). Organisation admin pages use the `OrganizationAdmin` policy, which reads
   `{organizationId}` from the route: every admin route must contain it. Pages and endpoints read the organisation from
   the route only; the policy refuses a request whose form or query names another organisation.

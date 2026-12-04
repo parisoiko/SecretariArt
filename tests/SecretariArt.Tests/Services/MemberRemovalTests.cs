@@ -452,18 +452,19 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.Equal(status, MembershipOf(newcomer, _atelier, MembershipRole.Student).Status);
     }
 
-    [Theory]
-    [InlineData(MembershipRole.Teacher)]
-    [InlineData(MembershipRole.Admin)]
-    public async Task Remove_TeacherAndAdminSides_AreNotBuiltYet(MembershipRole role)
+    [Fact]
+    public async Task Remove_TheAdminSide_IsNotBuiltYet_EvenTickedWithAnotherRole()
     {
         ApplicationUser person = AddUser("person");
-        Member(person, _atelier, role);
+        Member(person, _atelier, MembershipRole.Admin);
+        Member(person, _atelier, MembershipRole.Student);
 
-        ServiceResult result = await _memberships.RemoveAsync(_atelier, person.Id, [role], _admin.Id);
+        ServiceResult result = await _memberships.RemoveAsync(_atelier, person.Id, [MembershipRole.Admin, MembershipRole.Student], _admin.Id);
 
         Assert.False(result.Succeeded);
-        Assert.Equal(MembershipStatus.Active, MembershipOf(person, _atelier, role).Status);
+        Assert.Equal(MembershipService.RolesField, result.Field);
+        Assert.Equal(MembershipStatus.Active, MembershipOf(person, _atelier, MembershipRole.Admin).Status);
+        Assert.Equal(MembershipStatus.Active, MembershipOf(person, _atelier, MembershipRole.Student).Status);
     }
 
     // ---- The two gaps the design found ----
@@ -549,39 +550,63 @@ public sealed class MemberRemovalTests : IDisposable
     public async Task TwoAdminsRemovingAtOnce_TheSecondIsToldTheyWereAlreadyRemoved()
     {
         await SeptemberAsync();
-        // The other admin's removal lands while this one is cancelling her check-ins (between its reads and its save).
+        // The other admin's removal lands after this one's checks, just before it claims her membership.
         await using var otherDb = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         var otherNotifications = new NotificationService(otherDb, _clock);
         var other = new MembershipService(otherDb, _clock, otherNotifications, new BillingService(otherDb, otherNotifications, _clock));
-        var racing = new RacingNotifications(async () =>
-            Assert.True((await other.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id)).Succeeded));
-        var slower = new MembershipService(_db, _clock, racing, _billing);
+        await using var slowerDb = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection)
+            .AddInterceptors(new RaceBeforeTransaction(async () =>
+                Assert.True((await other.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id)).Succeeded)))
+            .Options);
+        var slowerNotifications = new NotificationService(slowerDb, _clock);
+        var slower = new MembershipService(slowerDb, _clock, slowerNotifications, new BillingService(slowerDb, slowerNotifications, _clock));
+        DateTime firstAt = _clock.GetUtcNow().UtcDateTime;
 
-        ServiceResult result = await slower.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id);
+        ServiceResult result = await slower.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], "second-admin");
 
         Assert.False(result.Succeeded);
         Assert.Equal("maria Test was already removed as a student.", result.Error);
-        Assert.Equal(MembershipStatus.Removed, MembershipOf(_maria, _atelier, MembershipRole.Student).Status);
+        Membership removed = MembershipOf(_maria, _atelier, MembershipRole.Student);
+        Assert.Equal(MembershipStatus.Removed, removed.Status);
+        Assert.Equal((firstAt, _admin.Id), (removed.RemovedAt, removed.RemovedById));
+        // The first removal's work only: one charge for the class she attended, one check-in notice.
+        Assert.Single(ChargesOf(_atelier), c => c.Key!.StartsWith("PR:"));
+        Assert.Single(await _db.Notifications.AsNoTracking().Where(n => n.UserId == _maria.Id).ToListAsync());
     }
 
-    // Runs the other removal the first time a notification is added, then does nothing.
-    private sealed class RacingNotifications(Func<Task> race) : INotificationService
+    [Fact]
+    public async Task AnotherChangeDuringTheRemoval_UndoesIt_AndAsksToTryAgain()
     {
-        private bool _raced;
-
-        public void Add(IEnumerable<string> userIds, int organizationId, string text, string? url)
-        {
-            if (!_raced)
+        await SeptemberAsync();
+        // Her discount is deleted elsewhere a moment before this removal saves (inside its transaction).
+        await using var raceDb = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection)
+            .AddInterceptors(new RaceBeforeSave(async context =>
             {
-                _raced = true;
-                race().GetAwaiter().GetResult();
-            }
-        }
+                // The first save is billing's (the class she attended); the race comes on the removal's own one.
+                if (!context.ChangeTracker.Entries<StudentDiscount>().Any())
+                {
+                    return false;
+                }
+                await context.Set<StudentDiscount>().Where(d => d.StudentId == _maria.Id && d.OrganizationId == _atelier).ExecuteDeleteAsync();
+                return true;
+            }))
+            .Options);
+        var notifications = new NotificationService(raceDb, _clock);
+        var memberships = new MembershipService(raceDb, _clock, notifications, new BillingService(raceDb, notifications, _clock));
+        var chargesBefore = ChargesOf(_atelier);
 
-        public Task<int> UnreadCountAsync(string userId) => Task.FromResult(0);
-        public Task<bool> HasAnyAsync(string userId) => Task.FromResult(false);
-        public Task<List<Notification>> GetAsync(string userId, int take = 50) => Task.FromResult(new List<Notification>());
-        public Task MarkAllReadAsync(string userId) => Task.CompletedTask;
+        ServiceResult result = await memberships.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id);
+
+        Assert.False(result.Succeeded);
+        Assert.Equal("Something changed at the same moment; try again.", result.Error);
+        // All of it undone: still a student, still enrolled, no charge made at the removal, nobody told.
+        Membership membership = MembershipOf(_maria, _atelier, MembershipRole.Student);
+        Assert.Equal((MembershipStatus.Active, (DateTime?)null), (membership.Status, membership.RemovedAt));
+        Assert.True(await _db.Enrolments.AnyAsync(e => e.OrganizationId == _atelier && e.StudentId == _maria.Id));
+        Assert.Equal(chargesBefore, ChargesOf(_atelier));
+        Assert.False(await _db.Notifications.AnyAsync(n => n.UserId == _maria.Id));
+        // And trying again works.
+        Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
     }
 
     [Fact]

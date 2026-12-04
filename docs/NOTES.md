@@ -38,6 +38,20 @@ without being told where. Other schools' names stay private.
   only, so a crafted post can't bring a removed person straight back.
 - A removed student keeps **My payments** (its link and Home's payments due) while they have charges anywhere, so the
   office can still be paid, and keeps their notifications. Everything else about that school goes from their pages.
+- A removed teacher comes off every group they teach there (the classes stay, shown as "no teacher yet", and the admin
+  is told how many groups need one), off the courses' teacher lists, and their availability there goes. Their other
+  schools see nothing change, except that a clash warning their classes there caused disappears. Nobody is notified yet.
+- **A removal is all or nothing** (`RemoveAsync`, one transaction). Billing runs first, because it needs the
+  membership still Active. Then the rows are *claimed* with one conditional update (Active → Removed, straight in the
+  database). If two admins remove the same person at once, the second update waits for the first and finds nothing
+  Active, so only one goes ahead and the other is told they were already removed. Any other change under the removal
+  (the teacher edits their availability, someone saves the course) undoes the lot, claim and charges included, with
+  "Something changed at the same moment; try again."
+- **Accepted gap:** a group or course form saved at exactly the same instant, having read the teacher before the
+  removal committed, can put them back on a group. The group then names someone who isn't a teacher there until an
+  admin picks another; they get no access back. Locking every group and course a removal might touch would cost more
+  than this rare double edit is worth. Likewise a stored timetable draft may still give a gap reason naming the
+  removed teacher; the draft stays usable, and its groups simply have no teacher yet.
 - Identity roles are used for one thing only: `PlatformAdmin`. Everything per-organisation is data, not roles, so it can be
   queried and shown ("pending since 3 Nov") instead of being buried in claims.
 
@@ -318,6 +332,11 @@ cursor lands on it.
 
 - **Service tests** run against SQLite in memory, a fresh database for each test, with a fake `TimeProvider`, so
   "the 5th of next month" is a fixed date.
+- **Races made repeatable:** two admins at the same moment can't be timed by hand, so `Services/RemovalRaces.cs` has two
+  EF Core interceptors (hooks that run inside the save) that make the other request happen at a chosen point of a
+  removal: `RaceBeforeTransaction` (after the checks, before the claim) and `RaceBeforeSave` (inside the transaction,
+  just before saving). The removal tests use them to show that one of two admins wins and that a change mid-removal
+  undoes everything.
 - **Component tests** use bUnit (`tests/SecretariArt.Tests/Components/`): one island rendered on its own in a test
   renderer, then clicked or typed in. They cover what only the running island does (the Rules summary following the
   fields, the people filter, the payment toggles, the copy button with a faked clipboard) and the live clash check's

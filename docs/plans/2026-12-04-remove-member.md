@@ -107,7 +107,7 @@ on the diff.
    Close the two gaps (Approve refuses Removed; Home's requests leave it out). Tests: charges untouched, no new
    monthly fee next run, past check-ins still billed, upcoming ones cancelled (the check-in notice as today), My
    payments still shows the school, other organisations' rows untouched.
-2. **A teacher's side.** Groups unassigned automatically (Q3), off courses' teacher lists, availability deleted.
+2. **A teacher's side.** (Done 4 Dec; removal runs in one transaction with a conditional claim.) Groups unassigned automatically (Q3), off courses' teacher lists, availability deleted.
    Tests include Dimitra: removed as Athens teacher, her Patras enrolments and clash warnings change as expected and
    nothing at Patras is written.
 3. **The remove page.** `admin/{organizationId}/members/{userId}/remove`: the person, a tick per role they hold here

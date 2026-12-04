@@ -110,4 +110,34 @@ public class MemberRemovalFlowTests(SecretariArtFactory factory)
         Assert.Contains("This request has already been handled.", WebUtility.HtmlDecode(await post.Content.ReadAsStringAsync()));
         Assert.Equal(MembershipStatus.Removed, factory.Query(db => db.Memberships.Single(x => x.Id == membershipId).Status));
     }
+
+    // B6 step 2: a removed teacher's availability goes, the page stops offering the school, and the same post is refused.
+    [Fact]
+    public async Task ARemovedTeacher_LosesTheirAvailabilityThere_AndCanNoLongerPostIt()
+    {
+        HttpClient teacher = factory.CreateBrowser();
+        string email = await teacher.RegisterNewUserAsync("Stelios");
+        await teacher.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Teacher) });
+        Membership request = factory.Query(db => db.Memberships.Single(m => m.User!.Email == email));
+        string eleniId = factory.Query(db => db.Users.Single(u => u.Email == Eleni).Id);
+        using IServiceScope scope = factory.Services.CreateScope();
+        var memberships = scope.ServiceProvider.GetRequiredService<IMembershipService>();
+        Assert.True((await memberships.ApproveAsync(Athens, request.Id)).Succeeded);
+        Dictionary<string, string> slot = new()
+        {
+            ["OrganizationId"] = Athens.ToString(), ["Day"] = nameof(DayOfWeek.Wednesday), ["From"] = "15:00", ["To"] = "19:00",
+        };
+        HttpResponseMessage saved = await teacher.SubmitFormAsync("/schedule?tab=availability", "/schedule/availability", slot);
+        Assert.Contains("Saved: Wednesday 15:00–19:00.", WebUtility.HtmlDecode(await saved.Content.ReadAsStringAsync()));
+        Assert.Contains($"id=\"availability-{Athens}\"", await teacher.GetStringAsync("/schedule?tab=availability"));
+
+        ServiceResult removed = await memberships.RemoveAsync(Athens, request.UserId, [MembershipRole.Teacher], eleniId);
+        Assert.True(removed.Succeeded, removed.Error);
+
+        Assert.Equal(0, factory.Query(db => db.TeacherAvailability.Count(a => a.TeacherId == request.UserId)));
+        Assert.DoesNotContain($"id=\"availability-{Athens}\"", await teacher.GetStringAsync("/schedule?tab=availability"));
+        HttpResponseMessage refused = await teacher.SubmitFormAsync("/schedule?tab=availability", "/schedule/availability", slot);
+        Assert.Contains(AvailabilityService.NotATeacher, WebUtility.HtmlDecode(await refused.Content.ReadAsStringAsync()));
+        Assert.Equal(0, factory.Query(db => db.TeacherAvailability.Count(a => a.TeacherId == request.UserId)));
+    }
 }
