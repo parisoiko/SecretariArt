@@ -52,6 +52,17 @@ without being told where. Other schools' names stay private.
   admin picks another; they get no access back. Locking every group and course a removal might touch would cost more
   than this rare double edit is worth. Likewise a stored timetable draft may still give a gap reason naming the
   removed teacher; the draft stays usable, and its groups simply have no teacher yet.
+- **The remove page** (`Components/Pages/Admin/MemberRemove.razor`, Members' *Remove…* on each row): a tick per role
+  they hold here, all ticked to start with, and under each what it takes with it (`PreviewRemovalAsync`). After the
+  removal, Members' message links to what's left to do: their payments if they owe, and each course whose groups need
+  a teacher. Members lists who was removed, as what, when and by whom (the latest 20, "the latest 20 of 26" beyond
+  that). Admins can't be removed yet, so someone who is only an admin has no link. Two form details:
+  - A post for someone with nothing left to remove (a second click, an old tab) still finds a form of the same name,
+    empty, that sends the admin back to Members with a message. Without it, Blazor answers 400, because it only takes a
+    post for a form the page renders.
+  - A post with no box ticked sends no `Input.Roles` at all, so `Input` stays null. On a post the page starts from an
+    empty model, never the default ticks, which would remove every role nobody chose. The service then refuses it,
+    under the boxes: "Tick the roles to remove."
 - Identity roles are used for one thing only: `PlatformAdmin`. Everything per-organisation is data, not roles, so it can be
   queried and shown ("pending since 3 Nov") instead of being buried in claims.
 
@@ -166,7 +177,8 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   once, and links built from a configured `Email:PublicUrl`, so a forged `Host` header can't point a reset link at someone
   else's site.
 - **Rate limits** (`Extensions/RateLimiting.cs`): a global flood guard, plus sliding windows for sign-in, registration and
-  password recovery (per IP), and for invite codes, organisation requests and timetable generation (per person). Since
+  password recovery (per IP), and for invite codes, organisation requests, timetable generation and removing members
+  (per person; 30 in 10 minutes, so a script or a stolen admin session can't empty a school in seconds). Since
   milestone 8, My account's posts share sign-in's window: changing your password means typing the current one, so it
   could be used to guess it.
 - **Browser headers** (`Extensions/SecurityHeaders.cs`): a Content Security Policy that runs scripts only from
@@ -252,6 +264,12 @@ read it: `refusal.For(formId)` (only this charge's form), `MessageFor(field)`, `
 characters and each typed value to 200 (`FieldRefusals.Cut`, which never cuts a two-part character such as an emoji in
 half), and the JSON keeps Greek letters as they are rather than escaping each to six bytes (a backslash, `u` and four
 hex digits). That is safe because the cookie is encrypted and never written into HTML. The worst case stays under 4 KB.
+
+**Links under a message** (B6). `FlashMessageService.Success(http, text, links)` leaves a success message with
+`FlashLink`s (text and a site address; anything not local is dropped). A teacher with many groups could make that
+cookie too big, so the JSON has a budget, `MaxJsonBytes` (2,400 bytes, about 3.3 KB once encrypted and encoded): links
+are dropped from the end until it fits, and the message ends "and 3 more" (`TakeMoreLinks`). A budget in bytes rather
+than a number of links, because Greek letters take two bytes each.
 
 **What stays a flash message.** Buttons with no fields to fix: deleting a discount or a payment, Didn't come, Check in
 and Cancel, approvals, a new invite code. There's no field to put the message under, so it goes at the top. Some

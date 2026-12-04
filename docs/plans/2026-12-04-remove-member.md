@@ -110,7 +110,7 @@ on the diff.
 2. **A teacher's side.** (Done 4 Dec; removal runs in one transaction with a conditional claim.) Groups unassigned automatically (Q3), off courses' teacher lists, availability deleted.
    Tests include Dimitra: removed as Athens teacher, her Patras enrolments and clash warnings change as expected and
    nothing at Patras is written.
-3. **The remove page.** `admin/{organizationId}/members/{userId}/remove`: the person, a tick per role they hold here
+3. **The remove page.** (Done 4 Dec; flash messages can carry links, one per course.) `admin/{organizationId}/members/{userId}/remove`: the person, a tick per role they hold here
    (all ticked; Q2), the preview of what each ticked role takes with it, Remove. No reason field (Q6). People table
    rows gain a "Remove…" link (the island gets a plain URL per row, no server types). Flash summary with links
    (their payments page, the groups needing a teacher); post/redirect/get. Members' "Removed" list (who, which

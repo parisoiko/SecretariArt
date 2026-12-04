@@ -160,3 +160,31 @@ public class MyAccountLimitTests(MyAccountLimitFactory factory) : IClassFixture<
         Assert.Equal(HttpStatusCode.OK, (await browser.GetAsync("/account/profile")).StatusCode);
     }
 }
+
+public class MemberChangesLimitFactory() : TinyLimitFactory("MemberChanges", 2);
+
+// Removing people (B6): opening the remove page doesn't count, posting it does. The posts here tick nothing, so they
+// are refused and nobody is removed.
+public class MemberChangesLimitTests(MemberChangesLimitFactory factory) : IClassFixture<MemberChangesLimitFactory>
+{
+    [Fact]
+    public async Task RemovingOverAndOver_IsStopped_ButOpeningThePageIsNot()
+    {
+        HttpClient admin = factory.CreateBrowser();
+        await admin.SignInAsync("eleni@demo.secretariart.app");
+        int athens = factory.Query(db => db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id);
+        string giorgos = factory.Query(db => db.Users.Single(u => u.Email == "giorgos@demo.secretariart.app").Id);
+        string page = $"/admin/{athens}/members/{giorgos}/remove";
+
+        for (int i = 0; i < 4; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(page)).StatusCode);
+        }
+        Dictionary<string, string> nothingTicked = new() { ["_handler"] = "remove-member" };
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await admin.SubmitFormAsync(page, page, nothingTicked)).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await admin.SubmitFormAsync(page, page, nothingTicked)).StatusCode);
+    }
+}

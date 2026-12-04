@@ -123,7 +123,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             .Where(m => m.OrganizationId == organizationId && m.Role == MembershipRole.Student && m.RemovedAt != null &&
                         (studentId == null || m.UserId == studentId))
             .Select(m => new { m.UserId, m.RemovedAt }).ToListAsync())
-        .ToDictionary(m => m.UserId, m => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(m.RemovedAt!.Value, DateTimeKind.Utc), SchoolTime.Zone));
+        .ToDictionary(m => m.UserId, m => m.RemovedAt!.Value.ToSchoolTime());
 
     // Needs the check-in's Session loaded; a class taken off the timetable since counts from the start of its day.
     private static bool Settled(Dictionary<string, DateTime> settled, Booking booking) =>

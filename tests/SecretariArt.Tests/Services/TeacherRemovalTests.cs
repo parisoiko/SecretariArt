@@ -401,7 +401,7 @@ public sealed class TeacherRemovalTests : IDisposable
         Assert.Null(preview.Student);
         Assert.NotNull(preview.Teacher);
         Assert.Equal(
-            [new TaughtGroup(_actingA.Id, _actingA.CourseId, "Acting (group A)", 1), new TaughtGroup(_actingB.Id, _actingB.CourseId, "Acting (group B)", 0)],
+            [new TaughtGroup(_actingA.Id, _actingA.CourseId, "Acting", "Acting (group A)", 1), new TaughtGroup(_actingB.Id, _actingB.CourseId, "Acting", "Acting (group B)", 0)],
             preview.Teacher.Groups);
         // Not the Lyceum's Mime course or availability.
         Assert.Equal(1, preview.Teacher.Courses);

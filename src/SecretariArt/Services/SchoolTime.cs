@@ -11,6 +11,10 @@ public static class SchoolTime
 
     public static DateOnly SchoolToday(this TimeProvider clock) => DateOnly.FromDateTime(clock.SchoolNow());
 
+    // A moment stored in UTC (when someone was removed, say) as the school's wall-clock time.
+    public static DateTime ToSchoolTime(this DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
+
     public static DateOnly FirstOfMonth(this DateOnly date) => new(date.Year, date.Month, 1);
 
     // The given day of the month, or its last day in a shorter month.

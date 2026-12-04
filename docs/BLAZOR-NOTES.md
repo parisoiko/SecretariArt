@@ -1954,6 +1954,36 @@ ours, so it passed. The QA tester noticed it was the wrong message of ours. `Pla
 "Enter a whole number." on the named forms (`PaymentSettings_AnUnreadableNumber_GetsOneMessageInOurWords`,
 `OtherNamedForms_AnUnreadableValue_GetsOneMessageInOurWords`).
 
+### Found later: two form traps on the remove page (B6)
+`Components/Pages/Admin/MemberRemove.razor` has one form, `remove-member`: a tick per role. Two things about static
+forms showed up there.
+
+**1. Blazor only takes a post for a form it renders.** When a post arrives, Blazor renders the page and looks for the
+`EditForm` whose `FormName` matches the post. No such form, no handler: the answer is a bare **400 Bad Request**. So a
+page that hides its form in some state breaks any post made in that state. Here: the admin clicks Remove twice, or
+posts from an old tab, and the person no longer holds a role here. The fix renders an empty form of the same name, only
+on a post, whose handler says what happened and goes back to Members:
+```razor
+@if (HttpMethods.IsPost(HttpContext.Request.Method))
+{
+    <EditForm Model="Input" FormName="remove-member" OnSubmit="NoOneHere" method="post" />
+}
+```
+In MVC this never came up: a post went to the controller's `[HttpPost]` action whatever the view had shown.
+
+**2. Nothing ticked means no model at all.** A browser posts only ticked boxes. With none ticked there's no
+`Input.Roles` in the post, so form mapping (Blazor's model binding) has nothing to fill, and `Input` stays **null**,
+just as on a first GET. The usual `Input ??= new() { … }` would then put back the default ticks, every role, and
+remove what nobody chose. So the page tells the two apart:
+```csharp
+Input ??= posted ? new RemoveMemberViewModel() : new RemoveMemberViewModel { Roles = removable.ToList() };
+```
+The empty list reaches the service, which says "Tick the roles to remove." under the boxes. MVC's model binding
+always made a model for a post action's parameter, so an empty list was the natural result there.
+
+**The rule:** on a page with a form, ask "what if a post arrives when this form isn't shown?" and "what if the post
+carries none of the model's fields?" Both are covered in `Integration/MemberRemovePageTests.cs`.
+
 ### Where to go next
 - **Closing the milestone (done).** 22d: release checks (production mode locally: `/health`, the headers, WebAssembly
   under the CSP; the Docker image built in CI with both projects). 22e: the final QA run (round 37), its fixes and the

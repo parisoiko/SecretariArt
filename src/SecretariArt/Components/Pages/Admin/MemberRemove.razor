@@ -1,0 +1,238 @@
+@page "/admin/{OrganizationId:int}/members/{UserId}/remove"
+@inherits OrganizationPage
+@attribute [EnableRateLimiting(RateLimitPolicies.MemberChanges)]
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.RateLimiting
+@using SecretariArt.Extensions
+@inject IMembershipService Memberships
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Removing a person from this organisation (B6 step 3): a tick per role they hold here, all ticked to start with (the
+    owner's decision, Q2), and under each what it takes with it, read from MembershipService.PreviewRemovalAsync. The
+    removal itself is MembershipService.RemoveAsync; this page only asks, shows and reports. No reason is typed (Q6).
+    The person comes from the route and must hold a role here now: anyone else is "not found", whichever organisation
+    they belong to. Admins can't be removed yet (step 7): an admin's role is listed, without a tick.
+*@
+
+@if (!Loaded || Input == null)
+{
+    return;
+}
+@if (preview == null)
+{
+    @* A post for someone who holds no role here (a second click on Remove, or a crafted post): Blazor only takes a
+       post for a form it renders, so the form is here, empty, and its handler sends the admin back to Members. On a
+       GET the page is "not found" instead. *@
+    if (HttpMethods.IsPost(HttpContext.Request.Method))
+    {
+        <EditForm Model="Input" FormName="remove-member" OnSubmit="NoOneHere" method="post" />
+    }
+    return;
+}
+
+<PageTitle>Remove @preview.Person.FullName · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="@($"Remove {preview.Person.FullName}")"
+              Intro="Tick the roles they no longer have here. Under each is what goes with it; nothing changes until you press Remove." />
+
+<div class="narrow">
+    <div class="form-card remove-person">
+        <div class="request-main mb-3">
+            <span class="avatar avatar-lg" aria-hidden="true">@preview.Person.Initials</span>
+            <div class="request-who">
+                <p class="mb-0 fw-semibold">
+                    <span lang="@preview.Person.FullName.Language()">@preview.Person.FullName</span>
+                    @foreach (MembershipRole role in preview.Roles)
+                    {
+                        <RoleBadge Role="role" />
+                    }
+                </p>
+                <p class="request-meta mb-0"><EmailText Value="@preview.Person.Email" /></p>
+            </div>
+        </div>
+
+        @if (removable.Count == 0)
+        {
+            <p class="mb-3">@preview.Person.FirstName is an admin here. Admins can't be removed yet.</p>
+            <a class="btn btn-outline-secondary" href="@MembersUrl">Back to Members</a>
+            @* A post here (a second click after removing their other role, or a crafted one): as when nobody is left,
+               the form must be rendered for Blazor to take the post. The service says why nothing happens. *@
+            if (HttpMethods.IsPost(HttpContext.Request.Method))
+            {
+                <EditForm Model="Input" FormName="remove-member" OnSubmit="NothingToRemoveAsync" method="post" />
+            }
+        }
+        else
+        {
+            <EditForm Model="Input" FormName="remove-member" OnValidSubmit="RemoveAsync" method="post" novalidate>
+                <PostedValueValidator Prefix="Input" />
+                @* Something that isn't about the ticks (another admin removed them a moment ago): above the form. *@
+                <FormAlert Message="@error" />
+                <fieldset class="mb-3">
+                    <legend class="form-label fw-semibold">Remove them as</legend>
+                    @foreach (MembershipRole role in removable)
+                    {
+                        string id = $"role-{role.LowerName()}";
+                        <div class="remove-role">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="@id" name="Input.Roles" value="@role"
+                                       checked="@Input.Roles.Contains(role)" aria-invalid="@context.Invalid(() => Input.Roles)"
+                                       aria-describedby="@($"roles-error {id}-effects")" />
+                                <label class="form-check-label fw-medium" for="@id">@role</label>
+                            </div>
+                            <ul class="remove-effects" id="@id-effects">
+                                @foreach (string effect in Effects(role))
+                                {
+                                    <li>@effect</li>
+                                }
+                                @if (role == MembershipRole.Teacher && preview.Teacher is { Groups.Count: > 0 } teacher)
+                                {
+                                    <li>
+                                        @DisplayNames.Plural(teacher.Groups.Count, "group needs", "groups need") a new teacher; their classes stay on the timetable:
+                                        <ul>
+                                            @foreach (TaughtGroup group in teacher.Groups)
+                                            {
+                                                <li>@group.Title, @DisplayNames.Plural(group.WeeklyClasses, "class", "classes") a week</li>
+                                            }
+                                        </ul>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                    <FieldMessage For="() => Input.Roles" Id="roles-error" />
+                </fieldset>
+                @if (preview.Roles.Contains(MembershipRole.Admin))
+                {
+                    <p class="form-text">They stay an admin here.</p>
+                }
+                <button type="submit" class="btn btn-danger">Remove</button>
+                <a class="btn btn-link" href="@MembersUrl">Cancel</a>
+            </EditForm>
+        }
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    [Parameter] public string UserId { get; set; } = "";
+
+    [SupplyParameterFromForm] private RemoveMemberViewModel? Input { get; set; }
+
+    private RemovalPreview? preview;
+    // The roles this page can take away: all they hold here but Admin (B6 step 7).
+    private List<MembershipRole> removable = [];
+    private string? error;
+
+    private string MembersUrl => $"admin/{OrganizationId}/members";
+
+    // The person, if they hold a role in this organisation now; the preview reads only this organisation's rows.
+    protected override async Task LoadAsync()
+    {
+        preview = await Memberships.PreviewRemovalAsync(OrganizationId, UserId);
+        bool posted = HttpMethods.IsPost(HttpContext.Request.Method);
+        if (preview == null)
+        {
+            if (!posted)
+            {
+                Navigation.NotFound();
+            }
+            Input ??= new RemoveMemberViewModel();
+            return;
+        }
+        removable = preview.Roles.Where(r => r != MembershipRole.Admin).ToList();
+        // Every role ticked to start with (Q2). A post with nothing ticked sends no Input.Roles at all, so Blazor makes
+        // no model: that's an empty one, never the default ticks.
+        Input ??= posted ? new RemoveMemberViewModel() : new RemoveMemberViewModel { Roles = removable.ToList() };
+    }
+
+    // Back to Members, saying only that there's no one to remove, whoever it was.
+    private void NoOneHere()
+    {
+        Flash.Problem(HttpContext, "There's no one to remove there: they may have been removed already.");
+        Navigation.NavigateTo(MembersUrl);
+    }
+
+    // A post for someone left with only the Admin role here: the service refuses it ("already removed as a teacher",
+    // "An admin can't be removed yet."), and that goes back to Members.
+    private async Task NothingToRemoveAsync()
+    {
+        string me = (await AuthenticationState).User.UserId()!;
+        Flash.Report(HttpContext, await Memberships.RemoveAsync(OrganizationId, UserId, Input!.Roles, me));
+        Navigation.NavigateTo(MembersUrl);
+    }
+
+    // What a role takes with it, as plain lines (a teacher's groups are listed after these).
+    private IEnumerable<string> Effects(MembershipRole role)
+    {
+        if (role == MembershipRole.Student && preview!.Student is { } student)
+        {
+            yield return student.Enrolments == 0
+                ? "They aren't in any group."
+                : $"{DisplayNames.Plural(student.Enrolments, "place in a group ends", "places in groups end")}.";
+            if (student.UpcomingCheckIns > 0)
+            {
+                yield return $"{DisplayNames.Plural(student.UpcomingCheckIns, "upcoming check-in is", "upcoming check-ins are")} cancelled, and they're told.";
+            }
+            if (student.Discounts > 0)
+            {
+                yield return $"{DisplayNames.Plural(student.Discounts, "discount goes", "discounts go")}.";
+            }
+            yield return "No new monthly fees are made for them.";
+            yield return student.Owed > 0
+                ? $"{DisplayNames.Money(student.Owed)} still owed stays in the books, and on their own payments page."
+                : "They owe nothing here.";
+        }
+        else if (role == MembershipRole.Teacher && preview!.Teacher is { } teacher)
+        {
+            if (teacher.Groups.Count == 0)
+            {
+                yield return "They don't teach any group here.";
+            }
+            if (teacher.Courses > 0)
+            {
+                yield return $"They come off the teacher list of {DisplayNames.Plural(teacher.Courses, "course")}.";
+            }
+            if (teacher.AvailabilitySlots > 0)
+            {
+                yield return $"{DisplayNames.Plural(teacher.AvailabilitySlots, "period", "periods")} of availability they posted here {(teacher.AvailabilitySlots == 1 ? "is" : "are")} deleted.";
+            }
+        }
+    }
+
+    private async Task RemoveAsync(EditContext form)
+    {
+        RemovalPreview before = preview!;
+        string me = (await AuthenticationState).User.UserId()!;
+        ServiceResult result = await Memberships.RemoveAsync(OrganizationId, UserId, Input!.Roles, me);
+        if (!result.Succeeded)
+        {
+            error = form.ShowRefusal(result);
+            return;
+        }
+
+        // What to do next: take what they owe, and give their groups a teacher. From the preview this page showed,
+        // as the removal has now cleared both from the person.
+        var links = new List<FlashLink>();
+        if (Input.Roles.Contains(MembershipRole.Student) && before.Student is { Owed: > 0 } student)
+        {
+            links.Add(new($"Their payments ({DisplayNames.Money(student.Owed)} owed)",
+                $"/admin/{OrganizationId}/payments/students/{Uri.EscapeDataString(UserId)}"));
+        }
+        if (Input.Roles.Contains(MembershipRole.Teacher) && before.Teacher is { } teacher)
+        {
+            // One link per course: its page is where each of its groups gets a teacher.
+            links.AddRange(teacher.Groups.GroupBy(g => g.CourseId).Select(course => new FlashLink(
+                course.Count() == 1
+                    ? $"{course.First().Title}: choose a teacher"
+                    : $"{course.First().CourseName}: choose a teacher for {DisplayNames.Plural(course.Count(), "group")}",
+                $"/admin/{OrganizationId}/courses/{course.Key}")));
+        }
+        Flash.Success(HttpContext, result.Message ?? "", links);
+        Navigation.NavigateTo(MembersUrl);
+    }
+}

@@ -104,7 +104,7 @@ public class FlashMessageService(IDataProtectionProvider protection)
     }
 
     // Both kinds can be set in one request; the cookie is written again with everything so far.
-    private void Set(HttpContext http, string? message, string? problem, FieldRefusal? refusal = null)
+    private void Set(HttpContext http, string? message, string? problem, FieldRefusal? refusal = null, List<FlashLink>? links = null)
     {
         if (http.Items[PendingKey] is not Flash pending)
         {
@@ -113,7 +113,20 @@ public class FlashMessageService(IDataProtectionProvider protection)
         pending.Message = message ?? pending.Message;
         pending.Problem = problem ?? pending.Problem;
         pending.Refusal = refusal ?? pending.Refusal;
-        http.Response.Cookies.Append(CookieName, protector.Protect(JsonSerializer.Serialize(pending, Json)), Options(http));
+        if (links != null)
+        {
+            pending.Links = links;
+            pending.MoreLinks = 0;
+        }
+        // Links go from the end, counted, until the whole fits (the rest is already cut to size).
+        string json = JsonSerializer.Serialize(pending, Json);
+        while (pending.Links is { Count: > 0 } kept && System.Text.Encoding.UTF8.GetByteCount(json) > MaxJsonBytes)
+        {
+            kept.RemoveAt(kept.Count - 1);
+            pending.MoreLinks++;
+            json = JsonSerializer.Serialize(pending, Json);
+        }
+        http.Response.Cookies.Append(CookieName, protector.Protect(json), Options(http));
     }
 
     private static CookieOptions Options(HttpContext http) => new()
@@ -121,13 +134,40 @@ public class FlashMessageService(IDataProtectionProvider protection)
         Path = "/", HttpOnly = true, Secure = http.Request.IsHttps, SameSite = SameSiteMode.Lax, IsEssential = true,
     };
 
+    // A success message with links to what to do next (after removing someone: their payments, the courses whose groups
+    // need a teacher). Only addresses on this site are kept. A browser drops a cookie over 4 KB, and the message with
+    // it, so the message and each link's text are cut to size, and links that don't fit the budget below are left out
+    // and counted instead ("and 3 more").
+    public void Success(HttpContext http, string text, IEnumerable<FlashLink> links) =>
+        Set(http, message: FieldRefusals.Cut(text, MaxRefusalMessageLength), problem: null, links: links
+            .Where(l => LocalUrls.IsLocal(l.Url) && l.Url.Length <= MaxLinkUrlLength)
+            .Select(l => l with { Text = FieldRefusals.Cut(l.Text, MaxLinkTextLength) }).ToList());
+
+    // A link's text at most, in characters, and its address (ours are short: "/admin/1/payments/students/{guid}").
+    public const int MaxLinkTextLength = 80, MaxLinkUrlLength = 120;
+
+    // The cookie's JSON at most, in UTF-8 bytes. Data protection adds about 100 bytes (key id, IV, signature, padding)
+    // and Base64url a third more: 2,400 bytes of JSON make a cookie of about 3.3 KB, under a browser's 4 KB with its
+    // name and attributes.
+    public const int MaxJsonBytes = 2400;
+
+    // The links left with this request's message (none when there are none), and how many didn't fit.
+    public IReadOnlyList<FlashLink> TakeLinks(HttpContext http) => Read(http)?.Links ?? [];
+
+    public int TakeMoreLinks(HttpContext http) => Read(http)?.MoreLinks ?? 0;
+
     private sealed class Flash
     {
         public string? Message { get; set; }
         public string? Problem { get; set; }
         public FieldRefusal? Refusal { get; set; }
+        public List<FlashLink>? Links { get; set; }
+        public int MoreLinks { get; set; }
     }
 }
+
+// A link shown under a flash message: its text and a site-relative address ("/admin/1/courses/4").
+public record FlashLink(string Text, string Url);
 
 // Form: which form on the page ("availability-12"); Field: the input's name there ("To"); Values: what was typed, by
 // input name, so the form comes back as it was sent. Others: more fields' messages, by input name, when one post was

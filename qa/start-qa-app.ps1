@@ -38,7 +38,7 @@ $env:Email__PickupDirectory = Join-Path $repo 'qa/reports/mail'
 # The tester works from one address and creates many accounts: rate limits stay on (same code as production) but high
 # enough never to get in its way. Pass -RealRateLimits to test with the production limits instead.
 if (-not $RealRateLimits) {
-    foreach ($limit in 'Global', 'SignIn', 'Register', 'InviteCodes', 'OrganizationRequests', 'Generation', 'AccountRecovery') {
+    foreach ($limit in 'Global', 'SignIn', 'Register', 'InviteCodes', 'OrganizationRequests', 'Generation', 'AccountRecovery', 'MemberChanges') {
         Set-Item "env:RateLimits__${limit}__PermitLimit" 100000
     }
 }

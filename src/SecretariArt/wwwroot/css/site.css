@@ -708,3 +708,10 @@ a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inheri
 .live-check-result.problem { background: #fdf3f3; border-color: #e9b4b4; color: #8a1c13; }
 .live-check-result.note { background: var(--sa-amber-soft); border-color: #f0cf9c; color: var(--sa-amber-ink); }
 .live-check-result.fits { background: #eef8f1; border-color: #b7dfc3; color: #1d5b33; }
+
+/* B6, removing a member: each role's tick with what goes with it, and the flash message's links to what's next. */
+.remove-role { padding: 0.75rem 0; border-top: 1px solid var(--sa-line-soft); }
+.remove-role:first-of-type { border-top: 0; }
+.remove-effects { margin: 0.35rem 0 0 1.5rem; padding-left: 1rem; font-size: 0.875rem; color: var(--sa-muted); }
+.remove-effects ul { padding-left: 1rem; }
+.flash-links { margin: 0.4rem 0 0 1.75rem; padding-left: 1rem; }

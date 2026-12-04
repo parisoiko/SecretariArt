@@ -84,6 +84,12 @@ public class MembersViewModel
     // The most recent rejections, so an admin can see who was turned away and approve after all.
     public const int RejectedShown = 20;
     public required IReadOnlyList<Membership> Rejected { get; init; }
+    public int RejectedTotal { get; init; }
+
+    // The most recent removals (B6): who, which role, when and by whom.
+    public const int RemovedShown = 20;
+    public required IReadOnlyList<Membership> Removed { get; init; }
+    public int RemovedTotal { get; init; }
 
     public required string InviteLink { get; init; }
 
@@ -96,6 +102,13 @@ public class MembersViewModel
         .ToList();
 
     public int CountWith(MembershipRole role) => Active.Where(m => m.Role == role).Select(m => m.UserId).Distinct().Count();
+}
+
+// The remove page's form (B6): the roles ticked to go. Nothing ticked posts nothing, so the list is then empty, and
+// the service says what to do.
+public class RemoveMemberViewModel
+{
+    public List<MembershipRole> Roles { get; set => field = value ?? []; } = [];
 }
 
 // The "Getting started" checklist on the Members page, hidden once everything is done.

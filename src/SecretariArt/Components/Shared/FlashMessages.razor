@@ -10,6 +10,21 @@
 {
     <div class="alert alert-success alert-dismissible fade show flash" role="status">
         <i class="bi bi-check-circle me-2" aria-hidden="true"></i>@message
+        @* What to do next, when the message left links (after removing someone, B6). *@
+        @if (links.Count > 0 || moreLinks > 0)
+        {
+            <ul class="flash-links">
+                @foreach (FlashLink link in links)
+                {
+                    <li><a class="alert-link" href="@link.Url">@link.Text</a></li>
+                }
+                @if (moreLinks > 0)
+                {
+                    @* Left out to keep the message's cookie small enough for the browser to keep it. *@
+                    <li>@($"and {moreLinks} more")</li>
+                }
+            </ul>
+        }
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
     </div>
 }
@@ -26,6 +41,13 @@
 
     private string? message;
     private string? problem;
+    private IReadOnlyList<FlashLink> links = [];
+    private int moreLinks;
 
-    protected override void OnInitialized() => (message, problem) = Flash.Take(HttpContext);
+    protected override void OnInitialized()
+    {
+        (message, problem) = Flash.Take(HttpContext);
+        links = Flash.TakeLinks(HttpContext);
+        moreLinks = Flash.TakeMoreLinks(HttpContext);
+    }
 }

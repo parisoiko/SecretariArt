@@ -17,7 +17,7 @@ public record StudentRemoval(int Enrolments, int UpcomingCheckIns, int Discounts
 public record TeacherRemoval(IReadOnlyList<TaughtGroup> Groups, int Courses, int AvailabilitySlots);
 
 // A group a removed teacher teaches, with what the page needs to link to it (its course page) and its weekly classes.
-public record TaughtGroup(int GroupId, int CourseId, string Title, int WeeklyClasses);
+public record TaughtGroup(int GroupId, int CourseId, string CourseName, string Title, int WeeklyClasses);
 
 public interface IMembershipService
 {
@@ -121,6 +121,7 @@ public class MembershipService(
         db.Memberships.AsNoTracking()
             .Where(m => m.OrganizationId == organizationId)
             .Include(m => m.User)
+            .Include(m => m.RemovedBy)
             .OrderBy(m => m.User!.LastName).ThenBy(m => m.User!.FirstName).ThenBy(m => m.Role)
             .ToListAsync();
 
@@ -237,7 +238,7 @@ public class MembershipService(
                 .ToDictionaryAsync(g => g.GroupId, g => g.Count);
             teacher = new TeacherRemoval(
                 groups.OrderBy(g => g.Course!.Name).ThenBy(g => g.Name)
-                    .Select(g => new TaughtGroup(g.Id, g.CourseId, g.Title(), classes.GetValueOrDefault(g.Id))).ToList(),
+                    .Select(g => new TaughtGroup(g.Id, g.CourseId, g.Course!.Name, g.Title(), classes.GetValueOrDefault(g.Id))).ToList(),
                 await db.CourseTeachers.CountAsync(t => t.Course!.OrganizationId == organizationId && t.TeacherId == userId),
                 await db.TeacherAvailability.CountAsync(a => a.OrganizationId == organizationId && a.TeacherId == userId));
         }

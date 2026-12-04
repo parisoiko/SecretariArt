@@ -87,7 +87,7 @@
                     <span class="avatar avatar-lg" aria-hidden="true">@user.Initials</span>
                     <div class="request-who">
                         <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> <RoleBadge Role="membership.Role" /></p>
-                        <p class="request-meta"><EmailText Value="@user.Email" />@(user.PhoneNumber != null ? $" · {user.PhoneNumber}" : "") · asked @membership.RequestedAt.ToLocalTime().ToString("d MMM")</p>
+                        <p class="request-meta"><EmailText Value="@user.Email" />@(user.PhoneNumber != null ? $" · {user.PhoneNumber}" : "") · asked @membership.RequestedAt.ToSchoolTime().ToString("d MMM")</p>
                     </div>
                     <div class="request-actions">
                         @* A page of its own: it names the person and asks for the reason they'll see. *@
@@ -104,7 +104,7 @@
                     <div class="note-amber request-note">
                         <i class="bi bi-clock-history" aria-hidden="true"></i>
                         <div>
-                            <p class="mb-0 fw-semibold">You turned down a request from them on @rejectedAt.ToLocalTime().ToString("d MMM yyyy")</p>
+                            <p class="mb-0 fw-semibold">You turned down a request from them on @rejectedAt.ToSchoolTime().ToString("d MMM yyyy")</p>
                             @if (membership.RejectionReason is string reason)
                             {
                                 <p class="mb-0">Reason: “@reason”</p>
@@ -128,7 +128,7 @@
             <summary class="panel-head">
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
                 <span class="fw-semibold">Turned down recently</span>
-                <span class="text-muted small">@DisplayNames.Plural(model.Rejected.Count, "request") · approve one if it was a mistake</span>
+                <span class="text-muted small">@Counted(model.RejectedTotal, model.Rejected.Count, "request") · approve one if it was a mistake</span>
             </summary>
             @foreach (var membership in model.Rejected)
             {
@@ -143,11 +143,49 @@
                         }
                     </div>
                     <span class="text-muted"><EmailText Value="@user.Email" /></span>
-                    <span class="text-muted text-nowrap">@membership.DecidedAt?.ToLocalTime().ToString("d MMM")</span>
+                    <span class="text-muted text-nowrap">@membership.DecidedAt?.ToSchoolTime().ToString("d MMM")</span>
                     <form action="admin/@OrganizationId/members/@membership.Id/approve" method="post">
                         <AntiforgeryToken />
                         <button class="btn btn-outline-secondary btn-sm" aria-label="Approve @user.FullName after all">Approve after all</button>
                     </form>
+                </div>
+            }
+        </details>
+    }
+
+    @if (model.Removed.Count > 0)
+    {
+        @* B6: who was taken off, as which role, when (the school's time) and by whom. Coming back is through the invite
+           code, as a new request. *@
+        <details class="panel turned-down">
+            <summary class="panel-head">
+                <i class="bi bi-chevron-right" aria-hidden="true"></i>
+                <span class="fw-semibold">Removed</span>
+                <span class="text-muted small">@Counted(model.RemovedTotal, model.Removed.Count, "removal") · they can ask to join again with the invite code</span>
+            </summary>
+            @foreach (var membership in model.Removed)
+            {
+                ApplicationUser user = membership.User!;
+                <div class="turned-down-row">
+                    <div class="turned-down-who">
+                        <span class="fw-medium" lang="@user.FullName.Language()">@user.FullName</span>
+                        <RoleBadge Role="membership.Role" />
+                    </div>
+                    <span class="text-muted"><EmailText Value="@user.Email" /></span>
+                    <span class="text-muted">
+                        @* One expression: Razor drops the whitespace between a value and the markup after it. *@
+                        @($"Removed {membership.RemovedAt?.ToSchoolTime().ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}{(membership.RemovedBy == null ? "" : " by ")}")@if (membership.RemovedBy != null)
+                        {
+                            if (membership.RemovedById == me)
+                            {
+                                <text>you</text>
+                            }
+                            else
+                            {
+                                <span lang="@membership.RemovedBy.FullName.Language()">@membership.RemovedBy.FullName</span>
+                            }
+                        }
+                    </span>
                 </div>
             }
         </details>
@@ -176,6 +214,10 @@
             Active = all.Where(m => m.Status == MembershipStatus.Active).ToList(),
             Rejected = all.Where(m => m.Status == MembershipStatus.Rejected)
                 .OrderByDescending(m => m.DecidedAt).Take(MembersViewModel.RejectedShown).ToList(),
+            Removed = all.Where(m => m.Status == MembershipStatus.Removed)
+                .OrderByDescending(m => m.RemovedAt).Take(MembersViewModel.RemovedShown).ToList(),
+            RejectedTotal = all.Count(m => m.Status == MembershipStatus.Rejected),
+            RemovedTotal = all.Count(m => m.Status == MembershipStatus.Removed),
             // The invite link is a Blazor page (Components/Pages/Organizations/JoinWithCode.razor). BaseUri is this
             // site's address with a trailing slash, e.g. "https://host/".
             InviteLink = $"{Navigation.BaseUri}join/{Uri.EscapeDataString(organization.InviteCode!)}",
@@ -193,8 +235,14 @@
     {
         ApplicationUser user = person.First().User!;
         return new PersonRow(user.FullName, user.FullName.Language(), user.Initials, user.Email, user.PhoneNumber,
-            person.OrderBy(m => m.Role).Select(m => m.Role.ToString()).ToList(), user.Id == me);
+            person.OrderBy(m => m.Role).Select(m => m.Role.ToString()).ToList(), user.Id == me,
+            // Admins can't be removed yet (B6 step 7): someone who is only an admin here has no link.
+            person.Any(m => m.Role != MembershipRole.Admin) ? $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/remove" : null);
     }).ToList();
+
+    // How many a capped list holds: "3 requests", or "the latest 20 of 26 requests" once it shows only some.
+    private static string Counted(int total, int shown, string noun) =>
+        total > shown ? $"the latest {shown} of {DisplayNames.Plural(total, noun)}" : DisplayNames.Plural(total, noun);
 
     // The "new invite code" form: the old code and link stop working at once.
     private async Task NewInviteCodeAsync()

@@ -11,7 +11,7 @@ public class PeopleTableTests : WebAssemblyIslandTest
     [
         new("Eleni Papadopoulou", null, "EP", "eleni@demo.example", "6900000001", ["Admin"], IsMe: true),
         new("Ελένη Δημητρίου", "el", "ΕΔ", "eleni.d@demo.example", null, ["Student"], IsMe: false),
-        new("Petros Kostas", null, "PK", "petros@demo.example", "6900000002", ["Teacher"], IsMe: false),
+        new("Petros Kostas", null, "PK", "petros@demo.example", "6900000002", ["Teacher"], IsMe: false, RemoveUrl: "admin/1/members/p1/remove"),
         new("Dimitra Ioannou", null, "DI", "dimitra@demo.example", null, ["Teacher", "Student"], IsMe: false),
     ];
 
@@ -82,6 +82,19 @@ public class PeopleTableTests : WebAssemblyIslandTest
 
         Assert.Empty(Names(cut));
         Assert.Equal("No one matches.", cut.Find("[role=status]").TextContent);
+    }
+
+    // B6: a row links to the remove page when the server gave it an address (an admin only, as Eleni here, has none).
+    [Fact]
+    public void ARowWithARemoveAddress_LinksToIt_NamingThePerson()
+    {
+        IRenderedComponent<PeopleTable> cut = Render();
+
+        var links = cut.FindAll("a.btn-outline-danger");
+
+        Assert.Single(links);
+        Assert.Equal("admin/1/members/p1/remove", links[0].GetAttribute("href"));
+        Assert.Equal("Remove Petros Kostas…", links[0].TextContent);
     }
 
     [Fact]

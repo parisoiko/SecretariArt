@@ -30,6 +30,10 @@ public class RateLimitSettings
 
     // "Forgot password" and reset forms: flooding someone's inbox, or guessing reset links.
     public RateLimit AccountRecovery { get; set; } = new(10, 600);
+
+    // Removing people from an organisation (B6): a script, or a stolen admin session, emptying a school in seconds.
+    // Generous enough for an office taking off, one by one, a class that has left.
+    public RateLimit MemberChanges { get; set; } = new(30, 600);
 }
 
 // A plain class (not a positional record), so configuration can override one value and keep the other.
@@ -51,6 +55,7 @@ public static class RateLimitPolicies
     public const string OrganizationRequests = "organization-requests";
     public const string Generation = "generation";
     public const string AccountRecovery = "account-recovery";
+    public const string MemberChanges = "member-changes";
 
     // Where the "too many requests" page reads how long to wait.
     public const string RetryAfterItem = "RetryAfterSeconds";
@@ -81,6 +86,7 @@ public static class RateLimitPolicies
             options.AddPolicy(OrganizationRequests, context => Action(context, s => s.OrganizationRequests, OrganizationRequests));
             options.AddPolicy(Generation, context => Action(context, s => s.Generation, Generation));
             options.AddPolicy(AccountRecovery, context => Action(context, s => s.AccountRecovery, AccountRecovery, byAddress: true));
+            options.AddPolicy(MemberChanges, context => Action(context, s => s.MemberChanges, MemberChanges));
 
             options.OnRejected = (context, _) =>
             {
