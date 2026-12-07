@@ -14,7 +14,8 @@ public static class MemberEndpoints
                 async (int organizationId, int membershipId, [FromQuery] string? returnUrl,
                        IMembershipService memberships, FlashMessageService flash, HttpContext context) =>
                 {
-                    flash.Report(context, await memberships.ApproveAsync(organizationId, membershipId));
+                    // The policy has made sure there is a signed-in admin of this organisation.
+                    flash.Report(context, await memberships.ApproveAsync(organizationId, membershipId, context.User.UserId()!));
                     return Results.LocalRedirect(LocalUrls.IsLocal(returnUrl) ? returnUrl! : $"/admin/{organizationId}/members");
                 })
             // The same policy as the admin pages: it reads {organizationId} from this address.

@@ -1984,6 +1984,25 @@ always made a model for a post action's parameter, so an empty list was the natu
 **The rule:** on a page with a form, ask "what if a post arrives when this form isn't shown?" and "what if the post
 carries none of the model's fields?" Both are covered in `Integration/MemberRemovePageTests.cs`.
 
+### Found later: the same two rules on the make-admin page (B6)
+`Components/Pages/Admin/MemberMakeAdmin.razor` has no model at all, just a button: a plain `<form>` with
+`@formname="make-admin"` and `@onsubmit`, like Members' approve form. Rule 1 still applies, because `@formname` is how
+Blazor finds the handler. A second click on Make admin arrives when the page shows "already an admin here" and no
+button, so that state renders the same form, empty, on a post only. The service then says "… is already an admin
+here." and the page goes back to Members.
+
+Step 22e's whitespace rule showed up twice in `Members/PeopleTable.razor` (in `SecretariArt.Client`):
+- "Made admin by Eleni on 7 Dec 2026" mixes text, a name in its own `<span lang>` and a date. Each piece that needs
+  its spaces is a C# string, so no space depends on how the source is laid out:
+  ```razor
+  @("Made admin by ")<span lang="@made.ByLang">@made.By</span>@($" on {made.On}")
+  ```
+- The Make admin and Remove links sit in two `@if` blocks side by side, so the space between them vanished. They're
+  now in a `<span class="d-inline-flex gap-1">`: the CSS gap spaces them, whatever Razor does with the whitespace.
+
+**The rule:** spacing between two pieces of markup comes from CSS, and spacing inside a sentence comes from C#
+strings. Neither should depend on line breaks in the `.razor` file.
+
 ### Where to go next
 - **Closing the milestone (done).** 22d: release checks (production mode locally: `/health`, the headers, WebAssembly
   under the CSP; the Docker image built in CI with both projects). 22e: the final QA run (round 37), its fixes and the

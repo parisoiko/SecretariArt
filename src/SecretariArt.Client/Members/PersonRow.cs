@@ -4,5 +4,11 @@ namespace SecretariArt.Client.Members;
 // Roles are "Admin", "Teacher", "Student" (several when someone holds more than one here). Lang is the HTML lang
 // of their name ("el" for a Greek name), worked out on the server. RemoveUrl: their remove page (B6), as a plain
 // address the server builds; null when there's nothing to remove yet (an admin only, as admins can't be removed yet).
+// MakeAdminUrl: the page that makes them an admin too (B6 step 6); null for anyone who is one already. MadeAdmin: who
+// made them an admin and when, when that was recorded.
 public record PersonRow(string Name, string? Lang, string Initials, string? Email, string? Phone, List<string> Roles, bool IsMe,
-    string? RemoveUrl = null);
+    string? RemoveUrl = null, string? MakeAdminUrl = null, MadeAdminNote? MadeAdmin = null);
+
+// "Made admin by Eleni Papadopoulou on 7 Dec 2026". By: the admin's name, or null when it was the person viewing the
+// page ("by you"); ByLang: the HTML lang of that name. On: the date in the school's time, already written out.
+public record MadeAdminNote(string? By, string? ByLang, string On);

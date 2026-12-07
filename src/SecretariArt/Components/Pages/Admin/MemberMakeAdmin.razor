@@ -1,0 +1,118 @@
+@page "/admin/{OrganizationId:int}/members/{UserId}/make-admin"
+@inherits OrganizationPage
+@attribute [EnableRateLimiting(RateLimitPolicies.MemberChanges)]
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.RateLimiting
+@using SecretariArt.Extensions
+@inject IMembershipService Memberships
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    Making an approved teacher or student an admin here too (B6 step 6, Q1: several admins per school). A page that
+    asks first, like the remove page: it says plainly what an admin can do, and nothing changes until the button is
+    pressed. The change itself is MembershipService.MakeAdminAsync; this page only asks and reports, then goes back to
+    Members. The person comes from the route and must hold a role here now: anyone else is "not found", whichever
+    organisation they belong to.
+*@
+
+@if (!Loaded || held == null)
+{
+    return;
+}
+@if (held.Count == 0)
+{
+    @* A post for someone who holds no role here (a crafted post, or they were removed a moment ago): Blazor only takes
+       a post for a form it renders, so the form is here, empty, and the service says why nothing happens. On a GET
+       the page is "not found" instead. *@
+    if (HttpMethods.IsPost(HttpContext.Request.Method))
+    {
+        <form method="post" @formname="make-admin" @onsubmit="MakeAdminAsync"><AntiforgeryToken /></form>
+    }
+    return;
+}
+
+@{ ApplicationUser person = held[0].User!; }
+
+<PageTitle>Make @person.FullName an admin · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="@($"Make {person.FullName} an admin")"
+              Intro="Admins run this school on SecretariArt. Nothing changes until you press Make admin." />
+
+<div class="narrow">
+    <div class="form-card">
+        <div class="request-main mb-3">
+            <span class="avatar avatar-lg" aria-hidden="true">@person.Initials</span>
+            <div class="request-who">
+                <p class="mb-0 fw-semibold">
+                    <span lang="@person.FullName.Language()">@person.FullName</span>
+                    @foreach (Membership membership in held)
+                    {
+                        <RoleBadge Role="membership.Role" />
+                    }
+                </p>
+                <p class="request-meta mb-0"><EmailText Value="@person.Email" /></p>
+            </div>
+        </div>
+
+        @if (held.Any(m => m.Role == MembershipRole.Admin))
+        {
+            <p class="mb-3"><span lang="@person.FirstName.Language()">@person.FirstName</span> is already an admin here.</p>
+            <a class="btn btn-outline-secondary" href="@MembersUrl">Back to Members</a>
+            @* A second click on Make admin (or another admin was quicker): the form must be rendered for Blazor to
+               take the post. The service says they're an admin already. *@
+            if (HttpMethods.IsPost(HttpContext.Request.Method))
+            {
+                <form method="post" @formname="make-admin" @onsubmit="MakeAdminAsync"><AntiforgeryToken /></form>
+            }
+        }
+        else
+        {
+            <p class="fw-semibold mb-1">As an admin, <span lang="@person.FirstName.Language()">@person.FirstName</span> can:</p>
+            <ul class="mb-3">
+                <li>approve people who ask to join, remove members, and make others admins;</li>
+                <li>set up the rules, classrooms, courses, groups and bundles, and enrol students;</li>
+                <li>make and change the timetable, including generating one;</li>
+                <li>set prices and discounts, add charges, record payments and waive fees.</li>
+            </ul>
+            <p class="mb-3">
+                They stay a @string.Join(" and ", held.Select(m => m.Role.LowerName())) here, as now, and they get a notification
+                saying so.
+            </p>
+            <form method="post" @formname="make-admin" @onsubmit="MakeAdminAsync">
+                <AntiforgeryToken />
+                <button type="submit" class="btn btn-primary">Make admin</button>
+                <a class="btn btn-link" href="@MembersUrl">Cancel</a>
+            </form>
+        }
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    [Parameter] public string UserId { get; set; } = "";
+
+    // The roles they hold here now (approved), with their account; empty for anyone else.
+    private List<Membership>? held;
+
+    private string MembersUrl => $"admin/{OrganizationId}/members";
+
+    protected override async Task LoadAsync()
+    {
+        held = await Memberships.GetHeldRolesAsync(OrganizationId, UserId);
+        if (held.Count == 0 && !HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            Navigation.NotFound();
+        }
+    }
+
+    // Whatever the service says (made an admin, already one, not found here) goes back to Members.
+    private async Task MakeAdminAsync()
+    {
+        string me = (await AuthenticationState).User.UserId()!;
+        Flash.Report(HttpContext, await Memberships.MakeAdminAsync(OrganizationId, UserId, me));
+        Navigation.NavigateTo(MembersUrl);
+    }
+}

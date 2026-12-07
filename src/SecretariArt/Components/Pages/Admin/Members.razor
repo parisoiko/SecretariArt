@@ -126,12 +126,27 @@
                 }
                 @if (membership.LastRejectedAt is DateTime rejectedAt)
                 {
-                    @* They asked again after being turned down: say so, so the admin decides knowingly. Neutral wording:
-                       no one records which admin turned them down. *@
+                    @* They asked again after being turned down: say so, so the admin decides knowingly. Who turned them
+                       down is named when it was recorded (DecidedById, kept when they ask again; B6 step 6); for older
+                       rejections the wording stays neutral. *@
+                    string on = rejectedAt.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
                     <div class="note-amber request-note">
                         <i class="bi bi-clock-history" aria-hidden="true"></i>
                         <div>
-                            <p class="mb-0 fw-semibold">Their last request was turned down on @rejectedAt.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</p>
+                            <p class="mb-0 fw-semibold">
+                                @if (membership.DecidedById == null || membership.DecidedBy == null)
+                                {
+                                    @($"Their last request was turned down on {on}")
+                                }
+                                else if (membership.DecidedById == me)
+                                {
+                                    @($"You turned down their last request on {on}")
+                                }
+                                else
+                                {
+                                    <span lang="@membership.DecidedBy.FullName.Language()">@membership.DecidedBy.FullName</span>@($" turned down their last request on {on}")
+                                }
+                            </p>
                             @if (membership.RejectionReason is string reason)
                             {
                                 <p class="mb-0">Reason: “@reason”</p>
@@ -265,8 +280,19 @@
         return new PersonRow(user.FullName, user.FullName.Language(), user.Initials, user.Email, user.PhoneNumber,
             person.OrderBy(m => m.Role).Select(m => m.Role.ToString()).ToList(), user.Id == me,
             // Admins can't be removed yet (B6 step 7): someone who is only an admin here has no link.
-            person.Any(m => m.Role != MembershipRole.Admin) ? $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/remove" : null);
+            person.Any(m => m.Role != MembershipRole.Admin) ? $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/remove" : null,
+            // An approved teacher or student who isn't an admin yet can be made one (B6 step 6).
+            person.Any(m => m.Role == MembershipRole.Admin) ? null : $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/make-admin",
+            MadeAdmin(person.FirstOrDefault(m => m.Role == MembershipRole.Admin)));
     }).ToList();
+
+    // Who made them an admin here and when (B6 step 6), when that was recorded: not for an organisation's first admin
+    // (the platform approved the organisation), nor for admin roles given before it was recorded.
+    private MadeAdminNote? MadeAdmin(Membership? admin) =>
+        admin is { DecidedBy: { } by, DecidedAt: DateTime at }
+            ? new MadeAdminNote(admin.DecidedById == me ? null : by.FullName, admin.DecidedById == me ? null : by.FullName.Language(),
+                at.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB")))
+            : null;
 
     // How many a capped list holds: "3 requests", or "the latest 20 of 26 requests" once it shows only some.
     private static string Counted(int total, int shown, string noun) =>

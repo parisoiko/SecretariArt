@@ -51,6 +51,20 @@
                         {
                             <span class="role-badge role-@personRole.ToLowerInvariant()">@personRole</span>
                         }
+                        @if (person.MadeAdmin is { } made)
+                        {
+                            @* One expression per piece: Razor drops the whitespace between a value and the markup after it. *@
+                            <div class="text-muted small">
+                                @if (made.By == null)
+                                {
+                                    @($"Made admin by you on {made.On}")
+                                }
+                                else
+                                {
+                                    @("Made admin by ")<span lang="@made.ByLang">@made.By</span>@($" on {made.On}")
+                                }
+                            </div>
+                        }
                     </td>
                     <td data-label="Contact">
                         @{ IReadOnlyList<string> parts = EmailBreaks.BreakPoints(person.Email); }
@@ -64,12 +78,20 @@
                         }
                         <div class="text-muted small">@person.Phone</div>
                     </td>
-                    @* A plain link to the remove page (B6), built by the server: the island needs no server types. *@
+                    @* Plain links to the make-admin and remove pages (B6), built by the server: the island needs no server
+                       types. Each page asks before anything changes. The flex gap spaces them: Razor drops the
+                       whitespace between the two @if blocks. *@
                     <td class="text-end text-nowrap table-actions">
-                        @if (person.RemoveUrl != null)
-                        {
-                            <a class="btn btn-sm btn-outline-danger" href="@person.RemoveUrl">Remove<span class="visually-hidden" lang="@person.Lang">@(" " + person.Name)</span>…</a>
-                        }
+                        <span class="d-inline-flex gap-1">
+                            @if (person.MakeAdminUrl != null)
+                            {
+                                <a class="btn btn-sm btn-outline-secondary" href="@person.MakeAdminUrl">Make admin<span class="visually-hidden" lang="@person.Lang">@(" " + person.Name)</span>…</a>
+                            }
+                            @if (person.RemoveUrl != null)
+                            {
+                                <a class="btn btn-sm btn-outline-danger" href="@person.RemoveUrl">Remove<span class="visually-hidden" lang="@person.Lang">@(" " + person.Name)</span>…</a>
+                            }
+                        </span>
                     </td>
                 </tr>
             }

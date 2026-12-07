@@ -27,8 +27,9 @@ public interface IMembershipService
     Task<List<Membership>> GetForUserAsync(string userId);
     Task<List<Membership>> GetForOrganizationAsync(int organizationId);
     Task<Membership?> FindPendingAsync(int organizationId, int membershipId);
-    Task<ServiceResult> ApproveAsync(int organizationId, int membershipId);
-    Task<ServiceResult> RejectAsync(int organizationId, int membershipId, string reason);
+    // decidedById: the admin deciding, recorded on the membership (DecidedById).
+    Task<ServiceResult> ApproveAsync(int organizationId, int membershipId, string decidedById);
+    Task<ServiceResult> RejectAsync(int organizationId, int membershipId, string reason, string decidedById);
     Task<bool> IsActiveAdminAsync(string userId, int organizationId);
     Task<List<ApplicationUser>> GetActivePeopleAsync(int organizationId, MembershipRole role);
     Task<bool> HasActiveRoleAsync(string userId, int organizationId, MembershipRole role);
@@ -37,6 +38,11 @@ public interface IMembershipService
     // (Development only: elsewhere the app refuses to start without it).
     Task<ServiceResult> RemoveAsync(
         int organizationId, string userId, IReadOnlyCollection<MembershipRole> roles, string byUserId, string? siteBaseUrl = null);
+
+    // The roles a person holds here now (approved), with their account; empty for anyone else, whichever organisation
+    // they belong to.
+    Task<List<Membership>> GetHeldRolesAsync(int organizationId, string userId);
+    Task<ServiceResult> MakeAdminAsync(int organizationId, string userId, string byUserId);
 }
 
 public class MembershipService(
@@ -87,8 +93,9 @@ public class MembershipService(
                         $"{organization.Name} turned down your request a moment ago. You can ask again in {minutes} minute{(minutes == 1 ? "" : "s")}.");
                 }
 
-                // Asking again re-opens the old request instead of adding a duplicate. LastRejectedAt and the reason
-                // stay, so the admin sees this person was turned away before.
+                // Asking again re-opens the old request instead of adding a duplicate. LastRejectedAt, the reason and
+                // DecidedById (who turned it down) stay, so the admin sees this person was turned away before, and by
+                // whom.
                 existing.Status = MembershipStatus.Pending;
                 existing.RequestedAt = Now;
                 existing.DecidedAt = null;
@@ -99,6 +106,8 @@ public class MembershipService(
                 existing.Status = MembershipStatus.Pending;
                 existing.RequestedAt = Now;
                 existing.DecidedAt = null;
+                // Who approved them before says nothing about this request.
+                existing.DecidedById = null;
                 break;
             default:
                 db.Memberships.Add(new Membership
@@ -127,6 +136,7 @@ public class MembershipService(
             .Where(m => m.OrganizationId == organizationId)
             .Include(m => m.User)
             .Include(m => m.RemovedBy)
+            .Include(m => m.DecidedBy)
             .OrderBy(m => m.User!.LastName).ThenBy(m => m.User!.FirstName).ThenBy(m => m.Role)
             .ToListAsync();
 
@@ -136,7 +146,7 @@ public class MembershipService(
             .FirstOrDefaultAsync(m => m.Id == membershipId && m.OrganizationId == organizationId &&
                                       m.Status == MembershipStatus.Pending);
 
-    public async Task<ServiceResult> ApproveAsync(int organizationId, int membershipId)
+    public async Task<ServiceResult> ApproveAsync(int organizationId, int membershipId, string decidedById)
     {
         Membership? membership = await FindForDecisionAsync(organizationId, membershipId);
         if (membership == null)
@@ -153,11 +163,12 @@ public class MembershipService(
 
         membership.Status = MembershipStatus.Active;
         membership.DecidedAt = Now;
+        membership.DecidedById = decidedById;
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"{membership.User!.FullName} is now a {membership.Role.LowerName()} here.");
     }
 
-    public async Task<ServiceResult> RejectAsync(int organizationId, int membershipId, string reason)
+    public async Task<ServiceResult> RejectAsync(int organizationId, int membershipId, string reason, string decidedById)
     {
         Membership? membership = await FindForDecisionAsync(organizationId, membershipId);
         if (membership == null)
@@ -177,6 +188,7 @@ public class MembershipService(
 
         membership.Status = MembershipStatus.Rejected;
         membership.DecidedAt = Now;
+        membership.DecidedById = decidedById;
         membership.LastRejectedAt = Now;
         membership.RejectionReason = reason.Trim();
         await db.SaveChangesAsync();
@@ -458,6 +470,112 @@ public class MembershipService(
             await db.TeacherAvailability.Where(a => a.OrganizationId == organizationId && a.TeacherId == userId).ToListAsync());
         return groups.OrderBy(g => g.Course!.Name).ThenBy(g => g.Name).Select(g => g.Title()).ToList();
     }
+
+    // ---- Making someone an admin (B6 step 6, Q1: several admins per school) ----
+
+    public async Task<List<Membership>> GetHeldRolesAsync(int organizationId, string userId) =>
+        // Ordered in memory: the database would order the stored text (Student before Teacher).
+        (await db.Memberships.AsNoTracking().Include(m => m.User)
+            .Where(m => m.OrganizationId == organizationId && m.UserId == userId && m.Status == MembershipStatus.Active)
+            .ToListAsync())
+        .OrderBy(m => m.Role).ToList();
+
+    // An admin gives an approved teacher or student here the Admin role too: decided now, by them, so the Admin
+    // membership is Active at once (nobody can ask to be an admin: JoinAsync refuses it). Their other roles stay. If
+    // they had an Admin row before (removed, or any other state a row can be in), that row is re-used: the unique
+    // index allows one row per person, organisation and role. They're told on their bell, saved with the change; no
+    // email (the plan's choice).
+    //
+    // Two admins at once: the unique index refuses the second new row, and re-using a row is a conditional update
+    // (only while it isn't Active), so only one goes ahead and only one notification is made; the other is told
+    // they're already an admin. Who made them one is recorded (DecidedById), and the school's other admins are told.
+    //
+    // Known gap, accepted: a removal of their teacher or student role committing at the same moment can leave them an
+    // admin only. Both admins asked for what happened; the People table shows it.
+    public async Task<ServiceResult> MakeAdminAsync(int organizationId, string userId, string byUserId)
+    {
+        var memberships = await db.Memberships.AsNoTracking().Include(m => m.User)
+            .Where(m => m.OrganizationId == organizationId && m.UserId == userId).ToListAsync();
+        if (memberships.Count == 0)
+        {
+            // Someone of another organisation (a changed address) gets the same answer as nobody at all.
+            return ServiceResult.Fail("We couldn't find that person here.");
+        }
+
+        string name = memberships[0].User!.FullName;
+        Membership? admin = memberships.FirstOrDefault(m => m.Role == MembershipRole.Admin);
+        if (admin?.Status == MembershipStatus.Active)
+        {
+            return AlreadyAdmin(name);
+        }
+        var kept = memberships.Where(m => m.Role != MembershipRole.Admin && m.Status == MembershipStatus.Active)
+            .Select(m => m.Role).Order().ToList();
+        if (kept.Count == 0)
+        {
+            // Waiting for approval, turned down or removed: only an approved teacher or student can be made an admin.
+            return ServiceResult.Fail($"{name} isn't a teacher or student here.");
+        }
+
+        string school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
+        // Loaded whole (one row) so the name is ApplicationUser.FullName, not a second copy of its format.
+        string by = (await db.Users.AsNoTracking().SingleAsync(u => u.Id == byUserId)).FullName;
+        // The school's other admins hear about it too (the owner's decision): not the new admin, who has their own
+        // message, nor the admin who did it. Only this school's.
+        var otherAdmins = await db.Memberships.Live()
+            .Where(m => m.OrganizationId == organizationId && m.Role == MembershipRole.Admin && m.UserId != userId && m.UserId != byUserId)
+            .Select(m => m.UserId).ToListAsync();
+        DateTime now = Now;
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        try
+        {
+            if (admin == null)
+            {
+                db.Memberships.Add(new Membership
+                {
+                    UserId = userId, OrganizationId = organizationId, Role = MembershipRole.Admin,
+                    Status = MembershipStatus.Active, RequestedAt = now, DecidedAt = now, DecidedById = byUserId,
+                });
+            }
+            else
+            {
+                // As ApproveAsync: RemovedAt and any rejection stay, as history.
+                int claimed = await db.Memberships
+                    .Where(m => m.Id == admin.Id && m.OrganizationId == organizationId && m.Status != MembershipStatus.Active)
+                    .ExecuteUpdateAsync(set => set
+                        .SetProperty(m => m.Status, MembershipStatus.Active)
+                        .SetProperty(m => m.DecidedAt, now)
+                        .SetProperty(m => m.DecidedById, byUserId));
+                if (claimed == 0)
+                {
+                    await transaction.RollbackAsync();
+                    return AlreadyAdmin(name);
+                }
+            }
+            notifications.Add([userId], organizationId,
+                DisplayNames.Truncate($"{school}: you're now an admin there. You can manage its members, courses, timetable and payments.", TextLimits.Long),
+                $"/admin/{organizationId}/members");
+            notifications.Add(otherAdmins, organizationId,
+                DisplayNames.Truncate($"{school}: {by} made {name} an admin.", TextLimits.Long), $"/admin/{organizationId}/members");
+            await db.SaveChangesAsync();
+            await transaction.CommitAsync();
+        }
+        catch (DbUpdateException) when (admin == null)
+        {
+            // The unique index: another admin's new row was saved first. Anything else is a real error. No explicit
+            // rollback: disposing the transaction does it, and a rollback that failed here would hide the real error.
+            db.ChangeTracker.Clear();
+            if (!await db.Memberships.AnyAsync(m => m.OrganizationId == organizationId && m.UserId == userId &&
+                                                    m.Role == MembershipRole.Admin && m.Status == MembershipStatus.Active))
+            {
+                throw;
+            }
+            return AlreadyAdmin(name);
+        }
+
+        return ServiceResult.Ok($"{name} is now an admin here, and stays a {string.Join(" and ", kept.Select(r => r.LowerName()))}.");
+    }
+
+    private static ServiceResult AlreadyAdmin(string name) => ServiceResult.Fail($"{name} is already an admin here.");
 
     // Filtering by organisation too means an admin can never decide on another organisation's requests.
     private Task<Membership?> FindForDecisionAsync(int organizationId, int membershipId) =>

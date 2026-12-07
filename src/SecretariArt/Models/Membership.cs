@@ -18,6 +18,13 @@ public class Membership
     public DateTime RequestedAt { get; set; }
     public DateTime? DecidedAt { get; set; }
 
+    // The admin who made the last decision on this row (B6 step 6): approved it, turned it down, or made the person
+    // an admin. Null for decisions made before it was recorded, for an organisation's first admin (the platform
+    // approved the organisation), and once a removed person asks again. Kept when a turned-down person asks again,
+    // so the request can say who turned it down.
+    public string? DecidedById { get; set; }
+    public ApplicationUser? DecidedBy { get; set; }
+
     // Kept when the person asks again (the same row is re-opened), so the admin sees they were turned away before
     // and why, and so the waiting time before asking again can be enforced.
     public DateTime? LastRejectedAt { get; set; }

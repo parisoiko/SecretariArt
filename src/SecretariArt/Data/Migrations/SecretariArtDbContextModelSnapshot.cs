@@ -754,6 +754,9 @@ namespace SecretariArt.Data.Migrations
                     b.Property<DateTime?>("DecidedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("DecidedById")
+                        .HasColumnType("nvarchar(450)");
+
                     b.Property<DateTime?>("LastRejectedAt")
                         .HasColumnType("datetime2");
 
@@ -788,6 +791,8 @@ namespace SecretariArt.Data.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DecidedById");
 
                     b.HasIndex("OrganizationId");
 
@@ -1431,6 +1436,11 @@ namespace SecretariArt.Data.Migrations
 
             modelBuilder.Entity("SecretariArt.Models.Membership", b =>
                 {
+                    b.HasOne("SecretariArt.Models.ApplicationUser", "DecidedBy")
+                        .WithMany()
+                        .HasForeignKey("DecidedById")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("SecretariArt.Models.Organization", "Organization")
                         .WithMany("Memberships")
                         .HasForeignKey("OrganizationId")
@@ -1447,6 +1457,8 @@ namespace SecretariArt.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("DecidedBy");
 
                     b.Navigation("Organization");
 

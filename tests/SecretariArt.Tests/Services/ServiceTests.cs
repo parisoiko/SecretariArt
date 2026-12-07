@@ -94,7 +94,7 @@ public sealed class ServiceTests : IDisposable
         Assert.Equal((false, null), (again.Succeeded, again.Field));
 
         Membership membership = _db.Memberships.Single(m => m.UserId == student.Id);
-        await _memberships.RejectAsync(organization.Id, membership.Id, "Classes are full.");
+        await _memberships.RejectAsync(organization.Id, membership.Id, "Classes are full.", organization.RequestedById!);
         Assert.Equal(MembershipStatus.Rejected, membership.Status);
         Assert.Equal("Classes are full.", membership.RejectionReason);
 
@@ -121,7 +121,7 @@ public sealed class ServiceTests : IDisposable
         await _memberships.JoinAsync(student.Id, organization.InviteCode!, MembershipRole.Student);
         int requestId = _db.Memberships.Single(m => m.UserId == student.Id).Id;
 
-        ServiceResult noReason = await _memberships.RejectAsync(organization.Id, requestId, "   ");
+        ServiceResult noReason = await _memberships.RejectAsync(organization.Id, requestId, "   ", organization.RequestedById!);
         Assert.Equal((false, RejectionReasons.Field), (noReason.Succeeded, noReason.Field));
         Assert.Equal(MembershipStatus.Pending, _db.Memberships.Single(m => m.Id == requestId).Status);
 
@@ -177,7 +177,7 @@ public sealed class ServiceTests : IDisposable
         await _memberships.JoinAsync(student.Id, theirs.InviteCode!, MembershipRole.Student);
         int requestId = _db.Memberships.Single(m => m.UserId == student.Id).Id;
 
-        ServiceResult result = await _memberships.ApproveAsync(mine.Id, requestId);
+        ServiceResult result = await _memberships.ApproveAsync(mine.Id, requestId, mine.RequestedById!);
 
         Assert.False(result.Succeeded);
         Assert.Equal(MembershipStatus.Pending, _db.Memberships.Single(m => m.Id == requestId).Status);
@@ -191,19 +191,19 @@ public sealed class ServiceTests : IDisposable
         await _memberships.JoinAsync(teacher.Id, organization.InviteCode!, MembershipRole.Teacher);
         int requestId = _db.Memberships.Single(m => m.UserId == teacher.Id).Id;
 
-        ServiceResult rejected = await _memberships.RejectAsync(organization.Id, requestId, "Classes are full.");
+        ServiceResult rejected = await _memberships.RejectAsync(organization.Id, requestId, "Classes are full.", organization.RequestedById!);
         Assert.Contains("Kostas", rejected.Message);
         Assert.Contains("teacher", rejected.Message);
-        Assert.False((await _memberships.RejectAsync(organization.Id, requestId, "Classes are full.")).Succeeded);
+        Assert.False((await _memberships.RejectAsync(organization.Id, requestId, "Classes are full.", organization.RequestedById!)).Succeeded);
 
-        ServiceResult approved = await _memberships.ApproveAsync(organization.Id, requestId);
+        ServiceResult approved = await _memberships.ApproveAsync(organization.Id, requestId, organization.RequestedById!);
         Assert.True(approved.Succeeded);
         Assert.Contains("Kostas", approved.Message);
         Assert.Equal(MembershipStatus.Active, _db.Memberships.Single(m => m.Id == requestId).Status);
 
         // An active member isn't a request any more: neither decision applies.
         Assert.Equal("This request has already been handled.",
-            (await _memberships.RejectAsync(organization.Id, requestId, "Classes are full.")).Error);
+            (await _memberships.RejectAsync(organization.Id, requestId, "Classes are full.", organization.RequestedById!)).Error);
     }
 
     [Fact]
@@ -212,7 +212,7 @@ public sealed class ServiceTests : IDisposable
         Organization organization = await ActiveOrganizationAsync("Missing Studio", AddUser("missingowner"));
 
         Assert.Equal("We couldn't find that request.",
-            (await _memberships.ApproveAsync(organization.Id, 999_999)).Error);
+            (await _memberships.ApproveAsync(organization.Id, 999_999, organization.RequestedById!)).Error);
         Assert.Equal("We couldn't find that request.", (await _organizations.ApproveAsync(999_999)).Error);
         Assert.Equal("This request has already been handled.", (await _organizations.ApproveAsync(organization.Id)).Error);
     }

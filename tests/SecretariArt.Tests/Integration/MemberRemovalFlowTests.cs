@@ -11,6 +11,7 @@ namespace SecretariArt.Tests.Integration;
 public class MemberRemovalFlowTests(SecretariArtFactory factory)
 {
     private const string Eleni = "eleni@demo.secretariart.app";
+    private string EleniId => factory.Query(db => db.Users.Single(u => u.Email == Eleni).Id);
 
     private int Athens => factory.Query(db => db.Organizations.Single(o => o.Name == "Athens Drama School").Id);
 
@@ -29,7 +30,7 @@ public class MemberRemovalFlowTests(SecretariArtFactory factory)
 
         using IServiceScope scope = factory.Services.CreateScope();
         var memberships = scope.ServiceProvider.GetRequiredService<IMembershipService>();
-        Assert.True((await memberships.ApproveAsync(Athens, membershipId)).Succeeded);
+        Assert.True((await memberships.ApproveAsync(Athens, membershipId, EleniId)).Succeeded);
         Assert.Contains("Athens Drama School", await student.GetStringAsync("/"));
         if (beforeRemoval != null)
         {
@@ -122,7 +123,7 @@ public class MemberRemovalFlowTests(SecretariArtFactory factory)
         string eleniId = factory.Query(db => db.Users.Single(u => u.Email == Eleni).Id);
         using IServiceScope scope = factory.Services.CreateScope();
         var memberships = scope.ServiceProvider.GetRequiredService<IMembershipService>();
-        Assert.True((await memberships.ApproveAsync(Athens, request.Id)).Succeeded);
+        Assert.True((await memberships.ApproveAsync(Athens, request.Id, EleniId)).Succeeded);
         Dictionary<string, string> slot = new()
         {
             ["OrganizationId"] = Athens.ToString(), ["Day"] = nameof(DayOfWeek.Wednesday), ["From"] = "15:00", ["To"] = "19:00",

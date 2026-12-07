@@ -475,7 +475,7 @@ public sealed class TeacherRemovalTests : IDisposable
         // Asking again is not being back: a pending teacher can't post availability yet.
         var slot = new AvailabilityInput(_athens, DayOfWeek.Wednesday, new TimeOnly(10, 0), new TimeOnly(14, 0));
         Assert.False((await _availability.AddAsync(_dimitra.Id, slot)).Succeeded);
-        Assert.True((await _memberships.ApproveAsync(_athens, MembershipOf(_dimitra, _athens, MembershipRole.Teacher).Id)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_athens, MembershipOf(_dimitra, _athens, MembershipRole.Teacher).Id, _admin.Id)).Succeeded);
 
         // Nothing comes back with the role: no groups, not on Acting's list, no availability here.
         Assert.Null(TeacherOf(_actingA));

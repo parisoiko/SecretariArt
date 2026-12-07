@@ -227,7 +227,7 @@ public class MemberComingBackTests(SecretariArtFactory factory)
         Assert.Contains("Waiting for approval", await AskWithTheLinkAsync(student, MembershipRole.Student));
         string row = WaitingRow(WebUtility.HtmlDecode(await eleni.GetStringAsync(Members)), "Danae Tester");
         Assert.Matches(@"You removed them\s+on ", row);
-        Assert.Matches($@"Their last request was turned down on {rejectedAt.ToSchoolTime().ToString("d MMM yyyy", EnGb)}", row);
+        Assert.Matches($@"You turned down their last request on {rejectedAt.ToSchoolTime().ToString("d MMM yyyy", EnGb)}", row);
         Assert.Contains("Reason: “The class is full”", row);
         Assert.Matches(@"Danae Tester</span> wants to join as a student</p>\s*<p class=""request-meta"">.*? · removed before · turned down before</p>",
             WebUtility.HtmlDecode(await eleni.GetStringAsync("/")));

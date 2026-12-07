@@ -1,5 +1,6 @@
 @page "/admin/{OrganizationId:int}/members/{MembershipId:int}/reject"
 @inherits OrganizationPage
+@using Microsoft.AspNetCore.Components.Authorization
 @using SecretariArt.Extensions
 @inject IMembershipService Memberships
 @inject FlashMessageService Flash
@@ -23,6 +24,7 @@
 
 @code {
     [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     [Parameter] public int MembershipId { get; set; }
 
@@ -45,7 +47,8 @@
     // other (the request was handled meanwhile) leaves nothing to fix here, so it goes back to Members, saying so.
     private async Task<ServiceResult> RejectAsync(string reason)
     {
-        ServiceResult result = await Memberships.RejectAsync(OrganizationId, MembershipId, reason);
+        string me = (await AuthenticationState).User.UserId()!;
+        ServiceResult result = await Memberships.RejectAsync(OrganizationId, MembershipId, reason, me);
         if (result.Field == null)
         {
             Flash.Report(HttpContext, result);

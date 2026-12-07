@@ -83,6 +83,11 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             membership.HasOne(m => m.RemovedBy).WithMany()
                 .HasForeignKey(m => m.RemovedById)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // Who decided it (B6 step 6). Restrict, for the same reason.
+            membership.HasOne(m => m.DecidedBy).WithMany()
+                .HasForeignKey(m => m.DecidedById)
+                .OnDelete(DeleteBehavior.Restrict);
         });
 
         ConfigureAdministration(builder);

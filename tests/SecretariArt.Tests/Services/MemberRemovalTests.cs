@@ -318,7 +318,7 @@ public sealed class MemberRemovalTests : IDisposable
     private async Task ComeBackAsync()
     {
         Assert.True((await _memberships.JoinAsync(_maria.Id, "ATELIER1", MembershipRole.Student)).Succeeded);
-        Assert.True((await _memberships.ApproveAsync(_atelier, MembershipOf(_maria, _atelier, MembershipRole.Student).Id)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_atelier, MembershipOf(_maria, _atelier, MembershipRole.Student).Id, _admin.Id)).Succeeded);
         _db.Enrolments.Add(new Enrolment
         {
             OrganizationId = _atelier, StudentId = _maria.Id, CourseId = _drawingCourse, GroupId = _drawingClass.GroupId,
@@ -564,7 +564,7 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
         int id = MembershipOf(_maria, _atelier, MembershipRole.Student).Id;
 
-        ServiceResult result = await _memberships.ApproveAsync(_atelier, id);
+        ServiceResult result = await _memberships.ApproveAsync(_atelier, id, _admin.Id);
 
         Assert.False(result.Succeeded);
         Assert.Equal(MembershipStatus.Removed, MembershipOf(_maria, _atelier, MembershipRole.Student).Status);
@@ -576,7 +576,7 @@ public sealed class MemberRemovalTests : IDisposable
         ApplicationUser newcomer = AddUser("newcomer");
         Membership request = Member(newcomer, _atelier, MembershipRole.Student, MembershipStatus.Rejected);
 
-        Assert.True((await _memberships.ApproveAsync(_atelier, request.Id)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_atelier, request.Id, _admin.Id)).Succeeded);
     }
 
     [Fact]
@@ -632,7 +632,7 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.Null(request.DecidedAt);
         Assert.Equal(removed.RemovedAt, request.RemovedAt);
         Assert.Equal(_admin.Id, request.RemovedById);
-        Assert.True((await _memberships.ApproveAsync(_atelier, request.Id)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_atelier, request.Id, _admin.Id)).Succeeded);
     }
 
     [Fact]
@@ -645,7 +645,7 @@ public sealed class MemberRemovalTests : IDisposable
         SetSchoolTime(9, 10, 10);
 
         Assert.True((await _memberships.JoinAsync(_maria.Id, "ATELIER1", MembershipRole.Student)).Succeeded);
-        Assert.True((await _memberships.ApproveAsync(_atelier, MembershipOf(_maria, _atelier, MembershipRole.Student).Id)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_atelier, MembershipOf(_maria, _atelier, MembershipRole.Student).Id, _admin.Id)).Succeeded);
 
         Assert.True(await _memberships.HasActiveRoleAsync(_maria.Id, _atelier, MembershipRole.Student));
         Assert.False(await _db.Enrolments.AnyAsync(e => e.OrganizationId == _atelier && e.StudentId == _maria.Id));
@@ -671,7 +671,7 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.True((await _memberships.JoinAsync(_maria.Id, "ATELIER1", MembershipRole.Student)).Succeeded);
         int id = MembershipOf(_maria, _atelier, MembershipRole.Student).Id;
 
-        Assert.True((await _memberships.RejectAsync(_atelier, id, "Not this term")).Succeeded);
+        Assert.True((await _memberships.RejectAsync(_atelier, id, "Not this term", _admin.Id)).Succeeded);
 
         // Turned down: in the Turned down list, still marked as removed before; asking again at once waits as usual.
         Membership rejected = MembershipOf(_maria, _atelier, MembershipRole.Student);
@@ -685,7 +685,7 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.Equal((removedAt, _admin.Id), (request.RemovedAt, request.RemovedById));
         Assert.Equal("Not this term", request.RejectionReason);
         Assert.NotNull(request.LastRejectedAt);
-        Assert.True((await _memberships.ApproveAsync(_atelier, request.Id)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_atelier, request.Id, _admin.Id)).Succeeded);
     }
 
     [Fact]
@@ -693,7 +693,7 @@ public sealed class MemberRemovalTests : IDisposable
     {
         Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
         Assert.True((await _memberships.JoinAsync(_maria.Id, "ATELIER1", MembershipRole.Student)).Succeeded);
-        Assert.True((await _memberships.ApproveAsync(_atelier, MembershipOf(_maria, _atelier, MembershipRole.Student).Id)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_atelier, MembershipOf(_maria, _atelier, MembershipRole.Student).Id, _admin.Id)).Succeeded);
         ApplicationUser second = AddUser("second");
         Member(second, _atelier, MembershipRole.Admin);
         SetSchoolTime(10, 5, 9);

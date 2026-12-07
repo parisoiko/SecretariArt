@@ -124,7 +124,7 @@ on the diff.
 5. **Coming back** (Q5). (Done 7 Dec; note on the same role only, no wait after a removal.) `JoinAsync` re-opens a Removed row as a pending request, as with a rejected one; the request
    on Members shows "You removed them on 4 Dec 2026" like the turned-down note. Approving gives access back without
    the old enrolments or discounts. Tests.
-6. **Make admin** (Q1). A row action on Members: give an approved teacher or student the Admin role (a new Admin
+6. **Make admin** (Q1). (Done 7 Dec; other admins told by bell; `DecidedById` records who approved, turned down or made admin.) A row action on Members: give an approved teacher or student the Admin role (a new Admin
    membership row, Active at once), with a bell notification to them. Tests, including another organisation's
    member refused.
 7. **Removing an admin** (Q1). The Admin role in `RemoveAsync`: any admin can remove another; the last admin is

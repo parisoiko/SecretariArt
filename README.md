@@ -19,7 +19,7 @@ other commitments, a solver that drafts the whole week, and payment books that k
 
 | Who | What they can do |
 |---|---|
-| **Admin** | sets the school's rules (days, hours, changeover time, teaching limits); manages classrooms with their features, courses with groups and bundles, and enrolments; builds the timetable by hand or has it **generated**; sets prices and discounts; records payments and chases overdue ones; approves who joins and removes who leaves |
+| **Admin** | sets the school's rules (days, hours, changeover time, teaching limits); manages classrooms with their features, courses with groups and bundles, and enrolments; builds the timetable by hand or has it **generated**; sets prices and discounts; records payments and chases overdue ones; approves who joins, removes who leaves and makes others admins |
 | **Teacher** | posts their weekly availability; sees what they teach, where and when, across every school; marks no-shows on check-in lists |
 | **Student** | sees their week across every school they attend, with clashes flagged; checks in to pay-per-class sessions; sees what they owe and when it's due |
 | **Platform admin** | approves new organisations |

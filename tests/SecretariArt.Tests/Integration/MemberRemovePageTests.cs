@@ -13,6 +13,7 @@ namespace SecretariArt.Tests.Integration;
 public class MemberRemovePageTests(SecretariArtFactory factory)
 {
     private const string Eleni = "eleni@demo.secretariart.app";   // admin, Athens
+    private string EleniId => factory.Query(db => db.Users.Single(u => u.Email == Eleni).Id);
     private const string Nikos = "nikos@demo.secretariart.app";   // admin, Patras
     private const string Elena = "elena@demo.secretariart.app";   // teacher, Patras
 
@@ -41,7 +42,7 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
         var memberships = scope.ServiceProvider.GetRequiredService<IMembershipService>();
         foreach (int id in factory.Query(db => db.Memberships.Where(m => m.User!.Email == email).Select(m => m.Id).ToList()))
         {
-            Assert.True((await memberships.ApproveAsync(Athens, id)).Succeeded);
+            Assert.True((await memberships.ApproveAsync(Athens, id, EleniId)).Succeeded);
         }
         return factory.Query(db => db.Users.Single(u => u.Email == email).Id);
     }

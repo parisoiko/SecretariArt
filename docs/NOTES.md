@@ -80,8 +80,29 @@ without being told where. Other schools' names stay private.
   stay after approval (history), and a second removal overwrites them. Billing treats classes before `RemovedAt` as
   settled, so that cut-off only ever moves forward and a later removal bills only classes since the earlier one. The
   Removed list shows people removed *now*: once they ask again they move to Waiting for approval. The turned-down note
-  is neutral ("Their last request was turned down on …"), because nobody records which admin turned them down. Both
+  names who turned them down ("You turned down their last request on …", or the admin's name), from `DecidedById`
+  below; rejections from before it was recorded keep the neutral "Their last request was turned down on …". Both
   dates are in school time, written en-GB.
+- **Make admin** (B6, owner's decisions of 7 Dec). A school can have several admins. On Members' People table,
+  *Make admin…* opens a page that asks first (`Components/Pages/Admin/MemberMakeAdmin.razor`) and lists what an admin
+  can do. Only an approved teacher or student can be made one; nobody can ask to be an admin (joining as one is still
+  refused). The Admin row is Active at once, because an admin decided it there and then, and their other roles stay.
+  An old Admin row (a removed admin, say) is re-used, since the unique index allows one row per person, school and
+  role. Two admins pressing at once: the index refuses a second new row, and re-using a row is a conditional update
+  (only while it isn't Active), so exactly one goes ahead and the other is told "… is already an admin here."
+  Accepted gap: if another admin removes their teacher or student role at the same instant, they can end up an admin
+  only. Both admins asked for what happened, and the People table shows it.
+- **The other admins are told** (owner's decision). The new admin gets a bell ("{School}: you're now an admin there.
+  …"), and every other active admin of that school gets one too ("{School}: {Admin} made {Person} an admin.").
+  Admin rights are the most powerful thing in a school, so if an admin's account were misused to hand them out, the
+  others would see it at once rather than find out later. No email: the bell is enough for a change made inside the
+  school. Until step 7 (removing an admin), making someone an admin can't be undone, so the page asks first.
+- **Who decided is recorded** (`Membership.DecidedById`, migration `MembershipDecidedBy`). It's set when an admin
+  approves, turns down or makes someone an admin, next to `DecidedAt`. Members shows it: "Made admin by you on 7 Dec
+  2026" (or the other admin's name) under a person's roles, and the turned-down note above. It stays when a turned-down
+  person asks again, so the request can say who turned them down, and is cleared when a removed person asks again:
+  who approved them last time says nothing about the new request. It's empty for decisions made before it existed and
+  for a school's first admin (the platform approved the school, not an admin of it).
 - Identity roles are used for one thing only: `PlatformAdmin`. Everything per-organisation is data, not roles, so it can be
   queried and shown ("pending since 3 Nov") instead of being buried in claims.
 
