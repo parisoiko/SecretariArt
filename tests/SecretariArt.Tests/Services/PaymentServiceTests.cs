@@ -37,7 +37,7 @@ public sealed class PaymentServiceTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var memberships = new MembershipService(_db, _clock, new NotificationService(_db, _clock), new BillingService(_db, new NotificationService(_db, _clock), _clock));
+        var memberships = new MembershipService(_db, _clock, new NotificationService(_db, _clock), new BillingService(_db, new NotificationService(_db, _clock), _clock), TestEmail.Sender(), TestEmail.Settings(), TestEmail.Log);
         var notifications = new NotificationService(_db, _clock);
         _billing = new BillingService(_db, notifications, _clock);
         _setup = new PaymentSetupService(_db, memberships, _billing, _clock);
@@ -671,6 +671,23 @@ public sealed class PaymentServiceTests : IDisposable
 
         Assert.Empty(_db.Bookings);
         Assert.Contains(_db.Notifications.Where(n => n.UserId == _student.Id), n => n.Text.Contains("because you're no longer enrolled in Life drawing"));
+    }
+
+    [Fact]
+    public async Task MovingToAnotherGroup_CancelsTheUpcomingCheckIns_AndStillTellsTheStudent()
+    {
+        // The move shares its cancelling with removal (B6 step 4), which tells the student in its own message instead.
+        var groupB = new CourseGroup { OrganizationId = _org, CourseId = _drawingA.CourseId, Name = "B", Capacity = 10 };
+        _db.CourseGroups.Add(groupB);
+        _db.SaveChanges();
+        await _bookings.BookAsync(_student.Id, _drawingClass.Id, Wednesday);
+
+        Assert.True((await _enrolments.EnrolAsync(_org, _student.Id, groupB.Id)).Succeeded);
+
+        Assert.Empty(_db.Bookings);
+        Notification notice = Assert.Single(_db.Notifications.Where(n => n.UserId == _student.Id));
+        Assert.StartsWith("Atelier: your check-in to Life drawing on ", notice.Text);
+        Assert.Contains("was cancelled because you moved to group B. You won't be billed for it", notice.Text);
     }
 
     [Fact]

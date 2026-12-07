@@ -10,7 +10,7 @@ public interface IPasswordResetService
 {
     // Emails a reset link if the address has an account; does nothing otherwise (the caller answers the same either
     // way, so the form can't be used to find out who has an account). siteBaseUrl is the request's own address
-    // ("https://host/"), used only when Email:PublicUrl isn't set.
+    // ("https://host/"), used only when Email:PublicUrl isn't set, which only Development allows.
     Task SendLinkAsync(string email, string siteBaseUrl);
 }
 
@@ -26,8 +26,8 @@ public class PasswordResetService(
 
         string token = await users.GeneratePasswordResetTokenAsync(user);
         string query = $"email={Uri.EscapeDataString(user.Email!)}&code={EncodeCode(token)}";
-        // Links in emails point at the configured public address when there is one, not at whatever Host the request
-        // claimed (see EmailSettings.PublicUrl).
+        // Links in emails point at the configured public address, not at whatever Host the request claimed (see
+        // EmailSettings.PublicUrl); the request's own address only in Development, where it may be left empty.
         string baseUrl = emailSettings.Value.PublicUrl is { Length: > 0 } publicUrl ? publicUrl : siteBaseUrl;
         string link = $"{baseUrl.TrimEnd('/')}/account/reset-password?{query}";
 

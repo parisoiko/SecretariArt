@@ -92,6 +92,17 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
         Assert.DoesNotContain($"members/{userId}/remove", members);
         // The payments page still opens for them.
         Assert.Equal(HttpStatusCode.OK, (await eleni.GetAsync($"/admin/{Athens}/payments/students/{userId}")).StatusCode);
+
+        // Step 4: they're told once, by email (a link to My payments on this site's address) and on their bell.
+        string email = factory.Query(db => db.Users.Single(u => u.Id == userId).Email!);
+        EmailMessage sent = Assert.Single(factory.Emails.To(email));
+        Assert.Equal("You're no longer a student at Athens Drama School", sent.Subject);
+        Assert.Equal("Hello Vangelis,\n\nYou're no longer a student at Athens Drama School.\n" +
+                     "\nWhat you still owe there is on My payments:\nhttp://localhost/payments\n", sent.Body);
+        HttpClient vangelis = factory.CreateBrowser();
+        await vangelis.SignInAsync(email);
+        string bell = WebUtility.HtmlDecode(await vangelis.GetStringAsync("/notifications"));
+        Assert.Contains("you're no longer a student there. What you still owe there is on My payments.", bell);
     }
 
     [Fact]

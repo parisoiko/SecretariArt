@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SecretariArt.Data;
 using SecretariArt.Models;
 
@@ -32,11 +33,15 @@ public interface IMembershipService
     Task<List<ApplicationUser>> GetActivePeopleAsync(int organizationId, MembershipRole role);
     Task<bool> HasActiveRoleAsync(string userId, int organizationId, MembershipRole role);
     Task<RemovalPreview?> PreviewRemovalAsync(int organizationId, string userId);
-    Task<ServiceResult> RemoveAsync(int organizationId, string userId, IReadOnlyCollection<MembershipRole> roles, string byUserId);
+    // siteBaseUrl: the request's own address ("https://host/"), for the email's link only when Email:PublicUrl isn't set
+    // (Development only: elsewhere the app refuses to start without it).
+    Task<ServiceResult> RemoveAsync(
+        int organizationId, string userId, IReadOnlyCollection<MembershipRole> roles, string byUserId, string? siteBaseUrl = null);
 }
 
 public class MembershipService(
-    SecretariArtDbContext db, TimeProvider clock, INotificationService notifications, IBillingService billing) : IMembershipService
+    SecretariArtDbContext db, TimeProvider clock, INotificationService notifications, IBillingService billing,
+    IEmailSender email, IOptions<EmailSettings> emailSettings, ILogger<MembershipService> logger) : IMembershipService
 {
     public Task<Organization?> FindByInviteCodeAsync(string code)
     {
@@ -258,8 +263,13 @@ public class MembershipService(
     // finish, then finds nothing Active and is told they were already removed. Anything else that changes under the
     // removal (the teacher edits their availability, another admin saves the course) rolls the whole thing back,
     // claim and charges included, and the admin is asked to try again.
+    //
+    // The person is told once (B6 step 4, Q6): a bell notification saved with the removal (so it's there whatever
+    // happens to the email, and never there for a removal that rolled back), and an email sent only after the commit.
+    // A failed email is logged and undoes nothing. Their cancelled check-ins are counted in that one message rather
+    // than announced one by one.
     public async Task<ServiceResult> RemoveAsync(
-        int organizationId, string userId, IReadOnlyCollection<MembershipRole> roles, string byUserId)
+        int organizationId, string userId, IReadOnlyCollection<MembershipRole> roles, string byUserId, string? siteBaseUrl = null)
     {
         var (removing, refusal) = await RemovableAsync(organizationId, userId, roles);
         if (refusal != null)
@@ -300,17 +310,26 @@ public class MembershipService(
             await entry.ReloadAsync();
         }
 
-        int orphaned = 0;
+        List<string> groups = [];
+        RemovalNotice notice;
         try
         {
+            int cancelled = 0;
+            bool owes = false;
             if (student)
             {
-                await RemoveStudentSideAsync(organizationId, userId);
+                cancelled = await RemoveStudentSideAsync(organizationId, userId);
+                owes = await OwesAsync(organizationId, userId);
             }
             if (removing.Any(m => m.Role == MembershipRole.Teacher))
             {
-                orphaned = await RemoveTeacherSideAsync(organizationId, userId);
+                groups = await RemoveTeacherSideAsync(organizationId, userId);
             }
+            ApplicationUser person = removing[0].User!;
+            string school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
+            string? publicUrl = emailSettings.Value.PublicUrl is { Length: > 0 } configured ? configured : siteBaseUrl;
+            notice = RemovalNotice.For(school, person.FirstName, what, groups, cancelled, owes, publicUrl);
+            notifications.Add([userId], organizationId, notice.Bell, notice.BellUrl);
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
         }
@@ -320,9 +339,36 @@ public class MembershipService(
             db.ChangeTracker.Clear();
             return ServiceResult.Fail("Something changed at the same moment; try again.");
         }
+
+        await EmailRemovedAsync(removing[0].User!.Email, notice);
         return ServiceResult.Ok($"{name} is no longer a {what} here." +
-            (orphaned > 0 ? $" {DisplayNames.Plural(orphaned, "group has", "groups have")} no teacher now: choose one on the course page." : ""));
+            (groups.Count > 0 ? $" {DisplayNames.Plural(groups.Count, "group has", "groups have")} no teacher now: choose one on the course page." : ""));
     }
+
+    // After the commit: the removal stands whatever happens here. A sender that fails (a full disk today, a mail
+    // provider later) is logged, without the address; the bell notification already says it all.
+    private async Task EmailRemovedAsync(string? address, RemovalNotice notice)
+    {
+        if (string.IsNullOrEmpty(address))
+        {
+            return;
+        }
+        try
+        {
+            await email.SendAsync(new EmailMessage(address, notice.Subject, notice.Body));
+        }
+        catch (Exception exception)
+        {
+            logger.LogError(exception, "The email telling a person they were removed couldn't be sent.");
+        }
+    }
+
+    // Whether the student still owes this school anything (after the removal billed what they attended). In memory:
+    // SQLite (the tests) can't sum decimals.
+    private async Task<bool> OwesAsync(int organizationId, string userId) =>
+        (await db.Charges.AsNoTracking().Include(c => c.Payments)
+            .Where(c => c.OrganizationId == organizationId && c.StudentId == userId).ToListAsync())
+        .Sum(c => c.Balance) > 0;
 
     // The memberships to remove (read only: the removal claims them in the database), or why not.
     private async Task<(List<Membership>? Removing, ServiceResult? Refusal)> RemovableAsync(
@@ -370,33 +416,37 @@ public class MembershipService(
         ServiceResult.Fail($"{name} was already removed as a {what}.");
 
     // Their places end (as Unenrol does) and their discounts here go: a returning student's are decided again.
-    // Charges, payments and past check-ins stay. The caller saves.
-    private async Task RemoveStudentSideAsync(int organizationId, string userId)
+    // Charges, payments and past check-ins stay. Returns how many upcoming check-ins were cancelled: the student hears
+    // about them in the removal's one message, not one notification each. The caller saves.
+    private async Task<int> RemoveStudentSideAsync(int organizationId, string userId)
     {
         var enrolments = await db.Enrolments.Include(e => e.Course)
             .Where(e => e.OrganizationId == organizationId && e.StudentId == userId).ToListAsync();
+        int cancelled = 0;
         foreach (Enrolment enrolment in enrolments)
         {
-            await EnrolmentService.EndAsync(db, notifications, clock, enrolment);
+            cancelled += await EnrolmentService.EndAsync(db, notifications: null, clock, enrolment);
         }
 
         db.StudentDiscounts.RemoveRange(
             await db.StudentDiscounts.Where(d => d.OrganizationId == organizationId && d.StudentId == userId).ToListAsync());
+        return cancelled;
     }
 
     // They stop teaching their groups here (Q3: automatically; the classes stay and the schedule shows "no teacher
     // yet"), come off the courses' teacher lists and lose their availability here. As when a course's teacher list
     // changes, nobody else is told: a group's students aren't told when its teacher changes, and the teacher hears
-    // about the whole removal at once (B6 step 4). Returns how many groups have no teacher now. The caller saves.
+    // about the whole removal at once (B6 step 4). Returns the groups that have no teacher now (their titles, by
+    // course). The caller saves.
     //
     // Known gap, accepted: a group or course form saved at exactly the same moment, having read the teacher before
     // this commits, can put them back (UpdateGroupAsync sets the teacher it was posted; the course form's check that
     // teachers are approved ran before the claim). The group then shows someone who isn't a teacher here any more,
     // until an admin chooses another; they don't regain any access. Locking every group and course a removal might touch
     // would cost more than this rare double edit is worth.
-    private async Task<int> RemoveTeacherSideAsync(int organizationId, string userId)
+    private async Task<List<string>> RemoveTeacherSideAsync(int organizationId, string userId)
     {
-        var groups = await db.CourseGroups.Where(g => g.OrganizationId == organizationId && g.TeacherId == userId).ToListAsync();
+        var groups = await db.CourseGroups.Include(g => g.Course).Where(g => g.OrganizationId == organizationId && g.TeacherId == userId).ToListAsync();
         foreach (CourseGroup group in groups)
         {
             group.TeacherId = null;
@@ -406,7 +456,7 @@ public class MembershipService(
             await db.CourseTeachers.Where(t => t.Course!.OrganizationId == organizationId && t.TeacherId == userId).ToListAsync());
         db.TeacherAvailability.RemoveRange(
             await db.TeacherAvailability.Where(a => a.OrganizationId == organizationId && a.TeacherId == userId).ToListAsync());
-        return groups.Count;
+        return groups.OrderBy(g => g.Course!.Name).ThenBy(g => g.Name).Select(g => g.Title()).ToList();
     }
 
     // Filtering by organisation too means an admin can never decide on another organisation's requests.

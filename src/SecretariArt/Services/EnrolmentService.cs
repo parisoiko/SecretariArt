@@ -244,20 +244,22 @@ public class EnrolmentService(
     }
 
     // Ends a place in a group: its upcoming check-ins are cancelled (the student is told) and the enrolment goes.
-    // Static so that removing a student (MembershipService, which this service depends on) ends places the same way.
-    // The enrolment needs its Course loaded; the caller saves.
-    public static async Task EndAsync(SecretariArtDbContext db, INotificationService notifications, TimeProvider clock, Enrolment enrolment)
+    // Static so that removing a student (MembershipService, which this service depends on) ends places the same way;
+    // a removal passes no notifications, as the student hears about the whole removal in one message (B6 step 4).
+    // Returns how many check-ins were cancelled. The enrolment needs its Course loaded; the caller saves.
+    public static async Task<int> EndAsync(SecretariArtDbContext db, INotificationService? notifications, TimeProvider clock, Enrolment enrolment)
     {
-        await CancelCheckInsAsync(db, notifications, clock, enrolment, $"you're no longer enrolled in {enrolment.Course!.Name}");
+        int cancelled = await CancelCheckInsAsync(db, notifications, clock, enrolment, $"you're no longer enrolled in {enrolment.Course!.Name}");
         db.Enrolments.Remove(enrolment);
+        return cancelled;
     }
 
     // Leaving a group (or moving to another) cancels the student's upcoming check-ins to its classes.
-    private static async Task CancelCheckInsAsync(
-        SecretariArtDbContext db, INotificationService notifications, TimeProvider clock, Enrolment enrolment, string why)
+    private static async Task<int> CancelCheckInsAsync(
+        SecretariArtDbContext db, INotificationService? notifications, TimeProvider clock, Enrolment enrolment, string why)
     {
         var sessionIds = await db.ClassSessions.Where(s => s.GroupId == enrolment.GroupId).Select(s => s.Id).ToListAsync();
-        await BookingService.CancelUpcomingAsync(db, notifications, clock, sessionIds, why, enrolment.StudentId);
+        return await BookingService.CancelUpcomingAsync(db, notifications, clock, sessionIds, why, enrolment.StudentId);
     }
 
     private static string Details(List<string> already, List<string> noRoom, List<string> clashes) =>

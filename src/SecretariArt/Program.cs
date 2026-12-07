@@ -62,6 +62,10 @@ app.MapRazorComponents<SecretariArt.Components.App>()
     .AddInteractiveWebAssemblyRenderMode()
     .AddAdditionalAssemblies(typeof(SecretariArt.Client.Rules.RulesSummary).Assembly);
 
+// Settings first (Email:PublicUrl outside Development, see AddSecretariArtServices): a misconfigured app stops here,
+// before it migrates or seeds the database. ValidateOnStart alone would only check when the host starts, after that.
+_ = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<SecretariArt.Services.EmailSettings>>().Value;
+
 await DbInitializer.InitializeAsync(app.Services);
 
 app.Run();

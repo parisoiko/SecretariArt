@@ -162,7 +162,7 @@
     private async Task NothingToRemoveAsync()
     {
         string me = (await AuthenticationState).User.UserId()!;
-        Flash.Report(HttpContext, await Memberships.RemoveAsync(OrganizationId, UserId, Input!.Roles, me));
+        Flash.Report(HttpContext, await Memberships.RemoveAsync(OrganizationId, UserId, Input!.Roles, me, Navigation.BaseUri));
         Navigation.NavigateTo(MembersUrl);
     }
 
@@ -208,7 +208,7 @@
     {
         RemovalPreview before = preview!;
         string me = (await AuthenticationState).User.UserId()!;
-        ServiceResult result = await Memberships.RemoveAsync(OrganizationId, UserId, Input!.Roles, me);
+        ServiceResult result = await Memberships.RemoveAsync(OrganizationId, UserId, Input!.Roles, me, Navigation.BaseUri);
         if (!result.Succeeded)
         {
             error = form.ShowRefusal(result);

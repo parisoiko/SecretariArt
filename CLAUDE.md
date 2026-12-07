@@ -32,6 +32,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - New organisations: requested by any user → approved by a platform admin (Identity role `PlatformAdmin`) → requester becomes Admin.
 - Joining: invite code / link (`/join/{code}`) → pending membership → an admin of that organisation approves.
   Leaving: `MembershipService.RemoveAsync` marks the row Removed (never delete a membership); joining again re-opens it as Pending.
+  The person gets one bell + one email (`RemovalNotice`).
   A removed teacher comes off groups (classes stay, no teacher), course lists and availability there. One transaction
   that claims the rows (Active → Removed, conditional update); race tests use `RemovalRaces.cs`.
 - Everything requires sign-in (fallback policy). Organisation admin pages use the `OrganizationAdmin` policy, which reads
@@ -78,8 +79,9 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   without rerunning scripts; per-page work runs on Blazor's `enhancedload` too).
 - Static files: `MapStaticAssets()` (anonymous, no rate limit); link them with `@Assets["…"]` in `App.razor`; no
   `<ImportMap />` (inline script, CSP). A file added to `wwwroot` while running needs a rebuild.
-- Emails go through `IEmailSender`; the only implementation saves `.eml` files (`Email:PickupDirectory`). Links in
-  emails use `Email:PublicUrl`. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
+- Emails go through `IEmailSender`; the only implementation saves `.eml` files (`Email:PickupDirectory`) and cleans
+  header values (no line breaks). Links in emails use `Email:PublicUrl`, required outside Development (checked in
+  `Program.cs` before migrating). Send after the commit; a failed send is logged, never undoes the save. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
 - Forms (static SSR): `EditForm` + `[SupplyParameterFromForm]` with a `FormName`, several per page by name; buttons of
   many rows share one always-present form (`form="id"` + name/value); per-row forms with their own fields, or actions
   several pages share, post to minimal-API endpoints (`Extensions/*Endpoints.cs`) with `.RequireAuthorization(...)` and

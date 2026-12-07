@@ -116,7 +116,7 @@ on the diff.
    (their payments page, the groups needing a teacher); post/redirect/get. Members' "Removed" list (who, which
    role, when, by whom). Integration tests drive the real form; nothing ticked is a field refusal
    (`AssertErrorsLinked`); a crafted post for another organisation's person is refused.
-4. **Telling the person: bell and email** (Q6). One notification and one email per removal, from the same text: the
+4. **Telling the person: bell and email** (Q6). (Done 4 Dec; bell saved with the removal, email after commit; Email:PublicUrl required outside Development.) One notification and one email per removal, from the same text: the
    school, the roles removed, a teacher's groups, and for a student "what you still owe there is on My payments"
    with a link built from `Email:PublicUrl`. Sent through `IEmailSender` after the save; a failed send is logged and
    undoes nothing. No line break from the school's name can reach the email's header lines. Tests with a recording

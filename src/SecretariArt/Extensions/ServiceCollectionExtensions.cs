@@ -76,7 +76,16 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPaymentSetupService, PaymentSetupService>();
         services.AddHostedService<BillingWorker>();
 
-        services.Configure<EmailSettings>(configuration.GetSection("Email"));
+        // Outside Development the site's public address is required, so no link in an email (password reset, removal
+        // notice) is ever built from the Host header a request claims. Checked at start: a missing or wrong one stops
+        // the app with this message rather than surfacing in the first email.
+        services.AddOptions<EmailSettings>()
+            .Bind(configuration.GetSection("Email"))
+            .Validate<IHostEnvironment>((email, environment) => environment.IsDevelopment() || EmailSettings.IsPublicUrl(email.PublicUrl),
+                "Email:PublicUrl must be set to the site's public address, an absolute http or https URL such as " +
+                "https://secretariart.example (environment variable Email__PublicUrl). Links in emails are built from it; " +
+                "only Development may leave it empty.")
+            .ValidateOnStart();
         services.AddSingleton<IEmailSender, PickupDirectoryEmailSender>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<FlashMessageService>();

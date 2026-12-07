@@ -24,9 +24,20 @@ public class SecretariArtFactory : WebApplicationFactory<Program>
 
     public SecretariArtFactory() => _connection.Open();
 
+    // How many tables the in-memory database has (StartupSettingsTests: a refused start creates none).
+    public long TableCount()
+    {
+        using SqliteCommand command = _connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table'";
+        return (long)command.ExecuteScalar()!;
+    }
+
+    // Development: the demo data the tests read is seeded. StartupSettingsTests starts the app as in production.
+    protected virtual string Environment => "Development";
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment(Environment);
         // Billing runs when pages ask for it; the hourly worker would share the one SQLite connection at random times.
         builder.UseSetting("Billing:RunInBackground", "false");
         // Every test comes from the same in-memory address and signs in many times: limits high enough never to
@@ -175,5 +186,15 @@ public class CapturedEmails : IEmailSender
     public List<EmailMessage> To(string email)
     {
         lock (_sent) return _sent.Where(m => m.To == email).ToList();
+    }
+
+    public List<EmailMessage> All
+    {
+        get { lock (_sent) return [.. _sent]; }
+    }
+
+    public void Clear()
+    {
+        lock (_sent) _sent.Clear();
     }
 }

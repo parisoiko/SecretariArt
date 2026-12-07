@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using SecretariArt.Data;
 using SecretariArt.Models;
 using SecretariArt.Services;
+using SecretariArt.Tests.Integration;
 
 namespace SecretariArt.Tests.Services;
 
@@ -18,6 +19,7 @@ public sealed class TeacherRemovalTests : IDisposable
     private readonly SecretariArtDbContext _db;
     private readonly MovableClock _clock = new();
     private readonly MembershipService _memberships;
+    private readonly CapturedEmails _emails = TestEmail.Sender();
     private readonly ScheduleService _schedule;
     private readonly BookingService _bookings;
     private readonly AvailabilityService _availability;
@@ -49,7 +51,7 @@ public sealed class TeacherRemovalTests : IDisposable
         var notifications = new NotificationService(_db, _clock);
         var billing = new BillingService(_db, notifications, _clock);
         var rules = new RulesService(_db, _clock);
-        _memberships = new MembershipService(_db, _clock, notifications, billing);
+        _memberships = new MembershipService(_db, _clock, notifications, billing, _emails, TestEmail.Settings(), TestEmail.Log);
         _schedule = new ScheduleService(_db, rules, notifications, _clock);
         _bookings = new BookingService(_db, _clock);
         _availability = new AvailabilityService(_db, _memberships, rules);
@@ -213,12 +215,50 @@ public sealed class TeacherRemovalTests : IDisposable
     }
 
     [Fact]
-    public async Task RemovingATeacher_TellsNobodyYet_NotTheGroupsStudents()
+    public async Task RemovingATeacher_TellsOnlyThem_NotTheGroupsStudents()
     {
-        // As when a course's teacher list changes; the person removed hears about it all at once in B6 step 4.
+        // As when a course's teacher list changes, the group's students aren't told; the person removed hears about
+        // it all at once (step 4), naming only Athens though she also studies at Patras and teaches at the Lyceum.
         Assert.True((await RemoveTeacher(_dimitra)).Succeeded);
 
-        Assert.False(await _db.Notifications.AnyAsync());
+        Notification notice = Assert.Single(await _db.Notifications.AsNoTracking().ToListAsync());
+        Assert.Equal(_dimitra.Id, notice.UserId);
+        Assert.Equal(_athens, notice.OrganizationId);
+        Assert.Equal("Athens: you're no longer a teacher there. You no longer teach Acting (group A) and Acting (group B).", notice.Text);
+        Assert.Null(notice.Url);
+
+        EmailMessage email = Assert.Single(_emails.All);
+        Assert.Equal(_dimitra.Email, email.To);
+        Assert.Equal("You're no longer a teacher at Athens", email.Subject);
+        Assert.Equal("Hello Dimitra,\n\nYou're no longer a teacher at Athens. You no longer teach Acting (group A) and Acting (group B).\n", email.Body);
+        Assert.DoesNotContain("Patras", email.Subject + email.Body);
+        Assert.DoesNotContain("Lyceum", email.Subject + email.Body);
+        Assert.DoesNotContain("My payments", email.Body);
+    }
+
+    [Fact]
+    public async Task RemovingATeacherAndStudent_TellsThemOnce_AboutBoth()
+    {
+        Member(_petros, _athens, MembershipRole.Student);
+        _db.Enrolments.Add(new Enrolment { OrganizationId = _athens, StudentId = _petros.Id, CourseId = _actingB.CourseId, GroupId = _actingB.Id });
+        _db.CourseGroups.Single(g => g.Id == _actingA.Id).TeacherId = _petros.Id;
+        _db.Charges.Add(new Charge
+        {
+            OrganizationId = _athens, StudentId = _petros.Id, Description = "Costume hire", Amount = 35, DueOn = new DateOnly(2026, 9, 20),
+            CreatedAt = _clock.GetUtcNow().UtcDateTime,
+        });
+        _db.SaveChanges();
+
+        Assert.True((await _memberships.RemoveAsync(_athens, _petros.Id, [MembershipRole.Student, MembershipRole.Teacher], _admin.Id)).Succeeded);
+
+        Notification notice = Assert.Single(await _db.Notifications.AsNoTracking().Where(n => n.UserId == _petros.Id).ToListAsync());
+        Assert.Equal("Athens: you're no longer a teacher and student there. You no longer teach Acting (group A). " +
+                     "What you still owe there is on My payments.", notice.Text);
+        Assert.Equal("/payments", notice.Url);
+        EmailMessage email = Assert.Single(_emails.All);
+        Assert.Equal(_petros.Email, email.To);
+        Assert.Equal("You're no longer a teacher and student at Athens", email.Subject);
+        Assert.Contains($"What you still owe there is on My payments:\n{TestEmail.PublicUrl}/payments\n", email.Body);
     }
 
     [Fact]
@@ -318,7 +358,7 @@ public sealed class TeacherRemovalTests : IDisposable
         var db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection)
             .AddInterceptors(interceptor).Options);
         var notifications = new NotificationService(db, _clock);
-        return (new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock)), db);
+        return (new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock), TestEmail.Sender(), TestEmail.Settings(), TestEmail.Log), db);
     }
 
     [Fact]

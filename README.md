@@ -28,7 +28,7 @@ other commitments, a solver that drafts the whole week, and payment books that k
 - **Conflict checks while you edit:** room double-bookings, teachers or students in two places (even at another school), rooms without a piano or mirrors when the course needs one. Real conflicts are refused; softer ones (outside a teacher's availability, a small room) are saved with a warning.
 - **Automatic timetables:** Google OR-Tools' CP-SAT solver fills the gaps or plans the week from scratch, and respects the school's own order of priorities. The result is a draft to review, never a surprise.
 - **Payments:** monthly fees billed automatically, or per class attended with check-ins and places per class. Bundles, stacked discounts, due days, reminders and an overdue list. Billing is idempotent, so it runs whenever a page opens and hourly in the background.
-- **Notifications** when a class moves, a request is decided or a fee is due.
+- **Notifications** when a class moves, a request is decided or a fee is due, and a notification plus an email when someone is removed from a school.
 - **Self-service accounts:** edit your details, change your password, reset a forgotten one by email.
 
 | Generated draft | A student's statement |
@@ -190,7 +190,7 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 |---|---|
 | `ConnectionStrings:SecretariArt` | the SQL Server database; migrations are applied at start-up |
 | `PlatformAdmin:Email`, `:Password`, `:FirstName`, `:LastName` | the first platform admin, created at start-up if missing |
-| `Email:PublicUrl` | the site's public address, for links in emails (password reset) |
+| `Email:PublicUrl` | **required outside Development**: the site's public address, an absolute http(s) URL (e.g. `https://secretariart.example`), for links in emails (password reset, removal notices). Without it the app stops at start with a message saying so, rather than build links from the Host header a request claims |
 | `DataProtection:KeysDirectory` | where sign-in keys are kept, so a restart doesn't sign everyone out (set in the image to `/data/keys`; mount a volume) |
 | `ForwardedHeaders:Enabled`, `:KnownProxies`, `:KnownNetworks` | behind a reverse proxy: trust its `X-Forwarded-For`/`-Proto`, so rate limits see real visitors and HTTPS is detected |
 | `RateLimits:*` | per-action limits (see `Extensions/RateLimiting.cs`) |

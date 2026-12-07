@@ -40,7 +40,14 @@ without being told where. Other schools' names stay private.
   office can still be paid, and keeps their notifications. Everything else about that school goes from their pages.
 - A removed teacher comes off every group they teach there (the classes stay, shown as "no teacher yet", and the admin
   is told how many groups need one), off the courses' teacher lists, and their availability there goes. Their other
-  schools see nothing change, except that a clash warning their classes there caused disappears. Nobody is notified yet.
+  schools see nothing change, except that a clash warning their classes there caused disappears. A group's students
+  aren't told its teacher changed.
+- **The person removed is told once** (`Services/RemovalNotice.cs`): one bell notification and one email, built from
+  the same facts. They name only that school, the roles removed, a teacher's groups (three by name, then "and 2 more
+  groups"), and how many upcoming check-ins were cancelled (a count, not one notice each as Unenrol and moving group
+  still send). "What you still owe there is on My payments" appears only when something is owed. No reason and no
+  "if this is a mistake" line: the admin types none. The bell is saved inside the removal's transaction, so it exists
+  exactly when the removal does. The email goes after the commit: a failed send is logged and undoes nothing.
 - **A removal is all or nothing** (`RemoveAsync`, one transaction). Billing runs first, because it needs the
   membership still Active. Then the rows are *claimed* with one conditional update (Active → Removed, straight in the
   database). If two admins remove the same person at once, the second update waits for the first and finds nothing
@@ -176,6 +183,15 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
 - **Password reset:** the same answer whether or not the email has an account, links valid for two hours and usable
   once, and links built from a configured `Email:PublicUrl`, so a forged `Host` header can't point a reset link at someone
   else's site.
+- **`Email:PublicUrl` is required outside Development** (B6). Every link in an email (reset, removal notice) comes from
+  it; only Development may leave it empty and use the request's own address. The check (`ValidateOnStart` in
+  `ServiceCollectionExtensions`) is also forced in `Program.cs` right after `Build()`, before the database is migrated or
+  seeded, so a misconfigured app stops with a clear message and touches nothing. `ValidateOnStart` alone would check only
+  when the host starts, after the migration.
+- **Email header lines are cleaned in the sender** (`PickupDirectoryEmailSender.HeaderValue`). A subject can carry a
+  name someone else typed (a school's), and a line break there would end the `Subject:` line and start another
+  (`Bcc: …`). Control characters and the Unicode line and paragraph separators become one space. It's done in the
+  sender, where every message passes, rather than trusting every caller to remember.
 - **Rate limits** (`Extensions/RateLimiting.cs`): a global flood guard, plus sliding windows for sign-in, registration and
   password recovery (per IP), and for invite codes, organisation requests, timetable generation and removing members
   (per person; 30 in 10 minutes, so a script or a stolen admin session can't empty a school in seconds). Since
