@@ -352,6 +352,31 @@ public sealed class MemberRemovalTests : IDisposable
     }
 
     [Fact]
+    public async Task BackAndRemovedAgainTheSameMonth_TheSecondRemovalBillsItsClass_UnderASecondKey_AndNothingMoreLater()
+    {
+        await SeptemberAsync();
+        Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
+        await ComeBackAsync();
+        Assert.True((await _bookings.BookAsync(_maria.Id, _drawingClass.Id, Wednesday.AddDays(7))).Succeeded);
+        SetSchoolTime(9, 10, 10);
+
+        Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
+
+        // One charge per removal, each for its own class: 2 Sep (with her discount then), 9 Sep (at full price).
+        var charges = PerClassCharges();
+        Assert.Equal(2, charges.Count);
+        Assert.All(charges, c => Assert.StartsWith("PR:", c.Key));
+        Assert.NotEqual(charges[0].Key, charges[1].Key);
+        Assert.Equal([(1, 13.50m), (1, 15m)], charges.Select(c => (c.Classes, c.Amount)));
+        var afterRemoval = ChargesOf(_atelier);
+
+        SetSchoolTime(10, 1, 10);
+        await _billing.EnsureChargesAsync(_atelier);
+
+        Assert.Equal(afterRemoval, ChargesOf(_atelier));
+    }
+
+    [Fact]
     public async Task BackTheSameDay_AClassLaterThatDayIsStillBilled()
     {
         // Removed on Wednesday 2 September at 10:00 (her 19:00 check-in is cancelled), back by noon, checks in again.
@@ -608,6 +633,75 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.Equal(removed.RemovedAt, request.RemovedAt);
         Assert.Equal(_admin.Id, request.RemovedById);
         Assert.True((await _memberships.ApproveAsync(_atelier, request.Id)).Succeeded);
+    }
+
+    [Fact]
+    public async Task ApprovedAgain_SheStartsWithNoPlacesOrDiscounts_AndHerOldChargesStay()
+    {
+        await SeptemberAsync();
+        Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
+        var atRemoval = ChargesOf(_atelier);
+        var studioBefore = ChargesOf(_studio);
+        SetSchoolTime(9, 10, 10);
+
+        Assert.True((await _memberships.JoinAsync(_maria.Id, "ATELIER1", MembershipRole.Student)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_atelier, MembershipOf(_maria, _atelier, MembershipRole.Student).Id)).Succeeded);
+
+        Assert.True(await _memberships.HasActiveRoleAsync(_maria.Id, _atelier, MembershipRole.Student));
+        Assert.False(await _db.Enrolments.AnyAsync(e => e.OrganizationId == _atelier && e.StudentId == _maria.Id));
+        Assert.False(await _db.StudentDiscounts.AnyAsync(d => d.OrganizationId == _atelier && d.StudentId == _maria.Id));
+        Assert.False(await _db.Bookings.AnyAsync(b => b.SessionId == _drawingClass.Id && b.CancelledAt == null && b.Date > Wednesday));
+        // Her September fee and the class billed at the removal are still there, unchanged; with no places, the
+        // next month brings nothing new.
+        Assert.Equal(atRemoval, ChargesOf(_atelier));
+        SetSchoolTime(10, 1, 10);
+        await _billing.EnsureChargesAsync(_atelier);
+        Assert.Equal(atRemoval, ChargesOf(_atelier));
+        // The Studio's place and discount were never touched.
+        Assert.True(await _db.Enrolments.AnyAsync(e => e.OrganizationId == _studio && e.StudentId == _maria.Id));
+        Assert.True(await _db.StudentDiscounts.AnyAsync(d => d.OrganizationId == _studio && d.StudentId == _maria.Id));
+        Assert.Equal(studioBefore, ChargesOf(_studio));
+    }
+
+    [Fact]
+    public async Task RemovedThenTurnedDown_AsksAgainAfterTheWait_AndTheRequestCarriesBothNotes()
+    {
+        Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
+        DateTime removedAt = MembershipOf(_maria, _atelier, MembershipRole.Student).RemovedAt!.Value;
+        Assert.True((await _memberships.JoinAsync(_maria.Id, "ATELIER1", MembershipRole.Student)).Succeeded);
+        int id = MembershipOf(_maria, _atelier, MembershipRole.Student).Id;
+
+        Assert.True((await _memberships.RejectAsync(_atelier, id, "Not this term")).Succeeded);
+
+        // Turned down: in the Turned down list, still marked as removed before; asking again at once waits as usual.
+        Membership rejected = MembershipOf(_maria, _atelier, MembershipRole.Student);
+        Assert.Equal((MembershipStatus.Rejected, removedAt), (rejected.Status, rejected.RemovedAt));
+        Assert.False((await _memberships.JoinAsync(_maria.Id, "ATELIER1", MembershipRole.Student)).Succeeded);
+        _clock.Advance(RejectionReasons.RejoinWait);
+
+        Assert.True((await _memberships.JoinAsync(_maria.Id, "ATELIER1", MembershipRole.Student)).Succeeded);
+        Membership request = MembershipOf(_maria, _atelier, MembershipRole.Student);
+        Assert.Equal(MembershipStatus.Pending, request.Status);
+        Assert.Equal((removedAt, _admin.Id), (request.RemovedAt, request.RemovedById));
+        Assert.Equal("Not this term", request.RejectionReason);
+        Assert.NotNull(request.LastRejectedAt);
+        Assert.True((await _memberships.ApproveAsync(_atelier, request.Id)).Succeeded);
+    }
+
+    [Fact]
+    public async Task RemovedAgainAfterComingBack_TheNewRemovalReplacesWhenAndWho()
+    {
+        Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
+        Assert.True((await _memberships.JoinAsync(_maria.Id, "ATELIER1", MembershipRole.Student)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_atelier, MembershipOf(_maria, _atelier, MembershipRole.Student).Id)).Succeeded);
+        ApplicationUser second = AddUser("second");
+        Member(second, _atelier, MembershipRole.Admin);
+        SetSchoolTime(10, 5, 9);
+
+        Assert.True((await _memberships.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], second.Id)).Succeeded);
+
+        Membership removed = MembershipOf(_maria, _atelier, MembershipRole.Student);
+        Assert.Equal((MembershipStatus.Removed, _clock.GetUtcNow().UtcDateTime, second.Id), (removed.Status, removed.RemovedAt, removed.RemovedById));
     }
 
     [Fact]

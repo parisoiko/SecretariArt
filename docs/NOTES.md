@@ -34,8 +34,8 @@ without being told where. Other schools' names stay private.
 - **Leaving is a status, not a deletion** (B6). An admin removes a person's role: the row becomes **Removed**, with when
   and by whom (`RemovedAt`, `RemovedById`), and grants nothing, like every status but Active. Keeping the row keeps the
   history (who was here, why a balance belongs to someone). If they come back through the invite code, the same row
-  becomes a pending request again; their old places and discounts don't return. Approve takes Pending or Rejected
-  only, so a crafted post can't bring a removed person straight back.
+  becomes a pending request again (see *Coming back* below). Approve takes Pending or Rejected only, so a crafted post
+  can't bring a removed person straight back.
 - A removed student keeps **My payments** (its link and Home's payments due) while they have charges anywhere, so the
   office can still be paid, and keeps their notifications. Everything else about that school goes from their pages.
 - A removed teacher comes off every group they teach there (the classes stay, shown as "no teacher yet", and the admin
@@ -70,6 +70,18 @@ without being told where. Other schools' names stay private.
   - A post with no box ticked sends no `Input.Roles` at all, so `Input` stays null. On a post the page starts from an
     empty model, never the default ticks, which would remove every role nobody chose. The service then refuses it,
     under the boxes: "Tick the roles to remove."
+- **Coming back** (B6, owner's decisions). A removed person asks again with the invite code, at once: unlike a
+  turned-down request there is no wait, because the admin chose to remove them, not to refuse a request they might
+  repeat. Their request on Members says who removed them and when ("You removed them on 7 Dec 2026", or the other
+  admin's name), then "Approving doesn't bring back their old places, discounts or groups", so nobody approves
+  expecting the old set-up back. Home's request line adds "· removed before". The note belongs to the row, so it shows
+  only on a request for the same role they were removed from. Approving gives the role and nothing else: places,
+  discounts and groups are set up again by hand, and old charges stay as they were. `RemovedAt` and `RemovedById`
+  stay after approval (history), and a second removal overwrites them. Billing treats classes before `RemovedAt` as
+  settled, so that cut-off only ever moves forward and a later removal bills only classes since the earlier one. The
+  Removed list shows people removed *now*: once they ask again they move to Waiting for approval. The turned-down note
+  is neutral ("Their last request was turned down on …"), because nobody records which admin turned them down. Both
+  dates are in school time, written en-GB.
 - Identity roles are used for one thing only: `PlatformAdmin`. Everything per-organisation is data, not roles, so it can be
   queried and shown ("pending since 3 Nov") instead of being buried in claims.
 

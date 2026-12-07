@@ -98,13 +98,40 @@
                         </form>
                     </div>
                 </div>
+                @if (membership.RemovedAt is DateTime removedAt)
+                {
+                    @* They were here before and an admin removed them (B6, Q5): say so, as for a turned-down request.
+                       Approving gives the role back only: their old places, discounts and groups don't return. *@
+                    <div class="note-amber request-note">
+                        <i class="bi bi-person-dash" aria-hidden="true"></i>
+                        <div>
+                            <p class="mb-0 fw-semibold">
+                                @if (membership.RemovedById == me)
+                                {
+                                    <text>You removed them</text>
+                                }
+                                else if (membership.RemovedBy != null)
+                                {
+                                    <span lang="@membership.RemovedBy.FullName.Language()">@membership.RemovedBy.FullName</span><text> removed them</text>
+                                }
+                                else
+                                {
+                                    <text>They were removed</text>
+                                }
+                                @($" on {removedAt.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}")
+                            </p>
+                            <p class="mb-0">Approving doesn't bring back their old places, discounts or groups.</p>
+                        </div>
+                    </div>
+                }
                 @if (membership.LastRejectedAt is DateTime rejectedAt)
                 {
-                    @* They asked again after being turned down: say so, so the admin decides knowingly. *@
+                    @* They asked again after being turned down: say so, so the admin decides knowingly. Neutral wording:
+                       no one records which admin turned them down. *@
                     <div class="note-amber request-note">
                         <i class="bi bi-clock-history" aria-hidden="true"></i>
                         <div>
-                            <p class="mb-0 fw-semibold">You turned down a request from them on @rejectedAt.ToSchoolTime().ToString("d MMM yyyy")</p>
+                            <p class="mb-0 fw-semibold">Their last request was turned down on @rejectedAt.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))</p>
                             @if (membership.RejectionReason is string reason)
                             {
                                 <p class="mb-0">Reason: “@reason”</p>
@@ -156,7 +183,8 @@
     @if (model.Removed.Count > 0)
     {
         @* B6: who was taken off, as which role, when (the school's time) and by whom. Coming back is through the invite
-           code, as a new request. *@
+           code, as a new request. The list is who is removed now: once they ask again they move to Waiting for
+           approval (with the "removed them on" note), and once approved to the People table. *@
         <details class="panel turned-down">
             <summary class="panel-head">
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>

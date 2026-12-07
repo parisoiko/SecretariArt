@@ -462,4 +462,33 @@ public sealed class TeacherRemovalTests : IDisposable
         Assert.Equal(1, preview.Teacher.Courses);
         Assert.Equal(0, preview.Teacher.AvailabilitySlots);
     }
+
+    // ---- Coming back (step 5, Q5) ----
+
+    [Fact]
+    public async Task ATeacherBack_TeachesNothingYet_AndCanPostAvailabilityAgain()
+    {
+        Assert.True((await RemoveTeacher(_dimitra)).Succeeded);
+        _clock.Advance(TimeSpan.FromDays(2));
+
+        Assert.True((await _memberships.JoinAsync(_dimitra.Id, "ATHENS1", MembershipRole.Teacher)).Succeeded);
+        // Asking again is not being back: a pending teacher can't post availability yet.
+        var slot = new AvailabilityInput(_athens, DayOfWeek.Wednesday, new TimeOnly(10, 0), new TimeOnly(14, 0));
+        Assert.False((await _availability.AddAsync(_dimitra.Id, slot)).Succeeded);
+        Assert.True((await _memberships.ApproveAsync(_athens, MembershipOf(_dimitra, _athens, MembershipRole.Teacher).Id)).Succeeded);
+
+        // Nothing comes back with the role: no groups, not on Acting's list, no availability here.
+        Assert.Null(TeacherOf(_actingA));
+        Assert.Null(TeacherOf(_actingB));
+        Assert.Equal([_petros.Id], CourseTeachers(_actingA.CourseId));
+        Assert.False(await _db.TeacherAvailability.AnyAsync(a => a.OrganizationId == _athens));
+        // The Lyceum's are untouched throughout.
+        Assert.Equal(_dimitra.Id, TeacherOf(_mime));
+        Assert.Single(await _db.TeacherAvailability.Where(a => a.OrganizationId == _lyceum).ToListAsync());
+
+        // But she can post her availability here again, and the admin can choose her for a group.
+        ServiceResult posted = await _availability.AddAsync(_dimitra.Id, slot);
+        Assert.True(posted.Succeeded, posted.Error);
+        Assert.Contains(_dimitra.Id, (await _memberships.GetActivePeopleAsync(_athens, MembershipRole.Teacher)).Select(u => u.Id));
+    }
 }

@@ -121,7 +121,7 @@ on the diff.
    with a link built from `Email:PublicUrl`. Sent through `IEmailSender` after the save; a failed send is logged and
    undoes nothing. No line break from the school's name can reach the email's header lines. Tests with a recording
    `IEmailSender`: one email, the right address, only that school named; a throwing sender leaves the removal saved.
-5. **Coming back** (Q5). `JoinAsync` re-opens a Removed row as a pending request, as with a rejected one; the request
+5. **Coming back** (Q5). (Done 7 Dec; note on the same role only, no wait after a removal.) `JoinAsync` re-opens a Removed row as a pending request, as with a rejected one; the request
    on Members shows "You removed them on 4 Dec 2026" like the turned-down note. Approving gives access back without
    the old enrolments or discounts. Tests.
 6. **Make admin** (Q1). A row action on Members: give an approved teacher or student the Admin role (a new Admin
