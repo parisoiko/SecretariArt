@@ -233,6 +233,33 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
         Assert.Empty(cut.FindAll(".live-check-result"));
     }
 
+    // B6 step 7 (the QA probe "Rights lost, live"): a second admin removes this one, through the real removal, while
+    // the form is open. The next change gets no verdict, and nothing more from the timetable.
+    [Fact]
+    public async Task RemovedAsAnAdminByAnotherAdmin_WhileTheFormIsOpen_TheNextChangeGetsNoVerdict()
+    {
+        SignIn(_admin);
+        IRenderedComponent<SessionFields> cut = RenderFilledIn();
+        WaitUntilStarted(cut);
+        Assert.Single(cut.FindAll(".live-check-result"));
+
+        await using (SecretariArtDbContext db = Db())
+        {
+            ApplicationUser second = AddUser(db, "second");
+            AddMembership(db, second, _org, MembershipRole.Admin, MembershipStatus.Active);
+            var clock = new MovableClock();
+            var notifications = new NotificationService(db, clock);
+            var memberships = new MembershipService(db, clock, notifications, new BillingService(db, notifications, clock),
+                TestEmail.Sender(), TestEmail.Settings(), TestEmail.Log);
+            ServiceResult removed = await memberships.RemoveAsync(_org, _admin.Id, [MembershipRole.Admin], second.Id);
+            Assert.True(removed.Succeeded, removed.Error);
+        }
+        cut.Find("#add-day").Change(nameof(DayOfWeek.Tuesday));
+
+        cut.WaitForAssertion(() => Assert.Empty(cut.FindAll(".live-check-result")));
+        Assert.Contains("Choose the group, day, time and room", cut.Find(".live-check").TextContent);
+    }
+
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);

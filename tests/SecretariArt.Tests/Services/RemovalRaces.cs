@@ -41,3 +41,22 @@ public sealed class RaceBeforeSave(Func<DbContext, Task<bool>> race) : SaveChang
         return result;
     }
 }
+
+// Runs the race on the removal's own connection and transaction just before the first command whose text contains
+// `marker`: as if another request had committed a moment before that one statement. For a check that must hold in a
+// single statement (the claim), not in the reads before it.
+public sealed class RaceBeforeCommand(string marker, Func<DbCommand, Task> race) : DbCommandInterceptor
+{
+    private bool _raced;
+
+    public override async ValueTask<InterceptionResult<int>> NonQueryExecutingAsync(
+        DbCommand command, CommandEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
+    {
+        if (!_raced && command.CommandText.Contains(marker, StringComparison.Ordinal))
+        {
+            _raced = true;
+            await race(command);
+        }
+        return result;
+    }
+}

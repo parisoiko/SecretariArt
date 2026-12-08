@@ -541,21 +541,6 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.Equal(status, MembershipOf(newcomer, _atelier, MembershipRole.Student).Status);
     }
 
-    [Fact]
-    public async Task Remove_TheAdminSide_IsNotBuiltYet_EvenTickedWithAnotherRole()
-    {
-        ApplicationUser person = AddUser("person");
-        Member(person, _atelier, MembershipRole.Admin);
-        Member(person, _atelier, MembershipRole.Student);
-
-        ServiceResult result = await _memberships.RemoveAsync(_atelier, person.Id, [MembershipRole.Admin, MembershipRole.Student], _admin.Id);
-
-        Assert.False(result.Succeeded);
-        Assert.Equal(MembershipService.RolesField, result.Field);
-        Assert.Equal(MembershipStatus.Active, MembershipOf(person, _atelier, MembershipRole.Admin).Status);
-        Assert.Equal(MembershipStatus.Active, MembershipOf(person, _atelier, MembershipRole.Student).Status);
-    }
-
     // ---- The two gaps the design found ----
 
     [Fact]

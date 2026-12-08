@@ -13,7 +13,7 @@ public record RemovalNotice(string Bell, string? BellUrl, string Subject, string
 
     public const string PaymentsPath = "/payments";
 
-    // what: the roles removed, as the admin's message says them ("student", "teacher and student").
+    // what: the roles removed, as the admin's message says them ("student", "teacher and student", "admin, teacher and student"), given its article here ("an admin").
     // groups: the groups they no longer teach. cancelledCheckIns: their upcoming check-ins the removal cancelled.
     // owes: whether they still owe the school money (then they're pointed at My payments).
     // siteUrl: the site's public address for the email's link (none: the email names the page without a link).
@@ -35,17 +35,17 @@ public record RemovalNotice(string Bell, string? BellUrl, string Subject, string
 
         // Cut to fit its column before the payments sentence goes on, so a long list of groups can never cut that off.
         string ending = owes ? $" {owed}." : "";
-        string bell = DisplayNames.Truncate($"{school}: you're no longer a {what} there." + string.Concat(details.Select(d => " " + d)),
+        string bell = DisplayNames.Truncate($"{school}: you're no longer {DisplayNames.WithArticle(what)} there." + string.Concat(details.Select(d => " " + d)),
             TextLimits.Long - ending.Length) + ending;
 
         string? link = siteUrl is { Length: > 0 } ? $"{siteUrl.TrimEnd('/')}{PaymentsPath}" : null;
         string body = $"Hello {firstName},\n\n" +
-                      $"You're no longer a {what} at {school}." + string.Concat(details.Select(d => " " + d)) + "\n" +
+                      $"You're no longer {DisplayNames.WithArticle(what)} at {school}." + string.Concat(details.Select(d => " " + d)) + "\n" +
                       (owes ? (link != null ? $"\n{owed}:\n{link}\n" : $"\n{owed}.\n") : "");
 
         return new RemovalNotice(
             bell, owes ? PaymentsPath : null,
-            $"You're no longer a {what} at {school}", body);
+            $"You're no longer {DisplayNames.WithArticle(what)} at {school}", body);
     }
 
     // "A", "A and B", "A, B and C", "A, B, C and 2 more groups".
@@ -57,6 +57,6 @@ public record RemovalNotice(string Bell, string? BellUrl, string Subject, string
         {
             return $"{string.Join(", ", named)} and {DisplayNames.Plural(more, "more group")}";
         }
-        return named.Count == 1 ? named[0] : $"{string.Join(", ", named[..^1])} and {named[^1]}";
+        return DisplayNames.AndList(named);
     }
 }

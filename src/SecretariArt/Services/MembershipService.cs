@@ -7,7 +7,9 @@ namespace SecretariArt.Services;
 
 // What removing a person from an organisation would take with it (B6), for the remove page to show before anything
 // happens. Roles: what they hold here now (approved). Student and Teacher: set when they hold that role here.
-public record RemovalPreview(ApplicationUser Person, IReadOnlyList<MembershipRole> Roles, StudentRemoval? Student, TeacherRemoval? Teacher);
+// LastAdmin: they are an admin here and nobody else is, so the Admin role stays (B6 step 7).
+public record RemovalPreview(
+    ApplicationUser Person, IReadOnlyList<MembershipRole> Roles, StudentRemoval? Student, TeacherRemoval? Teacher, bool LastAdmin);
 
 // A student's side: places that end, upcoming check-ins that are cancelled, discounts that go, and what they still
 // owe here (which stays in the books).
@@ -259,7 +261,8 @@ public class MembershipService(
                 await db.CourseTeachers.CountAsync(t => t.Course!.OrganizationId == organizationId && t.TeacherId == userId),
                 await db.TeacherAvailability.CountAsync(a => a.OrganizationId == organizationId && a.TeacherId == userId));
         }
-        return new RemovalPreview(held[0].User!, roles, student, teacher);
+        bool lastAdmin = roles.Contains(MembershipRole.Admin) && !await OtherAdminRemainsAsync(organizationId, userId);
+        return new RemovalPreview(held[0].User!, roles, student, teacher, lastAdmin);
     }
 
     // Takes the ticked roles away from a person here. The membership rows stay, marked Removed with when and by whom.
@@ -280,6 +283,18 @@ public class MembershipService(
     // happens to the email, and never there for a removal that rolled back), and an email sent only after the commit.
     // A failed email is logged and undoes nothing. Their cancelled check-ins are counted in that one message rather
     // than announced one by one.
+    //
+    // An admin (B6 step 7, Q1): any admin can remove another, or themselves, but never the last one. They lose the
+    // admin pages at once (the policy reads the database on every request; a live island checks on every change), and
+    // the school's other admins are told on their bell, as when one is made. "Never the last one" must hold when two
+    // admins remove each other at the same moment, so it's checked inside the transaction, after locking every active
+    // admin row of the school, and again by the claim itself (see ClaimAsync). After the lock, the admin doing it must
+    // still be one: another admin may have removed them a moment ago, and their removal of someone else then stops.
+    //
+    // "An admin" here is one definition throughout (the lock, the checks, the claim and who is told): an Approved
+    // Admin membership, whatever the school's own status. The claim can only compare membership rows, so the others
+    // must count the same rows; and these pages only open for an active school anyway (the policy), so Live would
+    // never pick anyone different.
     public async Task<ServiceResult> RemoveAsync(
         int organizationId, string userId, IReadOnlyCollection<MembershipRole> roles, string byUserId, string? siteBaseUrl = null)
     {
@@ -290,12 +305,30 @@ public class MembershipService(
         }
 
         string name = removing![0].User!.FullName;
-        string what = string.Join(" and ", removing.Select(m => m.Role.LowerName()));
+        string what = Roles(removing);
         var ids = removing.Select(m => m.Id).ToList();
         DateTime now = Now;
+        bool self = userId == byUserId;
 
         bool student = removing.Any(m => m.Role == MembershipRole.Student);
+        bool admin = removing.Any(m => m.Role == MembershipRole.Admin);
         await using var transaction = await db.Database.BeginTransactionAsync();
+        if (admin)
+        {
+            // First, before anything else is written: every removal of an admin here queues behind this one from
+            // now until the commit, and then sees who is still an admin.
+            await LockAdminsAsync(organizationId);
+            if (!self && !await Admins(organizationId).AnyAsync(m => m.UserId == byUserId))
+            {
+                await transaction.RollbackAsync();
+                return ServiceResult.Fail("You're no longer an admin here.");
+            }
+            if (!await OtherAdminRemainsAsync(organizationId, userId))
+            {
+                await transaction.RollbackAsync();
+                return LastAdmin(name, self);
+            }
+        }
         if (student)
         {
             // Before the claim: billing counts the classes before a removal as settled (RemovedAt), and bills them
@@ -303,18 +336,20 @@ public class MembershipService(
             // the claim below, these charges are rolled back with the rest (theirs made the same ones).
             await billing.BillAttendedAsync(organizationId, userId);
         }
-        int claimed = await db.Memberships
-            .Where(m => ids.Contains(m.Id) && m.OrganizationId == organizationId && m.Status == MembershipStatus.Active)
-            .ExecuteUpdateAsync(set => set
-                .SetProperty(m => m.Status, MembershipStatus.Removed)
-                .SetProperty(m => m.RemovedAt, now)
-                .SetProperty(m => m.RemovedById, byUserId));
+        int claimed = await ClaimAsync(organizationId, userId, ids, admin, byUserId, now);
         if (claimed != ids.Count)
         {
-            // Another admin was quicker (with all of these roles or some of them): theirs stands, this one undoes.
+            // Another admin was quicker (with all of these roles or some of them): theirs stands, this one undoes and
+            // names the roles that went. Or, with every row still there, the claim found no other admin left.
             await transaction.RollbackAsync();
             db.ChangeTracker.Clear();
-            return AlreadyRemoved(name, what);
+            var gone = await db.Memberships.AsNoTracking()
+                .Where(m => ids.Contains(m.Id) && m.Status != MembershipStatus.Active).ToListAsync();
+            if (gone.Count > 0)
+            {
+                return AlreadyRemoved(name, Roles(gone));
+            }
+            return admin ? LastAdmin(name, self) : ServiceResult.Fail("Something changed at the same moment; try again.");
         }
         // The claim went straight to the database: rows this context already tracks would still say Active.
         foreach (var entry in db.ChangeTracker.Entries<Membership>().Where(e => ids.Contains(e.Entity.Id)).ToList())
@@ -324,6 +359,7 @@ public class MembershipService(
 
         List<string> groups = [];
         RemovalNotice notice;
+        string school;
         try
         {
             int cancelled = 0;
@@ -338,10 +374,14 @@ public class MembershipService(
                 groups = await RemoveTeacherSideAsync(organizationId, userId);
             }
             ApplicationUser person = removing[0].User!;
-            string school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
+            school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
             string? publicUrl = emailSettings.Value.PublicUrl is { Length: > 0 } configured ? configured : siteBaseUrl;
             notice = RemovalNotice.For(school, person.FirstName, what, groups, cancelled, owes, publicUrl);
             notifications.Add([userId], organizationId, notice.Bell, notice.BellUrl);
+            if (admin)
+            {
+                await TellOtherAdminsAsync(organizationId, school, person, what, groups.Count, byUserId);
+            }
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
         }
@@ -353,9 +393,86 @@ public class MembershipService(
         }
 
         await EmailRemovedAsync(removing[0].User!.Email, notice);
-        return ServiceResult.Ok($"{name} is no longer a {what} here." +
-            (groups.Count > 0 ? $" {DisplayNames.Plural(groups.Count, "group has", "groups have")} no teacher now: choose one on the course page." : ""));
+        // Someone who has just given up their own admin role can't open the course pages: the other admins choose.
+        string teacherless = groups.Count == 0 ? ""
+            : $" {DisplayNames.Plural(groups.Count, "group has", "groups have")} no teacher now: " +
+              (self && admin ? "the other admins will choose a new one." : "choose one on the course page.");
+        // Someone removing themselves reads this wherever they land (Home, once they're no longer an admin), so it
+        // names the school.
+        return ServiceResult.Ok(self
+            ? $"You're no longer {DisplayNames.WithArticle(what)} at {school}.{teacherless}"
+            : $"{name} is no longer {DisplayNames.WithArticle(what)} here.{teacherless}");
     }
+
+    // The no-op update takes a write lock on every active admin row of this school, held until the transaction ends.
+    // SQL Server (read committed, with or without read-committed snapshot): a second removal's lock waits here for the
+    // first to commit or roll back; once it goes on, its next statements read what the first committed. Without it,
+    // two removals could each see the other still active and both go ahead. SQLite: a transaction already holds the
+    // database's write lock from its start (Microsoft.Data.Sqlite sends BEGIN IMMEDIATE), so removals run one at a time
+    // anyway; this costs nothing there.
+    //
+    // It touches only the admin rows: the index on (OrganizationId, Role, Status) finds them without reading the
+    // school's other memberships, so a teacher's or student's removal running at the same time never waits on it (nor
+    // it on them), and the two can't deadlock. It sets DecidedAt, a column no index holds, to itself, so the index
+    // isn't rewritten.
+    private Task<int> LockAdminsAsync(int organizationId) =>
+        Admins(organizationId).ExecuteUpdateAsync(set => set.SetProperty(m => m.DecidedAt, m => m.DecidedAt));
+
+    // The school's admins, by the one definition this removal uses (see RemoveAsync).
+    private IQueryable<Membership> Admins(int organizationId) =>
+        db.Memberships.Approved(MembershipRole.Admin).Where(m => m.OrganizationId == organizationId);
+
+    // Whether someone other than this person is an active admin here.
+    private Task<bool> OtherAdminRemainsAsync(int organizationId, string userId) =>
+        Admins(organizationId).AnyAsync(m => m.UserId != userId);
+
+    // Active → Removed, in the database, only for rows still Active: two admins removing the same person can't both
+    // go ahead. With the Admin role, the claim also requires someone else to be an active admin here, in the same
+    // statement: the rule holds in the write itself, not only in the check before it. Without it, the claim reads no
+    // admin row at all (a teacher's or student's removal stays clear of the admins' lock).
+    private Task<int> ClaimAsync(int organizationId, string userId, List<int> ids, bool admin, string byUserId, DateTime now)
+    {
+        IQueryable<Membership> rows = db.Memberships
+            .Where(m => ids.Contains(m.Id) && m.OrganizationId == organizationId && m.Status == MembershipStatus.Active);
+        if (admin)
+        {
+            rows = rows.Where(m => db.Memberships.Any(o => o.OrganizationId == organizationId && o.Role == MembershipRole.Admin &&
+                                                           o.Status == MembershipStatus.Active && o.UserId != userId));
+        }
+        return rows.ExecuteUpdateAsync(set => set
+            .SetProperty(m => m.Status, MembershipStatus.Removed)
+            .SetProperty(m => m.RemovedAt, now)
+            .SetProperty(m => m.RemovedById, byUserId));
+    }
+
+    // "admin", "teacher and student", "admin, teacher and student": the roles in the enum's order.
+    private static string Roles(IEnumerable<Membership> memberships) =>
+        DisplayNames.AndList(memberships.Select(m => m.Role).Order().Select(r => r.LowerName()).ToList());
+
+    // The school's other admins hear that one was removed, as when one is made (the owner's decision): not the person
+    // removed, who has their own message, nor the admin who did it. Read after the claim, so never the one removed.
+    // what: every role removed; groups: how many of their groups have no teacher now (the other admins choose one).
+    private async Task TellOtherAdminsAsync(
+        int organizationId, string school, ApplicationUser person, string what, int groups, string byUserId)
+    {
+        var others = await Admins(organizationId)
+            .Where(m => m.UserId != person.Id && m.UserId != byUserId)
+            .Select(m => m.UserId).ToListAsync();
+        string text = byUserId == person.Id
+            ? $"{school}: {person.FullName} removed themselves as {DisplayNames.WithArticle(what)}."
+            // Loaded whole (one row) so the name is ApplicationUser.FullName, not a second copy of its format.
+            : $"{school}: {(await db.Users.AsNoTracking().SingleAsync(u => u.Id == byUserId)).FullName} removed {person.FullName} as {DisplayNames.WithArticle(what)}.";
+        if (groups > 0)
+        {
+            text += $" {DisplayNames.Plural(groups, "group has", "groups have")} no teacher now.";
+        }
+        notifications.Add(others, organizationId, DisplayNames.Truncate(text, TextLimits.Long), $"/admin/{organizationId}/members");
+    }
+
+    // The last admin stays one: refused for the whole form (it's about the school, not about a tick).
+    private static ServiceResult LastAdmin(string name, bool self) =>
+        ServiceResult.Fail((self ? "You're" : $"{name} is") +
+                           " the only admin here, and the school needs at least one: make someone else an admin first.");
 
     // After the commit: the removal stands whatever happens here. A sender that fails (a full disk today, a mail
     // provider later) is logged, without the address; the bell notification already says it all.
@@ -412,20 +529,15 @@ public class MembershipService(
                     removing.Add(membership);
                     break;
                 default:
-                    return (null, ServiceResult.Fail($"{name} isn't a {role.LowerName()} here.", RolesField));
+                    return (null, ServiceResult.Fail($"{name} isn't {DisplayNames.WithArticle(role.LowerName())} here.", RolesField));
             }
         }
 
-        // The admin's side (never the last one) comes in B6 step 7.
-        if (removing.Any(m => m.Role == MembershipRole.Admin))
-        {
-            return (null, ServiceResult.Fail("An admin can't be removed yet.", RolesField));
-        }
         return (removing, null);
     }
 
     private static ServiceResult AlreadyRemoved(string name, string what) =>
-        ServiceResult.Fail($"{name} was already removed as a {what}.");
+        ServiceResult.Fail($"{name} was already removed as {DisplayNames.WithArticle(what)}.");
 
     // Their places end (as Unenrol does) and their discounts here go: a returning student's are decided again.
     // Charges, payments and past check-ins stay. Returns how many upcoming check-ins were cancelled: the student hears

@@ -13,7 +13,9 @@
     owner's decision, Q2), and under each what it takes with it, read from MembershipService.PreviewRemovalAsync. The
     removal itself is MembershipService.RemoveAsync; this page only asks, shows and reports. No reason is typed (Q6).
     The person comes from the route and must hold a role here now: anyone else is "not found", whichever organisation
-    they belong to. Admins can't be removed yet (step 7): an admin's role is listed, without a tick.
+    they belong to. An admin can be removed, yourself included (step 7), but never the school's only admin: their
+    Admin role is listed without a tick, and the service refuses it anyway (a crafted post, or the other admin removed
+    a moment ago).
 *@
 
 @if (!Loaded || Input == null)
@@ -55,21 +57,29 @@
 
         @if (removable.Count == 0)
         {
-            <p class="mb-3">@preview.Person.FirstName is an admin here. Admins can't be removed yet.</p>
-            <a class="btn btn-outline-secondary" href="@MembersUrl">Back to Members</a>
-            @* A post here (a second click after removing their other role, or a crafted one): as when nobody is left,
+            @* Only the Admin role, and nobody else is an admin here. *@
+            <p class="mb-3">@(self ? "You're" : $"{preview.Person.FirstName} is") the only admin here, and the school needs at least one. Make someone else an admin first.</p>
+            @* A post here (a crafted one, or a second click after removing their other role): as when nobody is left,
                the form must be rendered for Blazor to take the post. The service says why nothing happens. *@
             if (HttpMethods.IsPost(HttpContext.Request.Method))
             {
-                <EditForm Model="Input" FormName="remove-member" OnSubmit="NothingToRemoveAsync" method="post" />
+                <EditForm Model="Input" FormName="remove-member" OnSubmit="NothingToRemoveAsync" method="post">
+                    <FormAlert Message="@error" />
+                </EditForm>
             }
+            <a class="btn btn-outline-secondary" href="@MembersUrl">Back to Members</a>
         }
         else
         {
             <EditForm Model="Input" FormName="remove-member" OnValidSubmit="RemoveAsync" method="post" novalidate>
                 <PostedValueValidator Prefix="Input" />
-                @* Something that isn't about the ticks (another admin removed them a moment ago): above the form. *@
+                @* Something that isn't about the ticks (another admin removed them a moment ago, or the last admin):
+                   above the form. *@
                 <FormAlert Message="@error" />
+                @if (self && removable.Contains(MembershipRole.Admin))
+                {
+                    <p class="alert alert-warning">You're removing yourself. Without the Admin role you lose these pages as soon as you press Remove.</p>
+                }
                 <fieldset class="mb-3">
                     <legend class="form-label fw-semibold">Remove them as</legend>
                     @foreach (MembershipRole role in removable)
@@ -104,9 +114,9 @@
                     }
                     <FieldMessage For="() => Input.Roles" Id="roles-error" />
                 </fieldset>
-                @if (preview.Roles.Contains(MembershipRole.Admin))
+                @if (preview.LastAdmin)
                 {
-                    <p class="form-text">They stay an admin here.</p>
+                    <p class="form-text">@(self ? "You stay an admin here: you're" : "They stay an admin here: they're") the only one.</p>
                 }
                 <button type="submit" class="btn btn-danger">Remove</button>
                 <a class="btn btn-link" href="@MembersUrl">Cancel</a>
@@ -124,15 +134,18 @@
     [SupplyParameterFromForm] private RemoveMemberViewModel? Input { get; set; }
 
     private RemovalPreview? preview;
-    // The roles this page can take away: all they hold here but Admin (B6 step 7).
+    // The roles this page can take away: all they hold here, but Admin when they're the only admin.
     private List<MembershipRole> removable = [];
     private string? error;
+    // The admin is on their own remove page.
+    private bool self;
 
     private string MembersUrl => $"admin/{OrganizationId}/members";
 
     // The person, if they hold a role in this organisation now; the preview reads only this organisation's rows.
     protected override async Task LoadAsync()
     {
+        self = (await AuthenticationState).User.UserId() == UserId;
         preview = await Memberships.PreviewRemovalAsync(OrganizationId, UserId);
         bool posted = HttpMethods.IsPost(HttpContext.Request.Method);
         if (preview == null)
@@ -144,7 +157,7 @@
             Input ??= new RemoveMemberViewModel();
             return;
         }
-        removable = preview.Roles.Where(r => r != MembershipRole.Admin).ToList();
+        removable = preview.Roles.Where(r => r != MembershipRole.Admin || !preview.LastAdmin).ToList();
         // Every role ticked to start with (Q2). A post with nothing ticked sends no Input.Roles at all, so Blazor makes
         // no model: that's an empty one, never the default ticks.
         Input ??= posted ? new RemoveMemberViewModel() : new RemoveMemberViewModel { Roles = removable.ToList() };
@@ -157,13 +170,18 @@
         Navigation.NavigateTo(MembersUrl);
     }
 
-    // A post for someone left with only the Admin role here: the service refuses it ("already removed as a teacher",
-    // "An admin can't be removed yet."), and that goes back to Members.
+    // A post for the only admin, left with just that role here: the service refuses it ("already removed as a
+    // teacher", "the only admin here"), and the page says so above where the form would be.
     private async Task NothingToRemoveAsync()
     {
         string me = (await AuthenticationState).User.UserId()!;
-        Flash.Report(HttpContext, await Memberships.RemoveAsync(OrganizationId, UserId, Input!.Roles, me, Navigation.BaseUri));
-        Navigation.NavigateTo(MembersUrl);
+        ServiceResult result = await Memberships.RemoveAsync(OrganizationId, UserId, Input!.Roles, me, Navigation.BaseUri);
+        if (result.Succeeded)
+        {
+            // Can't happen while they're the only admin; should it ever, it ends as the main form does.
+            Done(result, []);
+        }
+        error = result.Error;
     }
 
     // What a role takes with it, as plain lines (a teacher's groups are listed after these).
@@ -186,6 +204,13 @@
             yield return student.Owed > 0
                 ? $"{DisplayNames.Money(student.Owed)} still owed stays in the books, and on their own payments page."
                 : "They owe nothing here.";
+        }
+        else if (role == MembershipRole.Admin)
+        {
+            yield return self
+                ? "You lose these admin pages at once, and go to your Home page."
+                : "They lose the admin pages at once. What they recorded here keeps their name.";
+            yield return "The school's other admins are told.";
         }
         else if (role == MembershipRole.Teacher && preview!.Teacher is { } teacher)
         {
@@ -231,6 +256,20 @@
                     ? $"{course.First().Title}: choose a teacher"
                     : $"{course.First().CourseName}: choose a teacher for {DisplayNames.Plural(course.Count(), "group")}",
                 $"/admin/{OrganizationId}/courses/{course.Key}")));
+        }
+        Done(result, links);
+    }
+
+    // After a removal that went ahead. Someone who has just removed their own Admin role has lost these pages:
+    // Members would answer "access denied", so they go Home, which lists what they still have, with no links (they
+    // all lead to admin pages).
+    private void Done(ServiceResult result, IReadOnlyList<FlashLink> links)
+    {
+        if (self && Input!.Roles.Contains(MembershipRole.Admin))
+        {
+            Flash.Success(HttpContext, result.Message ?? "");
+            Navigation.NavigateTo("");
+            return;
         }
         Flash.Success(HttpContext, result.Message ?? "", links);
         Navigation.NavigateTo(MembersUrl);

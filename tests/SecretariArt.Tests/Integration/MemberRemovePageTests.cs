@@ -230,8 +230,10 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
             factory.Query(db => db.Memberships.Single(m => m.UserId == elenaId && m.OrganizationId == Patras && m.Role == MembershipRole.Teacher).Status));
     }
 
+    // The school's only admin (Nikos at Patras, who is nothing else there): no Remove link, the page explains why,
+    // and a crafted post naming the Admin role is refused on the page, above where the form would be.
     [Fact]
-    public async Task AnAdminOnlyMember_HasNoRemoveLink_AndThePageOffersNoRemove()
+    public async Task TheOnlyAdmin_HasNoRemoveLink_AndACraftedPostIsRefusedForTheWholeForm()
     {
         HttpClient nikos = factory.CreateBrowser();
         await nikos.SignInAsync(Nikos);
@@ -240,15 +242,16 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
 
         Assert.DoesNotContain($"members/{nikosId}/remove", await nikos.GetStringAsync($"/admin/{Patras}/members"));
         string html = WebUtility.HtmlDecode(await nikos.GetStringAsync(page));
-        Assert.Contains("Nikos is an admin here. Admins can't be removed yet.", html);
+        Assert.Contains("You're the only admin here, and the school needs at least one. Make someone else an admin first.", html);
         Assert.DoesNotContain("Input.Roles", html);
 
         // A crafted post naming the Admin role, with a token from a page that has the form, is refused.
         string ownStudent = factory.Query(db => db.Memberships
             .First(m => m.OrganizationId == Patras && m.Role == MembershipRole.Student && m.Status == MembershipStatus.Active).UserId);
         HttpResponseMessage refused = await nikos.SubmitFormPairsAsync(RemovePage(Patras, ownStudent), page, Ticked(MembershipRole.Admin));
-        Assert.Equal($"/admin/{Patras}/members", refused.RequestMessage!.RequestUri!.AbsolutePath);
-        Assert.Contains("An admin can't be removed yet.", await HtmlAsync(refused));
+        Assert.Equal(page, refused.RequestMessage!.RequestUri!.AbsolutePath);
+        Assert.Matches("""role="alert"[^>]*>[^<]*You're the only admin here, and the school needs at least one: make someone else an admin first\.""",
+            await HtmlAsync(refused));
         Assert.Equal(MembershipStatus.Active,
             factory.Query(db => db.Memberships.Single(m => m.UserId == nikosId && m.OrganizationId == Patras && m.Role == MembershipRole.Admin).Status));
     }
@@ -273,8 +276,8 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
         Assert.Equal(MembershipStatus.Removed, StatusOf(userId, MembershipRole.Student));
     }
 
-    // A teacher who is also an admin here: once the teacher role is gone only Admin is left, so the page has no ticks.
-    // A second post of the same form still gets an answer, the service's, rather than Blazor's bare 400.
+    // A teacher who is also an admin here, beside Eleni: both ticks show (B6 step 7), and removing only the teacher
+    // role twice, the second post is told so above the form (the Admin tick is still there to post to).
     [Fact]
     public async Task RemovingATeacherWhoIsAlsoAnAdmin_Twice_SaysTheyWereAlreadyRemoved()
     {
@@ -296,8 +299,9 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
             string page = RemovePage(Athens, userId);
             string form = WebUtility.HtmlDecode(await eleni.GetStringAsync(page));
             Assert.Contains("id=\"role-teacher\"", form);
-            Assert.DoesNotContain("id=\"role-admin\"", form);
-            Assert.Contains("They stay an admin here.", form);
+            Assert.Matches("""<input[^>]*id="role-admin"[^>]*checked""", form);
+            Assert.Contains("They lose the admin pages at once.", form);
+            Assert.DoesNotContain("They stay an admin here", form);
             string token = Regex.Match(form, """name="__RequestVerificationToken" value="([^"]+)" """.TrimEnd()).Groups[1].Value;
             FormUrlEncodedContent Post() => new([.. Ticked(MembershipRole.Teacher), new("__RequestVerificationToken", token)]);
 
@@ -305,8 +309,8 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
             HttpResponseMessage second = await eleni.PostAsync(page, Post());
 
             Assert.Contains("Alkis Tester is no longer a teacher here.", await HtmlAsync(first));
-            Assert.Equal($"/admin/{Athens}/members", second.RequestMessage!.RequestUri!.AbsolutePath);
-            Assert.Contains("Alkis Tester was already removed as a teacher.", await HtmlAsync(second));
+            Assert.Equal(page, second.RequestMessage!.RequestUri!.AbsolutePath);
+            Assert.Matches("""role="alert"[^>]*>Alkis Tester was already removed as a teacher\.""", await HtmlAsync(second));
             Assert.Equal(MembershipStatus.Removed, StatusOf(userId, MembershipRole.Teacher));
             Assert.Equal(MembershipStatus.Active, StatusOf(userId, MembershipRole.Admin));
         }

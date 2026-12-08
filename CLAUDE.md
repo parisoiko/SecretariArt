@@ -33,8 +33,13 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Joining: invite code / link (`/join/{code}`) → pending membership → an admin of that organisation approves.
   Leaving: `MembershipService.RemoveAsync` marks the row Removed (never delete a membership); joining again re-opens it as Pending.
   The person gets one bell + one email (`RemovalNotice`).
-  A removed teacher comes off groups (classes stay, no teacher), course lists and availability there. One transaction
-  that claims the rows (Active → Removed, conditional update); race tests use `RemovalRaces.cs`.
+  A removed teacher comes off groups (classes stay, no teacher), course lists and availability there.
+  One transaction that claims the rows (Active → Removed, conditional update); race tests use `RemovalRaces.cs`.
+  Admins: any admin can remove another or themselves, never the last. With Admin ticked, `LockAdminsAsync` (a no-op
+  update on the school's admin rows, kept small by the index on OrganizationId + Role + Status) runs first in the
+  transaction, then the checks, and the claim itself requires another admin. "An admin" is always `Admins(org)`.
+  Make admin: `MakeAdminAsync` (an approved teacher or student only; Active at once, re-uses an old Admin row; the
+  other admins get a bell). Who decided goes in `DecidedById` beside `DecidedAt` (approve, turn down, make admin).
 - Everything requires sign-in (fallback policy). Organisation admin pages use the `OrganizationAdmin` policy, which reads
   `{organizationId}` from the route: every admin route must contain it. Pages and endpoints read the organisation from
   the route only; the policy refuses a request whose form or query names another organisation.

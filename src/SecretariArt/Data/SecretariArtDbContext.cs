@@ -69,6 +69,10 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
 
             // One membership per person, organisation and role (a rejected request can be re-opened, not duplicated).
             membership.HasIndex(m => new { m.UserId, m.OrganizationId, m.Role }).IsUnique();
+            // A school's admins (or teachers, or students) by status, without reading its other memberships: removing
+            // an admin locks only the admin rows (MembershipService.LockAdminsAsync, B6 step 7). It also serves the
+            // organisation's foreign key, so EF drops the single-column index.
+            membership.HasIndex(m => new { m.OrganizationId, m.Role, m.Status });
 
             membership.HasOne(m => m.User).WithMany(u => u.Memberships)
                 .HasForeignKey(m => m.UserId)

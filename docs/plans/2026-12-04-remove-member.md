@@ -127,7 +127,7 @@ on the diff.
 6. **Make admin** (Q1). (Done 7 Dec; other admins told by bell; `DecidedById` records who approved, turned down or made admin.) A row action on Members: give an approved teacher or student the Admin role (a new Admin
    membership row, Active at once), with a bell notification to them. Tests, including another organisation's
    member refused.
-7. **Removing an admin** (Q1). The Admin role in `RemoveAsync`: any admin can remove another; the last admin is
+7. **Removing an admin** (Q1). (Done 7 Dec; admin rows locked first, index on OrganizationId + Role + Status, other admins told.) The Admin role in `RemoveAsync`: any admin can remove another; the last admin is
    refused (whole-form message, also on a crafted post); removing yourself is allowed when another admin exists (the
    page warns you'll lose these pages; afterwards you land on Home). The live "rights lost" check is now reachable.
 8. **QA run and docs.** QA probes below; BACKLOG, NOTES (soft removal and why), README, TESTER rounds, CLAUDE.md

@@ -274,17 +274,24 @@
     }
 
     // The people, as plain rows for the browser-side table (they're serialised into the page).
-    private List<PersonRow> PeopleRows() => model!.People.Select(person =>
+    private List<PersonRow> PeopleRows()
+    {
+        // The school always keeps an admin (B6 step 7): with only one, someone who is nothing else here has no link.
+        bool severalAdmins = model!.Active.Count(m => m.Role == MembershipRole.Admin) > 1;
+        return model.People.Select(person => Row(person, severalAdmins)).ToList();
+    }
+
+    private PersonRow Row(IGrouping<string, Membership> person, bool severalAdmins)
     {
         ApplicationUser user = person.First().User!;
         return new PersonRow(user.FullName, user.FullName.Language(), user.Initials, user.Email, user.PhoneNumber,
             person.OrderBy(m => m.Role).Select(m => m.Role.ToString()).ToList(), user.Id == me,
-            // Admins can't be removed yet (B6 step 7): someone who is only an admin here has no link.
-            person.Any(m => m.Role != MembershipRole.Admin) ? $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/remove" : null,
+            severalAdmins || person.Any(m => m.Role != MembershipRole.Admin)
+                ? $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/remove" : null,
             // An approved teacher or student who isn't an admin yet can be made one (B6 step 6).
             person.Any(m => m.Role == MembershipRole.Admin) ? null : $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/make-admin",
             MadeAdmin(person.FirstOrDefault(m => m.Role == MembershipRole.Admin)));
-    }).ToList();
+    }
 
     // Who made them an admin here and when (B6 step 6), when that was recorded: not for an organisation's first admin
     // (the platform approved the organisation), nor for admin roles given before it was recorded.

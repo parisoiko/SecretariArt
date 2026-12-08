@@ -87,6 +87,14 @@ public static class DisplayNames
     // "teacher": for sentences ("join as a teacher") and CSS classes (role-teacher).
     public static string LowerName(this MembershipRole role) => role.ToString().ToLowerInvariant();
 
+    // "A", "A and B", "A, B and C": a list in a sentence.
+    public static string AndList(IReadOnlyList<string> items) =>
+        items.Count <= 1 ? string.Concat(items) : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
+
+    // "a teacher", "an admin", "an admin and teacher": a noun with its article, for sentences built from role names.
+    public static string WithArticle(string noun) =>
+        (noun.Length > 0 && "aeiou".Contains(char.ToLowerInvariant(noun[0])) ? "an " : "a ") + noun;
+
     // "1 course", "3 courses".
     public static string Plural(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
 

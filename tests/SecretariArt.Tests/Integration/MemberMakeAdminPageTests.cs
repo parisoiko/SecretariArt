@@ -108,11 +108,11 @@ public class MemberMakeAdminPageTests(SecretariArtFactory factory)
             Assert.Equal(HttpStatusCode.OK, (await aris.GetAsync($"/admin/{Athens}/schedule")).StatusCode);
             Assert.Equal("/account/access-denied", (await aris.GetAsync($"/admin/{Patras}/members")).RequestMessage!.RequestUri!.AbsolutePath);
 
-            // The remove page still works for an admin and teacher: the Teacher tick, and they stay an admin.
+            // The remove page offers both ticks: Athens has another admin, so the Admin role can go too (B6 step 7).
             string remove = WebUtility.HtmlDecode(await eleni.GetStringAsync($"/admin/{Athens}/members/{userId}/remove"));
             Assert.Contains("id=\"role-teacher\"", remove);
-            Assert.DoesNotContain("id=\"role-admin\"", remove);
-            Assert.Contains("They stay an admin here.", remove);
+            Assert.Contains("id=\"role-admin\"", remove);
+            Assert.DoesNotContain("They stay an admin here", remove);
 
             // The page now says they're an admin already.
             Assert.Matches(@"<span[^>]*>Aris</span> is already an admin here\.", WebUtility.HtmlDecode(await eleni.GetStringAsync(page)));

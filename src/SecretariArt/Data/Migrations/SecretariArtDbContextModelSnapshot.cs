@@ -794,9 +794,9 @@ namespace SecretariArt.Data.Migrations
 
                     b.HasIndex("DecidedById");
 
-                    b.HasIndex("OrganizationId");
-
                     b.HasIndex("RemovedById");
+
+                    b.HasIndex("OrganizationId", "Role", "Status");
 
                     b.HasIndex("UserId", "OrganizationId", "Role")
                         .IsUnique();

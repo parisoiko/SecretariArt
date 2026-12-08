@@ -31,7 +31,8 @@ without being told where. Other schools' names stay private.
 - Nobody grants themselves anything. A new organisation is a request that a **platform admin** approves; joining is an
   invite code that leads to a **pending** membership, which the organisation's admin approves or rejects (with a reason the
   person sees).
-- **Leaving is a status, not a deletion** (B6). An admin removes a person's role: the row becomes **Removed**, with when
+- **Leaving is a status, not a deletion** (B6). An admin removes a person's role (another admin's too, never the
+  last admin's): the row becomes **Removed**, with when
   and by whom (`RemovedAt`, `RemovedById`), and grants nothing, like every status but Active. Keeping the row keeps the
   history (who was here, why a balance belongs to someone). If they come back through the invite code, the same row
   becomes a pending request again (see *Coming back* below). Approve takes Pending or Rejected only, so a crafted post
@@ -63,9 +64,11 @@ without being told where. Other schools' names stay private.
   they hold here, all ticked to start with, and under each what it takes with it (`PreviewRemovalAsync`). After the
   removal, Members' message links to what's left to do: their payments if they owe, and each course whose groups need
   a teacher. Members lists who was removed, as what, when and by whom (the latest 20, "the latest 20 of 26" beyond
-  that). Admins can't be removed yet, so someone who is only an admin has no link. Two form details:
+  that). The school's only admin can't lose the Admin role (see *Removing an admin* below): their Admin role is listed
+  without a tick, and if that is all they hold here, Members shows no *Remove…* link. Two form details:
   - A post for someone with nothing left to remove (a second click, an old tab) still finds a form of the same name,
-    empty, that sends the admin back to Members with a message. Without it, Blazor answers 400, because it only takes a
+    empty, that sends the admin back to Members with a message (for the only admin, left with just that role, the
+    page shows the refusal where the form would be). Without that form, Blazor answers 400, because it only takes a
     post for a form the page renders.
   - A post with no box ticked sends no `Input.Roles` at all, so `Input` stays null. On a post the page starts from an
     empty model, never the default ticks, which would remove every role nobody chose. The service then refuses it,
@@ -96,13 +99,46 @@ without being told where. Other schools' names stay private.
   …"), and every other active admin of that school gets one too ("{School}: {Admin} made {Person} an admin.").
   Admin rights are the most powerful thing in a school, so if an admin's account were misused to hand them out, the
   others would see it at once rather than find out later. No email: the bell is enough for a change made inside the
-  school. Until step 7 (removing an admin), making someone an admin can't be undone, so the page asks first.
+  school. The page asks first all the same: undoing it means removing them as an admin, which tells everyone again.
 - **Who decided is recorded** (`Membership.DecidedById`, migration `MembershipDecidedBy`). It's set when an admin
   approves, turns down or makes someone an admin, next to `DecidedAt`. Members shows it: "Made admin by you on 7 Dec
   2026" (or the other admin's name) under a person's roles, and the turned-down note above. It stays when a turned-down
   person asks again, so the request can say who turned them down, and is cleared when a removed person asks again:
   who approved them last time says nothing about the new request. It's empty for decisions made before it existed and
   for a school's first admin (the platform approved the school, not an admin of it).
+- **Removing an admin** (B6 step 7, owner's decision Q1). Any admin can remove another admin, or themselves while
+  another admin remains. The school's last admin is refused, for the whole form rather than under a tick, because it's
+  about the school: "… the only admin here, and the school needs at least one: make someone else an admin first."
+  The removed admin loses the admin pages at once: the `OrganizationAdmin` policy reads the database on every request,
+  and a live island (Schedule's clash check) checks again on every change. Someone who removes their own Admin role
+  lands on Home, as Members would now answer "access denied", and the message names the school. The other admins get a
+  bell, as when one is made ("{School}: {Admin} removed {Person} as an admin and teacher. 2 groups have no teacher
+  now."), and they choose the new teachers: an admin who has just given up the role can't open the course pages.
+- **Never zero admins, even at the same moment.** Two admins removing each other (or each removing themselves) at the
+  same instant could each read "the other is still an admin" before either writes, and both go ahead. So a removal
+  that includes the Admin role does four things inside its transaction, in this order:
+  1. *Lock* (`LockAdminsAsync`): a no-op update (`DecidedAt` set to itself) on the school's active admin rows, first,
+     before anything else is written. The second removal waits here until the first commits or rolls back, and then
+     reads what the first committed.
+  2. The admin doing it must still be one: otherwise "You're no longer an admin here." (the other one got there first).
+  3. The last-admin check.
+  4. The *claim* (Active → Removed) also requires, in the same statement, another active admin (an `EXISTS`). The rule
+     then holds in the write itself, not only in the read before it. Only a claim that includes Admin carries it.
+  One definition of "an admin" serves all four and who is told: `Admins(org)`, an Approved Admin membership. The claim
+  can only compare membership rows, so the checks must count the same rows.
+- **SQL Server and SQLite behave differently here.** On SQL Server (read committed, with or without snapshot reads)
+  the lock is what makes the second removal wait. SQLite already takes the whole database's write lock when a
+  transaction begins (Microsoft.Data.Sqlite sends `BEGIN IMMEDIATE`), so removals run one at a time and the lock costs
+  nothing. That's why the tests can't show the lock on SQLite: they show the claim's own guard instead (below, *Races
+  made repeatable*), and the lock was checked by hand on LocalDB.
+- **The index makes the lock small** (migration `MembershipAdminIndex`). A new index on (`OrganizationId`, `Role`,
+  `Status`) replaces the one on `OrganizationId` alone (it also serves that foreign key). With it, the lock finds the
+  school's admin rows without reading its other memberships, so a teacher's or student's removal running at the same
+  time never waits on it, and the two can't deadlock (checked on LocalDB). `DecidedAt` is in no index, so the no-op
+  update rewrites none.
+- **Accepted:** the lock serialises only removals that include an Admin role, one school at a time; everything else
+  runs as before. Making someone an admin isn't locked, since adding an admin can never leave a school with none. An
+  admin removed while their tab is open keeps what's on screen until their next click, which is refused.
 - Identity roles are used for one thing only: `PlatformAdmin`. Everything per-organisation is data, not roles, so it can be
   queried and shown ("pending since 3 Nov") instead of being buried in claims.
 
@@ -403,7 +439,8 @@ cursor lands on it.
   EF Core interceptors (hooks that run inside the save) that make the other request happen at a chosen point of a
   removal: `RaceBeforeTransaction` (after the checks, before the claim) and `RaceBeforeSave` (inside the transaction,
   just before saving). The removal tests use them to show that one of two admins wins and that a change mid-removal
-  undoes everything.
+  undoes everything. A third, `RaceBeforeCommand`, runs the other request just before one chosen SQL statement (the
+  claim), to show that the last-admin rule holds in the claim itself.
 - **Component tests** use bUnit (`tests/SecretariArt.Tests/Components/`): one island rendered on its own in a test
   renderer, then clicked or typed in. They cover what only the running island does (the Rules summary following the
   fields, the people filter, the payment toggles, the copy button with a faked clipboard) and the live clash check's
