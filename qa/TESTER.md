@@ -493,12 +493,8 @@ island is a part of a page that reacts while you choose or type, with no Save. E
         new code in the ledger.
       - **Add students:** every name shows, with no filter box (expected). Ticking a name and adding still works; note
         it in the ledger and remove them again.
-    - **The live check after rights are lost: not tested here.** The idea was two admins at one school, one demoting
-      the other while the class form is open. The app can't do that yet: an organisation has one admin (the person who
-      requested it; joining as an admin is refused), there's no way to change a member's role or remove a member (B6),
-      and a platform admin only decides new requests. So skip it and say so in the report. Component tests cover it
-      (`tests/SecretariArt.Tests/Components/SessionFieldsTests.cs`); once B6 lands, a member taken off while the form
-      is open becomes testable here.
+    - **The live check after rights are lost:** now possible (a school can have several admins, and an admin can be
+      removed). It's tested in round 43 ("Rights lost while a page is open"); don't repeat it here.
 
 **Retests in the final run** (before round 37; mark each one fixed or still open in the report):
 - **B14** (field errors not linked to their fields): the "B14 retest" probe above.
@@ -632,6 +628,149 @@ To check a field, use `browser_evaluate` as in those probes: `aria-invalid` is `
       reloads with nothing changed and no message is a finding (with what you typed).
     - `browser_console_messages` on each page: no errors.
 
+### B6: removing a member (rounds 39–43)
+People leave, and the office can now take them off. On Members, each row of the People table has **Remove…** and, for an
+approved teacher or student who isn't an admin, **Make admin…**. Both open a page that asks first; nothing changes until
+you press the button. A school can now have **several admins**, but never fewer than one.
+
+What a removal does, by role:
+- **Student:** their places in groups end, upcoming check-ins are cancelled (not billed), their discounts at this school
+  go, and no new monthly fee is made. Every charge stays. Classes they attended this month in a per-class course are
+  billed at once, not on the 1st.
+- **Teacher:** they come off every group they teach (the classes stay on the timetable, with "no teacher yet"), off the
+  courses' teacher lists, and their availability at this school is deleted.
+- **Admin:** they lose the admin pages at once (on their next click; no sign-out needed).
+
+The membership is never deleted: it shows as **Removed** on Members (who, which role, when, by whom). The person gets
+**one** bell notification and **one** email, naming only that school. The QA app saves emails as `.eml` files in
+`qa/reports/mail/` (newest last by name): read the newest with the Read tool, as in round 25. They can come back with
+the invite code, as a new request.
+
+Use `admin-1`'s organisation (A) unless the ledger says otherwise, and `multi-1` (teacher in A, student in B). Where a
+step needs someone new, register the next free `teacher-n` / `student-n` from the ledger, join A with the code and
+approve them, as in round 2. Note every user's id when you see it in a Remove link's address: the probes need them.
+
+39. **Removing students and teachers.** As `admin-1`:
+    - **A student, one role.** Choose one with places in two groups, a discount, money owed and (if A has per-class
+      courses) an upcoming check-in plus one class attended earlier this month. Members → their row → **Remove…**. The
+      page: heading "Remove {name}", the Student tick already ticked, and under it the lines that apply ("2 places in
+      groups end.", "1 upcoming check-in is cancelled, and they're told.", "1 discount goes.", "No new monthly fees are
+      made for them.", "€… still owed stays in the books, and on their own payments page." or "They owe nothing here.").
+      Check each line against what you know from the ledger. Press **Cancel** first: nothing changed. Then **Remove**.
+      Expected: back on Members with "{name} is no longer a student here." and a link "Their payments (€… owed)" that
+      opens their payments page. On that page every old charge is still there, and, for the per-class course, a charge
+      for the classes they attended this month (and not for the cancelled check-in). Enrolments and the groups' rosters
+      no longer list them; the discount is gone.
+    - **A teacher.** Choose one who teaches 2–3 groups (in two courses if possible) and has posted availability. The
+      page lists "They come off the teacher list of N courses.", "N periods of availability … are deleted." and "N
+      groups need a new teacher; their classes stay on the timetable:" with each group and its classes a week. Remove.
+      Expected: "{name} is no longer a teacher here. N groups have no teacher now: choose one on the course page.", and
+      one link per course ("{Course} (group X): choose a teacher", or "{Course}: choose a teacher for 2 groups"). Follow
+      a link: the course page, the group with no teacher, and the teacher gone from the course's teachers. On Schedule,
+      the group's classes are still there, with the note "Group X has no teacher yet.". Give one group a new teacher.
+    - **Several roles, some of them.** `multi-2` (two roles in one organisation): open Remove…: both roles ticked.
+      Untick both and press Remove: refused, "Tick the roles to remove." under the ticks, each tick marked invalid
+      (`aria-invalid="true"`, its `aria-describedby` starting with `roles-error`), the cursor in the first tick, nothing
+      removed. Then tick one role only and Remove: only that role goes, and `multi-2` stays in the People table with
+      the other one.
+    - **`multi-1` across schools.** Remove `multi-1` as a teacher at A. As B's admin: Members, Enrolments and Payments
+      at B show nothing changed. As `multi-1`: still a student at B, B's classes still on My week, and any clash
+      between A's teaching and B's classes gone from My week.
+    - **The Removed list.** Members → **Removed** (folded; open it): "N removals · they can ask to join again with the
+      invite code", one row per role removed: name, role badge, email, "Removed 8 Dec 2026, 10:15 by you". The People
+      table no longer shows anyone removed from all their roles.
+40. **The removed person's side.** Sign in as each person removed in round 39:
+    - **The bell:** one new notification, for example "{A}: you're no longer a teacher there. You no longer teach
+      {Course} (group X) and {Course} (group Y)." For the student: "…you're no longer a student there. Your upcoming
+      check-in was cancelled: you won't be billed for it. What you still owe there is on My payments" (the last
+      sentence only if they owe; the notification then opens `/payments`). No other school is named, and there's one
+      notification per removal, not one per group or check-in.
+    - **The email:** the newest `.eml` in `qa/reports/mail/` is addressed to them, subject "You're no longer a
+      {role} at {A}", "Hello {first name}," and the same sentences, plus a link to `/payments` if they owe. Exactly one
+      new file per removal. Nothing about B in `multi-1`'s.
+    - **Access, at once:** Home no longer lists A under "Your organisations", and doesn't show it under "Your
+      requests" as waiting. My week shows none of A's classes. The student: Check in to classes offers none of A's
+      classes; Payments still shows what they owe A. The teacher: Availability no longer offers A; Who's coming lists
+      none of A's classes. Typing `/admin/{A}/members` gives "You don't have access to this page".
+    - Someone removed from their only school with nothing owed: Home shows the welcome cards ("Join with a code",
+      "Register one"); with money owed somewhere, "Joining a school?" with the same two buttons.
+41. **Make admin.** As `admin-1`, on Members: **Make admin…** shows only on approved teachers and students who aren't
+    admins (not on `admin-1`, not on pending or removed people).
+    - Open it for a teacher (`teacher-n`): heading "Make {name} an admin", the list of what an admin can do, "They stay
+      a teacher here, as now, and they get a notification saying so." Press **Cancel**: nothing changed. Open it again
+      and press **Make admin**. Expected: "{name} is now an admin here, and stays a teacher." Their People row shows the
+      Admin badge too and "Made admin by you on {date}". `admin-1`'s own row has no such note (the platform made them
+      admin).
+    - As the new admin: one bell, "{A}: you're now an admin there. You can manage its members, courses, timetable and
+      payments.", which opens Members. Administration is now in the navigation; their teacher side is unchanged.
+    - Make a second person admin (a student this time; "…and stays a student."), as the **new** admin. Then as
+      `admin-1`: one bell, "{A}: {new admin's name} made {name} an admin."; the People row says "Made admin by {name} on
+      …". The person who made them gets no bell about it.
+    - Open the make-admin address of someone who is already an admin (type it, using their id): "{first name} is already
+      an admin here." with Back to Members, no button. The address of a pending member: "We couldn't find that page".
+42. **Coming back.** Use a student removed in round 39:
+    - As them, Join with A's code as a student. Their Home shows the request as waiting (not "removed").
+    - As `admin-1`: Members → Waiting for approval shows them with an amber note "You removed them on 8 Dec 2026" and
+      "Approving doesn't bring back their old places, discounts or groups." As another admin of A (from round 41), the
+      note names `admin-1` instead ("{name} removed them on …"). Home's "Needs your attention" says "… · asked {date} ·
+      removed before".
+    - Approve. Expected: they're in the People table again, with no enrolments, no discounts, and their old charges
+      still on their payments page. As them: Home lists A again, and My week shows none of A's classes until enrolled.
+    - The removed teacher from round 39: join again as a teacher; reject the request with a reason (as the other admin).
+      Then they ask once more. As `admin-1`, the waiting request shows both notes: "{name} removed them on …" (or "You")
+      and "{other admin} turned down their last request on …" with the reason. As the admin who turned it down: "You
+      turned down their last request on …". Leave it pending or approve it; note which.
+    - Joining with a **different** role from the one removed (removed as student, asks as teacher): a plain request,
+      with no "removed" note (the note is about the same role).
+43. **Removing an admin.** A now has three admins (`admin-1` and the two from round 41).
+    - **Another admin.** As `admin-1`, Remove… on the admin who is admin and student: Admin and Student ticked, under
+      Admin "They lose the admin pages at once. What they recorded here keeps their name." and "The school's other
+      admins are told." Untick Student and Remove. Expected: "{name} is no longer an admin here." They stay a student.
+      Bells: the person, "{A}: you're no longer an admin there."; the third admin, "{A}: {admin-1's name} removed {name}
+      as an admin."; nothing for `admin-1`. As the person: `/admin/{A}/members` gives "You don't have access to this
+      page"; their student pages work.
+    - **Rights lost while a page is open** (replaces round 37's skipped probe; one browser, two tabs). As the third
+      admin, in tab 1 open Schedule → **Add a class**, fill it in and wait for the verdict ("It fits" or similar). In
+      tab 2, open Members → your own row → Remove…, untick Teacher (you stay a teacher) and remove yourself as admin
+      (the next step says what to check there). Back in tab 1, change the
+      day: the verdict shows nothing more (no new verdict, no error page). Press Add class: "You don't have access to
+      this page", and nothing is saved (check later as `admin-1`). Do the same with Generate, Prices and Books open in
+      tab 1: the next click or post is refused. Note any page that still saves.
+    - **Yourself** (the tab 2 step above). Your own remove page has every role ticked to start with, the warning "You're removing yourself. Without the Admin role you lose these pages as soon as you press
+      Remove." and, under Admin, "You lose these admin pages at once, and go to your Home page." Expected after Remove:
+      you land on **Home** with "You're no longer an admin at {A}." (Had Teacher stayed ticked, the message would add
+      "N groups have no teacher now: the other admins will choose a new one.") `admin-1`'s bell: "{A}: {your name}
+      removed themselves as an admin."
+    - **The last admin.** Now only `admin-1` is an admin. Their own row has **no** Remove… link if admin is their only
+      role at A. Type their remove address anyway: "You're the only admin here, and the school needs at least one. Make
+      someone else an admin first." with Back to Members, no form. If a school's only admin also teaches or studies
+      there (look in the ledger; if there's none, say so and skip), open their remove page as them: the Admin tick
+      isn't offered and the page says "You stay an admin here: you're the only one." Press Cancel.
+    - **The last admin, by a race** (one browser, two tabs). Make a second admin again. As `admin-1`, open the remove
+      page for the other admin in tab 1 and for yourself in tab 2. Remove the other admin in tab 1, then press Remove in
+      tab 2. Expected: "You're the only admin here, and the school needs at least one: make someone else an admin first."
+      in the red alert above the form, and you're still an admin.
+
+**B6 probes:**
+- **Another school, by the address.** As `admin-1`, open `/admin/{B}/members/{userOfB}/remove` and `/make-admin`: "You
+  don't have access to this page". Then `/admin/{A}/members/{userOfB}/remove` and `/make-admin` (someone only at B):
+  "We couldn't find that page". Nothing changes at B (check as B's admin, and that `userOfB` got no bell).
+- **The same post twice.** Remove someone from all their roles, then press the browser's back button and Remove
+  again (resubmit if the browser asks): back on Members with "There's no one to remove there: they may have been removed
+  already.", and still only one bell and one `.eml` for them. Remove one of two roles, go back and press Remove with
+  the same tick: "{name} was already removed as a student." in the alert, nothing else changed. Double-click Remove and
+  Make admin: one change, one bell.
+- **Tampered values** (only if `browser_evaluate` can change the form; otherwise note "not tested"). On a remove
+  page, change a tick's `value` to `Admin` for someone who isn't an admin: "{name} isn't an admin here." under the
+  ticks, nothing removed. Change the form's `action` to another user's id at A who holds no role (a removed person):
+  "There's no one to remove there…". Add a hidden `organizationId={B}` field: refused, nothing at B touched.
+- **A crafted approve** of a removed membership (only if you know its id from an earlier Approve form): refused, they
+  stay removed.
+- **Rate limit** (removing and making admins share one, per person): only with `-RealRateLimits`; skip otherwise and
+  say so.
+- At 390×844: the remove and make-admin pages, the Removed list and the waiting request's notes wrap and stay usable.
+  Keyboard only through Remove… → the ticks → Remove. `browser_console_messages` on every page: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -717,6 +856,23 @@ mistake, note it there (it's a finding too) and put it back. Note the Rules as t
 wording probes, note any account you registered, any password you changed (and its new value), any account you
 locked, whether the app ran with `-RealRateLimits`, and the course whose Prices select you edited.
 
+## Ledger for B6
+Add a "B6" section, and keep the Accounts and Memberships tables true: a membership's status can now be **Removed**.
+- **User ids** you read from Remove links (person, organisation), for the address probes.
+- **Removals:** who, which roles, by whom, when, and what went with them (enrolments, groups left with no teacher,
+  availability, discounts, cancelled check-ins, the per-class charge made at removal). Update the Enrolments,
+  Courses (group teachers), Availability and discounts sections to match.
+- **Bells and emails:** the `.eml` file name for each removal.
+- **Admins per organisation:** who was made admin, by whom, and who was removed as admin (including yourself).
+- **Coming back:** each re-join (role, approved / rejected / left pending) and what was given back by hand.
+- **Rights lost:** the pages you had open in tab 1 and whether anything saved.
+
+What stays, by design: removed memberships stay Removed (they are never deleted; there's nothing to "undo" except
+asking again with the invite code and being approved), and their charges stay in the books. What to put back so later
+rounds still have their data: give the groups left with no teacher a teacher (or note them), re-enrol a returning
+student if a later round needs them, and record the admins each school ends with (A should finish with `admin-1` as an
+admin; the extra admins may stay, but note them, as a school with several admins changes what Members shows).
+
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
 islands are tested in rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37 (which
@@ -727,7 +883,7 @@ all three steps (refusals under their field on the setup pages, availability and
 organisations, including the charge cards' refusals through a redirect; our own wording, the password sentence (B15)
 and Sign in's alert). Its findings W1–W5 are fixed and retested; W6 is fixed (see "Retesting"). Don't add new rounds for it.
 
-Still to come:
-- B6: removing a member from an organisation (then the "live check after rights are lost" probe in round 37 can run).
+B6 (removing a member, several admins per school) is tested in rounds 39–43 and the B6 probes, which include the
+"live check after rights are lost" that round 37 had to skip. Next: see `docs/BACKLOG.md`.
 
 If you find a link to something unfinished, note it in the report.
