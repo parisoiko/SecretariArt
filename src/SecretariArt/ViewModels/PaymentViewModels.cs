@@ -35,12 +35,13 @@ public class GiveDiscountViewModel : IValidatableObject
     [Required(ErrorMessage = "Choose what it applies to.")]
     public string Scope { get; set; } = "all";
 
+    // Also read unvalidated (a post the page no longer has a form for), where Scope can come back empty (null).
     public StudentDiscountInput ToInput(decimal? percent) => new(
         int.TryParse(Kind, out int id) ? id : null,
         Kind == "custom" ? percent : null,
         Kind == "custom" ? Reason : null,
-        Scope.StartsWith("course-") && int.TryParse(Scope["course-".Length..], out int course) ? course : null,
-        Scope.StartsWith("bundle-") && int.TryParse(Scope["bundle-".Length..], out int bundle) ? bundle : null);
+        Scope?.StartsWith("course-") == true && int.TryParse(Scope["course-".Length..], out int course) ? course : null,
+        Scope?.StartsWith("bundle-") == true && int.TryParse(Scope["bundle-".Length..], out int bundle) ? bundle : null);
 
     // A scope that is none of the three ("course-abc", only from a crafted post) is refused under the choice, rather than
     // read as no course and no bundle, which would give the discount on everything (review, milestone 8).

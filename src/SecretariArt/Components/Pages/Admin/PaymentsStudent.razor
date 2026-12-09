@@ -47,7 +47,11 @@
         <div>
             <dt>Takes</dt>
             <dd>
-                @if (statement.Enrolments.Count == 0)
+                @if (!statement.Current)
+                {
+                    <span class="text-muted">No longer a student here</span>
+                }
+                else if (statement.Enrolments.Count == 0)
                 {
                     <span class="text-muted">No courses at the moment</span>
                 }
@@ -70,7 +74,12 @@
             </div>
         }
     </dl>
-    <a class="small" href="admin/@OrganizationId/enrolments/students/@student.Id">Change enrolments</a>
+    @* Someone removed as a student has no enrolments page here; their account stays for what they still owe, and a
+       one-off charge can still be added (the owner's decision). *@
+    @if (statement.Current)
+    {
+        <a class="small" href="admin/@OrganizationId/enrolments/students/@student.Id">Change enrolments</a>
+    }
 </section>
 
 <h2 class="section-title">Charges</h2>
@@ -92,6 +101,18 @@ else
 }
 
 <div class="row g-4">
+    @if (!statement.Current)
+    {
+        @* A removed student: no discounts (the removal took theirs, and no new fees are made for them, so one would
+           apply to nothing; the owner's decision). A discount form posted from a page opened before the removal: Blazor
+           only takes a post for a form it renders, so it's here, empty, and the service says why nothing happens. *@
+        if (HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            <EditForm Model="GiveDiscount" FormName="discount" OnSubmit="GiveDiscountAsync" method="post" />
+        }
+    }
+    else
+    {
     <div class="col-lg-6">
         <section class="form-card h-100" id="discounts" aria-labelledby="discounts-title">
             <h2 class="section-title" id="discounts-title">Discounts</h2>
@@ -138,7 +159,19 @@ else
             </EditForm>
         </section>
     </div>
+    }
 
+    @if (!statement.Chargeable)
+    {
+        @* Never a student here (only charges from before): the service would refuse a charge, so there's no form. A
+           post from an older page: rendered empty for Blazor to take it, and the service says why nothing happens. *@
+        if (HttpMethods.IsPost(HttpContext.Request.Method))
+        {
+            <EditForm Model="NewCharge" FormName="charge" OnSubmit="AddChargeAsync" method="post" />
+        }
+    }
+    else
+    {
     <div class="col-lg-6">
         <section class="form-card h-100" id="add-charge" aria-labelledby="charge-title">
             <h2 class="section-title" id="charge-title">Add a one-off charge</h2>
@@ -168,6 +201,7 @@ else
             </EditForm>
         </section>
     </div>
+    }
 </div>
 
 @code {
@@ -199,7 +233,7 @@ else
         statement = await Billing.GetStatementAsync(OrganizationId, StudentId);
         if (statement == null)
         {
-            // Not an approved student here (or not anyone): the same "not found" for both.
+            // Never a student here and no charges here (or not anyone): the same "not found" for both.
             Navigation.NotFound();
             return;
         }
@@ -210,16 +244,20 @@ else
     }
 
     // A refused charge stays in its form, with what was typed and the problem (QA, P6). An amount that can't be read
-    // is the amount's problem: shown under it, and linked to it (B14).
+    // is the amount's problem: shown under it, and linked to it (B14). When the page shows no charge form (never a
+    // student here; a post from an older page), the service's answer is a message at the top instead.
     private async Task AddChargeAsync(EditContext form)
     {
-        if (!MoneyText.TryParse(NewCharge!.Amount, out decimal? amount, out string? unclear) || amount is null)
+        bool readable = MoneyText.TryParse(NewCharge!.Amount, out decimal? amount, out string? unclear) && amount is not null;
+        if (!readable && statement!.Chargeable)
         {
             form.AddMessage(nameof(ChargeFormViewModel.Amount), unclear ?? "Enter the amount as a number, e.g. 12.50.");
             return;
         }
-        ServiceResult result = await Billing.AddChargeAsync(OrganizationId, StudentId, new ChargeInput(NewCharge.Description, amount.Value, NewCharge.DueOn!.Value));
-        if (!result.Succeeded)
+        // The service checks who it's for first, so a refused person gets that answer whatever else was posted.
+        ServiceResult result = await Billing.AddChargeAsync(OrganizationId, StudentId,
+            new ChargeInput(NewCharge.Description ?? "", amount ?? 0, NewCharge.DueOn ?? statement!.Today));
+        if (!result.Succeeded && statement!.Chargeable)
         {
             // An amount out of range is the amount's; not being a student here is the form's.
             chargeError = form.ShowRefusal(result);
@@ -237,16 +275,19 @@ else
         [nameof(StudentDiscountInput.BundleId)] = nameof(GiveDiscountViewModel.Scope),
     };
 
+    // When the page shows no discount form (removed meanwhile; a post from an older page), the service's answer is a
+    // message at the top instead.
     private async Task GiveDiscountAsync(EditContext form)
     {
         decimal? percent = null;
-        if (Custom && !MoneyText.TryParse(GiveDiscount!.Percent, out percent, out string? unclear))
+        string? unclear = null;
+        if (Custom && !MoneyText.TryParse(GiveDiscount!.Percent, out percent, out unclear) && statement!.Current)
         {
             form.AddMessage(nameof(GiveDiscountViewModel.Percent), unclear ?? "Enter the percentage as a number, e.g. 25 or 12.5.");
             return;
         }
         ServiceResult result = await Setup.GiveDiscountAsync(OrganizationId, StudentId, GiveDiscount!.ToInput(percent));
-        if (!result.Succeeded)
+        if (!result.Succeeded && statement!.Current)
         {
             discountError = form.ShowRefusal(result, DiscountFieldNames);
             return;

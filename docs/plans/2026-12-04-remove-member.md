@@ -130,7 +130,7 @@ on the diff.
 7. **Removing an admin** (Q1). (Done 7 Dec; admin rows locked first, index on OrganizationId + Role + Status, other admins told.) The Admin role in `RemoveAsync`: any admin can remove another; the last admin is
    refused (whole-form message, also on a crafted post); removing yourself is allowed when another admin exists (the
    page warns you'll lose these pages; afterwards you land on Home). The live "rights lost" check is now reachable.
-8. **QA run and docs.** QA probes below; BACKLOG, NOTES (soft removal and why), README, TESTER rounds, CLAUDE.md
+8. **QA run and docs.** (Done 8 Dec; QA rounds 39–43, R1/R2 fixed; former students can still get one-off charges, never discounts; the Removed list stays "removed now", history is a later item.) QA probes below; BACKLOG, NOTES (soft removal and why), README, TESTER rounds, CLAUDE.md
    (the Removed status, "call RemoveAsync, never delete a membership").
 
 ## QA probes this makes possible

@@ -382,7 +382,9 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
     public async Task<Statement?> GetStatementAsync(int organizationId, string studentId)
     {
         ApplicationUser? student = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == studentId);
-        bool known = await db.Memberships.HasApprovedAsync(studentId, organizationId, MembershipRole.Student)
+        // A student here now or before (so a former student with nothing owed can still be charged), or anyone with
+        // charges here.
+        bool known = (await StudentStandingAsync(organizationId, studentId)).Chargeable
                      || await db.Charges.AnyAsync(c => c.StudentId == studentId && c.OrganizationId == organizationId);
         if (student == null || !known)
         {
@@ -477,10 +479,16 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         return ServiceResult.Ok($"Payment of {DisplayNames.Money(payment.Amount)} for {payment.Charge!.Description} removed: it's owed again.");
     }
 
+    // A current student, or a former one: anyone ever removed as a student here, whatever has happened since (asked to
+    // join again, turned down), with no time limit (B6, the owner's decisions): a late charge for something from their
+    // time here still has to be possible. Never someone who was never a student here (a first request pending or
+    // turned down, a removed teacher, another school's). A former student's bell says when they left, so the charge
+    // isn't read as a sign they're still enrolled.
     public async Task<ServiceResult> AddChargeAsync(int organizationId, string studentId, ChargeInput input)
     {
         ApplicationUser? student = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == studentId);
-        if (student == null || !await db.Memberships.HasApprovedAsync(studentId, organizationId, MembershipRole.Student))
+        StudentStanding standing = await StudentStandingAsync(organizationId, studentId);
+        if (student == null || !standing.Chargeable)
         {
             return ServiceResult.Fail("That person isn't an approved student of this organisation.");
         }
@@ -496,10 +504,25 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             CreatedAt = clock.GetUtcNow().UtcDateTime,
         };
         db.Charges.Add(charge);
+        string school = await OrganizationNameAsync(organizationId);
+        string from = standing.Current ? school : $"{school} (you left on {DisplayNames.DayMonth(standing.LeftAt!.Value.ToSchoolTime())})";
         notifications.Add([studentId], organizationId,
-            $"{await OrganizationNameAsync(organizationId)}: new charge: {charge.Description}, {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.", "/payments");
+            $"{from}: new charge: {charge.Description}, {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.", "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"{charge.Description} ({DisplayNames.Money(charge.Amount)}) added to {student.FullName}'s account.", charge.Id);
+    }
+
+    // Where a person stands as a student here: a current one (approved now), and when they were last removed as one
+    // (kept on the row whatever happened since: asked again, turned down, approved again). Only this organisation's row.
+    private async Task<StudentStanding> StudentStandingAsync(int organizationId, string studentId) =>
+        new(await db.Memberships.HasApprovedAsync(studentId, organizationId, MembershipRole.Student),
+            await db.Memberships
+                .Where(m => m.UserId == studentId && m.OrganizationId == organizationId && m.Role == MembershipRole.Student)
+                .MaxAsync(m => m.RemovedAt));
+
+    private record StudentStanding(bool Current, DateTime? LeftAt)
+    {
+        public bool Chargeable => Current || LeftAt != null;
     }
 
     public async Task<ServiceResult> UpdateChargeAsync(int organizationId, int chargeId, decimal amount, DateOnly dueOn)
@@ -675,7 +698,9 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             .OrderBy(c => c.Balance > 0 ? 0 : 1)
             .ThenBy(c => c.Balance > 0 ? c.DueOn.DayNumber : -c.DueOn.DayNumber)
             .ThenBy(c => c.Description).ToList();
-        return new Statement(organization, student, ordered, discounts, enrolments.OrderBy(e => e.Course!.Name).ToList(), bundled, soFar, today);
+        StudentStanding standing = await StudentStandingAsync(organizationId, student.Id);
+        return new Statement(organization, student, ordered, discounts, enrolments.OrderBy(e => e.Course!.Name).ToList(), bundled, soFar, today,
+            standing.Current, standing.Chargeable);
     }
 
     // This month's check-ins up to today, priced as they will be billed next month, per course. Courses covered by a

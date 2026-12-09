@@ -127,6 +127,82 @@ public class MemberRemoveAdminPageTests(SecretariArtFactory factory)
         }
     }
 
+    // QA R2: on your own remove page every line speaks to you, Teacher and Student parts included; another admin
+    // opening the same person's page still reads "they". Removing your student role links to "Your payments".
+    [Fact]
+    public async Task YourOwnRemovePage_SpeaksToYou_WhileAnotherAdminReadsThey()
+    {
+        var (id, _, iason) = await NewAdminAsync("Iason");
+        await iason.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = "Student" });
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            var memberships = scope.ServiceProvider.GetRequiredService<IMembershipService>();
+            int request = factory.Query(db => db.Memberships.Single(m => m.UserId == id && m.Role == MembershipRole.Student).Id);
+            Assert.True((await memberships.ApproveAsync(Athens, request, EleniId)).Succeeded);
+            var billing = scope.ServiceProvider.GetRequiredService<IBillingService>();
+            Assert.True((await billing.AddChargeAsync(Athens, id, new ChargeInput("Costume hire", 20, new DateOnly(2026, 12, 20)))).Succeeded);
+        }
+        int courseId = factory.Query(db => db.Courses.First(c => c.OrganizationId == Athens).Id);
+        string groupName = $"Self {Guid.NewGuid().ToString("N")[..6]}";
+        int groupId = factory.Query(db =>
+        {
+            var group = new CourseGroup { OrganizationId = Athens, CourseId = courseId, Name = groupName, Capacity = 5, TeacherId = id };
+            db.CourseGroups.Add(group);
+            db.CourseTeachers.Add(new CourseTeacher { CourseId = courseId, TeacherId = id });
+            db.TeacherAvailability.AddRange(
+                new TeacherAvailability { OrganizationId = Athens, TeacherId = id, Day = DayOfWeek.Monday, From = new(10, 0), To = new(12, 0) },
+                new TeacherAvailability { OrganizationId = Athens, TeacherId = id, Day = DayOfWeek.Friday, From = new(10, 0), To = new(12, 0) });
+            db.SaveChanges();
+            return group.Id;
+        });
+        try
+        {
+            string mine = WebUtility.HtmlDecode(await iason.GetStringAsync(RemovePage(id)));
+            Assert.Contains("Tick the roles you're giving up here. Under each is what goes with it", mine);
+            Assert.Contains("Remove yourself as", mine);
+            Assert.Contains("You come off the teacher list of 1 course.", mine);
+            Assert.Contains("2 periods of availability you posted here are deleted.", mine);
+            Assert.Contains("1 group you teach needs a new teacher; the classes stay on the timetable:", mine);
+            Assert.Contains("No new monthly fees are made for you.", mine);
+            Assert.Contains("€20.00 still owed stays in the books, and on your own payments page.", mine);
+            Assert.Contains("You lose these admin pages at once", mine);
+            foreach (string them in new[] { "they no longer have", "Remove them as", "They come off", "they posted", "their classes", "for them.", "their own payments" })
+            {
+                Assert.DoesNotContain(them, mine);
+            }
+
+            HttpClient eleni = await EleniAsync();
+            string theirs = WebUtility.HtmlDecode(await eleni.GetStringAsync(RemovePage(id)));
+            Assert.Contains("Tick the roles they no longer have here. Under each is what goes with it", theirs);
+            Assert.Contains("Remove them as", theirs);
+            Assert.Contains("They come off the teacher list of 1 course.", theirs);
+            Assert.Contains("2 periods of availability they posted here are deleted.", theirs);
+            Assert.Contains("1 group needs a new teacher; their classes stay on the timetable:", theirs);
+            Assert.Contains("No new monthly fees are made for them.", theirs);
+            Assert.Contains("€20.00 still owed stays in the books, and on their own payments page.", theirs);
+            Assert.DoesNotContain("you posted", theirs);
+
+            // Giving up the student role only: still an admin, back on Members, told in the second person.
+            HttpResponseMessage removed = await iason.SubmitFormPairsAsync(RemovePage(id), RemovePage(id), Ticked(MembershipRole.Student));
+            string members = await HtmlAsync(removed);
+            Assert.Equal(MembersPage, removed.RequestMessage!.RequestUri!.AbsolutePath);
+            Assert.Contains("You're no longer a student at Athens Drama School.", members);
+            Assert.Contains("Your payments (€20.00 owed)", members);
+            Assert.DoesNotContain("Their payments", members);
+        }
+        finally
+        {
+            factory.Query(db =>
+            {
+                db.CourseGroups.RemoveRange(db.CourseGroups.Where(g => g.Id == groupId));
+                db.CourseTeachers.RemoveRange(db.CourseTeachers.Where(t => t.TeacherId == id));
+                db.TeacherAvailability.RemoveRange(db.TeacherAvailability.Where(a => a.TeacherId == id));
+                return db.SaveChanges();
+            });
+            TakeAdminRowsAway(id);
+        }
+    }
+
     // Removing only your teacher role keeps you an admin: back to Members as usual.
     [Fact]
     public async Task RemovingYourOtherRole_KeepsYouOnMembers()

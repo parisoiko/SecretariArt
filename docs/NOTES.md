@@ -39,6 +39,15 @@ without being told where. Other schools' names stay private.
   can't bring a removed person straight back.
 - A removed student keeps **My payments** (its link and Home's payments due) while they have charges anywhere, so the
   office can still be paid, and keeps their notifications. Everything else about that school goes from their pages.
+- **A former student can still be charged a one-off** (B6 step 8, owner's decision). A cost from their time here
+  (a costume, an exam fee) can turn up after they've left, so `BillingService.AddChargeAsync` takes anyone ever removed as a
+  student there (`RemovedAt` set on their Student row, whatever has happened since: asked again, turned down), with no
+  time limit. Never someone who was never a student there. Their bell says when they left ("{School} (you left on
+  8 Dec): new charge: …"), so it isn't read as a sign they're still enrolled. Discounts are for current students
+  only: no new fees are made for a former one, so a discount would apply to nothing. Their payments page
+  (`PaymentsStudent.razor`) says "No longer a student here", has no *Change enrolments* link and no Discounts form,
+  and keeps *Add a one-off charge*; `Statement.Current` and `Statement.Chargeable` decide. A form the service would
+  refuse isn't shown at all. Found by QA (R1, 8 Dec).
 - A removed teacher comes off every group they teach there (the classes stay, shown as "no teacher yet", and the admin
   is told how many groups need one), off the courses' teacher lists, and their availability there goes. Their other
   schools see nothing change, except that a clash warning their classes there caused disappears. A group's students
@@ -82,7 +91,9 @@ without being told where. Other schools' names stay private.
   discounts and groups are set up again by hand, and old charges stay as they were. `RemovedAt` and `RemovedById`
   stay after approval (history), and a second removal overwrites them. Billing treats classes before `RemovedAt` as
   settled, so that cut-off only ever moves forward and a later removal bills only classes since the earlier one. The
-  Removed list shows people removed *now*: once they ask again they move to Waiting for approval. The turned-down note
+  Removed list shows people removed *now*: once they ask again they move to Waiting for approval, and a second
+  removal replaces the first's date and name. It isn't a log (owner's decision, 8 Dec): a full membership history is
+  a later backlog item. The turned-down note
   names who turned them down ("You turned down their last request on …", or the admin's name), from `DecidedById`
   below; rejections from before it was recorded keep the neutral "Their last request was turned down on …". Both
   dates are in school time, written en-GB.
@@ -114,6 +125,8 @@ without being told where. Other schools' names stay private.
   lands on Home, as Members would now answer "access denied", and the message names the school. The other admins get a
   bell, as when one is made ("{School}: {Admin} removed {Person} as an admin and teacher. 2 groups have no teacher
   now."), and they choose the new teachers: an admin who has just given up the role can't open the course pages.
+  Your own remove page speaks to you ("Tick the roles you're giving up here.", "You come off the teacher list…"), and
+  you still get the same email as anyone removed (owner's decision, 8 Dec).
 - **Never zero admins, even at the same moment.** Two admins removing each other (or each removing themselves) at the
   same instant could each read "the other is still an admin" before either writes, and both go ahead. So a removal
   that includes the Admin role does four things inside its transaction, in this order:

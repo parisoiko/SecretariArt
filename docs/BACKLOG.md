@@ -1,21 +1,14 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 4 Dec 2026 (milestone 8 closed; now: B6, decided; next: email notifications).
+records them. Updated 8 Dec 2026 (B6 closed; next: email notifications).
 
 ## Now
-- **B6: remove a member from an organisation.** A school needs to take people off the list when they leave: a student
-  who quit, a teacher who moved on. Today an admin can't. The owner chose to do it after M7. Still open (design
-  needed): what happens to their enrolments, unpaid and future charges, upcoming classes and check-ins, a teacher's
-  groups, and whether they can rejoin. Also unlocks QA of the class form's live "rights lost" check (see below).
-  Design: `docs/plans/2026-12-04-remove-member.md` (soft removal, a Removed status, 8 steps). Owner's answers
-  (4 Dec): several admins per school, never the last; a tick per role; a teacher's groups unassigned automatically;
-  no "Leave" yet; back through the invite code; the person gets a bell notification and an email, no reason typed;
-  every charge stays. Source: QA B6 (1 Dec), owner's decision.
+- Nothing in progress. Next up: the email notifications milestone below.
 
 ## Next
-- **Milestone: email notifications.** Today nobody receives anything by email: reminders that a fee is due, "your
-  class moved" and (after B6) "you were removed" sit under the bell, which people only see when they sign in.
+- **Milestone: email notifications.** Today only two things are emailed: a password reset and "you were removed"
+  (B6). Reminders that a fee is due and "your class moved" sit under the bell, which people only see when they sign in.
   A school's families and teachers live in their inbox, so the office ends up phoning or messaging them anyway. This
   milestone delivers email for real and sends the app's notifications by email too. Source: owner (4 Dec).
   - What exists: `IEmailSender` with one implementation, `PickupDirectoryEmailSender`, which saves `.eml` files to
@@ -33,11 +26,22 @@ records them. Updated 4 Dec 2026 (milestone 8 closed; now: B6, decided; next: em
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
 - ~~Real email delivery~~: moved to Next as the email notifications milestone (owner, 4 Dec).
+- **Membership history**: every removal and re-join listed for a person, rather than only who is removed now. Today
+  each role is one row that a re-join re-opens, so Members' Removed list shows the latest state, not a log. Source:
+  QA 8 Dec (B6 probes), owner's decision.
 - **Calendar export (iCal)**: teachers and students see their classes in their phone's calendar.
 - **Greek alongside English**: most staff and families at a Greek school work in Greek. (Milestone 8 gathers our
   messages in one wording; that makes a later translation easier, but isn't its aim.)
 
 ## Decided / done
+- **B6 (remove a member): done 8 Dec 2026.** Eight steps: the Removed status and a student's side, a teacher's side,
+  the remove page, the bell and email, coming back through the invite code, make admin, removing an admin (never the
+  last), then QA and docs. QA run `qa/reports/2026-12-08-run.md` (rounds 39–43): R1 (a removed student's payments page
+  offered Change enrolments and discounts) and R2 (your own Remove page said "they") fixed afterwards; W6 retest fixed.
+  Owner's decisions in step 8: anyone ever removed as a student can still be given a one-off charge, with no time
+  limit (the bell says when they left); discounts only for current students; forms the service would refuse are
+  hidden; removing yourself still sends the email; the Removed list shows only people removed now (history is a
+  later item). Design: `docs/plans/2026-12-04-remove-member.md`. Source: QA B6 (1 Dec), owner's decisions.
 - **Milestone 8 (plain messages): done.** Step 1 (refusals under their field on the setup pages), step 2 (payment
   and organisation pages, the charge cards' refusals through a redirect), step 3 (our own wording, including B15).
   QA run `qa/reports/2026-12-03-run.md` (round 38): W1–W5 fixed afterwards, with a typo and plural pass. Design:
@@ -68,5 +72,5 @@ records them. Updated 4 Dec 2026 (milestone 8 closed; now: B6, decided; next: em
   reveal which addresses exist. Source: QA 30 Nov, 2 Dec.
 - The Books search by email also matches by domain ("gmail" finds every Gmail payer): it's a contains-search, like
   names. Source: QA 3 Dec (B18 retest).
-- The class form's live "rights lost" check (someone stops being an admin while the form is open) can't be QA'd until
-  B6 lets an admin remove a member; it has a component test (22b). Source: QA 2 Dec.
+- The class form's live "rights lost" check (someone stops being an admin while the form is open): QA'd in round 43
+  once B6 made it reachable (8 Dec, nothing saved); it also has a component test (22b). Source: QA 2 Dec, 8 Dec.

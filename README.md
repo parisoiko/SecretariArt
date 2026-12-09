@@ -27,7 +27,7 @@ other commitments, a solver that drafts the whole week, and payment books that k
 - **One account everywhere:** the same person can teach at one school and study at another. Roles come from memberships, not from separate logins.
 - **Conflict checks while you edit:** room double-bookings, teachers or students in two places (even at another school), rooms without a piano or mirrors when the course needs one. Real conflicts are refused; softer ones (outside a teacher's availability, a small room) are saved with a warning.
 - **Automatic timetables:** Google OR-Tools' CP-SAT solver fills the gaps or plans the week from scratch, and respects the school's own order of priorities. The result is a draft to review, never a surprise.
-- **Payments:** monthly fees billed automatically, or per class attended with check-ins and places per class. Bundles, stacked discounts, due days, reminders and an overdue list. Billing is idempotent, so it runs whenever a page opens and hourly in the background.
+- **Payments:** monthly fees billed automatically, or per class attended with check-ins and places per class. Bundles, stacked discounts, due days, reminders and an overdue list. Someone who has left keeps their charges, and can still be given a one-off charge. Billing is idempotent, so it runs whenever a page opens and hourly in the background.
 - **Notifications** when a class moves, a request is decided or a fee is due, and a notification plus an email when someone is removed from a school.
 - **Self-service accounts:** edit your details, change your password, reset a forgotten one by email.
 
@@ -205,8 +205,9 @@ server or an email service.
 Built in eight milestones: accounts and organisations · administration · schedules by hand · payments · automatic
 timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation) · a
 new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run ·
-plain messages (a refusal shows under the field that can fix it, in our own words). Next: removing a member who has
-left. Ideas for later: online payments, real email delivery, calendar export (iCal), and Greek alongside English.
+plain messages (a refusal shows under the field that can fix it, in our own words). Then removing a member who has
+left, with several admins per school. Next: email notifications (real delivery, and notifications by email too).
+Ideas for later: online payments, calendar export (iCal), a full membership history, and Greek alongside English.
 
 ## Licence
 

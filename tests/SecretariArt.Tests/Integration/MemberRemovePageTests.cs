@@ -106,6 +106,110 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
         Assert.Contains("you're no longer a student there. What you still owe there is on My payments.", bell);
     }
 
+    // QA R1: a removed student's payments page has no "Change enrolments" (that page is "not found" for them) and says
+    // they're no longer a student. The owner's decisions: no discounts for them, but a one-off charge still works, even
+    // with nothing owed (the page opens for a former student with no charges), and their bell says when they left.
+    [Fact]
+    public async Task ARemovedStudentsPayments_HasNoEnrolmentsLinkOrDiscounts_ButTakesACharge()
+    {
+        string userId = await NewMemberAsync("Lefteris", MembershipRole.Student);
+        HttpClient eleni = await EleniAsync();
+        string payments = $"/admin/{Athens}/payments/students/{userId}";
+        string enrolmentsLink = $"href=\"admin/{Athens}/enrolments/students/{userId}\"";
+
+        // A current student: the link, and no note.
+        string current = WebUtility.HtmlDecode(await eleni.GetStringAsync(payments));
+        Assert.Contains(enrolmentsLink, current);
+        Assert.Contains("No courses at the moment", current);
+        Assert.DoesNotContain("No longer a student here", current);
+
+        await eleni.SubmitFormPairsAsync(RemovePage(Athens, userId), RemovePage(Athens, userId), Ticked(MembershipRole.Student));
+        Assert.Equal(MembershipStatus.Removed, StatusOf(userId, MembershipRole.Student));
+
+        // Nothing owed, and still the page opens (not "not found").
+        HttpResponseMessage opened = await eleni.GetAsync(payments);
+        Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
+        string removed = await HtmlAsync(opened);
+        Assert.DoesNotContain("Change enrolments", removed);
+        Assert.DoesNotContain($"enrolments/students/{userId}", removed);
+        Assert.Contains("No longer a student here", removed);
+        Assert.DoesNotContain("No courses at the moment", removed);
+        // No discount (the owner's decision): the form and its section are gone. A one-off charge stays, and works.
+        Assert.DoesNotContain("Give discount", removed);
+        Assert.DoesNotContain("id=\"discounts\"", removed);
+        Assert.Contains("Add a one-off charge", removed);
+        Assert.Contains("Give discount", current);
+
+        HttpResponseMessage charged = await eleni.SubmitFormAsync(payments, payments, new()
+        {
+            ["_handler"] = "charge", ["NewCharge.Description"] = "Late costume return", ["NewCharge.Amount"] = "12.50", ["NewCharge.DueOn"] = "2026-12-28",
+        });
+        Assert.Equal(payments, charged.RequestMessage!.RequestUri!.AbsolutePath);
+        Assert.Contains("Late costume return (€12.50) added to Lefteris Tester's account.", await HtmlAsync(charged));
+        Assert.Equal(12.50m, factory.Query(db => db.Charges.Single(c => c.StudentId == userId && c.Description == "Late costume return").Amount));
+        Assert.Equal(Athens, factory.Query(db => db.Charges.Single(c => c.StudentId == userId && c.Description == "Late costume return").OrganizationId));
+        // Their bell says when they left (the school's date of the removal).
+        DateTime leftAt = factory.Query(db => db.Memberships.Single(m => m.UserId == userId).RemovedAt!.Value);
+        string left = leftAt.ToSchoolTime().ToString("d MMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+        Assert.Equal($"Athens Drama School (you left on {left}): new charge: Late costume return, €12.50, due on Monday 28 December.",
+            factory.Query(db => db.Notifications.Single(n => n.UserId == userId && n.Text.Contains("new charge")).Text));
+
+        // A discount posted from a page opened before the removal: refused, said at the top, nothing saved.
+        HttpResponseMessage discount = await eleni.SubmitFormAsync(payments, payments, new()
+        {
+            ["_handler"] = "discount", ["GiveDiscount.Kind"] = "custom", ["GiveDiscount.Percent"] = "10", ["GiveDiscount.Reason"] = "Kind", ["GiveDiscount.Scope"] = "all",
+        });
+        Assert.Equal(HttpStatusCode.OK, discount.StatusCode);
+        Assert.Contains("That person isn't an approved student of this organisation.", await HtmlAsync(discount));
+        Assert.Equal(0, factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == userId)));
+
+        // Another school's admin can't charge Athens's former student under their own school's address.
+        HttpClient nikos = factory.CreateBrowser();
+        await nikos.SignInAsync(Nikos);
+        string nikosStudent = factory.Query(db => db.Memberships
+            .First(m => m.OrganizationId == Patras && m.Role == MembershipRole.Student && m.Status == MembershipStatus.Active).UserId);
+        string underPatras = $"/admin/{Patras}/payments/students/{userId}";
+        Assert.Equal(HttpStatusCode.NotFound, (await nikos.GetAsync(underPatras)).StatusCode);
+        await nikos.SubmitFormAsync($"/admin/{Patras}/payments/students/{nikosStudent}", underPatras, new()
+        {
+            ["_handler"] = "charge", ["NewCharge.Description"] = "Crafted", ["NewCharge.Amount"] = "5", ["NewCharge.DueOn"] = "2026-12-28",
+        });
+        Assert.Equal(0, factory.Query(db => db.Charges.Count(c => c.StudentId == userId && c.OrganizationId == Patras)));
+        Assert.Equal(0, factory.Query(db => db.Charges.Count(c => c.Description == "Crafted")));
+    }
+
+    // The page shows a charge form only when the service would take the charge: someone who was never a student here
+    // but has a charge here (from before these rules) gets their account, with no forms, and a crafted post saves nothing.
+    [Fact]
+    public async Task SomeoneNeverAStudentHere_WithACharge_HasNoChargeOrDiscountForm()
+    {
+        string userId = await NewMemberAsync("Spyros", MembershipRole.Teacher);
+        factory.Query(db =>
+        {
+            db.Charges.Add(new Charge
+            {
+                OrganizationId = Athens, StudentId = userId, Kind = ChargeKind.Other, Description = "Old locker fee",
+                BaseAmount = 8, Amount = 8, DueOn = new DateOnly(2026, 12, 20), CreatedAt = DateTime.UtcNow,
+            });
+            return db.SaveChanges();
+        });
+        HttpClient eleni = await EleniAsync();
+        string payments = $"/admin/{Athens}/payments/students/{userId}";
+
+        string html = WebUtility.HtmlDecode(await eleni.GetStringAsync(payments));
+        Assert.Contains("Old locker fee", html);
+        Assert.DoesNotContain("Add a one-off charge", html);
+        Assert.DoesNotContain("Give discount", html);
+
+        HttpResponseMessage crafted = await eleni.SubmitFormAsync(payments, payments, new()
+        {
+            ["_handler"] = "charge", ["NewCharge.Description"] = "Crafted", ["NewCharge.Amount"] = "5", ["NewCharge.DueOn"] = "2026-12-28",
+        });
+        Assert.Equal(HttpStatusCode.OK, crafted.StatusCode);
+        Assert.Contains("That person isn't an approved student of this organisation.", await HtmlAsync(crafted));
+        Assert.Equal(1, factory.Query(db => db.Charges.Count(c => c.StudentId == userId)));
+    }
+
     [Fact]
     public async Task RemovingATeacher_TakesThemOffTheirGroups_AndLinksToEachCourse()
     {

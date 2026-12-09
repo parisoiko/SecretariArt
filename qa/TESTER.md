@@ -659,8 +659,11 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       Check each line against what you know from the ledger. Press **Cancel** first: nothing changed. Then **Remove**.
       Expected: back on Members with "{name} is no longer a student here." and a link "Their payments (€… owed)" that
       opens their payments page. On that page every old charge is still there, and, for the per-class course, a charge
-      for the classes they attended this month (and not for the cancelled check-in). Enrolments and the groups' rosters
-      no longer list them; the discount is gone.
+      for the classes they attended this month (and not for the cancelled check-in). Takes says "No longer a student
+      here", with **no** Change enrolments link and **no** Discounts section; **Add a one-off charge** is still there.
+      Add one (e.g. "Costume repair", €15): it saves, and as the student the bell reads "{A} (you left on {d MMM}): new
+      charge: Costume repair, €15.00, due on …". Enrolments and the groups' rosters no longer list them; the discount
+      is gone.
     - **A teacher.** Choose one who teaches 2–3 groups (in two courses if possible) and has posted availability. The
       page lists "They come off the teacher list of N courses.", "N periods of availability … are deleted." and "N
       groups need a new teacher; their classes stay on the timetable:" with each group and its classes a week. Remove.
@@ -678,7 +681,8 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       between A's teaching and B's classes gone from My week.
     - **The Removed list.** Members → **Removed** (folded; open it): "N removals · they can ask to join again with the
       invite code", one row per role removed: name, role badge, email, "Removed 8 Dec 2026, 10:15 by you". The People
-      table no longer shows anyone removed from all their roles.
+      table no longer shows anyone removed from all their roles. The list shows who is removed *now*, not a history:
+      someone who asks again leaves it, and a second removal replaces the first's line (by design; not a finding).
 40. **The removed person's side.** Sign in as each person removed in round 39:
     - **The bell:** one new notification, for example "{A}: you're no longer a teacher there. You no longer teach
       {Course} (group X) and {Course} (group Y)." For the student: "…you're no longer a student there. Your upcoming
@@ -715,7 +719,8 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       note names `admin-1` instead ("{name} removed them on …"). Home's "Needs your attention" says "… · asked {date} ·
       removed before".
     - Approve. Expected: they're in the People table again, with no enrolments, no discounts, and their old charges
-      still on their payments page. As them: Home lists A again, and My week shows none of A's classes until enrolled.
+      still on their payments page, which offers Change enrolments and the Discounts form again (a current student).
+      A one-off charge now gives the plain bell "{A}: new charge: …", with no "you left on". As them: Home lists A again, and My week shows none of A's classes until enrolled.
     - The removed teacher from round 39: join again as a teacher; reject the request with a reason (as the other admin).
       Then they ask once more. As `admin-1`, the waiting request shows both notes: "{name} removed them on …" (or "You")
       and "{other admin} turned down their last request on …" with the reason. As the admin who turned it down: "You
@@ -737,10 +742,13 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       this page", and nothing is saved (check later as `admin-1`). Do the same with Generate, Prices and Books open in
       tab 1: the next click or post is refused. Note any page that still saves.
     - **Yourself** (the tab 2 step above). Your own remove page has every role ticked to start with, the warning "You're removing yourself. Without the Admin role you lose these pages as soon as you press
-      Remove." and, under Admin, "You lose these admin pages at once, and go to your Home page." Expected after Remove:
+      Remove." and, under Admin, "You lose these admin pages at once, and go to your Home page." The whole page speaks
+      to you: the intro "Tick the roles you're giving up here.", the ticks under "Remove yourself as", and under Teacher
+      "You come off the teacher list of N courses.", "N periods of availability you posted here are deleted.", "N groups
+      you teach need a new teacher; the classes stay on the timetable:". No "they" anywhere. Expected after Remove:
       you land on **Home** with "You're no longer an admin at {A}." (Had Teacher stayed ticked, the message would add
       "N groups have no teacher now: the other admins will choose a new one.") `admin-1`'s bell: "{A}: {your name}
-      removed themselves as an admin."
+      removed themselves as an admin." You also get the usual removal email (by design: the owner kept it).
     - **The last admin.** Now only `admin-1` is an admin. Their own row has **no** Remove… link if admin is their only
       role at A. Type their remove address anyway: "You're the only admin here, and the school needs at least one. Make
       someone else an admin first." with Back to Members, no form. If a school's only admin also teaches or studies
@@ -766,6 +774,12 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
   "There's no one to remove there…". Add a hidden `organizationId={B}` field: refused, nothing at B touched.
 - **A crafted approve** of a removed membership (only if you know its id from an earlier Approve form): refused, they
   stay removed.
+- **Who can be charged.** A former student stays chargeable whatever happens next: after they ask again and are turned
+  down, their payments page still offers Add a one-off charge (and still no Discounts). Someone who was **never** a
+  student at A (a removed teacher, using their id): `/admin/{A}/payments/students/{id}` gives "We couldn't find that
+  page" if they have no charges at A, and no charge form if they have. Give discount from a tab opened *before* the
+  student was removed: nothing saved, and a message at the top says why (an Add charge from such a tab saves, as for
+  any former student).
 - **Rate limit** (removing and making admins share one, per person): only with `-RealRateLimits`; skip otherwise and
   say so.
 - At 390×844: the remove and make-admin pages, the Removed list and the waiting request's notes wrap and stay usable.
@@ -831,7 +845,10 @@ errors not linked to their fields) was fixed in Blazor step 22: retest it with t
 For the final run of milestone 7, the full retest list (B14, G6, G8, G9) is under "Milestone 7: the final run".
 That run and its retest are done: B14 and B16–B19 are fixed and retested. B15 (the register page's password messages)
 was confirmed fixed in round 38. Round 38's W1–W5 were fixed and retested on 4 Dec (all fixed); W6 (a crafted classroom value on the class form
-said "Enter a whole number.") was fixed after that retest: check it in your next run.
+said "Enter a whole number.") was confirmed fixed on 8 Dec. The B6 run (`qa/reports/2026-12-08-run.md`) found R1 (a
+removed student's payments page offered Change enrolments, a 404, and the Discounts form) and R2 (your own remove page
+said "they" under Teacher and in the intro); both were fixed after the run: retest them with round 39's student step
+and round 43's "Yourself" step.
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
@@ -863,6 +880,7 @@ Add a "B6" section, and keep the Accounts and Memberships tables true: a members
   availability, discounts, cancelled check-ins, the per-class charge made at removal). Update the Enrolments,
   Courses (group teachers), Availability and discounts sections to match.
 - **Bells and emails:** the `.eml` file name for each removal.
+- **One-off charges to former students:** who, what, amount, due date (they stay in the books like any charge).
 - **Admins per organisation:** who was made admin, by whom, and who was removed as admin (including yourself).
 - **Coming back:** each re-join (role, approved / rejected / left pending) and what was given back by hand.
 - **Rights lost:** the pages you had open in tab 1 and whether anything saved.
@@ -883,7 +901,10 @@ all three steps (refusals under their field on the setup pages, availability and
 organisations, including the charge cards' refusals through a redirect; our own wording, the password sentence (B15)
 and Sign in's alert). Its findings W1–W5 are fixed and retested; W6 is fixed (see "Retesting"). Don't add new rounds for it.
 
-B6 (removing a member, several admins per school) is tested in rounds 39–43 and the B6 probes, which include the
-"live check after rights are lost" that round 37 had to skip. Next: see `docs/BACKLOG.md`.
+B6 (removing a member, several admins per school) is done: rounds 39–43 and the B6 probes ran on 8 Dec
+(`qa/reports/2026-12-08-run.md`), including the "live check after rights are lost" that round 37 had to skip. R1 and R2
+are fixed (see "Retesting"). Gaps that run left: billing at removal for a class attended earlier the same month, "You
+turned down…" as the rejecting admin, the crafted approve and the rate limit; cover them when you can, but don't add new
+rounds for B6. Next: the email notifications milestone (see `docs/BACKLOG.md`).
 
 If you find a link to something unfinished, note it in the report.

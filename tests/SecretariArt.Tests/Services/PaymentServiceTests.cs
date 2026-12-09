@@ -365,6 +365,90 @@ public sealed class PaymentServiceTests : IDisposable
         static (string?, string?) Parts(ServiceResult r) => (r.Error, r.Field);
     }
 
+    // B6 (the owner's decisions): a one-off charge can go to a former student, anyone ever removed as a student here
+    // whatever happened since (asked again, turned down), with no time limit; never to someone who was never a student
+    // here: a first request pending or turned down, a removed teacher, or another school's student (even a removed one).
+    [Fact]
+    public async Task AOneOffCharge_GoesToAFormerStudent_ButNotToSomeoneWhoWasNeverAStudentHere()
+    {
+        var input = new ChargeInput("Costume repair", 25, new DateOnly(2026, 9, 30));
+        // 22:30 UTC on 31 August is 01:30 on 1 September at the school: the bell gives the school's date ("Sept" is en-GB's
+        // short September, as on the Members page).
+        var leftAt = new DateTime(2026, 8, 31, 22, 30, 0, DateTimeKind.Utc);
+        ApplicationUser removed = AddFormerStudent("removed", MembershipStatus.Removed, leftAt);
+        ApplicationUser askedAgain = AddFormerStudent("askedagain", MembershipStatus.Pending, leftAt);
+        ApplicationUser turnedDown = AddFormerStudent("turneddown", MembershipStatus.Rejected, leftAt);
+        ApplicationUser pending = AddUser("pending");
+        ApplicationUser rejected = AddUser("rejected");
+        ApplicationUser removedTeacher = AddUser("teacher");
+        ApplicationUser stranger = AddUser("stranger");
+        var other = new Organization
+        {
+            Name = "Elsewhere", City = "Patras", ContactEmail = "y@test.example", Status = OrganizationStatus.Active,
+            InviteCode = "ELSEWHERE", RequestedById = _admin.Id,
+        };
+        _db.Organizations.Add(other);
+        _db.SaveChanges();
+        ApplicationUser otherCurrent = AddUser("othercurrent");
+        ApplicationUser otherRemoved = AddUser("otherremoved");
+        _db.Memberships.AddRange(
+            new Membership { UserId = pending.Id, OrganizationId = _org, Role = MembershipRole.Student, Status = MembershipStatus.Pending },
+            new Membership { UserId = rejected.Id, OrganizationId = _org, Role = MembershipRole.Student, Status = MembershipStatus.Rejected },
+            new Membership { UserId = removedTeacher.Id, OrganizationId = _org, Role = MembershipRole.Teacher, Status = MembershipStatus.Removed, RemovedAt = leftAt },
+            new Membership { UserId = otherCurrent.Id, OrganizationId = other.Id, Role = MembershipRole.Student, Status = MembershipStatus.Active },
+            new Membership { UserId = otherRemoved.Id, OrganizationId = other.Id, Role = MembershipRole.Student, Status = MembershipStatus.Removed, RemovedAt = leftAt });
+        _db.SaveChanges();
+
+        foreach (ApplicationUser former in new[] { removed, askedAgain, turnedDown })
+        {
+            // No charges yet: the account still opens, as a former student's.
+            Statement? account = await _billing.GetStatementAsync(_org, former.Id);
+            Assert.NotNull(account);
+            Assert.False(account.Current);
+            Assert.True(account.Chargeable);
+
+            ServiceResult added = await _billing.AddChargeAsync(_org, former.Id, input);
+            Assert.True(added.Succeeded, added.Error);
+            Charge charge = Assert.Single(Charges(former));
+            Assert.Equal((_org, 25m, ChargeKind.Other), (charge.OrganizationId, charge.Amount, charge.Kind));
+            Assert.Equal("Atelier (you left on 1 Sept): new charge: Costume repair, €25.00, due on Wednesday 30 September.",
+                _db.Notifications.Single(n => n.UserId == former.Id).Text);
+        }
+
+        foreach (ApplicationUser nobody in new[] { pending, rejected, removedTeacher, stranger, otherCurrent, otherRemoved })
+        {
+            ServiceResult refused = await _billing.AddChargeAsync(_org, nobody.Id, input);
+            Assert.Equal("That person isn't an approved student of this organisation.", refused.Error);
+            Assert.Empty(Charges(nobody));
+            Assert.Null(await _billing.GetStatementAsync(_org, nobody.Id));
+        }
+        // A discount still needs a current student.
+        Assert.False((await _setup.GiveDiscountAsync(_org, removed.Id, new StudentDiscountInput(null, 10, "Kind", null, null))).Succeeded);
+    }
+
+    // A current student's bell names only the school, even one removed before and approved again.
+    [Fact]
+    public async Task AOneOffCharge_ToACurrentStudent_HasThePlainBell()
+    {
+        ApplicationUser back = AddFormerStudent("back", MembershipStatus.Active, new DateTime(2026, 6, 1, 9, 0, 0, DateTimeKind.Utc));
+        foreach (ApplicationUser current in new[] { _student, back })
+        {
+            Assert.True((await _billing.AddChargeAsync(_org, current.Id, new ChargeInput("Books", 10, new DateOnly(2026, 9, 30)))).Succeeded);
+            Assert.Equal("Atelier: new charge: Books, €10.00, due on Wednesday 30 September.",
+                _db.Notifications.Single(n => n.UserId == current.Id && n.Text.Contains("Books")).Text);
+            Statement account = (await _billing.GetStatementAsync(_org, current.Id))!;
+            Assert.True(account.Current && account.Chargeable);
+        }
+    }
+
+    private ApplicationUser AddFormerStudent(string name, MembershipStatus status, DateTime removedAt)
+    {
+        ApplicationUser user = AddUser(name);
+        _db.Memberships.Add(new Membership { UserId = user.Id, OrganizationId = _org, Role = MembershipRole.Student, Status = status, RemovedAt = removedAt });
+        _db.SaveChanges();
+        return user;
+    }
+
     [Fact]
     public async Task TheSameNamedDiscount_CantBeGivenTwiceOnTheSameThing()
     {

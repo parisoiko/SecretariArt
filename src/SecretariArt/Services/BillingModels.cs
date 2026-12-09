@@ -11,11 +11,13 @@ public record ChargeInput(string Description, decimal Amount, DateOnly DueOn);
 // Classes checked in to this month, not billed yet: shown as "so far" until the month is billed.
 public record ClassesSoFar(Course Course, int Classes, decimal Amount);
 
-// One student's account at one organisation.
+// One student's account at one organisation. Current: they are a student there now. A removed student's account
+// stays (what they still owe), but they have no enrolments left to change. Chargeable: a one-off charge can be added
+// (a current or former student, as BillingService.AddChargeAsync decides).
 public record Statement(
     Organization Organization, ApplicationUser Student, IReadOnlyList<Charge> Charges, IReadOnlyList<StudentDiscount> Discounts,
     IReadOnlyList<Enrolment> Enrolments,
-    IReadOnlyDictionary<int, Bundle> Bundled, IReadOnlyList<ClassesSoFar> SoFar, DateOnly Today)
+    IReadOnlyDictionary<int, Bundle> Bundled, IReadOnlyList<ClassesSoFar> SoFar, DateOnly Today, bool Current, bool Chargeable)
 {
     public decimal Owed => Charges.Sum(c => c.Balance);
     public decimal Overdue => Charges.Where(c => c.IsOverdue(Today)).Sum(c => c.Balance);

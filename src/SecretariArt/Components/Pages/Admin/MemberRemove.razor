@@ -37,7 +37,7 @@
 <PageTitle>Remove @preview.Person.FullName · @Organization?.Name · SecretariArt</PageTitle>
 
 <AdminHeading Title="@($"Remove {preview.Person.FullName}")"
-              Intro="Tick the roles they no longer have here. Under each is what goes with it; nothing changes until you press Remove." />
+              Intro="@($"{(self ? "Tick the roles you're giving up here." : "Tick the roles they no longer have here.")} Under each is what goes with it; nothing changes until you press Remove.")" />
 
 <div class="narrow">
     <div class="form-card remove-person">
@@ -81,7 +81,7 @@
                     <p class="alert alert-warning">You're removing yourself. Without the Admin role you lose these pages as soon as you press Remove.</p>
                 }
                 <fieldset class="mb-3">
-                    <legend class="form-label fw-semibold">Remove them as</legend>
+                    <legend class="form-label fw-semibold">@(self ? "Remove yourself as" : "Remove them as")</legend>
                     @foreach (MembershipRole role in removable)
                     {
                         string id = $"role-{role.LowerName()}";
@@ -100,7 +100,9 @@
                                 @if (role == MembershipRole.Teacher && preview.Teacher is { Groups.Count: > 0 } teacher)
                                 {
                                     <li>
-                                        @DisplayNames.Plural(teacher.Groups.Count, "group needs", "groups need") a new teacher; their classes stay on the timetable:
+                                        @(self
+                                            ? $"{DisplayNames.Plural(teacher.Groups.Count, "group you teach needs", "groups you teach need")} a new teacher; the classes stay on the timetable:"
+                                            : $"{DisplayNames.Plural(teacher.Groups.Count, "group needs", "groups need")} a new teacher; their classes stay on the timetable:")
                                         <ul>
                                             @foreach (TaughtGroup group in teacher.Groups)
                                             {
@@ -184,26 +186,29 @@
         error = result.Error;
     }
 
+    // Says it to the admin about themselves on their own remove page, or about the person otherwise.
+    private string ToThem(string them, string you) => self ? you : them;
+
     // What a role takes with it, as plain lines (a teacher's groups are listed after these).
     private IEnumerable<string> Effects(MembershipRole role)
     {
         if (role == MembershipRole.Student && preview!.Student is { } student)
         {
             yield return student.Enrolments == 0
-                ? "They aren't in any group."
+                ? ToThem("They aren't in any group.", "You aren't in any group.")
                 : $"{DisplayNames.Plural(student.Enrolments, "place in a group ends", "places in groups end")}.";
             if (student.UpcomingCheckIns > 0)
             {
-                yield return $"{DisplayNames.Plural(student.UpcomingCheckIns, "upcoming check-in is", "upcoming check-ins are")} cancelled, and they're told.";
+                yield return $"{DisplayNames.Plural(student.UpcomingCheckIns, "upcoming check-in is", "upcoming check-ins are")} cancelled{ToThem(", and they're told", "")}.";
             }
             if (student.Discounts > 0)
             {
                 yield return $"{DisplayNames.Plural(student.Discounts, "discount goes", "discounts go")}.";
             }
-            yield return "No new monthly fees are made for them.";
+            yield return ToThem("No new monthly fees are made for them.", "No new monthly fees are made for you.");
             yield return student.Owed > 0
-                ? $"{DisplayNames.Money(student.Owed)} still owed stays in the books, and on their own payments page."
-                : "They owe nothing here.";
+                ? $"{DisplayNames.Money(student.Owed)} still owed stays in the books, and on {ToThem("their", "your")} own payments page."
+                : ToThem("They owe nothing here.", "You owe nothing here.");
         }
         else if (role == MembershipRole.Admin)
         {
@@ -216,15 +221,15 @@
         {
             if (teacher.Groups.Count == 0)
             {
-                yield return "They don't teach any group here.";
+                yield return ToThem("They don't teach any group here.", "You don't teach any group here.");
             }
             if (teacher.Courses > 0)
             {
-                yield return $"They come off the teacher list of {DisplayNames.Plural(teacher.Courses, "course")}.";
+                yield return $"{ToThem("They", "You")} come off the teacher list of {DisplayNames.Plural(teacher.Courses, "course")}.";
             }
             if (teacher.AvailabilitySlots > 0)
             {
-                yield return $"{DisplayNames.Plural(teacher.AvailabilitySlots, "period", "periods")} of availability they posted here {(teacher.AvailabilitySlots == 1 ? "is" : "are")} deleted.";
+                yield return $"{DisplayNames.Plural(teacher.AvailabilitySlots, "period", "periods")} of availability {ToThem("they", "you")} posted here {(teacher.AvailabilitySlots == 1 ? "is" : "are")} deleted.";
             }
         }
     }
@@ -245,7 +250,7 @@
         var links = new List<FlashLink>();
         if (Input.Roles.Contains(MembershipRole.Student) && before.Student is { Owed: > 0 } student)
         {
-            links.Add(new($"Their payments ({DisplayNames.Money(student.Owed)} owed)",
+            links.Add(new($"{ToThem("Their", "Your")} payments ({DisplayNames.Money(student.Owed)} owed)",
                 $"/admin/{OrganizationId}/payments/students/{Uri.EscapeDataString(UserId)}"));
         }
         if (Input.Roles.Contains(MembershipRole.Teacher) && before.Teacher is { } teacher)
