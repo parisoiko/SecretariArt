@@ -16,7 +16,6 @@ public sealed class AdminRemovalTests : IDisposable
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
     private readonly SecretariArtDbContext _db;
     private readonly MovableClock _clock = new();
-    private readonly CapturedEmails _emails = TestEmail.Sender();
     private readonly MembershipService _memberships;
 
     private readonly ApplicationUser _eleni, _anna, _kostas, _nikos, _alpha, _beta;
@@ -27,7 +26,7 @@ public sealed class AdminRemovalTests : IDisposable
         _connection.Open();
         _db = NewContext();
         _db.Database.EnsureCreated();
-        _memberships = Service(_db, _emails);
+        _memberships = Service(_db);
 
         _eleni = AddUser("eleni");
         _anna = AddUser("anna");
@@ -66,11 +65,11 @@ public sealed class AdminRemovalTests : IDisposable
     private SecretariArtDbContext NewContext(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors) =>
         new(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).AddInterceptors(interceptors).Options);
 
-    private MembershipService Service(SecretariArtDbContext db, CapturedEmails emails)
+    private MembershipService Service(SecretariArtDbContext db)
     {
         var notifications = new NotificationService(db, _clock);
         return new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock),
-            emails, TestEmail.Settings(), TestEmail.Log);
+            TestEmail.Outbox(db, _clock), TestEmail.Settings());
     }
 
     private ApplicationUser AddUser(string name)
@@ -132,7 +131,7 @@ public sealed class AdminRemovalTests : IDisposable
         Notification bell = Assert.Single(NotificationsOf(_anna));
         Assert.Equal("Atelier: you're no longer an admin there.", bell.Text);
         Assert.Null(bell.Url);
-        EmailMessage email = Assert.Single(_emails.All);
+        EmailMessage email = Assert.Single(TestEmail.Queued(_db));
         Assert.Equal((_anna.Email, "You're no longer an admin at Atelier"), (email.To, email.Subject));
         Assert.Contains("You're no longer an admin at Atelier.", email.Body);
 
@@ -195,7 +194,7 @@ public sealed class AdminRemovalTests : IDisposable
         Assert.Equal(self ? OnlyAdmin("You're") : "You're no longer an admin here.", result.Error);
         Assert.Equal(MembershipStatus.Active, StatusOf(_nikos, _studio, MembershipRole.Admin));
         Assert.Empty(_db.Notifications.AsNoTracking());
-        Assert.Empty(_emails.All);
+        Assert.Empty(TestEmail.Queued(_db));
     }
 
     [Fact]
@@ -230,11 +229,10 @@ public sealed class AdminRemovalTests : IDisposable
         bool alphaFirst = order.StartsWith("alpha");
         (ApplicationUser first, ApplicationUser second) = alphaFirst ? (_alpha, _beta) : (_beta, _alpha);
         await using SecretariArtDbContext firstDb = NewContext();
-        MembershipService quicker = Service(firstDb, TestEmail.Sender());
+        MembershipService quicker = Service(firstDb);
         await using SecretariArtDbContext secondDb = NewContext(new RaceBeforeTransaction(async () =>
             Assert.True((await quicker.RemoveAsync(_duo, second.Id, [MembershipRole.Admin], first.Id)).Succeeded)));
-        CapturedEmails slowerEmails = TestEmail.Sender();
-        MembershipService slower = Service(secondDb, slowerEmails);
+        MembershipService slower = Service(secondDb);
 
         ServiceResult result = await slower.RemoveAsync(_duo, first.Id, [MembershipRole.Admin], second.Id);
 
@@ -247,7 +245,7 @@ public sealed class AdminRemovalTests : IDisposable
         // Only the removal that stood told anyone.
         Assert.Single(NotificationsOf(second));
         Assert.Empty(NotificationsOf(first));
-        Assert.Empty(slowerEmails.All);
+        Assert.Equal(second.Email, Assert.Single(TestEmail.Queued(_db)).To);
     }
 
     // Two admins each removing themselves at the same moment: neither is stopped for not being an admin, so it's the
@@ -259,11 +257,11 @@ public sealed class AdminRemovalTests : IDisposable
     {
         (ApplicationUser first, ApplicationUser second) = order.StartsWith("alpha") ? (_alpha, _beta) : (_beta, _alpha);
         await using SecretariArtDbContext firstDb = NewContext();
-        MembershipService quicker = Service(firstDb, TestEmail.Sender());
+        MembershipService quicker = Service(firstDb);
         await using SecretariArtDbContext secondDb = NewContext(new RaceBeforeTransaction(async () =>
             Assert.True((await quicker.RemoveAsync(_duo, first.Id, [MembershipRole.Admin], first.Id)).Succeeded)));
 
-        ServiceResult result = await Service(secondDb, TestEmail.Sender()).RemoveAsync(_duo, second.Id, [MembershipRole.Admin], second.Id);
+        ServiceResult result = await Service(secondDb).RemoveAsync(_duo, second.Id, [MembershipRole.Admin], second.Id);
 
         Assert.Equal(OnlyAdmin("You're"), result.Error);
         Assert.Equal(1, ActiveAdmins(_duo));
@@ -289,11 +287,11 @@ public sealed class AdminRemovalTests : IDisposable
     public async Task TheTeacherRoleRemovedAtTheSameMoment_SaysItWasAlreadyRemoved()
     {
         await using SecretariArtDbContext otherDb = NewContext();
-        MembershipService other = Service(otherDb, TestEmail.Sender());
+        MembershipService other = Service(otherDb);
         await using SecretariArtDbContext slowerDb = NewContext(new RaceBeforeTransaction(async () =>
             Assert.True((await other.RemoveAsync(_atelier, _kostas.Id, [MembershipRole.Teacher], _anna.Id)).Succeeded)));
 
-        ServiceResult result = await Service(slowerDb, TestEmail.Sender())
+        ServiceResult result = await Service(slowerDb)
             .RemoveAsync(_atelier, _kostas.Id, [MembershipRole.Admin, MembershipRole.Teacher], _eleni.Id);
 
         Assert.Equal("kostas Test was already removed as a teacher.", result.Error);
@@ -314,7 +312,7 @@ public sealed class AdminRemovalTests : IDisposable
 
         Assert.Equal("zoe Test is no longer an admin, teacher and student here.", result.Message);
         Assert.Equal("Atelier: you're no longer an admin, teacher and student there.", Assert.Single(NotificationsOf(zoe)).Text);
-        EmailMessage email = Assert.Single(_emails.To(zoe.Email!));
+        EmailMessage email = Assert.Single(TestEmail.Queued(_db, zoe.Email));
         Assert.Equal("You're no longer an admin, teacher and student at Atelier", email.Subject);
         Assert.Contains("You're no longer an admin, teacher and student at Atelier.", email.Body);
         Assert.Equal("Atelier: eleni Test removed zoe Test as an admin, teacher and student.", Assert.Single(NotificationsOf(_anna)).Text);
@@ -345,14 +343,13 @@ public sealed class AdminRemovalTests : IDisposable
             other.CommandText = $"UPDATE \"Memberships\" SET \"Status\" = 'Removed' WHERE \"Id\" = {alphaRow}";
             Assert.Equal(1, await other.ExecuteNonQueryAsync());
         }));
-        CapturedEmails emails = TestEmail.Sender();
 
-        ServiceResult result = await Service(racing, emails).RemoveAsync(_duo, _beta.Id, [MembershipRole.Admin], _alpha.Id);
+        ServiceResult result = await Service(racing).RemoveAsync(_duo, _beta.Id, [MembershipRole.Admin], _alpha.Id);
 
         Assert.False(result.Succeeded);
         Assert.Equal(OnlyAdmin("beta Test is"), result.Error);
         Assert.Equal(MembershipStatus.Active, StatusOf(_beta, _duo, MembershipRole.Admin));
         Assert.Empty(_db.Notifications.AsNoTracking());
-        Assert.Empty(emails.All);
+        Assert.Empty(TestEmail.Queued(_db));
     }
 }

@@ -1,13 +1,14 @@
-using Microsoft.Extensions.Logging;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using SecretariArt.Data;
 using SecretariArt.Services;
 using SecretariArt.Tests.Integration;
 
 namespace SecretariArt.Tests.Services;
 
-// What MembershipService needs to send email (B6 step 4), for service tests: a sender that keeps the messages, the
-// site's public address for links, and a logger that discards.
+// What services need to send email, for service tests: a sender that keeps the messages, the site's public address
+// for links, the outbox on the test's database (email notifications step 2) and what it holds.
 public static class TestEmail
 {
     public const string PublicUrl = "https://secretariart.test";
@@ -16,7 +17,17 @@ public static class TestEmail
 
     public static IOptions<EmailSettings> Settings(string? publicUrl = PublicUrl) => Options.Create(new EmailSettings { PublicUrl = publicUrl });
 
-    public static ILogger<MembershipService> Log => NullLogger<MembershipService>.Instance;
+    public static EmailOutbox Outbox(SecretariArtDbContext db, TimeProvider clock) => new(db, clock);
+
+    // What the outbox holds (saved, whatever this context still tracks), oldest first, as the worker would send it;
+    // only those to `to` when given.
+    public static List<EmailMessage> Queued(SecretariArtDbContext db, string? to = null) =>
+        db.OutgoingEmails.AsNoTracking().Where(e => to == null || e.To == to).OrderBy(e => e.Id).ToList()
+            .Select(EmailOutboxSender.Message).ToList();
+
+    // The worker's sender on the test's database, sending through `sender`.
+    public static EmailOutboxSender Worker(SecretariArtDbContext db, TimeProvider clock, IEmailSender sender) =>
+        new(db, sender, clock, NullLogger<EmailOutboxSender>.Instance);
 }
 
 // A sender that always fails, as a mail provider that's down would.

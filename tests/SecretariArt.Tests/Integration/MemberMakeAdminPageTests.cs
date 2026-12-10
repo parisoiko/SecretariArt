@@ -101,6 +101,7 @@ public class MemberMakeAdminPageTests(SecretariArtFactory factory)
 
             // They're told on their bell (no email), and the admin pages open for them now, with no new sign-in.
             Assert.Contains("Athens Drama School: you're now an admin there.", WebUtility.HtmlDecode(await aris.GetStringAsync("/notifications")));
+            await factory.SendQueuedEmailsAsync();
             Assert.Empty(factory.Emails.To(email));
             HttpResponseMessage adminPages = await aris.GetAsync($"/admin/{Athens}/members");
             Assert.Equal(HttpStatusCode.OK, adminPages.StatusCode);

@@ -210,7 +210,9 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 ### Sending email
 
 Each message goes out as plain text (and HTML, where there is one) through the SMTP server in the settings above; a
-wrong or missing setting stops the app at start with a message naming it. Before going live:
+wrong or missing setting stops the app at start with a message naming it. Notification emails are saved with the
+change they tell of and sent by a background job within about a minute, retried for several hours if the server is
+down; their text is cleared after 30 days. Before going live:
 
 1. Pick a provider and create SMTP credentials; set `Email__Delivery=Smtp`, `Email__From`, `Email__Smtp__Host`
    (`__Port`, `__Security` if not 587 with STARTTLS) and `Email__Smtp__UserName` / `Email__Smtp__Password` as

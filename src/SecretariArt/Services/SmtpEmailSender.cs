@@ -46,7 +46,8 @@ public class SmtpEmailSender(
         {
             logger.LogDebug(exception, "The SMTP server didn't close the connection cleanly after accepting a message.");
         }
-        logger.LogInformation("Email \"{Subject}\" sent through {Host}.", mime.Subject, smtp.Host);
+        // Not the subject: it names the school and the person's role there (the outbox logs the email's kind).
+        logger.LogInformation("Email sent through {Host}.", smtp.Host);
     }
 }
 

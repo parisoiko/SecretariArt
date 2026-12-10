@@ -49,7 +49,7 @@ public interface IMembershipService
 
 public class MembershipService(
     SecretariArtDbContext db, TimeProvider clock, INotificationService notifications, IBillingService billing,
-    IEmailSender email, IOptions<EmailSettings> emailSettings, ILogger<MembershipService> logger) : IMembershipService
+    IEmailOutbox outbox, IOptions<EmailSettings> emailSettings) : IMembershipService
 {
     public Task<Organization?> FindByInviteCodeAsync(string code)
     {
@@ -279,10 +279,10 @@ public class MembershipService(
     // removal (the teacher edits their availability, another admin saves the course) rolls the whole thing back,
     // claim and charges included, and the admin is asked to try again.
     //
-    // The person is told once (B6 step 4, Q6): a bell notification saved with the removal (so it's there whatever
-    // happens to the email, and never there for a removal that rolled back), and an email sent only after the commit.
-    // A failed email is logged and undoes nothing. Their cancelled check-ins are counted in that one message rather
-    // than announced one by one.
+    // The person is told once (B6 step 4, Q6): a bell notification and an email, both saved with the removal (the
+    // email in the outbox, IEmailOutbox), so neither exists for a removal that rolled back. EmailWorker sends the email
+    // afterwards and retries it; a failed send undoes nothing. Their cancelled check-ins are counted in that one
+    // message rather than announced one by one.
     //
     // An admin (B6 step 7, Q1): any admin can remove another, or themselves, but never the last one. They lose the
     // admin pages at once (the policy reads the database on every request; a live island checks on every change), and
@@ -358,7 +358,6 @@ public class MembershipService(
         }
 
         List<string> groups = [];
-        RemovalNotice notice;
         string school;
         try
         {
@@ -376,8 +375,13 @@ public class MembershipService(
             ApplicationUser person = removing[0].User!;
             school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
             string? publicUrl = emailSettings.Value.PublicUrl is { Length: > 0 } configured ? configured : siteBaseUrl;
-            notice = RemovalNotice.For(school, person.FirstName, what, groups, cancelled, owes, publicUrl);
+            RemovalNotice notice = RemovalNotice.For(school, person.FirstName, what, groups, cancelled, owes, publicUrl);
             notifications.Add([userId], organizationId, notice.Bell, notice.BellUrl);
+            // In the same save as the removal: a removal that is undone (below, or a lost race) emails nobody.
+            if (!string.IsNullOrEmpty(person.Email))
+            {
+                outbox.Queue(new EmailMessage(person.Email, notice.Subject, notice.Body), EmailKind.Removed, userId, organizationId);
+            }
             if (admin)
             {
                 await TellOtherAdminsAsync(organizationId, school, person, what, groups.Count, byUserId);
@@ -392,7 +396,6 @@ public class MembershipService(
             return ServiceResult.Fail("Something changed at the same moment; try again.");
         }
 
-        await EmailRemovedAsync(removing[0].User!.Email, notice);
         // Someone who has just given up their own admin role can't open the course pages: the other admins choose.
         string teacherless = groups.Count == 0 ? ""
             : $" {DisplayNames.Plural(groups.Count, "group has", "groups have")} no teacher now: " +
@@ -473,24 +476,6 @@ public class MembershipService(
     private static ServiceResult LastAdmin(string name, bool self) =>
         ServiceResult.Fail((self ? "You're" : $"{name} is") +
                            " the only admin here, and the school needs at least one: make someone else an admin first.");
-
-    // After the commit: the removal stands whatever happens here. A sender that fails (a full disk today, a mail
-    // provider later) is logged, without the address; the bell notification already says it all.
-    private async Task EmailRemovedAsync(string? address, RemovalNotice notice)
-    {
-        if (string.IsNullOrEmpty(address))
-        {
-            return;
-        }
-        try
-        {
-            await email.SendAsync(new EmailMessage(address, notice.Subject, notice.Body));
-        }
-        catch (Exception exception)
-        {
-            logger.LogError(exception, "The email telling a person they were removed couldn't be sent.");
-        }
-    }
 
     // Whether the student still owes this school anything (after the removal billed what they attended). In memory:
     // SQLite (the tests) can't sum decimals.

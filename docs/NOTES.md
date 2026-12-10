@@ -57,7 +57,8 @@ without being told where. Other schools' names stay private.
   groups"), and how many upcoming check-ins were cancelled (a count, not one notice each as Unenrol and moving group
   still send). "What you still owe there is on My payments" appears only when something is owed. No reason and no
   "if this is a mistake" line: the admin types none. The bell is saved inside the removal's transaction, so it exists
-  exactly when the removal does. The email goes after the commit: a failed send is logged and undoes nothing.
+  exactly when the removal does. So is the email, as a row in the outbox (below); it leaves within a minute or so,
+  and a failed send is retried and undoes nothing.
 - **A removal is all or nothing** (`RemoveAsync`, one transaction). Billing runs first, because it needs the
   membership still Active. Then the rows are *claimed* with one conditional update (Active → Removed, straight in the
   database). If two admins remove the same person at once, the second update waits for the first and finds nothing
@@ -282,6 +283,27 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   provider's own API would tie the code to one company. One connection per message: the app sends a handful an hour.
   The server's refusal is passed on as codes only, because its wording often quotes the address, and logs never hold
   an address, a body or the SMTP sign-in.
+- **Notification emails go through an outbox** (`OutgoingEmail`, `IEmailOutbox`, `EmailOutboxSender`, `EmailWorker`;
+  email notifications step 2). `Queue` adds a row to the caller's save, as the bell does, so the email exists exactly
+  when its change does: a removal that rolls back emails nobody, and a mail server that's down never stops a removal
+  or slows the page. `EmailWorker` sends what's due every minute. A failed send is tried again after 1 min, 5 min,
+  30 min, 2 h and 6 h; after the sixth try the row is `Failed` and logged. Sending straight after the commit (as
+  before) lost the email for good if the server was down or the app restarted at that moment.
+- **At least once, not exactly once.** A message is marked Sent only after the server takes it. If the app stops in
+  between, the row is sent again later: a rare duplicate is better than a lost notice. The outcome is recorded even
+  while the app is shutting down, to keep that window small.
+- **One row at a time, claimed in one statement.** The worker picks the oldest due row and claims it with a
+  conditional update (only if still due), setting a `ClaimId` and a 15-minute lease, the same technique as a removal's
+  claim. Two app instances never both take a row, and only the claim's holder records the outcome. 15 minutes is
+  longer than any send can take (the SMTP timeout is at most 5), so a row is only taken over from a worker that died
+  mid-send. Claiming one row just before its send, rather than a batch, means a shutdown never leaves rows claimed
+  with a try counted but not made.
+- **Old emails lose their text after 30 days** (owner's decision, 10 Dec). Address, subject (it names the school and
+  the person's role), body and headers are cleared 30 days after the email was sent or given up on; the row keeps who
+  (`UserId`), which school, what kind (`EmailKind`) and when, so "were they told?" can still be answered. Logs never hold an address or subject, only the row's id and kind (the senders stopped
+  logging the subject too).
+- **Account emails don't use the outbox.** A password reset carries a live one-use link, which must not sit in a
+  table; it is still sent straight away (step 9 moves account emails to an in-memory queue).
 - **How mail leaves must be said outside Development** (`Email:Delivery`: `Pickup` or `Smtp`, `EmailSettingsValidator`).
   Development, tests and QA save `.eml` files, so nobody gets real mail by accident; a server must choose, so it never
   ends up quietly saving its mail to a folder because a setting was forgotten. Like `PublicUrl`, a missing or wrong

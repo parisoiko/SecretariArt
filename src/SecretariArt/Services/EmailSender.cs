@@ -121,6 +121,7 @@ public class PickupDirectoryEmailSender(
         {
             await File.WriteAllTextAsync(path + ".html", message.HtmlBody, Encoding.UTF8, cancellationToken);
         }
-        logger.LogInformation("Email \"{Subject}\" saved to {Path}.eml.", mime.Subject, path);
+        // Not the subject: it names the school and the person's role there (the outbox logs the email's kind).
+        logger.LogInformation("Email saved to {Path}.eml.", path);
     }
 }

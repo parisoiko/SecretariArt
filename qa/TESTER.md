@@ -643,7 +643,10 @@ What a removal does, by role:
 
 The membership is never deleted: it shows as **Removed** on Members (who, which role, when, by whom). The person gets
 **one** bell notification and **one** email, naming only that school. The QA app saves emails as `.eml` files in
-`qa/reports/mail/` (newest last by name): read the newest with the Read tool, as in round 25. They can come back with
+`qa/reports/mail/` (newest last by name): read the newest with the Read tool, as in round 25. The removal email is
+queued and sent by a background job once a minute, so its file appears **up to about a minute after** the removal
+(the bell is there at once): wait for it, and list the folder before and after, rather than take the newest file
+straight away. They can come back with
 the invite code, as a new request.
 
 Use `admin-1`'s organisation (A) unless the ledger says otherwise, and `multi-1` (teacher in A, student in B). Where a
@@ -689,7 +692,7 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       check-in was cancelled: you won't be billed for it. What you still owe there is on My payments" (the last
       sentence only if they owe; the notification then opens `/payments`). No other school is named, and there's one
       notification per removal, not one per group or check-in.
-    - **The email:** the newest `.eml` in `qa/reports/mail/` is addressed to them, subject "You're no longer a
+    - **The email:** after up to a minute, the newest `.eml` in `qa/reports/mail/` is addressed to them, subject "You're no longer a
       {role} at {A}", "Hello {first name}," and the same sentences, plus a link to `/payments` if they owe. Exactly one
       new file per removal. Nothing about B in `multi-1`'s.
     - **Access, at once:** Home no longer lists A under "Your organisations", and doesn't show it under "Your
@@ -765,7 +768,7 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
   "We couldn't find that page". Nothing changes at B (check as B's admin, and that `userOfB` got no bell).
 - **The same post twice.** Remove someone from all their roles, then press the browser's back button and Remove
   again (resubmit if the browser asks): back on Members with "There's no one to remove there: they may have been removed
-  already.", and still only one bell and one `.eml` for them. Remove one of two roles, go back and press Remove with
+  already.", and still only one bell and (a minute later) one `.eml` for them. Remove one of two roles, go back and press Remove with
   the same tick: "{name} was already removed as a student." in the alert, nothing else changed. Double-click Remove and
   Make admin: one change, one bell.
 - **Tampered values** (only if `browser_evaluate` can change the form; otherwise note "not tested"). On a remove
@@ -910,7 +913,10 @@ rounds for B6.
 Email notifications (`docs/plans/2026-12-09-email-notifications.md`) is in progress. Step 1 (real delivery by SMTP)
 changes nothing you can see: the QA app still saves `.eml` files (`Email:Delivery` = Pickup). They are now full MIME
 messages (a `Message-Id` and `MIME-Version` line; a subject with Greek letters is encoded as `=?utf-8?…?=`), but the
-body stays plain readable text, so rounds 25 and 39–43 read them as before. Add rounds when emails for notifications,
-email settings and confirmation land (the plan's "QA probes").
+body stays plain readable text, so rounds 25 and 39–43 read them as before. Step 2 (the outbox) changes one thing:
+the removal email is now queued with the removal and sent by a background job every minute, so in rounds 39–43 and
+the B6 probes its `.eml` arrives up to a minute after the removal (wait for it before reading the newest file). A
+Forgot password email (round 25) still arrives at once. Add rounds when emails for notifications, email settings and
+confirmation land (the plan's "QA probes").
 
 If you find a link to something unfinished, note it in the report.

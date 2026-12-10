@@ -91,6 +91,10 @@ public static class ServiceCollectionExtensions
             provider.GetRequiredService<IOptions<EmailSettings>>().Value.DeliveryOrDefault == EmailDelivery.Smtp
                 ? provider.GetRequiredService<SmtpEmailSender>()
                 : provider.GetRequiredService<PickupDirectoryEmailSender>());
+        // Notification emails: queued in the same save as their change, sent by the worker every minute.
+        services.AddScoped<IEmailOutbox, EmailOutbox>();
+        services.AddScoped<EmailOutboxSender>();
+        services.AddHostedService<EmailWorker>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<FlashMessageService>();
 

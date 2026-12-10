@@ -37,9 +37,8 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
         Services.AddScoped<IRulesService, RulesService>();
         Services.AddScoped<INotificationService, NotificationService>();
         Services.AddScoped<IBillingService, BillingService>();
-        Services.AddSingleton<IEmailSender>(TestEmail.Sender());
+        Services.AddScoped<IEmailOutbox, EmailOutbox>();
         Services.AddSingleton(TestEmail.Settings());
-        Services.AddSingleton(TestEmail.Log);
         Services.AddScoped<IScheduleService, ScheduleService>();
         _auth = AddAuthorization();
         // As in the page: an Interactive Server island, live on its circuit.
@@ -250,7 +249,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
             var clock = new MovableClock();
             var notifications = new NotificationService(db, clock);
             var memberships = new MembershipService(db, clock, notifications, new BillingService(db, notifications, clock),
-                TestEmail.Sender(), TestEmail.Settings(), TestEmail.Log);
+                TestEmail.Outbox(db, clock), TestEmail.Settings());
             ServiceResult removed = await memberships.RemoveAsync(_org, _admin.Id, [MembershipRole.Admin], second.Id);
             Assert.True(removed.Succeeded, removed.Error);
         }

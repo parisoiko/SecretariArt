@@ -29,6 +29,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<Charge> Charges => Set<Charge>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<OutgoingEmail> OutgoingEmails => Set<OutgoingEmail>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -229,6 +230,23 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             notification.HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
             notification.HasOne(n => n.Organization).WithMany().HasForeignKey(n => n.OrganizationId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // Email notifications step 2: the outbox (EmailOutbox, EmailOutboxSender).
+        builder.Entity<OutgoingEmail>(email =>
+        {
+            email.Property(e => e.To).HasMaxLength(256);
+            email.Property(e => e.Subject).HasMaxLength(TextLimits.Long);
+            email.Property(e => e.FromName).HasMaxLength(300);
+            email.Property(e => e.ReplyTo).HasMaxLength(256);
+            email.Property(e => e.Kind).HasConversion<string>().HasMaxLength(40);
+            email.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
+            // The worker's question every minute: what is due (Queued, or a claim that has run out) by now.
+            email.HasIndex(e => new { e.Status, e.NextAttemptAt });
+            email.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+            email.HasOne(e => e.Organization).WithMany().HasForeignKey(e => e.OrganizationId)
                 .OnDelete(DeleteBehavior.SetNull);
         });
     }

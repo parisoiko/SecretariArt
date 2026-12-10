@@ -151,7 +151,7 @@ After this milestone:
 Each step: service tests on SQLite, integration or component tests where a page changes; reviewer + security on the
 diff.
 
-1. **Real delivery.** MailKit package; `EmailMessage` grows optional `HtmlBody`, `FromName`, `ReplyTo`, extra headers;
+1. **Real delivery.** (Done 9 Dec, daace9a; explicit `Email:Delivery` outside Development, encrypted SMTP only, Forgot password answers the same on a failed send.) MailKit package; `EmailMessage` grows optional `HtmlBody`, `FromName`, `ReplyTo`, extra headers;
    `SmtpEmailSender`; `Email:Delivery`, `Email:From`, `Email:Smtp:*` settings with start-up validation outside
    Development; pickup writes multipart `.eml` plus `.html`. Password reset and the removal email now go through
    whichever sender is configured. Tests: the MIME message built from an `EmailMessage` (no network: headers cleaned,
@@ -159,7 +159,7 @@ diff.
    host, a Production start without an explicit `Email:Delivery`, and `Smtp:Security` other than `StartTls` or
    `SslOnConnect` outside Development. Docs: README settings table; `docker-compose.yml` sets `Email__Delivery`
    explicitly (Pickup, so it runs without Mailpit) with Mailpit as an optional profile.
-2. **Outbox and worker.** `OutgoingEmail` table (migration), `EmailWorker`, claim/retry/back-off/fail, body clearing.
+2. **Outbox and worker.** (Done 10 Dec; one-row claims with a 15-minute lease; address, subject and text cleared after 30 days (owner); the removal email queued in the removal's transaction.) `OutgoingEmail` table (migration), `EmailWorker`, claim/retry/back-off/fail, body clearing.
    `RemovalNotice` moves to the outbox (queued in the removal's transaction). Tests with `FakeTimeProvider`: queued in
    the same save (a rolled-back removal queues nothing), retried after a throwing sender, failed after the last try,
    two workers claiming at once send once, a send failure never touches the removal.

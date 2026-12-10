@@ -66,7 +66,7 @@ public sealed class MakeAdminTests : IDisposable
     {
         var notifications = new NotificationService(db, _clock);
         return new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock),
-            TestEmail.Sender(), TestEmail.Settings(), TestEmail.Log);
+            TestEmail.Outbox(db, _clock), TestEmail.Settings());
     }
 
     private ApplicationUser AddUser(string name)

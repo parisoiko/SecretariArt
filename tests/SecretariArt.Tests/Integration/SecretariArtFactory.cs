@@ -40,6 +40,8 @@ public class SecretariArtFactory : WebApplicationFactory<Program>
         builder.UseEnvironment(Environment);
         // Billing runs when pages ask for it; the hourly worker would share the one SQLite connection at random times.
         builder.UseSetting("Billing:RunInBackground", "false");
+        // The same for the email worker: tests send what the outbox holds themselves (SendQueuedEmailsAsync).
+        builder.UseSetting("Email:RunInBackground", "false");
         // Every test comes from the same in-memory address and signs in many times: limits high enough never to
         // get in the way (RateLimitTests checks them with low ones).
         foreach ((string limit, int permits) in Limits)
@@ -64,6 +66,13 @@ public class SecretariArtFactory : WebApplicationFactory<Program>
     }
 
     public CapturedEmails Emails { get; } = new();
+
+    // What the email worker does every minute: sends the queued emails (to Emails, when captured).
+    public async Task<OutboxRun> SendQueuedEmailsAsync()
+    {
+        using IServiceScope scope = Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<EmailOutboxSender>().SendDueAsync();
+    }
 
     protected virtual bool CaptureEmails => true;
 

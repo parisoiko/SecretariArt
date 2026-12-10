@@ -17,7 +17,6 @@ public sealed class MemberRemovalTests : IDisposable
     private readonly SecretariArtDbContext _db;
     private readonly MovableClock _clock = new();
     private readonly MembershipService _memberships;
-    private readonly CapturedEmails _emails = TestEmail.Sender();
     private readonly BillingService _billing;
     private readonly BookingService _bookings;
 
@@ -39,7 +38,7 @@ public sealed class MemberRemovalTests : IDisposable
 
         var notifications = new NotificationService(_db, _clock);
         _billing = new BillingService(_db, notifications, _clock);
-        _memberships = new MembershipService(_db, _clock, notifications, _billing, _emails, TestEmail.Settings(), TestEmail.Log);
+        _memberships = new MembershipService(_db, _clock, notifications, _billing, TestEmail.Outbox(_db, _clock), TestEmail.Settings());
         _bookings = new BookingService(_db, _clock);
 
         _admin = AddUser("admin");
@@ -203,30 +202,49 @@ public sealed class MemberRemovalTests : IDisposable
                      "What you still owe there is on My payments.", notice.Text);
         Assert.Equal("/payments", notice.Url);
 
-        EmailMessage email = Assert.Single(_emails.To(_maria.Email!));
+        EmailMessage email = Assert.Single(TestEmail.Queued(_db, _maria.Email));
         Assert.Equal("You're no longer a student at Atelier", email.Subject);
         Assert.Equal("Hello maria,\n\nYou're no longer a student at Atelier. Your upcoming check-in was cancelled: you won't be billed for it.\n" +
                      $"\nWhat you still owe there is on My payments:\n{TestEmail.PublicUrl}/payments\n", email.Body);
-        Assert.Single(_emails.All);
+        Assert.Single(TestEmail.Queued(_db));
         Assert.DoesNotContain("Studio", notice.Text + email.Subject + email.Body);
     }
 
+    // The email leaves after the removal, from the outbox: a sender that fails there touches nothing of the removal,
+    // and the email waits for its next try.
     [Fact]
     public async Task AFailedEmail_LeavesTheRemovalSaved_AndTheBellNotification()
     {
         await SeptemberAsync();
-        var notifications = new NotificationService(_db, _clock);
-        var failing = new ThrowingEmailSender();
-        var memberships = new MembershipService(_db, _clock, notifications, _billing, failing, TestEmail.Settings(), TestEmail.Log);
 
-        ServiceResult result = await memberships.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id);
+        ServiceResult result = await _memberships.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id);
+        var failing = new ThrowingEmailSender();
+        OutboxRun run = await TestEmail.Worker(_db, _clock, failing).SendDueAsync();
 
         Assert.True(result.Succeeded, result.Error);
         Assert.Equal("maria Test is no longer a student here.", result.Message);
-        Assert.Equal(1, failing.Attempts);
+        Assert.Equal((1, new OutboxRun(0, 1, 0)), (failing.Attempts, run));
+        Assert.Equal(OutgoingEmailStatus.Queued, Assert.Single(_db.OutgoingEmails.AsNoTracking()).Status);
         Assert.Equal(MembershipStatus.Removed, MembershipOf(_maria, _atelier, MembershipRole.Student).Status);
         Assert.False(await _db.Enrolments.AnyAsync(e => e.OrganizationId == _atelier && e.StudentId == _maria.Id));
         Assert.Single(await _db.Notifications.AsNoTracking().Where(n => n.UserId == _maria.Id).ToListAsync());
+    }
+
+    // Queued with the removal, for this school, and sent once however often the worker runs.
+    [Fact]
+    public async Task TheRemovalEmail_LeavesOnce_ThroughTheWorker()
+    {
+        Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
+        CapturedEmails sent = TestEmail.Sender();
+
+        await TestEmail.Worker(_db, _clock, sent).SendDueAsync();
+        _clock.Advance(TimeSpan.FromHours(1));
+        await TestEmail.Worker(_db, _clock, sent).SendDueAsync();
+
+        EmailMessage email = Assert.Single(sent.All);
+        Assert.Equal((_maria.Email, "You're no longer a student at Atelier"), (email.To, email.Subject));
+        OutgoingEmail row = Assert.Single(_db.OutgoingEmails.AsNoTracking());
+        Assert.Equal((EmailKind.Removed, (int?)_atelier, _maria.Id, OutgoingEmailStatus.Sent), (row.Kind, row.OrganizationId, row.UserId, row.Status));
     }
 
     [Fact]
@@ -234,23 +252,23 @@ public sealed class MemberRemovalTests : IDisposable
     {
         await SeptemberAsync();
         var notifications = new NotificationService(_db, _clock);
-        var memberships = new MembershipService(_db, _clock, notifications, _billing, _emails, TestEmail.Settings(publicUrl: null), TestEmail.Log);
+        var memberships = new MembershipService(_db, _clock, notifications, _billing, TestEmail.Outbox(_db, _clock), TestEmail.Settings(publicUrl: null));
 
         Assert.True((await memberships.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id, "https://office.example/")).Succeeded);
 
-        Assert.Contains("\nhttps://office.example/payments\n", Assert.Single(_emails.To(_maria.Email!)).Body);
+        Assert.Contains("\nhttps://office.example/payments\n", Assert.Single(TestEmail.Queued(_db, _maria.Email)).Body);
     }
 
     [Fact]
     public async Task ARefusedRemoval_TellsNobody()
     {
         Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
-        _emails.Clear();
         int before = await _db.Notifications.CountAsync();
 
         Assert.False((await RemoveStudent(_atelier, _maria)).Succeeded);
 
-        Assert.Empty(_emails.All);
+        // Only the first removal's email.
+        Assert.Single(TestEmail.Queued(_db));
         Assert.Equal(before, await _db.Notifications.CountAsync());
     }
 
@@ -696,15 +714,13 @@ public sealed class MemberRemovalTests : IDisposable
         // The other admin's removal lands after this one's checks, just before it claims her membership.
         await using var otherDb = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         var otherNotifications = new NotificationService(otherDb, _clock);
-        var otherEmails = TestEmail.Sender();
-        var other = new MembershipService(otherDb, _clock, otherNotifications, new BillingService(otherDb, otherNotifications, _clock), otherEmails, TestEmail.Settings(), TestEmail.Log);
+        var other = new MembershipService(otherDb, _clock, otherNotifications, new BillingService(otherDb, otherNotifications, _clock), TestEmail.Outbox(otherDb, _clock), TestEmail.Settings());
         await using var slowerDb = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection)
             .AddInterceptors(new RaceBeforeTransaction(async () =>
                 Assert.True((await other.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id)).Succeeded)))
             .Options);
         var slowerNotifications = new NotificationService(slowerDb, _clock);
-        var slowerEmails = TestEmail.Sender();
-        var slower = new MembershipService(slowerDb, _clock, slowerNotifications, new BillingService(slowerDb, slowerNotifications, _clock), slowerEmails, TestEmail.Settings(), TestEmail.Log);
+        var slower = new MembershipService(slowerDb, _clock, slowerNotifications, new BillingService(slowerDb, slowerNotifications, _clock), TestEmail.Outbox(slowerDb, _clock), TestEmail.Settings());
         DateTime firstAt = _clock.GetUtcNow().UtcDateTime;
 
         ServiceResult result = await slower.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], "second-admin");
@@ -714,12 +730,11 @@ public sealed class MemberRemovalTests : IDisposable
         Membership removed = MembershipOf(_maria, _atelier, MembershipRole.Student);
         Assert.Equal(MembershipStatus.Removed, removed.Status);
         Assert.Equal((firstAt, _admin.Id), (removed.RemovedAt, removed.RemovedById));
-        // The first removal's work only: one charge for the class she attended, one removal notice, one email (sent
-        // by the admin who won; the other sends none).
+        // The first removal's work only: one charge for the class she attended, one removal notice, one email (queued
+        // by the admin who won; the other's was never saved).
         Assert.Single(ChargesOf(_atelier), c => c.Key!.StartsWith("PR:"));
         Assert.Single(await _db.Notifications.AsNoTracking().Where(n => n.UserId == _maria.Id).ToListAsync());
-        Assert.Single(otherEmails.To(_maria.Email!));
-        Assert.Empty(slowerEmails.All);
+        Assert.Equal(_maria.Email, Assert.Single(TestEmail.Queued(_db)).To);
     }
 
     [Fact]
@@ -740,8 +755,7 @@ public sealed class MemberRemovalTests : IDisposable
             }))
             .Options);
         var notifications = new NotificationService(raceDb, _clock);
-        var emails = TestEmail.Sender();
-        var memberships = new MembershipService(raceDb, _clock, notifications, new BillingService(raceDb, notifications, _clock), emails, TestEmail.Settings(), TestEmail.Log);
+        var memberships = new MembershipService(raceDb, _clock, notifications, new BillingService(raceDb, notifications, _clock), TestEmail.Outbox(raceDb, _clock), TestEmail.Settings());
         var chargesBefore = ChargesOf(_atelier);
 
         ServiceResult result = await memberships.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id);
@@ -754,7 +768,8 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.True(await _db.Enrolments.AnyAsync(e => e.OrganizationId == _atelier && e.StudentId == _maria.Id));
         Assert.Equal(chargesBefore, ChargesOf(_atelier));
         Assert.False(await _db.Notifications.AnyAsync(n => n.UserId == _maria.Id));
-        Assert.Empty(emails.All);
+        // The email was in the save that rolled back: nothing queued.
+        Assert.Empty(TestEmail.Queued(_db));
         // And trying again works.
         Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
     }
