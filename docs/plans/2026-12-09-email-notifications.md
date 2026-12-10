@@ -174,7 +174,7 @@ diff.
    `General`), `INotificationService.Add(…, kind, …)`, every call site in the table passes its kind, and `Add` queues
    the email for the kinds Q1 chose. Tests per call site: Giorgos gets one email when his class moves; Petros gets
    "you now teach"; the other-admins notices stay bell-only (if Q1 A); Dimitra's emails name only one school each.
-5. **Email settings and unsubscribe** (Q3). `EmailPreference` (user, kind, off); an "Emails" section on My account
+5. **Email settings and unsubscribe** (Q3). (Done 11 Dec; one box per kind, "Groups you teach" only for teachers; waived charge optional, removed payment always sent; links never expire.) `EmailPreference` (user, kind, off); an "Emails" section on My account
    (boxes for what can be turned off, the rest listed as "always sent"); signed unsubscribe link in each optional
    email's footer, a confirm page, and the one-click `List-Unsubscribe` headers. Tests: turned-off kinds queue
    nothing but the bell still appears; a tampered or other-purpose token is refused; `AssertErrorsLinked` on the form.

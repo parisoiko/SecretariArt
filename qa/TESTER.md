@@ -788,6 +788,58 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
 - At 390×844: the remove and make-admin pages, the Removed list and the waiting request's notes wrap and stay usable.
   Keyboard only through Remove… → the ticks → Remove. `browser_console_messages` on every page: no errors.
 
+### Email notifications: email settings (round 44)
+44. **Choosing which emails you get** (email notifications step 5). Settings are one list per person, for all their
+    schools; the bell keeps everything whatever they choose. Wait up to a minute for emails, and count `.eml` files only.
+    - **My account → Emails** as a student who teaches nowhere: "These settings are the same for all your schools…",
+      then "Email me about" with four ticked boxes, each with a hint under it: Class changes, Cancelled check-ins,
+      Receipts, Waived charges. **No** "Groups you teach". Below, "Always sent", without boxes: Payment reminders, New
+      charges, Removed payments, Leaving a school, Becoming an admin. As a teacher: "Groups you teach" too, second.
+    - **Turn one off.** As the student, untick Class changes and press Save email settings: "Your email settings have
+      been saved.", back at the Emails section with the box unticked. As `admin-1`, move a class of their group:
+      the student gets the bell but **no** new `.eml`; the group's teacher and other students get theirs as before.
+      Tick it again and save; the next move emails them again.
+    - **Everywhere at once.** As `multi-1`, untick Class changes once: changes at **both** schools ring the bell and
+      send nothing.
+    - **Nothing ticked.** Untick every box and save: all stay unticked, the "Always sent" list is unchanged. As
+      `admin-1`, record a payment for them (bell, no receipt email), then add a one-off charge: that email **still
+      arrives** (it can't be turned off). Then, still on My account, empty the first name and press Save details:
+      "Enter your first name.", and the Email boxes stay as saved (not reset).
+    - **The footer.** An email that can be turned off (class change, receipt) ends with "Turn off emails about class
+      changes · Email settings" (or "…about payments received"), as links in the `.html` and as addresses in the text
+      part. One that can't (new charge, removal, made admin) has only "Manage your email settings". In the `.eml`
+      headers, the optional ones carry `List-Unsubscribe: <http://localhost:5200/emails/turn-off/one-click?token=…>` and
+      `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; the compulsory ones carry neither. "Email settings" opens My
+      account at the Emails section (after signing in, if you weren't). An email with no footer links at all: note it,
+      with what made it (the QA app sets `Email:PublicUrl` to http://localhost:5200, so every email should have them).
+    - **The turn-off link, signed out.** Sign out. Paste a "Turn off emails about class changes" address from an `.eml`
+      into the address bar: "Turn off emails about class changes?", a sentence on when they come, "You'll stop getting
+      these emails from all your schools…", a **Turn them off** button, and **no name or address** anywhere. Opening it
+      changed nothing (check later). Press the button: "Emails about class changes are off" with Open My account. Press
+      back and send the form again: the same "are off" page, no error. Sign in as that person: Class changes is
+      unticked, the rest as before.
+    - **Whose link it is.** Signed in as someone else, open another person's turn-off link and press the button: it turns
+      off the **link's** person's emails, not yours (check both people's My account).
+    - **A broken link.** Change one character in the token, or cut it short, or leave `?token=` empty: "This link
+      doesn't work" with Open My account, no button, nothing changed.
+    - **One-click** (the mail program's Unsubscribe button; the one place you may call an address directly, because a
+      mail program does, not a person). Signed out, on any page of the QA app, take the `List-Unsubscribe` address of an
+      optional email for a kind still on, and run with `browser_evaluate`:
+      `fetch(url, {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'}, body: 'List-Unsubscribe=One-Click'}).then(r => r.status + ' ' + r.statusText)`.
+      Expected: 200, and that kind is now unticked on the person's My account (nothing else). Again with one character of
+      the token changed: 400, nothing changed. Then type the one-click address into the address bar (a visit, not a
+      post): you land on the turn-off page, which asks first; nothing changed until you press the button.
+    - **Compulsory stays on.** There's no link to turn off a payment reminder, new charge, removed payment, removal or
+      made-admin email, and no box for them. Only if `browser_evaluate` can change the form: on My account, set a box's
+      `value` to `Nonsense` and save: "Choose one of the options." under the boxes, nothing changed. Set it to
+      `PaymentReminder`: saved, and reminders still come.
+    - **By design, not findings:** an email already queued when a kind is turned off is still sent (within a minute);
+      a turn-off link keeps working after the person changes their email address, and never expires. The page's
+      rate limit (`TurnOffEmails`, 60 posts a minute per address) isn't raised by `qa/start-qa-app.ps1`; normal use never
+      meets it, so don't test it.
+    - At 390×844: My account's Emails section and the turn-off page wrap and stay usable. Keyboard only: Tab reaches each
+      box, Space ticks it, and the hint is read with it. `browser_console_messages`: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -897,7 +949,8 @@ admin; the extra admins may stay, but note them, as a school with several admins
 ## Ledger for email notifications
 Add an "Email notifications" section: for each action that sent emails, who did it, when, and the `.eml` (and
 `.html`) names it produced per person; any email you expected and didn't get, or got twice; and whether the app ran
-with `-RealRateLimits`.
+with `-RealRateLimits`. From round 44, an "Email settings" table: per person, which kinds are off, how (My account,
+the turn-off page, one-click) and when, so later rounds know who should get no email for what.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -962,6 +1015,10 @@ share a new per-person limit (`NotifyingChanges`, 60 posts a minute); `qa/start-
 others, so you'll only meet it with `-RealRateLimits`: then 61 quick payment or timetable posts in a minute give the
 "too many requests" page. Addresses aren't confirmed yet (step 9), so every QA address gets its emails.
 
-Add rounds when email settings, grouping and confirmation land (the plan's "QA probes").
+Step 5 (email settings and turning emails off) is round 44. From then on every notification email has a third
+footer line of links ("Turn off emails about …" and "Email settings", or "Manage your email settings" alone), so step
+3's "footer's two lines" check reads "two lines, then the links". Someone who turned a kind off gets the bell but no
+email for it: check the ledger's Email settings table before counting `.eml` files in any round.
+Add rounds when grouping and confirmation land (the plan's "QA probes").
 
 If you find a link to something unfinished, note it in the report.

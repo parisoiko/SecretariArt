@@ -52,6 +52,7 @@ app.MapCourseEndpoints();
 app.MapEnrolmentEndpoints();
 app.MapPaymentEndpoints();
 app.MapMyScheduleEndpoints();
+app.MapEmailEndpoints();
 // The Blazor pages (Components/). Since step 17 they are the whole front end; the endpoints above answer the small
 // forms that several pages share.
 app.MapRazorComponents<SecretariArt.Components.App>()

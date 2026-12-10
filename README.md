@@ -28,7 +28,7 @@ other commitments, a solver that drafts the whole week, and payment books that k
 - **Conflict checks while you edit:** room double-bookings, teachers or students in two places (even at another school), rooms without a piano or mirrors when the course needs one. Real conflicts are refused; softer ones (outside a teacher's availability, a small room) are saved with a warning.
 - **Automatic timetables:** Google OR-Tools' CP-SAT solver fills the gaps or plans the week from scratch, and respects the school's own order of priorities. The result is a draft to review, never a surprise.
 - **Payments:** monthly fees billed automatically, or per class attended with check-ins and places per class. Bundles, stacked discounts, due days, reminders and an overdue list. Someone who has left keeps their charges, and can still be given a one-off charge. Billing is idempotent, so it runs whenever a page opens and hourly in the background.
-- **Notifications** when a class moves, a request is decided or a fee is due. Everything about your own classes, check-ins, payments and place at a school also comes by email (one per school, naming only that school); notices about other people stay on the bell.
+- **Notifications** when a class moves, a request is decided or a fee is due. Everything about your own classes, check-ins, payments and place at a school also comes by email (one per school, naming only that school); notices about other people stay on the bell. Class emails and receipts can be turned off on My account or from the email itself (including the mail program's own Unsubscribe button); reminders and charges can't, and the bell keeps everything.
 - **Self-service accounts:** edit your details, change your password, reset a forgotten one by email.
 
 | Generated draft | A student's statement |
@@ -82,7 +82,7 @@ The step-by-step story of the move from MVC, with what each Blazor idea replaced
 | Timetable generation | CP-SAT over one week axis in minutes: optional intervals, no-overlap per room/teacher/group/student, ordered soft costs | `Services/TimetableGenerator.cs` |
 | Billing | idempotent charges keyed per course, student and month, made on page load and by a hosted service | `Services/BillingService.cs`, `Services/BillingWorker.cs` |
 | Time | the school's time zone (Europe/Athens) and an injected `TimeProvider`, so tests can move the clock | `Services/SchoolTime.cs` |
-| Security | Identity with lockout, password reset, rate limits, a Content Security Policy that runs script files only (no inline scripts), anti-forgery tokens on every form post | `Extensions/RateLimiting.cs`, `Extensions/SecurityHeaders.cs` |
+| Security | Identity with lockout, password reset, rate limits, a Content Security Policy that runs script files only (no inline scripts), anti-forgery tokens on every form post (the mail programs' one-click unsubscribe has none: it trusts only a signed token) | `Extensions/RateLimiting.cs`, `Extensions/SecurityHeaders.cs` |
 | Hosting | health check, forwarded headers behind a proxy, persisted data-protection keys, compressed and fingerprinted static files (`MapStaticAssets`), Dockerfile | `Extensions/HostingExtensions.cs`, `Program.cs`, `Dockerfile` |
 
 The reasoning behind these, and the alternatives I turned down, is in [docs/NOTES.md](docs/NOTES.md).
@@ -151,6 +151,8 @@ Things to try:
 - As Dimitra, open **My schedule**: Athens teaching and Patras ballet in one week, with the clash flagged.
 - **Forgot your password?** on the sign-in page: in Development the email is saved as an `.eml` file under
   `src/SecretariArt/App_Data/mail` instead of being sent, with an `.html` file beside it to see the formatted email in a browser.
+- As Eleni, move one of Petros' classes on **Schedule**, then open the newest `.eml` for Petros: its footer has
+  "Turn off emails about class changes" (try it signed out) and "Email settings", which opens **My account → Emails**.
 
 ## Tests
 
@@ -200,7 +202,7 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 | `Email:Smtp:Host`, `:Port`, `:Security` | the SMTP server (any provider: Postmark, Amazon SES, Brevo, SendGrid, a Microsoft 365 or Google Workspace mailbox). Port defaults to 587; `Security` is `StartTls` (default, refuses a server without encryption), `SslOnConnect` (port 465), or `None`, which outside Development is only accepted for a server on the same machine or the Mailpit container (`localhost`, `127.0.0.1`, `mailpit`). `Auto` is refused there (it falls back to clear text) |
 | `Email:Smtp:UserName`, `:Password` | the SMTP sign-in, both or neither. **Only from environment variables** (`Email__Smtp__Password`) **or, on a developer machine, `dotnet user-secrets`**: the app refuses to start if either is in an `appsettings*.json` file. Never logged |
 | `Email:Smtp:TimeoutSeconds` | how long to wait for the server, 1 to 300 (default 30) |
-| `DataProtection:KeysDirectory` | where sign-in keys are kept, so a restart doesn't sign everyone out (set in the image to `/data/keys`; mount a volume) |
+| `DataProtection:KeysDirectory` | where sign-in keys are kept, so a restart doesn't sign everyone out and the turn-off links in emails already sent keep working (set in the image to `/data/keys`; mount a volume) |
 | `ForwardedHeaders:Enabled`, `:KnownProxies`, `:KnownNetworks` | behind a reverse proxy: trust its `X-Forwarded-For`/`-Proto`, so rate limits see real visitors and HTTPS is detected |
 | `RateLimits:*` | per-action limits (see `Extensions/RateLimiting.cs`) |
 | `Generation:TimeLimitSeconds`, `:MaxConcurrent` | how long one timetable generation may take, and how many may run at once |
@@ -223,6 +225,13 @@ going live. Before going live:
    (start with `v=DMARC1; p=none; rua=mailto:…`). Without them mail lands in spam or is refused.
 3. Send yourself a password reset (**Forgot your password?** on the sign-in page) and check it arrives, with its link
    pointing at `Email:PublicUrl`.
+4. For the mail program's own **Unsubscribe** button: emails that can be turned off carry `List-Unsubscribe` and
+   `List-Unsubscribe-Post` headers (one-click, RFC 8058). Gmail and Yahoo only honour them when the DKIM signature
+   covers both headers: open a received email's original source and check that the `h=` list in its
+   `DKIM-Signature` line includes `List-Unsubscribe` and `List-Unsubscribe-Post`.
+5. Each email's turn-off link carries a token in its address (`/emails/turn-off?token=…`, and the one-click address).
+   A reverse proxy's access log records query strings by default; leave them out of the log there, or keep that
+   log short-lived. The token can only turn off one kind of optional email for one person.
 
 To try real SMTP without a provider, `docker compose --profile mail up` (with `EMAIL_DELIVERY=Smtp`) starts Mailpit, a
 local server that keeps every message and shows it on http://localhost:8025. On a developer machine, run Mailpit and
@@ -235,8 +244,9 @@ Built in eight milestones: accounts and organisations · administration · sched
 timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation) · a
 new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run ·
 plain messages (a refusal shows under the field that can fix it, in our own words). Then removing a member who has
-left, with several admins per school. In progress: email notifications (real delivery and notifications by email
-are in; email settings, grouping, the missing notices, the school as sender and email confirmation are next).
+left, with several admins per school. In progress: email notifications (real delivery, notifications by email and
+email settings with one-click unsubscribe are in; grouping, the missing notices, the school as sender and email
+confirmation are next).
 Ideas for later: online payments, calendar export (iCal), a full membership history, and Greek alongside English.
 
 ## Licence

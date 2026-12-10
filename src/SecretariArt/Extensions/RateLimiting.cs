@@ -42,6 +42,12 @@ public class RateLimitSettings
     // stack of payments or rearranging a timetable by hand (each form takes several seconds to fill in), yet it caps
     // a script at a minute's worth of posts.
     public RateLimit NotifyingChanges { get; set; } = new(60, 60);
+
+    // Turning emails off from an email's link (email notifications step 5): the turn-off page's button and the one-click
+    // address mail programs post to, neither signed in, so counted per address. A token can't be guessed (it's
+    // signed), so this only keeps a script from keeping the database busy. Generous, because one-click posts come from
+    // the mail provider's servers: many families on one provider share its few addresses.
+    public RateLimit TurnOffEmails { get; set; } = new(60, 60);
 }
 
 // A plain class (not a positional record), so configuration can override one value and keep the other.
@@ -65,6 +71,7 @@ public static class RateLimitPolicies
     public const string AccountRecovery = "account-recovery";
     public const string MemberChanges = "member-changes";
     public const string NotifyingChanges = "notifying-changes";
+    public const string TurnOffEmails = "turn-off-emails";
 
     // Where the "too many requests" page reads how long to wait.
     public const string RetryAfterItem = "RetryAfterSeconds";
@@ -97,6 +104,7 @@ public static class RateLimitPolicies
             options.AddPolicy(AccountRecovery, context => Action(context, s => s.AccountRecovery, AccountRecovery, byAddress: true));
             options.AddPolicy(MemberChanges, context => Action(context, s => s.MemberChanges, MemberChanges));
             options.AddPolicy(NotifyingChanges, context => Action(context, s => s.NotifyingChanges, NotifyingChanges));
+            options.AddPolicy(TurnOffEmails, context => Action(context, s => s.TurnOffEmails, TurnOffEmails, byAddress: true));
 
             options.OnRejected = (context, _) =>
             {

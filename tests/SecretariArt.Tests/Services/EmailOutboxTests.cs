@@ -294,7 +294,7 @@ public sealed class EmailOutboxTests : IDisposable
     [Fact]
     public async Task Bodies_AreClearedThirtyDaysAfterSendingOrFailing_TheRowStays()
     {
-        Queue(new EmailMessage(Address, "Sent", Body) { HtmlBody = "<p>Hi</p>", Headers = new Dictionary<string, string> { ["X-A"] = "b" } });
+        Queue(new EmailMessage(Address, "Sent", Body) { HtmlBody = "<p>Hi</p>", Headers = new Dictionary<string, string> { ["List-Unsubscribe"] = "<https://x.test/emails/turn-off/one-click?token=secret>" } });
         await Worker().SendDueAsync();
         Queue(new EmailMessage(Address, "Failed", Body));
         await _db.OutgoingEmails.Where(e => e.Subject == "Failed").ExecuteUpdateAsync(set => set

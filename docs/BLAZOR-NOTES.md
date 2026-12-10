@@ -2229,3 +2229,52 @@ appears in the HTML, typed names come out encoded, Greek stays Greek, and links 
 **Try it:** run the app, use **Forgot your password?** for `giorgos@demo.secretariart.app`, then open the newest
 `.html` file in `src/SecretariArt/App_Data/mail` in your browser. Open the `.eml` beside it in a text editor to see both
 parts in one message.
+
+## 24. After milestone 7: which form was posted (email settings)
+Email notifications step 5 added a third form to My account, **Emails**: one tick box per kind of email you can turn
+off. It met B6's "nothing ticked means no model" rule again, with a twist that only shows on a page with several
+forms. It also added a page anyone can open from an email, signed in or not.
+
+**The concept: `_handler`.** Every `EditForm` with a `FormName` writes a hidden field into the page:
+```html
+<input type="hidden" name="_handler" value="emails" />
+```
+On a post, Blazor reads `_handler` to find the form (and its `OnValidSubmit`) to run. Usually you never look at it.
+But on My account, untick every box and press Save: the browser posts `_handler=emails` and nothing else of the
+form, so `Emails` stays **null**, exactly as it is when someone posts the **Profile** form above it. "Is this a
+post?" can't tell the two apart: both are posts with no `Emails`. If the page treated both as "nothing ticked", a
+Profile save refused for an empty first name would come back with every email box unticked, and a Save there would
+turn them all off. So it asks which form was posted
+(`Components/Pages/Account/MyAccount.razor:157`):
+```csharp
+bool emailsPosted = HttpMethods.IsPost(HttpContext.Request.Method) && HttpContext.Request.Form["_handler"] == "emails";
+```
+Only then does it start from an empty model ("nothing wanted"); otherwise the boxes start as stored. The tests post
+`_handler` by hand to do what a browser does (`tests/SecretariArt.Tests/Integration/EmailSettingsPageTests.cs`,
+`MyAccount_NothingTicked_TurnsOffOnlyWhatCanBeTurnedOff`).
+
+**Where else in our code: a signed-out page with two ways in.** `Components/Pages/Account/TurnOffEmails.razor` is
+where an email's "Turn off emails about class changes" link leads. Three things on it are worth a look:
+- `@attribute [AllowAnonymous]` and `@attribute [EnableRateLimiting(...)]`: on a component, attributes work as they
+  did on a controller action (section 7: "`[AllowAnonymous]` belongs to a page, not to a route").
+- The token arrives two ways: in the address on a visit (`[SupplyParameterFromQuery(Name = "token")]`), and in a
+  hidden field when the button posts (`[SupplyParameterFromForm]`). One line joins them:
+  `Input ??= new TurnOffEmailsViewModel { Token = TokenFromLink };`. Opening the link only reads; the button acts,
+  because mail scanners open every link in an email.
+- B6's first rule, twice: in the "already off" and "link doesn't work" states the button is hidden, so on a post
+  those states render an empty `EditForm` with the same `FormName` (lines 33–36 and 45–48). Otherwise a second press,
+  or a post from a second tab, would get a bare 400.
+
+**Not Blazor, but next to it: the one-click endpoint.** Mail programs' own "Unsubscribe" button posts to
+`/emails/turn-off/one-click` from the mail provider's servers, with no page and no cookie, so it can't carry an
+antiforgery token. `Extensions/EmailEndpoints.cs` is a minimal-API endpoint with `.AllowAnonymous()` and
+`.DisableAntiforgery()`: safe because it ignores who is signed in and acts only on the signed token in the address.
+Every other endpoint in `Extensions/` does the opposite (`.RequireAntiforgeryToken()`).
+
+**What it replaced.** In MVC each form posts to its own action, `[HttpPost] SaveEmails(EmailSettingsViewModel model)`:
+the action's name says which form it was, and model binding always makes a model, so an empty list is the natural
+result. Blazor's one page with several named forms needs `_handler` to say the same.
+
+**Try it:** sign in as Dimitra, open **My account**, untick one Email box and save: it stays unticked, and the
+"Always sent" list is unchanged. Then empty her first name and press Save details: "Enter your first name." appears,
+and the Email boxes below are still as she left them.

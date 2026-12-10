@@ -7,10 +7,18 @@ namespace SecretariArt.Services;
 // button ("Your classes are on My schedule") and on the button ("Open My schedule"). Rewrites: words in the bell text
 // that the email's link replaces (the bell's own pointer to the page, "It's in your Schedule."), each with what the
 // email says instead.
-public record NotificationEmail(string Subject, string Lead, string Page)
+// Setting: how the kind appears in a person's email settings (My account), and whether they can turn it off.
+public record NotificationEmail(string Subject, string Lead, string Page, EmailSetting Setting)
 {
     public IReadOnlyList<(string Bell, string Email)> Rewrites { get; init; } = [];
 }
+
+// One line of the email settings on My account (email notifications step 5, owner's Q3 A).
+// Label: the box's or the list's words ("Class changes"). Topic: what the emails are about, after "emails about"
+// ("Turn off emails about class changes", in the footer and on the turn-off page). Note: when they come, under the
+// box. CanTurnOff: class emails and receipts can be turned off; payment reminders, new charges and account and
+// membership emails can't (the school counts on them reaching the person). The bell keeps everything either way.
+public record EmailSetting(string Label, string Topic, string Note, bool CanTurnOff);
 
 public static class NotificationEmails
 {
@@ -19,30 +27,54 @@ public static class NotificationEmails
     // Every kind must be named here: a new one throws until someone decides (NotificationKindTests checks them all).
     public static NotificationEmail? For(NotificationKind kind) => kind switch
     {
-        NotificationKind.ClassChanged => new("your classes changed", "Your classes are on", Schedule),
-        NotificationKind.TeachingChanged => new("the groups you teach changed", "Your classes are on", Schedule)
+        NotificationKind.ClassChanged => new("your classes changed", "Your classes are on", Schedule,
+            new("Class changes", "class changes", "A class of yours is added, moved or taken off the timetable.", CanTurnOff: true)),
+        NotificationKind.TeachingChanged => new("the groups you teach changed", "Your classes are on", Schedule,
+            new("Groups you teach", "the groups you teach", "You're given a group to teach, or taken off one.", CanTurnOff: true))
         {
             Rewrites = [(" It's in your Schedule.", "")],
         },
         // One per person and school for everything one change cancelled (owner's decision, step 4 review).
-        NotificationKind.CheckInCancelled => new("cancelled check-ins", "To check in to another class, open", Schedule)
+        NotificationKind.CheckInCancelled => new("cancelled check-ins", "To check in to another class, open", Schedule,
+            new("Cancelled check-ins", "cancelled check-ins", "A class you checked in to is moved or cancelled.", CanTurnOff: true))
         {
             Rewrites = [(": check in to another class on your Schedule.", "."), (": check in to other classes on your Schedule.", ".")],
         },
-        NotificationKind.PaymentReminder => new("a payment is due soon", "Your fees and payments are on", Payments),
-        NotificationKind.NewCharge => new("a new charge", "Your fees and payments are on", Payments),
-        NotificationKind.PaymentReceived => new("payment received", "Your fees and payments are on", Payments),
-        NotificationKind.PaymentRemoved => new("a payment was removed", "Your fees and payments are on", Payments),
-        NotificationKind.ChargeWaived => new("a charge was waived", "Your fees and payments are on", Payments),
+        NotificationKind.PaymentReminder => new("a payment is due soon", "Your fees and payments are on", Payments,
+            new("Payment reminders", "payments due soon", "A few days before a fee of yours is due.", CanTurnOff: false)),
+        NotificationKind.NewCharge => new("a new charge", "Your fees and payments are on", Payments,
+            new("New charges", "new charges", "A one-off charge is added to your account.", CanTurnOff: false)),
+        NotificationKind.PaymentReceived => new("payment received", "Your fees and payments are on", Payments,
+            new("Receipts", "payments received", "A payment of yours is recorded.", CanTurnOff: true)),
+        // Money is owed again: like a new charge, it can't be turned off.
+        NotificationKind.PaymentRemoved => new("a payment was removed", "Your fees and payments are on", Payments,
+            new("Removed payments", "removed payments", "A payment of yours is taken off, so the fee is owed again.", CanTurnOff: false)),
+        // Good news about money, like a receipt: it can be turned off with them.
+        NotificationKind.ChargeWaived => new("a charge was waived", "Your fees and payments are on", Payments,
+            new("Waived charges", "waived charges", "A charge of yours is waived.", CanTurnOff: true)),
         // The email itself is RemovalNotice's (passed to AddAsync); this is only its fallback wording.
-        NotificationKind.Removed => new("your place changed", "What you still owe there is on", Payments),
-        NotificationKind.MadeAdmin => new("you're now an admin", "To manage the school, open", "Members"),
+        NotificationKind.Removed => new("your place changed", "What you still owe there is on", Payments,
+            new("Leaving a school", "leaving a school", "You're no longer a student, teacher or admin at a school.", CanTurnOff: false)),
+        NotificationKind.MadeAdmin => new("you're now an admin", "To manage the school, open", "Members",
+            new("Becoming an admin", "becoming an admin", "You're made an admin at a school.", CanTurnOff: false)),
         NotificationKind.General or NotificationKind.AdminNotice => null,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind,
             "Decide whether this kind of notification is emailed, in NotificationEmails.For."),
     };
 
     public static bool IsEmailed(NotificationKind kind) => For(kind) != null;
+
+    // Whether a person may turn this kind of email off (owner, Q3 A). False for every kind that isn't emailed.
+    public static bool CanTurnOff(NotificationKind kind) => For(kind)?.Setting.CanTurnOff == true;
+
+    // Every emailed kind with its setting, in the enum's order: the list on My account.
+    public static IReadOnlyList<(NotificationKind Kind, EmailSetting Setting)> Settings { get; } =
+        [.. Enum.GetValues<NotificationKind>().Select(k => (Kind: k, How: For(k))).Where(k => k.How != null).Select(k => (k.Kind, k.How!.Setting))];
+
+    // An emailed kind by its stored name, as the settings form posts it; null for anything else. Names only (never
+    // numbers, which Enum.TryParse would also take), so a crafted value is either one of the listed kinds or refused.
+    public static NotificationKind? Named(string? name) =>
+        Settings.Where(s => string.Equals(s.Kind.ToString(), name, StringComparison.Ordinal)).Select(s => (NotificationKind?)s.Kind).FirstOrDefault();
 
     private const string Schedule = "My schedule", Payments = "My payments";
 }

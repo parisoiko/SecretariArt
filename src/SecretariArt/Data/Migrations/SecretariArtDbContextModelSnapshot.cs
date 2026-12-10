@@ -700,6 +700,23 @@ namespace SecretariArt.Data.Migrations
                     b.ToTable("DraftSessions");
                 });
 
+            modelBuilder.Entity("SecretariArt.Models.EmailPreference", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Kind")
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<DateTime>("TurnedOffAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("UserId", "Kind");
+
+                    b.ToTable("EmailPreferences");
+                });
+
             modelBuilder.Entity("SecretariArt.Models.Enrolment", b =>
                 {
                     b.Property<int>("Id")
@@ -1486,6 +1503,17 @@ namespace SecretariArt.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Draft");
+                });
+
+            modelBuilder.Entity("SecretariArt.Models.EmailPreference", b =>
+                {
+                    b.HasOne("SecretariArt.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SecretariArt.Models.Enrolment", b =>

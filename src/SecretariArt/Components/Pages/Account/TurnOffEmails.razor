@@ -1,0 +1,85 @@
+@page "/emails/turn-off"
+@attribute [AllowAnonymous]
+@attribute [EnableRateLimiting(RateLimitPolicies.TurnOffEmails)]
+@layout AuthLayout
+@using Microsoft.AspNetCore.RateLimiting
+@using SecretariArt.Extensions
+@using SecretariArt.ViewModels
+@inject IEmailPreferenceService Preferences
+@inject NavigationManager Navigation
+
+@*
+    "Turn off emails about class changes?" (email notifications step 5): where the link in an email's footer leads. It
+    works signed out: the signed token in the link says whose emails and which kind (EmailTurnOffTokens), so it acts
+    on that person whoever is signed in, and names no one (the link may have been forwarded).
+    Opening the link changes nothing: mail scanners and link previews open every link in an email, so only the
+    button (a post, with the token again) turns the emails off. Mail programs' own one-click "Unsubscribe" posts to
+    EmailEndpoints instead.
+*@
+
+<PageTitle>Turn off emails · SecretariArt</PageTitle>
+
+@if (!loaded)
+{
+    return;
+}
+
+@if (link == null)
+{
+    <h2>This link doesn't work</h2>
+    <p>It may have been cut short when it was copied. To choose which emails you get, sign in and open Emails on My account.</p>
+    <a class="btn btn-primary w-100" href="account/profile#emails">Open My account</a>
+    @* A post with a token that doesn't work (a crafted one): Blazor only takes a post for a form it renders. *@
+    @if (HttpMethods.IsPost(HttpContext.Request.Method))
+    {
+        <EditForm Model="Input" FormName="turn-off-emails" OnSubmit="TurnOffAsync" method="post" />
+    }
+}
+else if (link.AlreadyOff)
+{
+    <h2>Emails about @link.Setting.Topic are off</h2>
+    <p>You won't get emails about @link.Setting.Topic from any of your schools. They're still under the bell when you sign in.</p>
+    <p class="text-muted">To turn them back on, or to choose other emails, sign in and open Emails on My account.</p>
+    <a class="btn btn-outline-primary w-100" href="account/profile#emails">Open My account</a>
+    @* The button pressed twice (or in two tabs): the post comes after they were turned off. *@
+    @if (HttpMethods.IsPost(HttpContext.Request.Method))
+    {
+        <EditForm Model="Input" FormName="turn-off-emails" OnSubmit="TurnOffAsync" method="post" />
+    }
+}
+else
+{
+    <h2>Turn off emails about @link.Setting.Topic?</h2>
+    <p>@link.Setting.Note You'll stop getting these emails from all your schools. They'll still be under the bell when you sign in.</p>
+    <EditForm Model="Input" FormName="turn-off-emails" OnSubmit="TurnOffAsync" method="post">
+        <input type="hidden" name="Input.Token" value="@Input!.Token" />
+        <button type="submit" class="btn btn-primary w-100">Turn them off</button>
+    </EditForm>
+    <p class="mt-3 mb-0 text-muted">To choose other emails, sign in and open Emails on My account.</p>
+}
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // The token: from the link on a visit, from the form on a post (the button sends it back).
+    [SupplyParameterFromForm(FormName = "turn-off-emails")] private TurnOffEmailsViewModel? Input { get; set; }
+    [SupplyParameterFromQuery(Name = "token")] private string? TokenFromLink { get; set; }
+
+    private TurnOffLink? link;
+    private bool loaded;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new TurnOffEmailsViewModel { Token = TokenFromLink };
+        link = await Preferences.ReadLinkAsync(Input.Token);
+        loaded = true;
+    }
+
+    // Post/redirect/get: back to the link's own page, which now says they're off (or that the link doesn't work), so
+    // no flash message is needed to say it again.
+    private async Task TurnOffAsync()
+    {
+        await Preferences.TurnOffAsync(Input!.Token);
+        Navigation.NavigateTo($"emails/turn-off?token={Uri.EscapeDataString(Input.Token ?? "")}");
+    }
+}

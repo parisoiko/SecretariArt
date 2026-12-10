@@ -66,10 +66,28 @@
                             </td>
                         </tr>
                         <tr>
-                            @* Step 5 adds the email settings and "turn off these emails" links here, step 8 the school's office line. *@
+                            @* Step 8 adds the school's office line here. *@
                             <td class="sa-footer" style="padding: 16px 24px 0; color: #595f66; font-size: 13px; line-height: 1.5; text-align: left;">
                                 <p style="margin: 0 0 4px;">@Content.Why</p>
                                 <p style="margin: 0;">@Content.SentBy</p>
+                                @if (Content.TurnOff != null || Content.SettingsUrl != null)
+                                {
+                                    @* Underlined: in a grey footer, colour alone wouldn't mark them as links. *@
+                                    <p style="margin: 8px 0 0;">
+                                        @if (Content.TurnOff is { } turnOff)
+                                        {
+                                            <a class="sa-link" href="@turnOff.PageUrl" style="color: #0b5ed7; text-decoration: underline;">@Content.TurnOffText</a>
+                                            @if (Content.SettingsUrl != null)
+                                            {
+                                                <span aria-hidden="true"> · </span>
+                                            }
+                                        }
+                                        @if (Content.SettingsUrl is { } settings)
+                                        {
+                                            <a class="sa-link" href="@settings" style="color: #0b5ed7; text-decoration: underline;">@Content.SettingsText</a>
+                                        }
+                                    </p>
+                                }
                             </td>
                         </tr>
                     </table>

@@ -230,7 +230,9 @@ public sealed class TeacherRemovalTests : IDisposable
         Assert.Equal(_dimitra.Email, email.To);
         Assert.Equal("You're no longer a teacher at Athens", email.Subject);
         Assert.Equal("Hello Dimitra,\n\nYou're no longer a teacher at Athens. You no longer teach Acting (group A) and Acting (group B).\n" +
-                     "\n-- \nYou get this email because you were a teacher at Athens.\nSent by SecretariArt for Athens.\n", email.Body);
+                     "\n-- \nYou get this email because you were a teacher at Athens.\nSent by SecretariArt for Athens.\n" +
+                     // Step 5: an email that can't be turned off links only to the email settings.
+                     $"Manage your email settings: {TestEmail.PublicUrl}/account/profile#emails\n", email.Body);
         Assert.DoesNotContain("Patras", email.Subject + email.Body + email.HtmlBody);
         Assert.DoesNotContain("Lyceum", email.Subject + email.Body + email.HtmlBody);
         Assert.DoesNotContain("My payments", email.Body);

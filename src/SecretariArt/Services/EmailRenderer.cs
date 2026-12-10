@@ -30,6 +30,18 @@ public class EmailRenderer(ILoggerFactory loggers)
             HtmlRootComponent root = await renderer.RenderComponentAsync<EmailLayout>(parameters);
             return root.ToHtmlString();
         });
-        return new EmailMessage(to, content.Subject, content.PlainText()) { HtmlBody = html };
+        return new EmailMessage(to, content.Subject, content.PlainText()) { HtmlBody = html, Headers = Headers(content) };
     }
+
+    // An email that can be turned off says so in its headers too (RFC 2369 and RFC 8058): mail programs then show
+    // their own "Unsubscribe" button, which posts "List-Unsubscribe=One-Click" to the address, with no page and no
+    // cookie (the one-click endpoint trusts only the signed token in it). Gmail and Yahoo expect both from anyone who
+    // sends a lot of mail. Emails that can't be turned off carry neither.
+    public static IReadOnlyDictionary<string, string>? Headers(EmailContent content) => content.TurnOff is { } turnOff
+        ? new Dictionary<string, string>
+        {
+            ["List-Unsubscribe"] = $"<{turnOff.OneClickUrl}>",
+            ["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click",
+        }
+        : null;
 }

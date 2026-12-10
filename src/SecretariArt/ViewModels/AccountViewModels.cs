@@ -94,3 +94,19 @@ public class ChangePasswordViewModel
     [Compare(nameof(NewPassword), ErrorMessage = Messages.PasswordsDontMatch)]
     public string ConfirmPassword { get; set; } = "";
 }
+
+// My account's third form (email notifications step 5): the kinds of email the person wants, by their names
+// (NotificationKind), one per ticked box. Text, not the enum: a crafted value then reaches the service, which refuses
+// it under the boxes, instead of being dropped by form binding (which would read as "nothing ticked" and turn every
+// optional email off). Nothing ticked posts nothing: the setter keeps an empty list.
+public class EmailSettingsViewModel
+{
+    public List<string> Receive { get; set => field = value ?? []; } = [];
+}
+
+// The turn-off page (Components/Pages/Account/TurnOffEmails.razor): the signed token from the email's link, posted
+// back with the button. Nothing else: the token alone says whose emails and which kind.
+public class TurnOffEmailsViewModel
+{
+    public string? Token { get; set; }
+}

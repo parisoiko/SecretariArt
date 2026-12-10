@@ -30,6 +30,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
     public DbSet<Charge> Charges => Set<Charge>();
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<OutgoingEmail> OutgoingEmails => Set<OutgoingEmail>();
+    public DbSet<EmailPreference> EmailPreferences => Set<EmailPreference>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -249,6 +250,16 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
                 .OnDelete(DeleteBehavior.Cascade);
             email.HasOne(e => e.Organization).WithMany().HasForeignKey(e => e.OrganizationId)
                 .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        // Email notifications step 5: the kinds of email a person turned off (EmailPreferenceService). One row per
+        // person and kind; the key also answers NotificationService's "who of these people turned this kind off".
+        builder.Entity<EmailPreference>(preference =>
+        {
+            preference.HasKey(p => new { p.UserId, p.Kind });
+            preference.Property(p => p.Kind).HasConversion<string>().HasMaxLength(40);
+            preference.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 

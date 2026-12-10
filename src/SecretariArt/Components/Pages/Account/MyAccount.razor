@@ -7,12 +7,13 @@
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
 @inject UserManager<ApplicationUser> Users
+@inject IEmailPreferenceService EmailPreferences
 @inject SignInManager<ApplicationUser> SignIn
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
 
 @*
-    "My account": the signed-in person's own details and password, two forms on one page. Replaces ProfileController
+    "My account": the signed-in person's own details, password and email settings, three forms on one page. Replaces ProfileController
     and Views/Profile/Index.cshtml. (Not called Profile.razor: the class would then be Profile, and a class can't have
     a property with its own name; the property Profile is what names the fields "Profile.FirstName".)
 *@
@@ -83,6 +84,42 @@
             <button type="submit" class="btn btn-primary">Change password</button>
         </EditForm>
     </section>
+
+    @*
+        Email notifications step 5 (owner, Q3 A): which emails they get, one list for all their schools. A ticked box is
+        a kind they get; class emails and receipts can be unticked. The rest are listed, without boxes, as always sent.
+        The bell keeps everything either way. The footer of every notification email links here (#emails).
+    *@
+    <section id="emails" class="mt-4" aria-labelledby="emails-heading">
+        <h2 id="emails-heading" class="h5">Emails</h2>
+        <p class="text-muted">These settings are the same for all your schools. Whatever you choose, everything is still under the bell when you sign in.</p>
+        <EditForm EditContext="emailsContext" FormName="emails" OnValidSubmit="SaveEmailsAsync" method="post" class="form-card" novalidate>
+            <fieldset class="mb-3">
+                <legend class="form-label fw-semibold">Email me about</legend>
+                @foreach ((NotificationKind kind, EmailSetting setting) in NotificationEmails.Settings.Where(s => choices.Contains(s.Kind)))
+                {
+                    string id = $"email-{kind}";
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="@id" name="Emails.Receive" value="@kind"
+                               checked="@Emails!.Receive.Contains(kind.ToString())" aria-invalid="@emailsContext.Invalid(() => Emails!.Receive)"
+                               aria-describedby="@($"Emails_Receive-error {id}-hint")" />
+                        <label class="form-check-label" for="@id">@setting.Label</label>
+                        <div id="@($"{id}-hint")" class="form-text mt-0">@setting.Note</div>
+                    </div>
+                }
+                <FieldMessage For="() => Emails!.Receive" Id="Emails_Receive-error" />
+            </fieldset>
+            <h3 class="h6">Always sent</h3>
+            <p class="form-text mt-0">Emails about money you owe and your place at a school can't be turned off: your school counts on them reaching you.</p>
+            <ul class="mb-4">
+                @foreach ((NotificationKind _, EmailSetting setting) in NotificationEmails.Settings.Where(s => !s.Setting.CanTurnOff))
+                {
+                    <li>@setting.Label <span class="text-muted">· @setting.Note</span></li>
+                }
+            </ul>
+            <button type="submit" class="btn btn-primary">Save email settings</button>
+        </EditForm>
+    </section>
 </div>
 
 @code {
@@ -93,10 +130,14 @@
     // and the other way round. The property names give the fields their names: Profile.FirstName, Password.NewPassword.
     [SupplyParameterFromForm(FormName = "profile")] private ProfileViewModel? Profile { get; set; }
     [SupplyParameterFromForm(FormName = "password")] private ChangePasswordViewModel? Password { get; set; }
+    [SupplyParameterFromForm(FormName = "emails")] private EmailSettingsViewModel? Emails { get; set; }
 
     private ApplicationUser? user;
     private EditContext passwordContext = default!;
     private ValidationMessageStore passwordErrors = default!;
+    private EditContext emailsContext = default!;
+    // The email boxes this person gets (no "Groups you teach" for someone who teaches nowhere).
+    private IReadOnlyList<NotificationKind> choices = [];
 
     protected override async Task OnInitializedAsync()
     {
@@ -109,6 +150,35 @@
         Password ??= new ChangePasswordViewModel();
         passwordContext = new EditContext(Password);
         passwordErrors = new ValidationMessageStore(passwordContext);
+
+        // The boxes start as stored. A post of this form with every box unticked sends no Emails.Receive at all, so
+        // Blazor makes no model: that's an empty one (nothing wanted), never what's stored.
+        choices = await EmailPreferences.ChoicesAsync(user.Id);
+        bool emailsPosted = HttpMethods.IsPost(HttpContext.Request.Method) && HttpContext.Request.Form["_handler"] == "emails";
+        if (Emails == null)
+        {
+            IReadOnlySet<NotificationKind> off = emailsPosted ? new HashSet<NotificationKind>() : await EmailPreferences.TurnedOffAsync(user.Id);
+            Emails = emailsPosted
+                ? new EmailSettingsViewModel()
+                : new EmailSettingsViewModel
+                {
+                    Receive = choices.Where(k => !off.Contains(k)).Select(k => k.ToString()).ToList(),
+                };
+        }
+        emailsContext = new EditContext(Emails);
+    }
+
+    private async Task SaveEmailsAsync()
+    {
+        ServiceResult result = await EmailPreferences.SaveAsync(user!.Id, Emails!.Receive);
+        if (!result.Succeeded)
+        {
+            // Only a crafted value gets here ("Choose one of the options."), under the boxes.
+            _ = emailsContext.ShowRefusal(result);
+            return;
+        }
+        Flash.Success(HttpContext, result.Message!);
+        Navigation.NavigateTo("account/profile#emails");
     }
 
     private async Task SaveDetailsAsync()

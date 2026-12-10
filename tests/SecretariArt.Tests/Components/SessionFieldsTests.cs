@@ -39,6 +39,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
         Services.AddScoped<IBillingService, BillingService>();
         Services.AddScoped<IEmailOutbox, EmailOutbox>();
         Services.AddSingleton<EmailRenderer>();
+        Services.AddSingleton(TestEmail.TurnOffTokens());
         Services.AddSingleton(TestEmail.Settings());
         Services.AddScoped<IScheduleService, ScheduleService>();
         _auth = AddAuthorization();

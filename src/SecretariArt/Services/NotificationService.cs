@@ -36,7 +36,7 @@ public interface INotificationService
 // billing run in Development) the email names the page without a link.
 public class NotificationService(
     SecretariArtDbContext db, TimeProvider clock, IEmailOutbox outbox, IOptions<EmailSettings> emailSettings,
-    IHttpContextAccessor? http = null) : INotificationService
+    EmailTurnOffTokens turnOffTokens, IHttpContextAccessor? http = null) : INotificationService
 {
     public Task AddAsync(
         IEnumerable<string> userIds, int organizationId, NotificationKind kind, string text, string? url, EmailContent? email = null)
@@ -68,8 +68,12 @@ public class NotificationService(
             return;
         }
         List<string> people = notices.Select(n => n.UserId).ToList();
+        // Step 5 (owner, Q3 A): someone who turned this kind off gets the bell above but no email. Only for kinds
+        // that can be turned off: a stored row for any other kind (there should be none) changes nothing.
+        bool canTurnOff = how.Setting.CanTurnOff;
         var recipients = await db.Users.AsNoTracking()
             .Where(u => people.Contains(u.Id) && u.Email != null && u.Email != "")
+            .Where(u => !canTurnOff || !db.EmailPreferences.Any(p => p.UserId == u.Id && p.Kind == kind))
             .Select(u => new { u.Id, u.Email, u.FirstName }).ToListAsync();
         if (recipients.Count == 0)
         {
@@ -94,7 +98,7 @@ public class NotificationService(
             EmailContent content = email ?? Compose(how, school, person.FirstName, texts[person.Id], url, siteUrl,
                 memberships.Where(m => m.UserId == person.Id && m.Status == MembershipStatus.Active).Select(m => m.Role).ToList(),
                 memberships.Where(m => m.UserId == person.Id && m.Status == MembershipStatus.Removed).Select(m => m.Role).ToList());
-            await outbox.QueueAsync(person.Email!, content, kind, person.Id, organizationId);
+            await outbox.QueueAsync(person.Email!, WithSettings(content, how.Setting, kind, person.Id, siteUrl), kind, person.Id, organizationId);
         }
     }
 
@@ -138,6 +142,25 @@ public class NotificationService(
             Why = Why(school, roles, formerRoles),
             School = school,
         };
+    }
+
+    // The footer's email settings link, and on kinds that can be turned off the link (and one-click headers) that
+    // turn off this kind for this person: a token of their own in each email. Without an address for the site,
+    // neither (there's nothing to link to).
+    private EmailContent WithSettings(EmailContent content, EmailSetting setting, NotificationKind kind, string userId, string? siteUrl)
+    {
+        if (siteUrl is not { Length: > 0 })
+        {
+            return content;
+        }
+        string site = siteUrl.TrimEnd('/');
+        EmailTurnOff? turnOff = null;
+        if (setting.CanTurnOff)
+        {
+            string token = turnOffTokens.Create(userId, kind);
+            turnOff = new EmailTurnOff(setting.Topic, EmailLinks.TurnOff(site, token), EmailLinks.OneClick(site, token));
+        }
+        return content with { SettingsUrl = site + EmailLinks.SettingsPath, TurnOff = turnOff };
     }
 
     private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpper(text[0]) + text[1..];

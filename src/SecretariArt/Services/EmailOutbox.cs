@@ -100,7 +100,8 @@ public class EmailOutboxSender(
     }
 
     // Clears what personal data an email sent or given up on more than KeepBodies ago holds: the address, subject (it
-    // names the school and the person's role there), text and headers. The row keeps who (UserId), which school,
+    // names the school and the person's role there), text and headers (List-Unsubscribe carries the person's turn-off
+    // token, as the footer link in the text does). The row keeps who (UserId), which school,
     // what kind and when. Returns how many.
     public Task<int> ClearOldBodiesAsync(CancellationToken cancellationToken = default)
     {

@@ -75,7 +75,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
   sliding windows on sign-in (My account shares it), registration and password recovery (per IP), invite codes, organisation requests,
-  timetable generation, removing members and every admin action that notifies people (`NotifyingChanges`) (per person). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
+  timetable generation, removing members and every admin action that notifies people (`NotifyingChanges`) (per person),
+  and turning emails off from a link (`TurnOffEmails`, per IP). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
   (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*` (`Extensions/HostingExtensions.cs`),
   or every visitor shares the proxy's address. Tests raise the limits (`SecretariArtFactory.Limits`).
 - Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from files (the site's, jsdelivr), plus
@@ -92,7 +93,11 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `Components/Email/EmailLayout.razor`, text part from `PlainText()`) rendered by `EmailRenderer`; Pickup saves an
   `.html` beside each `.eml`. Notifications: every one has a `NotificationKind`; add them only with
   `INotificationService.AddAsync` / `AddEachAsync` (each person their own words), which also queue the email in the
-  same save when `NotificationEmails.For(kind)` says so (a new kind throws there until decided). Under it,
+  same save when `NotificationEmails.For(kind)` says so (a new kind throws there until decided, and must also choose
+  `EmailSetting.CanTurnOff`: class emails and receipts yes; money owed and your place at a school no). A turned-off
+  kind (`EmailPreference`: user + kind, one list per person, no `OrganizationId`) still rings the bell, just no email.
+  Optional emails carry a signed turn-off link (`EmailTurnOffTokens`) and List-Unsubscribe one-click
+  (`Extensions/EmailEndpoints.cs`: anonymous, no antiforgery, the token is the only authority). Under it,
   `IEmailOutbox.QueueAsync` adds an `OutgoingEmail` row; `EmailWorker` sends them every minute with retries (`Email:RunInBackground=false` in tests,
   `SecretariArtFactory.SendQueuedEmailsAsync()`). Account emails (password reset) go straight to `IEmailSender`; a
   failed send never undoes the save. Never log an address, subject or body. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
@@ -108,7 +113,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); next-step links via `Flash.Success(http, text, links)` (cut to the cookie
   budget); `returnUrl` only through `LocalUrls`. A form that some states hide: on a post, render an empty EditForm with
   the same FormName there (otherwise Blazor answers 400). Checkbox lists: on a post, start from an empty model (nothing
-  ticked leaves `Input` null).
+  ticked leaves `Input` null); with several forms on the page, only when `Request.Form["_handler"]` is this form's name.
 - Refusals: one that belongs to one field names it (`ServiceResult.Fail(msg, nameof(XInput.Y))`) and the page shows it
   with `error = form.ShowRefusal(result, renames?)` (under the field, no alert); whole-form ones (clashes) go to
   `<FormAlert Message="@error" />`. Many rows at once (Prices): `ServiceResult.Fail(problems, error)` with

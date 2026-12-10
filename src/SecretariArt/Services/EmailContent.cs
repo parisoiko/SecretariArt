@@ -17,6 +17,8 @@ namespace SecretariArt.Services;
 //   --
 //   You get this email because …                  Why
 //   Sent by SecretariArt for Athens Drama School. School (who sent it)
+//   Turn off emails about class changes: https://…  TurnOff (only the kinds that can be turned off)
+//   Email settings: https://…/account/profile#emails SettingsUrl
 //
 // Every value is text, never markup: names a school or person typed go in as they are and the layout encodes them.
 public record EmailContent
@@ -29,12 +31,25 @@ public record EmailContent
     public IReadOnlyList<string> After { get; init; } = [];
 
     // The footer: why this person got the email ("You get this email because you were a student at Athens Drama
-    // School.") and the school it comes from, if any. Step 5 adds the email settings / turn off link and step 8 the
-    // office's reply line below these; both go in the footer of PlainText() and EmailLayout alike.
+    // School.") and the school it comes from, if any. Step 8 adds the office's reply line below these, in the footer
+    // of PlainText() and EmailLayout alike.
     public required string Why { get; init; }
     public string? School { get; init; }
 
+    // Step 5: the person's email settings (My account) and, on the kinds they can turn off, the link that turns off
+    // this kind. Notification emails only (NotificationService adds them); none without an address for the site.
+    // An email with TurnOff also carries the one-click List-Unsubscribe headers (EmailRenderer).
+    public string? SettingsUrl { get; init; }
+    public EmailTurnOff? TurnOff { get; init; }
+
     public string SentBy => School == null ? "Sent by SecretariArt." : $"Sent by SecretariArt for {School}.";
+
+    // "Turn off emails about class changes" (the footer's link, both parts).
+    public string? TurnOffText => TurnOff == null ? null : $"Turn off emails about {TurnOff.Topic}";
+
+    // The settings link's words: beside "Turn off …" a short "Email settings"; alone (an email that can't be turned
+    // off) it says what it's for.
+    public string SettingsText => TurnOff == null ? "Manage your email settings" : "Email settings";
 
     // The plain-text part. "-- " (with its space) is the usual signature line: mail programs show what follows as the
     // footer. Lines are \n; MimeKit writes them as the message needs.
@@ -50,9 +65,22 @@ public record EmailContent
 
         var text = new StringBuilder(string.Join("\n\n", blocks));
         text.Append("\n\n-- \n").Append(Why).Append('\n').Append(SentBy).Append('\n');
+        if (TurnOff != null)
+        {
+            text.Append(TurnOffText).Append(": ").Append(TurnOff.PageUrl).Append('\n');
+        }
+        if (SettingsUrl != null)
+        {
+            text.Append(SettingsText).Append(": ").Append(SettingsUrl).Append('\n');
+        }
         return text.ToString();
     }
 }
+
+// The footer's "turn off these emails" (email notifications step 5). Topic: what they're about ("class changes").
+// PageUrl: the confirmation page the footer's link opens (opening it never changes anything: mail scanners open links).
+// OneClickUrl: where a mail program posts the one-click unsubscribe (RFC 8058, the List-Unsubscribe header).
+public record EmailTurnOff(string Topic, string PageUrl, string OneClickUrl);
 
 // Lead: the sentence before it, the same in both parts ("To choose a new password, open this link within two hours").
 // Label: the button's words in the HTML part ("Choose a new password"); the text part shows the address instead.

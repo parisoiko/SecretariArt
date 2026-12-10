@@ -350,6 +350,39 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
 - **Unconfirmed addresses are emailed for now** (owner's decision, 10 Dec). Until email confirmation (step 9), anyone
   can register with someone else's address and that person gets the account's emails. Acceptable with no real users;
   step 9 must land before going live.
+- **Some emails can be turned off, some can't** (`EmailSetting.CanTurnOff` in `Services/NotificationEmails.cs`; email
+  notifications step 5, owner's Q3). Class changes, groups you teach, cancelled check-ins, receipts and waived charges
+  can be turned off: they're news, and the bell still has them. Payment reminders, new charges, removed payments,
+  leaving a school and becoming an admin can't: they're about money owed or your place at a school, and the school
+  counts on them reaching you. Turning a kind off never touches the bell (`NotificationService` adds the notice, then
+  skips only the email). Each kind's setting sits beside its subject in the same table, so a new kind can't be added
+  without choosing.
+- **One list per person, not per school** (`EmailPreference`: user + kind, no `OrganizationId`; owner's Q3). The
+  settings are about a person's inbox, so Dimitra chooses once for Athens and Patras. A school owns none of it, so
+  it has no `OrganizationId`, on purpose. My account shows "Groups you teach" only to someone who teaches somewhere, or who
+  turned it off already (so they can turn it back on).
+- **Opening a turn-off link changes nothing** (`Components/Pages/Account/TurnOffEmails.razor`). Mail scanners and
+  link previews open every link in an email, so a GET that turned emails off would turn them off for people who never
+  clicked. The page asks, and only its button (a post) acts. It works signed out, acts on whoever the link names (not
+  whoever is signed in), and names no one, since the email may have been forwarded.
+- **One-click unsubscribe without an antiforgery token** (`Extensions/EmailEndpoints.cs`, RFC 8058). Optional emails
+  carry `List-Unsubscribe` and `List-Unsubscribe-Post` headers, so mail programs show their own "Unsubscribe" button,
+  which posts from the mail provider's servers with no cookie and no page. Antiforgery protects a visitor's sign-in
+  from being used by another site; this endpoint ignores sign-in and acts only on the token, so there's nothing for
+  it to protect. The token is the only authority: encrypted and signed with Data Protection (purpose
+  `SecretariArt.EmailTurnOff.v1`, so a flash cookie or reset code isn't one), naming a user and a kind. It can only
+  turn off one optional kind for one person, which they can undo on My account; a token for a compulsory kind is
+  refused. Opening the address in a browser (older mail programs) leads to the page that asks.
+- **Turn-off links never expire.** RFC 8058 asks that they keep working, and an email from last year
+  should still do what it says. They also keep working after the person changes their email address: accepted,
+  because what a link can do is small and undone on My account. They stop working only if the Data Protection keys
+  are lost (`DataProtection:KeysDirectory` must be on a volume).
+- **Emails already queued are still sent.** Turning a kind off is checked when the email is queued, not when it's
+  sent, so anything already in the outbox goes out at the next worker run (within a minute). Not worth a second
+  check for a minute's overlap.
+- **The token sits in an address**, in the footer link and the header. It's cleared with the rest of the email after
+  30 days (the outbox clears headers too), but a reverse proxy's access log may record it in the query string. The
+  README's deployment notes say so.
 - **How mail leaves must be said outside Development** (`Email:Delivery`: `Pickup` or `Smtp`, `EmailSettingsValidator`).
   Development, tests and QA save `.eml` files, so nobody gets real mail by accident; a server must choose, so it never
   ends up quietly saving its mail to a folder because a setting was forgotten. Like `PublicUrl`, a missing or wrong
@@ -371,7 +404,9 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
 - **Rate limits** (`Extensions/RateLimiting.cs`): a global flood guard, plus sliding windows for sign-in, registration and
   password recovery (per IP), and for invite codes, organisation requests, timetable generation, removing members
   (per person; 30 in 10 minutes, so a script or a stolen admin session can't empty a school in seconds) and admin
-  actions that notify people (`NotifyingChanges`, above). Since
+  actions that notify people (`NotifyingChanges`, above). Turning emails off from a link (`TurnOffEmails`) counts
+  per address, 60 posts a minute: generous, because one-click posts come from a mail provider's few servers, shared
+  by many families; a token can't be guessed, so the limit only keeps a script from keeping the database busy. Since
   milestone 8, My account's posts share sign-in's window: changing your password means typing the current one, so it
   could be used to guess it.
 - **Browser headers** (`Extensions/SecurityHeaders.cs`): a Content Security Policy that runs scripts only from

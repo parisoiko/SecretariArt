@@ -97,6 +97,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         services.AddScoped<EmailOutboxSender>();
         services.AddHostedService<EmailWorker>();
+        // Which emails each person gets, and the signed links in emails that turn one kind off (step 5).
+        services.AddSingleton<EmailTurnOffTokens>();
+        services.AddScoped<IEmailPreferenceService, EmailPreferenceService>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<FlashMessageService>();
 

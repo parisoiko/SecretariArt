@@ -224,3 +224,29 @@ public class NotifyingChangesLimitTests(NotifyingChangesLimitFactory factory) : 
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/admin/{athens}/payments/students/{factory.Query(db => db.Charges.Single(c => c.Id == charge).StudentId)}")).StatusCode);
     }
 }
+
+public class TurnOffEmailsLimitFactory() : TinyLimitFactory("TurnOffEmails", 2);
+
+// Email notifications step 5: the turn-off links work signed out, so they're counted per address. A token can't be
+// guessed (it's signed); the limit only stops a script keeping the database busy. Opening the page isn't counted.
+public class TurnOffEmailsLimitTests(TurnOffEmailsLimitFactory factory) : IClassFixture<TurnOffEmailsLimitFactory>
+{
+    [Fact]
+    public async Task PostingTurnOffLinksOverAndOver_IsStopped_ButOpeningThePageIsNot()
+    {
+        HttpClient visitor = factory.CreateBrowser();
+        var oneClick = new FormUrlEncodedContent(new Dictionary<string, string> { ["List-Unsubscribe"] = "One-Click" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await visitor.PostAsync("/emails/turn-off/one-click?token=forged", oneClick)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await visitor.PostAsync("/emails/turn-off/one-click?token=forged", oneClick)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await visitor.PostAsync("/emails/turn-off/one-click?token=forged", oneClick)).StatusCode);
+        // The page's own button shares the limit.
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await visitor.PostAsync("/emails/turn-off",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["_handler"] = "turn-off-emails", ["Input.Token"] = "forged" }))).StatusCode);
+
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await visitor.GetAsync("/emails/turn-off?token=forged")).StatusCode);
+        }
+    }
+}

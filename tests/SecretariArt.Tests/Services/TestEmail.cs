@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -21,7 +22,16 @@ public static class TestEmail
 
     // The bell and its emails (email notifications step 4), queuing to the outbox on the test's database.
     public static NotificationService Notifications(SecretariArtDbContext db, TimeProvider clock, string? publicUrl = PublicUrl) =>
-        new(db, clock, Outbox(db, clock), Settings(publicUrl));
+        new(db, clock, Outbox(db, clock), Settings(publicUrl), TurnOffTokens());
+
+    // The signed tokens in turn-off links (step 5), with keys that live as long as the test run: one set for every
+    // test, so a token made by one service reads in another, as in the app.
+    private static readonly EmailTurnOffTokens SharedTokens = new(new EphemeralDataProtectionProvider());
+
+    public static EmailTurnOffTokens TurnOffTokens() => SharedTokens;
+
+    // Which emails people get (step 5), on the test's database.
+    public static EmailPreferenceService Preferences(SecretariArtDbContext db, TimeProvider clock) => new(db, clock, TurnOffTokens());
 
     // The email layout's renderer, as the app has it; one for all tests (it keeps no state between renders).
     private static readonly EmailRenderer SharedRenderer = new(NullLoggerFactory.Instance);
