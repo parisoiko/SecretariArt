@@ -110,3 +110,23 @@ public class TurnOffEmailsViewModel
 {
     public string? Token { get; set; }
 }
+
+// The confirm page's form (email notifications step 9): the link's account, code and where to go after signing in
+// travel as hidden fields, with no messages (a missing or changed one is a link that doesn't work, which the page
+// says). The account's password proves the person pressing the button is the one who chose it (review, step 9).
+public class ConfirmEmailViewModel
+{
+    public string? UserId { get; set; }
+    public string? Code { get; set; }
+    public string? ReturnUrl { get; set; }
+
+    [Required(ErrorMessage = "Enter the password you chose for this account."), DataType(DataType.Password)]
+    public string Password { get; set; } = "";
+}
+
+// "Send the link again" (step 9).
+public class ResendConfirmationViewModel
+{
+    [Required(ErrorMessage = "Enter your email address."), EmailAddress(ErrorMessage = Messages.InvalidEmail)]
+    public string Email { get; set; } = "";
+}

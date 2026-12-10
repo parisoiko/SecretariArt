@@ -59,6 +59,12 @@
                                         Or open this address: <a class="sa-link" href="@link.Url" style="color: #0b5ed7;">@link.Url</a>
                                     </p>
                                 }
+                                @if (Content.OtherLink is { } other)
+                                {
+                                    <p style="@Paragraph">
+                                        @other.Lead: <a class="sa-link" href="@other.Url" style="color: #0b5ed7; word-break: break-all;">@other.Url</a>
+                                    </p>
+                                }
                                 @foreach (string paragraph in Content.After)
                                 {
                                     <p style="@Paragraph">@paragraph</p>

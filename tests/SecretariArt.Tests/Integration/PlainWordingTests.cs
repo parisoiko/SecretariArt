@@ -62,6 +62,7 @@ public partial class PlainWordingTests(SecretariArtFactory factory)
         int membership = factory.Query(db => db.Memberships.Single(m => m.UserId == newcomerId && m.OrganizationId == athens).Id);
         int request = factory.Query(db => db.Organizations.Single(o => o.Name == orgName).Id);
         await factory.CreateBrowser().SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = email });
+        await factory.AccountEmailsSentAsync();
         string resetLink = new Uri(Regex.Match(factory.Emails.To(email).Last().Body, @"http\S+/account/reset-password\S+").Value).PathAndQuery;
 
         Func<Task<string>> At(string url) => () => Task.FromResult(url);

@@ -2200,8 +2200,9 @@ return new EmailMessage(to, content.Subject, content.PlainText()) { HtmlBody = h
 ```
 `ParameterView.FromDictionary` is how you pass parameters by hand, the same job `Content="@x"` does in markup. The
 plain-text part comes from `content.PlainText()`, so both parts read the same fields. `IEmailOutbox.QueueAsync`
-(`Services/EmailOutbox.cs`) renders and then queues; the removal notice (`MembershipService.RemoveAsync`) and the
-password reset (`PasswordResetService.SendLinkAsync`) both use it.
+(`Services/EmailOutbox.cs`) renders and then queues; the removal notice (`MembershipService.RemoveAsync`) uses it.
+The account emails (password reset, confirmation, "you already have an account") are rendered the same way by
+`AccountEmailSender` (`Services/AccountEmails.cs`), in a background service since email notifications step 9.
 
 **Encoding, and why the renderer has its own provider.** As on our pages, `@Content.Greeting` is HTML-encoded, so a
 school called `<b>Athens</b>` shows those characters rather than bold text. But the default encoder also writes every

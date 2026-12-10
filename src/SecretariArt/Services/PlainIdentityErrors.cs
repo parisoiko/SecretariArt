@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Identity;
 
 namespace SecretariArt.Services;
 
-// Identity's errors in our own words (milestone 8). The pages put the field-specific ones under their field (a taken
-// email under Email, a password rule under Password, a wrong current password under Current password) and join the
-// password rules into one sentence (PasswordRules); this wording is what shows if one ever reaches a page by itself.
+// Identity's errors in our own words (milestone 8). The pages put the field-specific ones under their field (a password
+// rule under Password, a wrong current password under Current password) and join the password rules into one sentence
+// (PasswordRules); this wording is what shows if one ever reaches a page by itself. Register never shows the "already
+// an account" ones (step 9: a taken address answers like a new one and gets an email instead); they keep plain words
+// in case another page ever reports them.
 // Roles, logins and recovery codes are never shown to anyone, but get plain words too, so no default can leak.
 public class PlainIdentityErrors : IdentityErrorDescriber
 {

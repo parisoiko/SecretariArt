@@ -76,8 +76,40 @@ public class SecretariArtFactory : WebApplicationFactory<Program>
 
     protected virtual bool CaptureEmails => true;
 
-    public HttpClient CreateBrowser(bool followRedirects = true) =>
-        CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = followRedirects });
+    // Whether Emails holds what the app sends (false: SMTP, or a sender a test put in place).
+    public bool CapturesEmails => CaptureEmails;
+
+    public HttpClient CreateBrowser(bool followRedirects = true)
+    {
+        HttpClient browser = CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = followRedirects });
+        // RegisterNewUserAsync needs the app behind the browser, to read the confirmation email.
+        BrowserExtensions.Apps.AddOrUpdate(browser, this);
+        return browser;
+    }
+
+    // Step 9: account emails (password reset, confirmation, "you already have an account") leave after the page has
+    // answered, from an in-memory queue. Waits until the queue has sent everything (or given up on it).
+    public async Task AccountEmailsSentAsync()
+    {
+        var queue = Services.GetRequiredService<AccountEmailQueue>();
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (queue.Pending > 0)
+        {
+            Assert.True(waited.Elapsed < TimeSpan.FromSeconds(20), "The account email queue didn't empty in 20 seconds.");
+            await Task.Delay(10);
+        }
+    }
+
+    // A confirmation link for the account with this address, as its email would carry it (for apps whose emails the
+    // tests can't read: SMTP, a failing sender).
+    public async Task<string> ConfirmationLinkAsync(string email)
+    {
+        using IServiceScope scope = Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<Models.ApplicationUser>>();
+        Models.ApplicationUser user = (await users.FindByEmailAsync(email))!;
+        string token = await users.GenerateEmailConfirmationTokenAsync(user);
+        return $"/account/confirm-email?userId={Uri.EscapeDataString(user.Id)}&code={PasswordResetService.EncodeCode(token)}";
+    }
 
     public T Query<T>(Func<SecretariArtDbContext, T> query)
     {
@@ -169,9 +201,15 @@ public static class BrowserExtensions
     public static Task<HttpResponseMessage> SignInAsync(this HttpClient client, string email, string password = DbInitializer.DemoPassword) =>
         client.SubmitFormAsync("/account/login", "/account/login", new() { ["Input.Email"] = email, ["Input.Password"] = password });
 
-    // Registers a brand-new user (and signs them in). Returns their email.
+    // The app behind each browser (SecretariArtFactory.CreateBrowser).
+    internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<HttpClient, SecretariArtFactory> Apps = new();
+
+    // Registers a brand-new user, confirms their address through the real confirm page with the link from their
+    // confirmation email (step 9), and signs them in. Returns their email. The confirmation email is taken out of the
+    // captured ones, so a test counts only the emails it is about.
     public static async Task<string> RegisterNewUserAsync(this HttpClient client, string firstName = "Anna")
     {
+        Assert.True(Apps.TryGetValue(client, out SecretariArtFactory? app), "Register with a browser from SecretariArtFactory.CreateBrowser.");
         string email = $"{firstName.ToLowerInvariant()}.{Guid.NewGuid():N}@test.example";
         HttpResponseMessage response = await client.SubmitFormAsync("/account/register", "/account/register", new()
         {
@@ -182,9 +220,46 @@ public static class BrowserExtensions
             ["Input.Password"] = DbInitializer.DemoPassword,
             ["Input.ConfirmPassword"] = DbInitializer.DemoPassword,
         });
+        Assert.Contains("Check your email", await response.Content.ReadAsStringAsync());
+
+        await app!.AccountEmailsSentAsync();
+        string link;
+        if (app.CapturesEmails)
+        {
+            EmailMessage confirmation = Assert.Single(app.Emails.To(email), m => m.Subject == "Confirm your email address for SecretariArt");
+            app.Emails.Remove(confirmation);
+            link = ConfirmationLink(confirmation);
+        }
+        else
+        {
+            link = await app.ConfirmationLinkAsync(email);
+        }
+        await client.ConfirmAsync(link);
+
         // A new account belongs to no organisation yet: the welcome page.
-        Assert.Contains($"Welcome, {firstName}", await response.Content.ReadAsStringAsync());
+        Assert.Contains($"Welcome, {firstName}", await (await client.SignInAsync(email)).Content.ReadAsStringAsync());
         return email;
+    }
+
+    // The confirm page's address in a confirmation email (path and query).
+    public static string ConfirmationLink(EmailMessage message) =>
+        new Uri(WebUtility.HtmlDecode(Regex.Match(message.Body, @"http\S+/account/confirm-email\S+").Value)).PathAndQuery;
+
+    // Opens a confirmation link and presses its button, as a person would. Returns the page after the redirect.
+    // formPage: where to take the anti-forgery token from when the link's own page shows no button (an expired or
+    // broken link, one already used): the post is then a crafted one, with the link's fields. password: the account's,
+    // which the button asks for (review, step 9).
+    public static Task<HttpResponseMessage> ConfirmAsync(this HttpClient client, string link, string? formPage = null, string password = DbInitializer.DemoPassword)
+    {
+        var query = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(new Uri("http://localhost" + link).Query);
+        return client.SubmitFormAsync(formPage ?? link, link, new()
+        {
+            ["_handler"] = "confirm-email",
+            ["Input.UserId"] = query.GetValueOrDefault("userId").ToString(),
+            ["Input.Code"] = query.GetValueOrDefault("code").ToString(),
+            ["Input.ReturnUrl"] = query.GetValueOrDefault("returnUrl").ToString(),
+            ["Input.Password"] = password,
+        });
     }
 }
 
@@ -206,6 +281,11 @@ public class CapturedEmails : IEmailSender
     public List<EmailMessage> All
     {
         get { lock (_sent) return [.. _sent]; }
+    }
+
+    public void Remove(EmailMessage message)
+    {
+        lock (_sent) _sent.Remove(message);
     }
 
     public void Clear()

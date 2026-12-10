@@ -20,6 +20,7 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         HttpClient visitor = factory.CreateBrowser();
         HttpResponseMessage sent = await visitor.SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = email });
         Assert.Contains("Check your email", await sent.Content.ReadAsStringAsync());
+        await factory.AccountEmailsSentAsync();
 
         EmailMessage message = Assert.Single(factory.Emails.To(email));
         string link = ResetLink(message);
@@ -65,6 +66,7 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
             .SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = email });
 
         Assert.Contains("Check your email", await sent.Content.ReadAsStringAsync());
+        await factory.AccountEmailsSentAsync();
         Assert.Empty(factory.Emails.To(email));
     }
 
@@ -92,6 +94,7 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         Assert.Contains("Too many failed attempts", await (await factory.CreateBrowser().SignInAsync(email)).Content.ReadAsStringAsync());
 
         await factory.CreateBrowser().SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = email });
+        await factory.AccountEmailsSentAsync();
         string link = ResetLink(factory.Emails.To(email).Last());
         await factory.CreateBrowser().SubmitFormAsync(link, "/account/reset-password", ResetFields(link, NewPassword));
 
@@ -228,6 +231,7 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
     {
         string email = await factory.CreateBrowser().RegisterNewUserAsync("Weakreset");
         await factory.CreateBrowser().SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = email });
+        await factory.AccountEmailsSentAsync();
         string link = ResetLink(Assert.Single(factory.Emails.To(email)));
         HttpClient visitor = factory.CreateBrowser();
 

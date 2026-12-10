@@ -27,16 +27,32 @@ public static class ServiceCollectionExtensions
                 PasswordRules.Apply(options.Password);
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(10);
+                // Email notifications step 9 (owner, Q5 A): nobody signs in before proving the address is theirs, so a
+                // school's emails never go to a stranger because of a typo. Confirmation links come from our own
+                // provider (EmailConfirmationTokens: 24 hours, and it can tell an old link from a broken one).
+                options.SignIn.RequireConfirmedEmail = true;
+                options.Tokens.EmailConfirmationTokenProvider = EmailConfirmationTokens.ProviderName;
             })
             .AddEntityFrameworkStores<SecretariArtDbContext>()
             .AddClaimsPrincipalFactory<AppClaimsPrincipalFactory>()
             // Identity's messages in our own words (milestone 8).
             .AddErrorDescriber<PlainIdentityErrors>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<EmailConfirmationTokens>(EmailConfirmationTokens.ProviderName);
 
         // A password-reset link works for two hours (the default is a day): long enough to find the email, short
         // enough that an old message in someone's inbox is no use to whoever reads it later.
         services.Configure<DataProtectionTokenProviderOptions>(options => options.TokenLifespan = TimeSpan.FromHours(2));
+
+        // A signed-in browser's cookie is checked against the account's security stamp every 2 minutes (the default is
+        // 30): a password reset then signs out every other session within minutes (review, step 9: whoever started an
+        // account with someone else's address loses it as soon as the owner chooses a new password). The app's clock,
+        // so tests can move it.
+        services.AddOptions<SecurityStampValidatorOptions>().Configure<TimeProvider>((options, clock) =>
+        {
+            options.ValidationInterval = TimeSpan.FromMinutes(2);
+            options.TimeProvider = clock;
+        });
 
         services.ConfigureApplicationCookie(options =>
         {
@@ -100,7 +116,14 @@ public static class ServiceCollectionExtensions
         // Which emails each person gets, and the signed links in emails that turn one kind off (step 5).
         services.AddSingleton<EmailTurnOffTokens>();
         services.AddScoped<IEmailPreferenceService, EmailPreferenceService>();
+        // Account emails with a one-use link (password reset, confirmation, "you already have an account", step 9):
+        // queued in memory by the page and sent after it has answered, so how long a page takes can't tell whether an
+        // address has an account (AccountEmailQueue).
+        services.AddSingleton<AccountEmailQueue>();
+        services.AddScoped<AccountEmailSender>();
+        services.AddHostedService<AccountEmailWorker>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();
+        services.AddScoped<IRegistrationService, RegistrationService>();
         services.AddScoped<FlashMessageService>();
 
         services.AddHttpContextAccessor();

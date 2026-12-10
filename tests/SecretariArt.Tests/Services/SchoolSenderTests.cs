@@ -54,7 +54,7 @@ public sealed class SchoolSenderTests : IDisposable
     private ApplicationUser AddUser(string name)
     {
         string email = $"{name.ToLowerInvariant()}@test.example";
-        var user = new ApplicationUser { UserName = email, Email = email, FirstName = name, LastName = "Test" };
+        var user = new ApplicationUser { EmailConfirmed = true, UserName = email, Email = email, FirstName = name, LastName = "Test" };
         _db.Users.Add(user);
         _db.SaveChanges();
         return user;

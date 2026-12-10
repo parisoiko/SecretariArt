@@ -20,7 +20,7 @@ public class AccountTests(SecretariArtFactory factory)
     }
 
     [Fact]
-    public async Task Register_CreatesTheAccountAndSignsIn()
+    public async Task Register_CreatesTheAccount_WhichSignsInOnceConfirmed()
     {
         HttpClient browser = factory.CreateBrowser();
         string email = await browser.RegisterNewUserAsync("Ioanna");
@@ -49,8 +49,10 @@ public class AccountTests(SecretariArtFactory factory)
         Assert.Contains(expectedError, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
     }
 
+    // Step 9 (owner, Q5 A): a taken address no longer says so on the page (it gets "you already have an account" by
+    // email instead, EmailConfirmationTests); the form answers "Check your email", as for any new address.
     [Fact]
-    public async Task Register_RejectsAnEmailThatIsAlreadyUsed()
+    public async Task Register_WithAnEmailThatIsAlreadyUsed_SaysNothingAboutIt()
     {
         HttpResponseMessage response = await factory.CreateBrowser().SubmitFormAsync("/account/register", "/account/register", new()
         {
@@ -58,10 +60,12 @@ public class AccountTests(SecretariArtFactory factory)
             ["Input.PhoneNumber"] = "+30 690 000 0000", ["Input.Password"] = DbInitializer.DemoPassword, ["Input.ConfirmPassword"] = DbInitializer.DemoPassword,
         });
 
-        string page = await response.Content.ReadAsStringAsync();
-        Assert.Contains("There&#x27;s already an account with this email.", page);
-        Assert.Contains("Sign in instead", page);
-        Assert.Contains("account/login?email=eleni%40demo.secretariart.app", page);
+        string page = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Assert.Contains("Check your email", page);
+        Assert.DoesNotContain("already an account", page);
+        Assert.DoesNotContain("Sign in instead", page);
+        await factory.AccountEmailsSentAsync();
+        Assert.Equal("Eleni", factory.Query(db => db.Users.Single(u => u.Email == "eleni@demo.secretariart.app").FirstName));
     }
 
     // QA B15: every rule the password breaks, in one sentence under Password, at the first try (not the length first and
@@ -148,13 +152,21 @@ public class AccountTests(SecretariArtFactory factory)
         });
         Assert.Equal("http://localhost/", signedIn.Headers.Location?.ToString());
 
+        // Registering signs nobody in (step 9): the address the confirmation email takes them to, and from there sign in,
+        // drops the returnUrl.
         HttpClient newcomer = factory.CreateBrowser(followRedirects: false);
+        string email = $"petra.{Guid.NewGuid():N}@test.example";
         HttpResponseMessage registered = await newcomer.SubmitFormAsync("/account/register", $"/account/register?returnUrl={returnUrl}", new()
         {
-            ["Input.FirstName"] = "Petra", ["Input.LastName"] = "Tester", ["Input.Email"] = $"petra.{Guid.NewGuid():N}@test.example",
+            ["Input.FirstName"] = "Petra", ["Input.LastName"] = "Tester", ["Input.Email"] = email,
             ["Input.PhoneNumber"] = "+30 690 000 0000", ["Input.Password"] = DbInitializer.DemoPassword, ["Input.ConfirmPassword"] = DbInitializer.DemoPassword,
         });
-        Assert.Equal("http://localhost/", registered.Headers.Location?.ToString());
+        Assert.Equal(HttpStatusCode.OK, registered.StatusCode);
+        await factory.AccountEmailsSentAsync();
+        string link = BrowserExtensions.ConfirmationLink(Assert.Single(factory.Emails.To(email)));
+        Assert.DoesNotContain("returnUrl", link);
+        HttpResponseMessage confirmed = await newcomer.ConfirmAsync(link);
+        Assert.Equal("http://localhost/account/login", confirmed.Headers.Location?.ToString());
     }
 
     // Blazor's InputText writes a field's value into the page, password fields included: the account pages clear the

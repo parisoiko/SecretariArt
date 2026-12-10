@@ -77,7 +77,7 @@ public sealed class PaymentServiceTests : IDisposable
 
     private ApplicationUser AddUser(string name)
     {
-        var user = new ApplicationUser { UserName = $"{name}@test.example", Email = $"{name}@test.example", FirstName = name, LastName = "Test" };
+        var user = new ApplicationUser { EmailConfirmed = true, UserName = $"{name}@test.example", Email = $"{name}@test.example", FirstName = name, LastName = "Test" };
         _db.Users.Add(user);
         _db.SaveChanges();
         return user;

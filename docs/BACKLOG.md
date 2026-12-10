@@ -1,7 +1,7 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 10 Dec 2026 (email notifications steps 1–8 done).
+records them. Updated 10 Dec 2026 (email notifications steps 1–9 done).
 
 ## Now
 - **Milestone: email notifications.** Before it, only two things were emailed: a password reset and "you were removed"
@@ -39,7 +39,16 @@ records them. Updated 10 Dec 2026 (email notifications steps 1–8 done).
     owner to confirm (following the security auditor):** changing the office email tells the school's other admins
     (bell and email, can't be turned off, past the daily limit) and sends the old address a short note; names that
     could pass for a website or for SecretariArt are flagged on the platform approval page, not refused.
-    **Next: step 9 (email confirmation), which must land before going live.**
+    Step 9 (email confirmation, owner's Q5 A): nobody signs in before confirming their address; Register always
+    answers "Check your email" (a taken address gets an email instead: "you already have an account", or a "choose a
+    password" link if it was never confirmed); the confirm page acts only on its button and asks for the account's
+    password, so a stranger who registered your address first can't have you confirm it for them; a password reset
+    confirms too; account emails leave after the page answers, one of each kind per address every 5 minutes; only
+    confirmed addresses get notification emails; existing accounts were marked confirmed.
+    **Question for the owner:** Sign in's lockout message ("Too many failed attempts…") still tells anyone who tries
+    five wrong passwords that the address has an account (kept by the owner on 3 Dec). Keep it as it is, or revisit it
+    now that real emails could tell the account's owner instead?
+    **Next: step 10 (QA run and docs for the milestone).**
     Technical defaults (SMTP via MailKit, outbox, `.eml` pickup kept for dev/tests/QA, plain text + HTML,
     preferences per person) are in the plan.
   - Owner's decisions (9 Dec, Q1–Q6 all A): email everything about yourself, bell-only for notices about others;
@@ -59,6 +68,9 @@ records them. Updated 10 Dec 2026 (email notifications steps 1–8 done).
 - **Membership history**: every removal and re-join listed for a person, rather than only who is removed now. Today
   each role is one row that a re-join re-opens, so Members' Removed list shows the latest state, not a log. Source:
   QA 8 Dec (B6 probes), owner's decision.
+- **Cleaning up never-confirmed accounts**: an account whose address was never confirmed stays for good, holding the
+  address (its owner can still take it back with Forgot password). Removing them after some days, perhaps with a
+  reminder first, keeps mistyped and abandoned sign-ups out of the database. Source: email notifications step 9 (10 Dec).
 - **Calendar export (iCal)**: teachers and students see their classes in their phone's calendar.
 - **Greek alongside English**: most staff and families at a Greek school work in Greek. (Milestone 8 gathers our
   messages in one wording; that makes a later translation easier, but isn't its aim.)

@@ -82,7 +82,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
 
     private static ApplicationUser AddUser(SecretariArtDbContext db, string name)
     {
-        var user = new ApplicationUser { UserName = $"{name}@test.example", Email = $"{name}@test.example", FirstName = name, LastName = "Test" };
+        var user = new ApplicationUser { EmailConfirmed = true, UserName = $"{name}@test.example", Email = $"{name}@test.example", FirstName = name, LastName = "Test" };
         db.Users.Add(user);
         db.SaveChanges();
         return user;

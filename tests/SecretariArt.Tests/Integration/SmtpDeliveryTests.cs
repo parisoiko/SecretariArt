@@ -42,7 +42,9 @@ public sealed class SmtpDeliveryTests
             .SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = email });
 
         Assert.Contains("Check your email", await sent.Content.ReadAsStringAsync());
-        SmtpStub.Delivery delivery = Assert.Single(server.Received);
+        await factory.AccountEmailsSentAsync();
+        // The one after registering's confirmation email.
+        SmtpStub.Delivery delivery = server.Received.Last();
         Assert.Equal([email], delivery.Recipients);
         MimeMessage message = MimeMessage.Load(new MemoryStream(Encoding.UTF8.GetBytes(delivery.Data)));
         Assert.Equal("Reset your SecretariArt password", message.Subject);
@@ -66,13 +68,15 @@ public sealed class SmtpDeliveryTests
         using var factory = new FailingFactory(failing);
         string known = await factory.CreateBrowser().RegisterNewUserAsync("Rena");
         string unknown = $"rena.{Guid.NewGuid():N}@test.example";
+        int before = failing.Attempts;  // registering's confirmation email
 
         HttpResponseMessage failed = await factory.CreateBrowser()
             .SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = known });
         HttpResponseMessage nobody = await factory.CreateBrowser()
             .SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = unknown });
 
-        Assert.Equal(1, failing.Attempts);
+        await factory.AccountEmailsSentAsync();
+        Assert.Equal(before + 1, failing.Attempts);
         Assert.Equal(nobody.StatusCode, failed.StatusCode);
         Assert.Equal(Normalise(await nobody.Content.ReadAsStringAsync()), Normalise(await failed.Content.ReadAsStringAsync()));
         Assert.Contains("Check your email", await failed.Content.ReadAsStringAsync());
@@ -90,6 +94,8 @@ public sealed class SmtpDeliveryTests
 
     private sealed class FailingFactory(IEmailSender sender) : SecretariArtFactory
     {
+        protected override bool CaptureEmails => false;
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);

@@ -23,7 +23,8 @@ public class EmailWorker(IServiceScopeFactory scopes, IConfiguration configurati
             {
                 await RunOnceAsync(stoppingToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            // Anything but the app stopping: a mail server's timeout is an OperationCanceledException too.
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "Sending queued emails failed; trying again in a minute.");
             }

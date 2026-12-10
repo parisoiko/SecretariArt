@@ -7,10 +7,29 @@
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
 @inject UserManager<ApplicationUser> Users
-@inject SignInManager<ApplicationUser> SignIn
+@inject IRegistrationService Registration
 @inject NavigationManager Navigation
 
-@* Create an account. Replaces AccountController.Register (GET and POST) and Views/Account/Register.cshtml. *@
+@*
+    Create an account. Replaces AccountController.Register (GET and POST) and Views/Account/Register.cshtml.
+    Step 9 (owner, Q5 A): the account can't be used until its address is confirmed, and the page answers "Check your
+    email" whether or not the address already has an account (that one gets a "you already have an account" email
+    instead), so the form no longer tells anyone who has an account.
+*@
+
+@if (sentTo != null)
+{
+    <PageTitle>Check your email · SecretariArt</PageTitle>
+
+    <h2>Check your email</h2>
+    <p>We've sent a link to <strong><EmailText Value="@sentTo" /></strong>. Open it within 24 hours to confirm your
+       email address, then sign in.</p>
+    <p class="text-muted">Nothing arrived? Check your spam folder, or
+       <a href="@WithReturnUrl($"account/resend-confirmation?email={Uri.EscapeDataString(sentTo)}")">send the link again</a>.</p>
+
+    <a class="btn btn-primary w-100 mt-2" href="@WithReturnUrl($"account/login?email={Uri.EscapeDataString(sentTo)}")">Go to sign in</a>
+    return;
+}
 
 <PageTitle>Create your account · SecretariArt</PageTitle>
 
@@ -18,7 +37,7 @@
 <p class="text-muted">One account for every school you work or study at.</p>
 
 @* EditContext instead of Model: the page keeps the form's state itself, so it can add the errors Identity reports
-   (an email already taken, a password rule) next to their fields. *@
+   (a password rule, an address it can't use) next to their fields. A taken address is no error here (step 9). *@
 <EditForm EditContext="editContext" FormName="register" OnValidSubmit="RegisterAsync" OnInvalidSubmit="ForgetPasswords" method="post" novalidate>
     <DataAnnotationsValidator />
     @* Identity's errors that belong to no field (an email or password rule goes under its field). *@
@@ -39,13 +58,6 @@
             <label for="email" class="form-label">Email</label>
             <InputText id="email" aria-describedby="email-error" @bind-Value="Input!.Email" class="form-control" autocomplete="email" />
             <FieldMessage For="() => Input!.Email" Id="email-error" />
-            @if (emailTaken)
-            {
-                @* Keeps the person moving: they most likely already have an account. *@
-                <div class="small mt-1">
-                    <a href="@SignInInsteadLink">Sign in instead</a>
-                </div>
-            }
         </div>
         <div class="col-12">
             <label for="phone" class="form-label">Phone number</label>
@@ -82,9 +94,8 @@
     // Messages the page adds itself, next to those of DataAnnotationsValidator (which keeps its own store).
     private ValidationMessageStore serverErrors = default!;
     private string? problem;
-    private bool emailTaken;
-
-    private string SignInInsteadLink => WithReturnUrl($"account/login?email={Uri.EscapeDataString(Input!.Email)}");
+    // Set once the account is made (or the address was found taken): the page then shows "Check your email".
+    private string? sentTo;
 
     protected override void OnInitialized()
     {
@@ -108,31 +119,22 @@
             PhoneNumber = Input.PhoneNumber.Trim(),
         };
 
-        IdentityResult result = await Users.CreateAsync(user, Input.Password);
+        // The confirmation email (or "you already have an account") leaves after this page has answered.
+        IdentityResult result = await Registration.RegisterAsync(user, Input.Password, Navigation.BaseUri, LocalUrls.IsLocal(ReturnUrl) ? ReturnUrl : null);
         if (result.Succeeded)
         {
-            await SignIn.SignInAsync(user, isPersistent: false);
-            Navigation.NavigateTo(LocalUrls.OrHome(ReturnUrl));
+            sentTo = user.Email;
+            ForgetPasswords();
             return;
         }
 
-        // The user name is the email, so both duplicate errors mean the same thing: report it once, plainly, with a
-        // way to sign in. (This does tell people the email has an account; hiding that would need confirmation
-        // emails, which the app doesn't send yet. A deliberate choice, see the QA report, F8.) The words are
-        // PlainIdentityErrors'.
-        IdentityError? taken = result.Errors.FirstOrDefault(e => e.Code is "DuplicateEmail" or "DuplicateUserName");
-        if (taken != null)
-        {
-            serverErrors.Add(() => Input.Email, taken.Description);
-            emailTaken = true;
-        }
         // The form's model checks the password rules already ([PasswordRules]); should Identity still refuse one,
         // every failing rule goes under Password as one sentence.
         if (PasswordRules.Message(result.Errors, Users.Options.Password) is string password)
         {
             serverErrors.Add(() => Input.Password, password);
         }
-        foreach (IdentityError error in result.Errors.Where(e => e.Code is not ("DuplicateEmail" or "DuplicateUserName") && !PasswordRules.IsRule(e)))
+        foreach (IdentityError error in result.Errors.Where(e => !PasswordRules.IsRule(e)))
         {
             // Both say the same (the user name is the email): once is enough.
             if (error.Code is "InvalidEmail" or "InvalidUserName")

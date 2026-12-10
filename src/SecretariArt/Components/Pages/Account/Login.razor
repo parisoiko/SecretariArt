@@ -7,6 +7,7 @@
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
 @inject SignInManager<ApplicationUser> SignIn
+@inject IRegistrationService Registration
 @inject NavigationManager Navigation
 
 @* Sign in. Replaces AccountController.Login (GET and POST) and Views/Account/Login.cshtml. *@
@@ -21,6 +22,10 @@
     <DataAnnotationsValidator />
     @* The form's alert: the cursor goes to it (site.js), so a screen reader reads it at once (milestone 8). *@
     <FormAlert Message="@problem" />
+    @if (notConfirmed)
+    {
+        <p><a href="@WithReturnUrl($"account/resend-confirmation?email={Uri.EscapeDataString(Input!.Email.Trim())}")">Send the link again</a></p>
+    }
 
     <div class="mb-3">
         <label for="email" class="form-label">Email</label>
@@ -52,12 +57,13 @@
 
     [SupplyParameterFromForm] private LoginViewModel? Input { get; set; }
 
-    // Where to go after signing in (set when a page sent the visitor here), and the email when arriving from
-    // "Sign in instead" on the registration form.
+    // Where to go after signing in (set when a page sent the visitor here), and the email when arriving from a link
+    // that knows it (Forgot password, "Check your email", the confirm page, an account email).
     [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
     [SupplyParameterFromQuery(Name = "email")] private string? EmailFromLink { get; set; }
 
     private string? problem;
+    private bool notConfirmed;
 
     protected override void OnInitialized()
     {
@@ -80,8 +86,18 @@
             return;
         }
 
-        // One message for unknown email and wrong password, so the form doesn't reveal who has an account.
-        problem = result.IsLockedOut ? "Too many failed attempts. Try again in a few minutes." : "Wrong email or password.";
+        // One message for unknown email and wrong password, so the form doesn't reveal who has an account (and an
+        // unknown one takes as long to answer: RegistrationService). An account whose address isn't confirmed yet
+        // (step 9): only someone who typed its right password is told to confirm (and offered the link again). The
+        // lockout message stays (NOTES, section 7).
+        SignInRefusal refusal = await Registration.WhyRefusedAsync(Input.Email, Input.Password, result);
+        notConfirmed = refusal == SignInRefusal.NotConfirmed;
+        problem = refusal switch
+        {
+            SignInRefusal.LockedOut => "Too many failed attempts. Try again in a few minutes.",
+            SignInRefusal.NotConfirmed => "Confirm your email address first: open the link we sent you when you created your account.",
+            _ => "Wrong email or password.",
+        };
         ForgetPassword();
     }
 
@@ -89,5 +105,5 @@
     private void ForgetPassword() => Input!.Password = "";
 
     private string WithReturnUrl(string path) =>
-        string.IsNullOrEmpty(ReturnUrl) ? path : $"{path}?returnUrl={Uri.EscapeDataString(ReturnUrl)}";
+        string.IsNullOrEmpty(ReturnUrl) ? path : $"{path}{(path.Contains('?') ? '&' : '?')}returnUrl={Uri.EscapeDataString(ReturnUrl)}";
 }

@@ -76,8 +76,10 @@ public class NotificationService(
         // Step 5 (owner, Q3 A): someone who turned this kind off gets the bell above but no email. Only for kinds
         // that can be turned off: a stored row for any other kind (there should be none) changes nothing.
         bool canTurnOff = how.Setting.CanTurnOff;
+        // Step 9 (technical default 11): only an address its owner has confirmed gets notification emails; the bell
+        // above is there either way.
         var recipients = await db.Users.AsNoTracking()
-            .Where(u => people.Contains(u.Id) && u.Email != null && u.Email != "")
+            .Where(u => people.Contains(u.Id) && u.Email != null && u.Email != "" && u.EmailConfirmed)
             .Where(u => !canTurnOff || !db.EmailPreferences.Any(p => p.UserId == u.Id && p.Kind == kind))
             .Select(u => new { u.Id, u.Email, u.FirstName }).ToListAsync();
         if (recipients.Count == 0)

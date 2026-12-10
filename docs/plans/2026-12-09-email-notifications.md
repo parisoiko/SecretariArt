@@ -197,7 +197,7 @@ diff.
    addresses in organisation names on the platform admin's approval page (to decide in this step); and never put an
    unchecked school name in From or Reply-To. The display name is cleaned as a header value, and the Reply-To address
    is only the office email an admin entered and the app validated, never anything taken from the name.
-9. **Email confirmation** (Q5). Identity `RequireConfirmedAccount`; Register always answers "We've sent a link to …"
+9. **Email confirmation** (Done 11 Dec; confirm button needs the password, a reset confirms, account emails via the in-memory queue, one per kind per address every 5 minutes.) (Q5). Identity `RequireConfirmedAccount`; Register always answers "We've sent a link to …"
    (a taken address gets a "you already have an account: sign in or reset your password" email instead); confirm page
    (signed, one use); "send the link again" (rate-limited); sign-in for an unconfirmed account says so and offers the
    link. Existing accounts are set confirmed by the migration (there are no real users yet; demo and QA accounts are

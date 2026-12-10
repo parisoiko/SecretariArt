@@ -21,15 +21,26 @@ Read `CLAUDE.md` for the domain rules. They define what "correct" means here.
 - Record **every** account, organisation, invite code and membership (with its status) in `qa/reports/ledger.md`.
   Read the ledger first when you start: if it exists, carry on from where the last run stopped and don't
   recreate anything.
+- **Every new account must confirm its email before it can sign in** (since email notifications step 9). Wherever a
+  round says "register", do all of this before carrying on: Register → the page says "Check your email" (you are
+  **not** signed in) → within a few seconds a new `.eml` addressed to that account appears in `qa/reports/mail/`,
+  subject "Confirm your email address for SecretariArt" → open its "Confirm my email address" link in the browser →
+  type the account's password (`QaTest!2026`) and press **Confirm my email address** → the sign-in page says "Your
+  email address is confirmed. Sign in to start." → sign in. Note "confirmed" beside the account in the ledger. Accounts
+  made before step 9 are already confirmed. Registering an address that already has an account doesn't make a new
+  one or say so: the page reads the same and the address gets an email instead (round 48).
+- Account emails (confirmation, password reset, "you already have an account") go **at most once per kind per address
+  every 5 minutes**: asking again sooner sends nothing new. That's intended, not a finding.
 - To switch user, sign out and sign in as the other person. The browser profile is isolated, so it only holds one
   session at a time.
 
 ## Rounds (in order; continue with the next one if the ledger shows earlier rounds are done)
-1. **Organisations.** Register `admin-1` and request an organisation (for example "Thessaloniki Conservatoire").
+1. **Organisations.** Register `admin-1` (and confirm it, as under "Identities") and request an organisation (for example "Thessaloniki Conservatoire").
    Register `admin-2` and request a second one. Sign in as the platform admin: approve the first and reject the
    second. Check that each requester sees the right outcome and that `admin-1` now has the admin pages.
-2. **Joining.** As `admin-1`, find the invite code. Register 3 teachers and 5 students. Half join by entering the
-   code and half through the `/join/{code}` link. Approve most of them, reject one teacher and one student, and
+2. **Joining.** As `admin-1`, find the invite code. Register 3 teachers and 5 students, confirming each. Half join by
+   entering the code and half through the `/join/{code}` link (the confirmation link keeps where they were going:
+   after confirming and signing in they land on the join page). Approve most of them, reject one teacher and one student, and
    leave one pending. Regenerate the invite code: the old code should no longer work and the new one should.
 3. **Several roles.** `multi-1` is a teacher in organisation A and a student in organisation B. `multi-2` holds
    two roles in the same organisation. For each of them, check the navigation, Home, Schedule and Payments pages.
@@ -296,7 +307,8 @@ student, or moving them to another group, cancels their upcoming check-ins in th
 ### Milestone 6: polish (rounds 24–27)
 New: **My account** (account menu → My account, `/account/profile`) to change your name, phone and password; **Forgot your
 password?** on the sign-in page. The QA app doesn't send email: each message is saved as an `.eml` text file in
-`qa/reports/mail/` (newest last by name). Read it with the Read tool to get the reset link. Those mail files (the `.eml`
+`qa/reports/mail/` (newest last by name). Read it with the Read tool to get the reset link (or, since step 9, a
+confirmation link). Those mail files (the `.eml`
 and the `.html` beside it, see "Future milestones") are the only files you may read outside the browser. Also new: security headers (a Content Security Policy), accessibility fixes, emails that wrap at "@"
 and "." on narrow screens, and a refused draft that names the deleted group.
 
@@ -309,8 +321,10 @@ and "." on narrow screens, and a refused draft that names the deleted group.
     Put every changed password and name in the ledger (Accounts table).
 25. **Forgot password.** For a QA account:
     - ask for a link from the sign-in page; the confirmation page reads the same for an unknown email (and no `.eml` file
-      appears for it);
+      appears for it). Since step 9 the email is sent a moment after the page answers: wait a few seconds for it;
     - open the link from the newest `.eml` file: set a new password, then sign in with it;
+    - asking again for the same address within 5 minutes sends no second email (see "Identities"); the first link
+      still works;
     - the same link a second time: refused, with a way to ask for a new one;
     - an edited link (change a few characters of `code=`) is refused; an expired one can't be tested (2 hours);
     - lock an account with 5 wrong passwords, then reset its password: it can sign in straight away;
@@ -344,10 +358,13 @@ and links swap the page in place (the address changes a moment before the conten
 
 28. **Signed-out pages.** Sign in: wrong password ("Wrong email or password."), 5 wrong tries lock the account ("Too
     many failed attempts"), "Keep me signed in". Register: every field empty, a bad phone, a short password, mismatched
-    passwords, an email already used ("Sign in instead" pre-fills the email). Forgot and reset password as in round 25,
-    quickly. A `/join/{code}` link while signed out → register → you land on the join page for that code. Error pages:
+    passwords, an email already used (since step 9: **no** error and no "Sign in instead"; the page says "Check your
+    email" exactly as for a new address, and that address gets "You already have a SecretariArt account"; round 48).
+    Forgot and reset password as in round 25, quickly. A `/join/{code}` link while signed out → register → "Check your
+    email" → the confirmation link from the `.eml` → enter the password and confirm → sign in → you land on the join
+    page for that code. Error pages:
     a made-up address while signed out and signed in, and another organisation's admin page (no access).
-29. **Personal pages.** Home as a new account (the welcome), an admin with join requests waiting (approve one from
+29. **Personal pages.** Home as a new account, once confirmed (the welcome), an admin with join requests waiting (approve one from
     "Needs your attention": the message shows on Home), a teacher, a student, and `multi-1`. Notifications: the bell
     shows the count on other pages and none on Notifications itself. Payments as two students with charges (overdue
     in red, due soon, paid). My account: change details (the menu shows the new name), then a password change refused
@@ -588,7 +605,7 @@ To check a field, use `browser_evaluate` as in those probes: `aria-invalid` is `
       "Invalid token", "Incorrect password", or a field's code name (`CurrentPassword`, `Capacity`, `Input.…`).
       Finding any of them is a finding, with the page and what you typed.
       - **Register** (signed out, a new `student-*` address; don't finish creating the account unless the ledger needs
-        it): try each password below, with the confirmation the same. Expected each time: **one** sentence under
+        it, and if you do, confirm it as under "Identities"): try each password below, with the confirmation the same. Expected each time: **one** sentence under
         Password listing only what's missing, beginning "Your password needs", the cursor in Password, nothing in an
         alert. The hint under the field says the same rules in advance.
         - `abc`: at least 8 characters, a capital Latin letter (A–Z) and a number.
@@ -650,8 +667,8 @@ straight away. They can come back with
 the invite code, as a new request.
 
 Use `admin-1`'s organisation (A) unless the ledger says otherwise, and `multi-1` (teacher in A, student in B). Where a
-step needs someone new, register the next free `teacher-n` / `student-n` from the ledger, join A with the code and
-approve them, as in round 2. Note every user's id when you see it in a Remove link's address: the probes need them.
+step needs someone new, register the next free `teacher-n` / `student-n` from the ledger, confirm it, join A with the
+code and approve them, as in round 2. Note every user's id when you see it in a Remove link's address: the probes need them.
 
 39. **Removing students and teachers.** As `admin-1`:
     - **A student, one role.** Choose one with places in two groups, a discount, money owed and (if A has per-class
@@ -971,8 +988,8 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       `Reply-To:` (the page's hint says "for a short while"). Its footer line and its `Reply-To:` must name the **same**
       address; two different addresses in one email is a finding.
     - **Plain "SecretariArt".** These come `From: SecretariArt <no-reply@secretariart.app>`, no "via", no `Reply-To:`,
-      no "Replies…" footer line: a Forgot password email (round 25), and an organisation request approved or turned down
-      (round 46). A join request approved or turned down, a removal and becoming an admin are the school's own: "{A}
+      no "Replies…" footer line: a Forgot password email (round 25), an organisation request approved or turned down
+      (round 46), and since step 9 the confirmation and "You already have a SecretariArt account" emails (round 48). A join request approved or turned down, a removal and becoming an admin are the school's own: "{A}
       via SecretariArt".
     - **Long and odd names.** Request (and approve, as the platform admin) an organisation whose name is over 40
       characters, e.g. "The Very Long Name Academy of Dramatic and Musical Arts": its emails' `From:` name is cut at a
@@ -994,13 +1011,72 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
     - At 390×844: Settings fits (the box and its hint wrap); the approval page's warning wraps under the name.
       `browser_console_messages` on the pages you used: no errors.
 
+### Email notifications: confirming your email address (round 48)
+48. **Confirming before signing in** (email notifications step 9). Nobody signs in before confirming their address,
+    and Register never says whether an address already has an account. Account emails arrive a few seconds after the
+    page answers; the 5-minute rule under "Identities" applies, so use a fresh `student-n` for each case below and
+    count `.eml` files only. All these emails come `From: SecretariArt <no-reply@secretariart.app>`, no `Reply-To:`.
+    - **A new address.** Register `student-n`. The page: heading "Check your email", "We've sent a link to
+      {address}. Open it within 24 hours…", a "send the link again" link and **Go to sign in**. You are not signed in
+      (opening Home sends you to sign in). One `.eml`, subject "Confirm your email address for SecretariArt", greeting
+      "Hello," (**no** name: it's only what was typed until confirmed), a "Confirm my email address" button with the
+      address under it, then "Didn't create this account, or don't know the password? Choose a new one here:" and a
+      Forgot password address. The `.html` says the same.
+    - **Signing in too soon.** With a wrong password: "Wrong email or password." (the same as for an unknown address).
+      With the right one: "Confirm your email address first: open the link we sent you when you created your
+      account." and a **Send the link again** link. Five wrong passwords still lock the account ("Too many failed
+      attempts").
+    - **Opening the link changes nothing.** Open the confirmation link (signed out): heading "Confirm your email
+      address", a Password box and a button. Without pressing it, try to sign in: still "Confirm your email address
+      first". Back on the link: an empty password → "Enter the password you chose for this account."; a wrong one →
+      "That isn't the password of this account." under the box, the cursor in it, nothing confirmed. The right one →
+      the sign-in page with "Your email address is confirmed. Sign in to start."; sign in works. Open the same link
+      again: "Your email address is confirmed" with a Sign in button. View the page source after a refused try
+      (`browser_evaluate`): the password you typed isn't in it.
+    - **Links that don't work.** Change a few characters of `code=`, or of `userId=` (use another account's id from the
+      ledger): "This link doesn't work" with **Send a new link**, and nothing confirmed. An expired link can't be tested
+      (24 hours): skip it and say so.
+    - **An address that already has an account.** Register again with a confirmed QA address (for example
+      `student-1`'s), with a different name and password. The page is the same "Check your email" as for a new
+      address: no error, nothing under Email. The address gets "You already have a SecretariArt account", greeting
+      with the account's **real** first name (not the one you typed), a **Sign in** button, and "Forgotten your
+      password? To choose a new one, open this link within two hours:" with a reset address. Nothing changed:
+      `student-1` still signs in with `QaTest!2026` and keeps their name.
+    - **An address started but never confirmed.** Register a fresh `student-n`; don't confirm. Register the same
+      address again: the same "Check your email". The new `.eml` is "You already have a SecretariArt account",
+      greeting "Hello,", saying an account was started but never confirmed, with a **Choose a password** button (not a
+      confirmation link). The **first** confirmation link now says "This link doesn't work". Choose a password with the
+      new link: you are signed in straight away and land on **My account** with "Your password is set and your email
+      address confirmed. Check your name and phone number: they were typed when this account was started." The old
+      password no longer works. Record the new password in the ledger.
+    - **"Didn't create this account?"** For another unconfirmed `student-n`: from the confirm page, follow "Choose a
+      new one" → Forgot password → the reset link from the new `.eml` (greeting "Hello,") → choose a password: as
+      above, signed in on My account and confirmed.
+    - **Send the link again.** From Sign in's link (the email filled in already). Empty and `not-an-address` are
+      refused under the field. Then the answer, "If {address} has an account still to be confirmed, we've sent it a
+      new link.", must read the same for an unknown address, a confirmed one and one waiting; only the waiting one
+      gets an `.eml` (a confirmation email, as above). Press it again at once for the waiting one: the same answer,
+      **no** second email (5 minutes).
+    - **The join link.** Signed out, open A's `/join/{code}` link, go to Register from there, and finish: the
+      confirmation link carries `returnUrl`; after confirming and signing in you land on A's join page for that code.
+      Change the `returnUrl` in the confirmation link to `https://example.com`: you still end up on the site.
+    - **Forgot password still answers the same** for an unknown address, a confirmed one and an unconfirmed one; only
+      the last two get an email.
+    - **The rate limit** (`AccountRecovery`, per network address, shared with Forgot password): only with
+      `-RealRateLimits`; skip otherwise and say so. Then many quick presses of Send the link again, or of the confirm
+      button with wrong passwords, give the "too many requests" page.
+    - At 390×844: Check your email, the confirm page and Send the link again fit, and a long address wraps at "@" or
+      ".". `browser_console_messages` on each: no errors.
+    Signing other browsers out within 2 minutes of a password reset can't be tested with one browser profile: skip it.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
   `/platform/organizations`; a signed-out visitor opens any page; a pending member tries to use the
   organisation.
 - **Cross-organisation leaks:** change ids in URLs; check that lists show only the current organisation's data.
-- **Validation:** empty, very long, Unicode/Greek and whitespace-only input; a duplicate email; weak passwords; a
+- **Validation:** empty, very long, Unicode/Greek and whitespace-only input; a duplicate email (on Register, since
+  step 9, no error: "Check your email" as for a new one, and an email to that address); weak passwords; a
   duplicate organisation name; invalid, lower-case or regenerated (old) invite codes; joining the same
   organisation twice.
 - **Robustness:** double-submitting a form; the back button after sign-out or after a POST; refreshing after a
@@ -1113,6 +1189,9 @@ date, left unpaid / paid / waived) and the `.eml` it produced the next morning, 
 From round 47: per school, its office email over time (set / changed / removed, by whom, when), so later rounds know
 which `Reply-To:` to expect; for each change, the other admins' `.eml` and the note to the old address; and each
 organisation name you requested with whether the approval page flagged it (and why) or the request page refused it.
+From round 48 (and in every round after it): beside each account, "confirmed" and how (the confirmation link, or a
+password reset that confirmed it), or "never confirmed" on purpose; each Register with an address already taken, and
+the `.eml` it produced ("You already have…" or "Choose a password"); and every password a reset changed.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1136,7 +1215,8 @@ messages (a `Message-Id` and `MIME-Version` line; a subject with Greek letters i
 body stays plain readable text, so rounds 25 and 39–43 read them as before. Step 2 (the outbox) changes one thing:
 the removal email is now queued with the removal and sent by a background job every minute, so in rounds 39–43 and
 the B6 probes its `.eml` arrives up to a minute after the removal (wait for it before reading the newest file). A
-Forgot password email (round 25) still arrives at once.
+Forgot password email (round 25) never goes through the outbox (since step 9 it leaves a few seconds after the page
+answers).
 Step 3 (the email layout) gives every email a formatted HTML part. The `.eml` now holds two parts (the plain text
 first, then the HTML), and the QA app saves the HTML part again as an `.html` file **beside** it, with the same name
 (`…-{id}.eml` and `…-{id}.html`): count `.eml` files only when a probe says "one email". The plain-text part still
@@ -1175,7 +1255,8 @@ the email's sentence matches the bell without the school's name in front, and th
 person who teaches and studies in the same group gets one email per change, not two. The pages that notify people
 share a new per-person limit (`NotifyingChanges`, 60 posts a minute); `qa/start-qa-app.ps1` raises it like the
 others, so you'll only meet it with `-RealRateLimits`: then 61 quick payment or timetable posts in a minute give the
-"too many requests" page. Addresses aren't confirmed yet (step 9), so every QA address gets its emails.
+"too many requests" page. Since step 9 only confirmed addresses get these emails; every account that can sign in is
+confirmed, so in practice every QA account still does.
 
 Step 5 (email settings and turning emails off) is round 44. From then on every notification email has a third
 footer line of links ("Turn off emails about …" and "Email settings", or "Manage your email settings" alone), so step
@@ -1196,6 +1277,9 @@ Step 8 (the school as sender) is round 47. From then on, in **every** round, an 
 lines, then the links"); only Forgot password and organisation request outcomes come from plain "SecretariArt".
 Check the ledger's office email for the `Reply-To:` to expect. Changing the office email emails the school's other
 admins and the old address: count those `.eml` files too.
-Add rounds when email confirmation (step 9) lands (the plan's "QA probes").
+Step 9 (email confirmation) is round 48. From then on, in **every** round, a new account confirms its address
+through the `.eml` link, with its password, before it can sign in (see "Identities"), and Register answers "Check your
+email" even for an address that already has an account. Accounts from before step 9 were marked confirmed.
+Step 10 (the milestone's QA run and docs) comes next.
 
 If you find a link to something unfinished, note it in the report.

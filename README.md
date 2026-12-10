@@ -29,7 +29,10 @@ other commitments, a solver that drafts the whole week, and payment books that k
 - **Automatic timetables:** Google OR-Tools' CP-SAT solver fills the gaps or plans the week from scratch, and respects the school's own order of priorities. The result is a draft to review, never a surprise.
 - **Payments:** monthly fees billed automatically, or per class attended with check-ins and places per class. Bundles, stacked discounts, due days, reminders, one overdue notice the morning after a fee was due, and an overdue list. Someone who has left keeps their charges, and can still be given a one-off charge. Billing is idempotent, so it runs whenever a page opens and hourly in the background.
 - **Notifications** when a class moves, a request to join or to register an organisation is approved or turned down (with the reason), or a fee is due or overdue. Everything about your own classes, check-ins, payments and place at a school also comes by email (one per school, naming only that school); notices about other people stay on the bell. Class changes made within ten minutes of each other arrive as one email ("Athens Drama School: 3 changes to your classes"); payment emails made at night wait until 08:00; and nobody gets more than 20 emails a day from one school (the 21st says the rest are under the bell). Class emails and receipts can be turned off on My account or from the email itself (including the mail program's own Unsubscribe button); reminders, overdue notices, charges and the outcome of a request can't, and the bell keeps everything. A school's emails come from "Athens Drama School via SecretariArt", and replies go to the office email its admins set on **Settings** (without one, the email says replies aren't read); the other admins are told whenever it changes.
-- **Self-service accounts:** edit your details, change your password, reset a forgotten one by email.
+- **Self-service accounts:** confirm your email address before you first sign in (the link asks for your password, so
+  nobody else can finish an account with your address), edit your details, change your password, reset a forgotten
+  one by email. Registering never reveals whether an address already has an account: that news goes to the address
+  itself, by email.
 
 | Generated draft | A student's statement |
 |---|---|
@@ -151,6 +154,10 @@ Things to try:
 - As Dimitra, open **My schedule**: Athens teaching and Patras ballet in one week, with the clash flagged.
 - **Forgot your password?** on the sign-in page: in Development the email is saved as an `.eml` file under
   `src/SecretariArt/App_Data/mail` instead of being sent, with an `.html` file beside it to see the formatted email in a browser.
+- **Create an account** with a new address: the page says "Check your email", and the newest `.eml` holds the
+  confirmation link. Open it and enter your password to confirm, then sign in. Try registering with
+  `giorgos@demo.secretariart.app` too: the page reads the same, and Giorgos gets "You already have a SecretariArt
+  account" instead.
 - As Eleni, move one of Petros' classes on **Schedule**, then open the newest `.eml` for Petros: its footer has
   "Turn off emails about class changes" (try it signed out) and "Email settings", which opens **My account → Emails**.
 
@@ -196,7 +203,7 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 |---|---|
 | `ConnectionStrings:SecretariArt` | the SQL Server database; migrations are applied at start-up |
 | `PlatformAdmin:Email`, `:Password`, `:FirstName`, `:LastName` | the first platform admin, created at start-up if missing |
-| `Email:PublicUrl` | **required outside Development**: the site's public address, an absolute http(s) URL (e.g. `https://secretariart.example`), for links in emails (password reset, removal notices). Without it the app stops at start with a message saying so, rather than build links from the Host header a request claims |
+| `Email:PublicUrl` | **required outside Development**: the site's public address, an absolute http(s) URL (e.g. `https://secretariart.example`), for links in emails (password reset, email confirmation, removal notices). Without it the app stops at start with a message saying so, rather than build links from the Host header a request claims |
 | `Email:Delivery` | **required outside Development**: `Smtp` to send email, or `Pickup` to only save each message as an `.eml` file in `Email:PickupDirectory` (default `App_Data/mail`; the default in Development, tests and QA) |
 | `Email:From` | the sender, `no-reply@your-domain` or `SecretariArt <no-reply@your-domain>`; required with `Smtp`, on a domain your mail provider sends for. Every school sends from this address, named "{School} via SecretariArt", with Reply-To its office email when it has one |
 | `Email:Smtp:Host`, `:Port`, `:Security` | the SMTP server (any provider: Postmark, Amazon SES, Brevo, SendGrid, a Microsoft 365 or Google Workspace mailbox). Port defaults to 587; `Security` is `StartTls` (default, refuses a server without encryption), `SslOnConnect` (port 465), or `None`, which outside Development is only accepted for a server on the same machine or the Mailpit container (`localhost`, `127.0.0.1`, `mailpit`). `Auto` is refused there (it falls back to clear text) |
@@ -219,9 +226,12 @@ down; their text is cleared after 30 days. Class changes wait `Email:GroupMinute
 emails made between 22:00 and 08:00 (Athens time) wait until 08:00, and each person gets at most 20 emails a day from
 one school (a notice that they've left a school, been made an admin or had a request approved always goes). The
 overdue notice goes from 08:00 the day after a fee was due; charges already overdue when you first deploy this
-version are marked as told, so nobody gets a backlog of overdue emails on day one. Email addresses aren't confirmed yet, so an account registered with
-someone else's address would get that person's emails: email confirmation (step 9 of the email plan) must land before
-going live. Before going live:
+version are marked as told, so nobody gets a backlog of overdue emails on day one. Every address is confirmed before
+its account can sign in, and only confirmed addresses get notification emails; accounts that existed before
+confirmation arrived are marked confirmed when the database is migrated. Account emails (password reset,
+confirmation, "you already have an account") leave a moment after the page answers, from a queue in memory, at most
+one of each kind per address every 5 minutes; one waiting when the app stops is lost, and the person asks again.
+Before going live:
 
 1. Pick a provider and create SMTP credentials; set `Email__Delivery=Smtp`, `Email__From`, `Email__Smtp__Host`
    (`__Port`, `__Security` if not 587 with STARTTLS) and `Email__Smtp__UserName` / `Email__Smtp__Password` as
@@ -251,7 +261,7 @@ new front end in Blazor (it was ASP.NET Core MVC until then), checked in product
 plain messages (a refusal shows under the field that can fix it, in our own words). Then removing a member who has
 left, with several admins per school. In progress: email notifications (real delivery, notifications by email and
 email settings with one-click unsubscribe, grouping, night-time waiting, a daily limit, request outcomes and the
-overdue notice and the school as sender are in; email confirmation is next).
+overdue notice, the school as sender and email confirmation are in; the milestone's QA run is next).
 Ideas for later: online payments, calendar export (iCal), a full membership history, and Greek alongside English.
 
 ## Licence

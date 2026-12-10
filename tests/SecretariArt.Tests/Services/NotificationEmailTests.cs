@@ -83,7 +83,7 @@ public sealed class NotificationEmailTests : IDisposable
     {
         var user = new ApplicationUser
         {
-            UserName = $"{name.ToLowerInvariant()}@test.example", Email = $"{name.ToLowerInvariant()}@test.example", FirstName = name, LastName = "Test",
+            EmailConfirmed = true, UserName = $"{name.ToLowerInvariant()}@test.example", Email = $"{name.ToLowerInvariant()}@test.example", FirstName = name, LastName = "Test",
         };
         _db.Users.Add(user);
         _db.SaveChanges();
@@ -265,6 +265,22 @@ public sealed class NotificationEmailTests : IDisposable
         await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, "Athens Drama School: a change.", "/schedule");
         _db.ChangeTracker.Clear();
         Assert.Empty(Outbox());
+    }
+
+    // Step 9 (technical default 11): an address nobody has confirmed gets no notification emails; its bell still rings.
+    [Fact]
+    public async Task AnUnconfirmedAddress_GetsTheBellButNoEmail()
+    {
+        int classId = await ClassAsync(_athens, _actingA, _hall, DayOfWeek.Monday, 10);
+        _db.Users.Where(u => u.Id == _giorgos.Id).ExecuteUpdate(u => u.SetProperty(x => x.EmailConfirmed, false));
+
+        Assert.True((await _schedule.UpdateAsync(_athens, classId, new SessionInput(_actingA, _hall, DayOfWeek.Thursday, new TimeOnly(10, 0)))).Succeeded);
+
+        Assert.Single(_db.Notifications, n => n.UserId == _giorgos.Id && n.Kind == NotificationKind.ClassChanged);
+        Assert.DoesNotContain(Outbox(), e => e.To == _giorgos.Email);
+        // The others in the group still get theirs.
+        Assert.Contains(Outbox(), e => e.To == _maria.Email);
+        Assert.Contains(Outbox(), e => e.To == _dimitra.Email);
     }
 
     // ---- The places that raise them ----

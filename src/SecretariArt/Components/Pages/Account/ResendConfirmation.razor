@@ -1,0 +1,74 @@
+@page "/account/resend-confirmation"
+@attribute [AllowAnonymous]
+@attribute [EnableRateLimiting(RateLimitPolicies.AccountRecovery)]
+@layout AuthLayout
+@using Microsoft.AspNetCore.RateLimiting
+@using SecretariArt.Extensions
+@using SecretariArt.ViewModels
+@inject IRegistrationService Registration
+@inject NavigationManager Navigation
+
+@*
+    "Send the link again" (email notifications step 9): a new confirmation link for an account whose address isn't
+    confirmed yet. The answer is the same for an address with no account, one already confirmed and one waiting, and
+    the email leaves after the page has answered (AccountEmailQueue), so neither the words nor the time it takes tell
+    which. Limited per network address like Forgot password (AccountRecovery), so it can't be used to flood an inbox.
+*@
+
+@if (sentTo == null)
+{
+    <PageTitle>Send the link again · SecretariArt</PageTitle>
+
+    <h2>Send the link again</h2>
+    <p class="text-muted">Enter the email you signed up with and we'll send you a new link to confirm it.</p>
+
+    <EditForm Model="Input" FormName="resend-confirmation" OnValidSubmit="Send" method="post" novalidate>
+        <DataAnnotationsValidator />
+
+        <div class="mb-4">
+            <label for="email" class="form-label">Email</label>
+            <InputText id="email" aria-describedby="email-error" @bind-Value="Input!.Email" class="form-control" autocomplete="username" autofocus />
+            <FieldMessage For="() => Input!.Email" Id="email-error" />
+        </div>
+
+        <button type="submit" class="btn btn-primary w-100">Send the link</button>
+    </EditForm>
+
+    <p class="mt-4 mb-0 text-center">
+        Already confirmed? <a href="@WithReturnUrl($"account/login?email={Uri.EscapeDataString(Input!.Email)}")">Sign in</a>
+    </p>
+}
+else
+{
+    <PageTitle>Check your email · SecretariArt</PageTitle>
+
+    <h2>Check your email</h2>
+    <p>If <strong><EmailText Value="@sentTo" /></strong> has an account still to be confirmed, we've sent it a new link.
+       The link works for 24 hours.</p>
+    <p class="text-muted">Nothing arrived? Check your spam folder. If your address is already confirmed, just sign in;
+       if you've forgotten your password, <a href="@WithReturnUrl($"account/forgot-password?email={Uri.EscapeDataString(sentTo)}")">choose a new one</a>.</p>
+
+    <a class="btn btn-primary w-100 mt-2" href="@WithReturnUrl($"account/login?email={Uri.EscapeDataString(sentTo)}")">Go to sign in</a>
+}
+
+@code {
+    [SupplyParameterFromForm] private ResendConfirmationViewModel? Input { get; set; }
+
+    // ?email=… from the sign-in page's or "Check your email"'s link, to save typing it again.
+    [SupplyParameterFromQuery(Name = "email")] private string? EmailFromLink { get; set; }
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+
+    private string? sentTo;
+
+    protected override void OnInitialized() => Input ??= new ResendConfirmationViewModel { Email = EmailFromLink ?? "" };
+
+    private void Send()
+    {
+        string email = Input!.Email.Trim();
+        Registration.SendConfirmationAgain(email, Navigation.BaseUri, LocalUrls.IsLocal(ReturnUrl) ? ReturnUrl : null);
+        sentTo = email;
+    }
+
+    private string WithReturnUrl(string path) =>
+        !LocalUrls.IsLocal(ReturnUrl) ? path : $"{path}{(path.Contains('?') ? '&' : '?')}returnUrl={Uri.EscapeDataString(ReturnUrl!)}";
+}

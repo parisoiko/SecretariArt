@@ -259,10 +259,11 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
 
 - **Sign-in:** Identity with lockout (5 tries, 10 minutes) and one message for "unknown email" and "wrong password"
   ("Wrong email or password."). A password reset also clears a lockout, so a locked-out person has a way back in.
-- **Two messages that say an account exists, kept on purpose:** Register's "There's already an account with this email",
-  and Sign in's own lockout message ("Too many failed attempts…"), which only an existing account can reach. Hiding them
-  would leave a new student puzzled or a locked-out one retrying in vain, and without confirmation emails there's no
-  other way to tell them. Revisit both once confirmation emails exist.
+- **One message left that says an account exists:** Sign in's lockout message ("Too many failed attempts…"), which
+  only an existing account can reach. Kept on purpose (owner, 3 Dec): a locked-out person retrying in vain is worse.
+  Register's "There's already an account with this email" went in email notifications step 9 (below). Whether the
+  lockout message should go too, now that a confirmation email could carry the news instead, is a question for the
+  owner (`docs/BACKLOG.md`).
 - **Password reset:** the same answer whether or not the email has an account, links valid for two hours and usable
   once, and links built from a configured `Email:PublicUrl`, so a forged `Host` header can't point a reset link at someone
   else's site.
@@ -303,8 +304,79 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   the person's role), body and headers are cleared 30 days after the email was sent or given up on; the row keeps who
   (`UserId`), which school, what kind (`NotificationKind`) and when, so "were they told?" can still be answered. Logs never hold an address or subject, only the row's id and kind (the senders stopped
   logging the subject too).
-- **Account emails don't use the outbox.** A password reset carries a live one-use link, which must not sit in a
-  table; it is still sent straight away (step 9 moves account emails to an in-memory queue).
+- **Account emails don't use the outbox.** A password reset, a confirmation link and "you already have an account"
+  carry a live one-use link, which must not sit in a table. Since step 9 they go through an in-memory queue instead
+  (below).
+- **An email address is confirmed before its account can sign in** (`IdentityOptions.SignIn.RequireConfirmedEmail`;
+  email notifications step 9, owner's Q5 A). Since step 4 a school's emails go to whatever address was typed. A typo
+  sends Giorgos's fees and class changes to a stranger, and anyone could register with someone else's address and
+  join schools under it. Confirming first closes both. The cost is one more step for a new student at a busy front
+  desk; the owner chose that over letting people in unconfirmed. Accounts made before this step were all marked
+  confirmed by the `MarkAccountsConfirmed` migration (there are no real users yet), so nobody is locked out.
+- **Register answers "Check your email" every time** (`RegistrationService.RegisterAsync`). Before, a taken address
+  got "There's already an account with this email", which told anyone who typed an address whether its owner uses
+  SecretariArt. Now the page reads the same and the difference goes by email, to the address's owner only:
+  - a new address gets a confirmation link;
+  - a taken, confirmed one gets "You already have a SecretariArt account": a Sign in link, and a Choose a new password
+    link in case they forgot it;
+  - a taken one never confirmed gets a "choose a password" link (a reset link), not a new confirmation link. Whoever
+    started that account chose its password, and it may not be the address's owner. A new security stamp is set first,
+    so every confirmation link sent before stops working.
+  A password rule broken is still shown under its field, for a new and a taken address alike.
+- **Confirmation links come from our own token provider** (`Services/EmailConfirmationTokens.cs`). Identity's
+  built-in provider shares one lifespan setting with password reset (two hours, ours), too short for an email
+  someone opens the next morning; ours lasts 24 hours. It can also say "expired" apart from "doesn't work", so the
+  page can tell the person their link is only old. The code holds when it was made, the account, its own purpose and
+  the account's security stamp, encrypted and signed with Data Protection (purpose `SecretariArt.EmailConfirmation.v1`,
+  so a reset code or turn-off token isn't one). A password reset changes the stamp, so older links die. The clock is
+  `TimeProvider`, so a test can let a link expire.
+- **Opening the confirmation link confirms nothing; the button does, with the account's password**
+  (`Components/Pages/Account/ConfirmEmail.razor`). Mail scanners and link previews open every link in an email,
+  sometimes before the person sees it. If opening confirmed, someone who registered with another person's address
+  would have it confirmed by that person's mail filter (this is called pre-hijacking: taking an account before its
+  rightful owner has one). The password stops the same happening when the puzzled owner presses the button: only
+  whoever chose the password can finish the account. The owner, who doesn't know it, follows "Choose a new one"
+  instead. A wrong password counts towards the lockout, like on Sign in. The page names nobody, since the link may
+  have been forwarded.
+- **A password reset confirms the address.** The reset link came to that inbox, so it proves the address as well as a
+  confirmation link does, and it is how the owner takes back an account a stranger started. If the reset is what
+  confirmed it, the person is signed in and sent to My account with "Check your name and phone number": those were
+  typed by whoever started the account, perhaps not them (the owner's default from the review). Nothing is cleared.
+- **Until an address is confirmed, its emails say "Hello,"** without a name. The name is only what someone typed on a
+  public form, and putting it in an email would let anyone send a stranger words of their choosing ("Hello Win a
+  prize at …").
+- **Sign in says "confirm first" only to someone with the right password** (`RegistrationService.WhyRefusedAsync`).
+  Identity refuses an unconfirmed account before it checks the password, so on its own its answer would tell anyone
+  that the address has an account waiting. We check the password ourselves first (a wrong one counts towards the
+  lockout); only then does the page say "Confirm your email address first" with **Send the link again**. For an
+  unknown address Identity answers at once, without the slow password hash a real account costs, so the time taken
+  would give it away: we check the typed password against a fixed dummy hash, so both take about as long.
+- **Send the link again answers the same always** (`ResendConfirmation.razor`): for an unknown address, a confirmed
+  one and one waiting. Only the waiting one gets an email. It shares Forgot password's rate limit (`AccountRecovery`,
+  per IP address), as does the confirm page's button, so neither can be used to flood an inbox or guess a password.
+- **Account emails leave after the page has answered** (`Services/AccountEmails.cs`: `AccountEmailQueue`,
+  `AccountEmailWorker`, `AccountEmailSender`). Register, Forgot password and Send the link again answer the same
+  words either way, but sending inline would still give it away: a page with an email to build and send answers more
+  slowly. So the page only puts the typed address in the queue, the same work for every address, and a background
+  service looks the account up, chooses the email (or none), makes the link and sends it. Why this queue:
+  - in memory (a `Channel`), never the database outbox: a live link must not sit in a table, so the request holds only
+    the address and the link is made at send time;
+  - not `Task.Run`: nobody would see it fail, it would have no scope for the database, and it would be cut off at
+    shutdown;
+  - bounded (1,000): a flood beyond that is dropped and logged, not queued without end; past half full it warns;
+  - what is waiting when the app stops is lost. Accepted: the person asks for the link again.
+- **At most one account email of each kind per address every 5 minutes** (`AccountEmailQueue.Gap`; review, step 9).
+  Someone who types a stranger's address into Register or Forgot password again and again sends them one email, not
+  hundreds. It is checked before queuing, where every address costs the page the same, so the answer doesn't change.
+  A real person who asks twice within the gap still has the first email's link.
+- **Signed-in sessions are re-checked every 2 minutes** (`SecurityStampValidatorOptions.ValidationInterval`; the
+  default is 30). Identity compares the sign-in cookie with the account's security stamp, which a password reset
+  changes. So when the owner takes back an account a stranger started, the stranger's session ends within minutes,
+  not half an hour.
+- **Only confirmed addresses get notification emails** (`NotificationService`). The bell is there either way. With
+  sign-in needing confirmation this is nearly always everyone; it guards the gap of an account still waiting.
+- **Never-confirmed accounts are never cleaned up**, for now. An address someone typed by mistake keeps its account
+  (and the address) until its owner takes it back with a reset. Removing them after some days is in `docs/BACKLOG.md`.
 - **Every email has one layout and one source of words** (`EmailContent`, `Components/Email/EmailLayout.razor`,
   `EmailRenderer`; email notifications step 3). An email is plain fields (greeting, paragraphs, one link, why you got
   it, which school). The HTML part comes from the layout component and the plain-text part from `PlainText()`, both
@@ -348,9 +420,8 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   decision, 10 Dec). Each post can email a whole group, so a script, a stuck key or a stolen admin session could flood
   a school's families. One a second is far beyond an office filling in forms by hand. It stays since step 6: it
   limits what one admin can do, and the daily cap (below) limits what one person can receive.
-- **Unconfirmed addresses are emailed for now** (owner's decision, 10 Dec). Until email confirmation (step 9), anyone
-  can register with someone else's address and that person gets the account's emails. Acceptable with no real users;
-  step 9 must land before going live.
+- **Unconfirmed addresses were emailed until step 9** (owner's decision, 10 Dec): acceptable with no real users. Since
+  step 9 only confirmed addresses are (above).
 - **Some emails can be turned off, some can't** (`EmailSetting.CanTurnOff` in `Services/NotificationEmails.cs`; email
   notifications step 5, owner's Q3). Class changes, groups you teach, cancelled check-ins, receipts and waived charges
   can be turned off: they're news, and the bell still has them. Payment reminders, overdue notices, new charges,
@@ -427,7 +498,7 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   header will use it (`EmailMime.IsOneAddress`), so a saved office email can never make the school's emails fail.
 - **The platform's own decisions come from plain "SecretariArt"** (`FromPlatform` in `NotificationEmails`). An
   organisation approved or turned down is the platform's word, not the school's, and a turned-down school has no office
-  to reply to. Account emails (a password reset) are the same. `NotificationService` sets the sender on every other
+  to reply to. Account emails (a password reset, a confirmation link, "you already have an account") are the same. `NotificationService` sets the sender on every other
   notification email from the school's row, so all of one school's emails agree, including the removal notice, which
   has its own wording.
 - **Changing the office email is announced** (`OfficeEmailChanged`; decided overnight for the owner, following the
@@ -463,10 +534,10 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   organisation even when it's turned down: its row stays (`Rejected`), so the email names one school and the daily
   limit works as for any other.
 - **Approvals go past the daily limit; turn-downs don't** (security review). An approval is rare and says "you're
-  in", like becoming an admin. A turn-down carries the admin's own words, and today anyone can register a stranger's
-  address, ask to join and be turned down again every ten minutes: without the limit, a school admin could send that
-  stranger unlimited emails in words of their choosing. Counting them caps it at 20 a day; email confirmation (step 9)
-  is the real cure, because then nobody can ask to join with an address that isn't theirs.
+  in", like becoming an admin. A turn-down carries the admin's own words, and before step 9 anyone could register a
+  stranger's address, ask to join and be turned down again every ten minutes: without the limit, a school admin could
+  send that stranger unlimited emails in words of their choosing. Counting them caps it at 20 a day; email
+  confirmation (step 9) is the real cure, because now nobody can ask to join with an address that isn't theirs.
 - **One decision, one notice: decisions are claims** (`MembershipService.ApproveAsync`/`RejectAsync`,
   `OrganizationService.ApproveAsync`/`RejectAsync`). Before step 7 two admins pressing Approve at once both "won", which
   did no harm: the row ended Active either way. Now each decision sends an email, so a race would send two, or an
@@ -519,7 +590,8 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   the code or the image could read the password.
 - **Forgot password answers the same when a send fails.** A refused address or a server that's down is logged
   (without the address), and the page says what it says for an unknown address: an error page would tell a stranger
-  the address has an account.
+  the address has an account. Since step 9 the send happens after the page has answered (the account email queue),
+  so a failure can't reach the page at all, and one failed email never stops the next.
 - **`docker-compose.yml` listens on this machine only** (`127.0.0.1:8080`, Mailpit on `127.0.0.1:8025`): it's a trial
   set-up on one machine, not one to reach from the network. Mailpit (profile `mail`) is optional, so the
   trial still runs with `Pickup` and nothing else.
@@ -649,9 +721,9 @@ for developers. Since milestone 8 every message a person can reach is ours, and 
   the field's type (`Messages.Unreadable`: "Enter a whole number.", "Enter a date.", "Choose one of the options."), and
   shows only that one, not "required" as well.
 - **`Services/PlainIdentityErrors.cs`:** an `IdentityErrorDescriber` (registered with `.AddErrorDescriber`) that
-  rewords every Identity error, even ones no page shows yet. The account pages put each under its field: a taken email
-  under Email, a wrong current password under Current password, a password rule under Password; an expired reset link
-  goes in the form's alert.
+  rewords every Identity error, even ones no page shows yet. The account pages put each under its field: a wrong
+  current password under Current password, a password rule under Password; an expired reset link goes in the form's
+  alert. (A taken email used to go under Email; since email notifications step 9 Register never says so.)
 - **`Services/PasswordRules.cs`:** the password rules themselves (`Apply`, used when Identity is registered) and the
   words for them. Identity reports each broken rule separately, and the form used to stop at the length, so a new
   student fixed one thing and met the next (B15). Now one sentence lists only what's missing: "Your password needs at
@@ -694,8 +766,8 @@ password is saved; the two read the same options, and a test makes sure they agr
 wipe a course's price or crash the page. It's now posted as text, and an unknown value is refused under that row
 ("Choose how it's paid.").
 
-**Kept on purpose:** Register's "There's already an account with this email" and Sign in's lockout message (see
-section 7). Sign in's other refusal, the same for an unknown email and a wrong password, is now a `<FormAlert>`, so the
+**Kept on purpose:** Sign in's lockout message (see section 7). Register's "There's already an account with this
+email" was kept here too, until email confirmation replaced it (section 7, step 9). Sign in's other refusal, the same for an unknown email and a wrong password, is now a `<FormAlert>`, so the
 cursor lands on it.
 
 ## 9. Testing
@@ -715,7 +787,8 @@ cursor lands on it.
   appears in the markup. Each test was seen to fail against a deliberately broken copy before it was trusted.
 - **Integration tests** start the whole app in memory (`WebApplicationFactory`) and go through the real forms: get the
   page, take its anti-forgery token, post the fields, follow the redirect. They cover the authorisation boundaries
-  between organisations, rate limits (with low limits), password reset (emails are captured in memory), the security
+  between organisations, rate limits (with low limits), password reset and email confirmation (emails are captured in
+  memory; `RegisterNewUserAsync` confirms every new test account through the real confirm page), the security
   headers, the islands' first paint (their parameters decoded from the page), and field errors linked to their fields
   (`AssertErrorsLinked`).
 - **Browser scripts** (Playwright with Edge) cover what only a real browser shows: WebAssembly starting under the CSP,

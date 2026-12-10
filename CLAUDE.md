@@ -13,7 +13,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   (`Text/`, `Forms/FieldError`); no server types (the server references it, not the reverse)
 - `tests/SecretariArt.Tests/`: service tests on in-memory SQLite (`Services/`; `Client/` for the Rules summary and
   price units), bUnit component tests (`Components/`, islands via `WebAssemblyIslandTest`) and `WebApplicationFactory`
-  integration tests that drive the real forms (`Integration/`, shared `SecretariArtFactory`)
+  integration tests that drive the real forms (`Integration/`, shared `SecretariArtFactory`; `RegisterNewUserAsync`
+  confirms through the real page, `AccountEmailsSentAsync` waits for the account email queue)
 - `.github/workflows/ci.yml`: build + test, and build the Docker image, on every push to `main`
 - `docs/`: NOTES.md (design decisions), BLAZOR-NOTES.md (milestone 7, step by step), BACKLOG.md, README screenshots;
   `Dockerfile` + `docker-compose.yml` at the root
@@ -29,6 +30,12 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 ## Domain rules
 - One account per person; what they can do comes from `Membership` (user + organisation + role + status). Roles are
   Admin / Teacher / Student; a person can hold different roles in different organisations (or several in one).
+- Sign-in needs a confirmed email (`RequireConfirmedEmail`; `RegistrationService`, links from `EmailConfirmationTokens`,
+  24 h, tied to the security stamp). Register always answers "Check your email" (a taken address gets an email
+  instead, never an error); the confirm page acts only on its button, with the account's password; a password reset
+  confirms too. Account emails with a one-use link (reset, confirmation, already-registered) go after the response via
+  `AccountEmailQueue` (in memory, one per kind per address per 5 min), never the outbox. Notification emails go only
+  to confirmed addresses. Never say whether an address has an account, in words or in time taken (except the lockout).
 - New organisations: requested by any user → approved by a platform admin (Identity role `PlatformAdmin`) → requester becomes Admin.
   Names with invisible characters are refused; names that could pass for a site or SecretariArt are flagged on the
   approval page (`OrganizationNameCheck`), never refused.
@@ -82,7 +89,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Primary constructors for injection; `TimeProvider` for "now" (testable).
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
-  sliding windows on sign-in (My account shares it), registration and password recovery (per IP), invite codes, organisation requests,
+  sliding windows on sign-in (My account shares it), registration and password recovery (per IP; confirm and resend
+  the link share it), invite codes, organisation requests,
   timetable generation, member changes (`MemberChanges`: remove, make admin, approve or turn down join and organisation
   requests) and every admin action that notifies people (`NotifyingChanges`) (per person),
   and turning emails off from a link (`TurnOffEmails`, per IP). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script

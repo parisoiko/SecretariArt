@@ -15,7 +15,8 @@ public class TinyLimitFactory(string limit, int permits) : SecretariArtFactory
 public class SignInLimitFactory() : TinyLimitFactory("SignIn", 3);
 public class RegisterLimitFactory() : TinyLimitFactory("Register", 2);
 public class InviteCodeLimitFactory() : TinyLimitFactory("InviteCodes", 2);
-public class MyAccountLimitFactory() : TinyLimitFactory("SignIn", 3);
+// 4: one for signing in once the new account is confirmed (step 9: registering no longer signs in), then three guesses.
+public class MyAccountLimitFactory() : TinyLimitFactory("SignIn", 4);
 
 public class SignInLimitTests(SignInLimitFactory factory) : IClassFixture<SignInLimitFactory>
 {

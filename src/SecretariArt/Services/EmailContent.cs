@@ -12,6 +12,8 @@ namespace SecretariArt.Services;
 //
 //   What you still owe there is on My payments:   Link.Lead, then the button (HTML) or the address (text)
 //   https://…/payments
+//   Forgotten your password? …:                   OtherLink.Lead, then its address (both parts)
+//   https://…/account/reset-password?…
 //
 //   If you didn't ask for this, …                 After
 //   --
@@ -29,6 +31,9 @@ public record EmailContent
     public IReadOnlyList<string> Paragraphs { get; init; } = [];
     // The one thing to open, when there is one. Its address is always built from Email:PublicUrl by the caller.
     public EmailLink? Link { get; init; }
+    // A second, smaller one under it (step 9: "Forgotten your password? …" under "Sign in"), as a plain link with its
+    // address written out, not a second button: one thing to press, the other there if needed.
+    public EmailLink? OtherLink { get; init; }
     public IReadOnlyList<string> After { get; init; } = [];
 
     // The footer: why this person got the email ("You get this email because you were a student at Athens Drama
@@ -80,6 +85,10 @@ public record EmailContent
         if (Link != null)
         {
             blocks.Add($"{Link.Lead}:\n{Link.Url}");
+        }
+        if (OtherLink != null)
+        {
+            blocks.Add($"{OtherLink.Lead}:\n{OtherLink.Url}");
         }
         blocks.AddRange(After);
 

@@ -29,7 +29,7 @@ public sealed class EmailOutboxTests : IDisposable
         _connection.Open();
         _db = NewContext();
         _db.Database.EnsureCreated();
-        _maria = new ApplicationUser { UserName = Address, Email = Address, FirstName = "Maria", LastName = "Test" };
+        _maria = new ApplicationUser { EmailConfirmed = true, UserName = Address, Email = Address, FirstName = "Maria", LastName = "Test" };
         _db.Users.Add(_maria);
         _db.SaveChanges();
         var atelier = new Organization

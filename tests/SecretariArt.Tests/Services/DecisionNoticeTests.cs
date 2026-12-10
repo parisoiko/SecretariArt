@@ -55,7 +55,7 @@ public sealed class DecisionNoticeTests : IDisposable
     {
         var user = new ApplicationUser
         {
-            UserName = $"{name.ToLowerInvariant()}@test.example", Email = $"{name.ToLowerInvariant()}@test.example", FirstName = name, LastName = "Test",
+            EmailConfirmed = true, UserName = $"{name.ToLowerInvariant()}@test.example", Email = $"{name.ToLowerInvariant()}@test.example", FirstName = name, LastName = "Test",
         };
         _db.Users.Add(user);
         _db.SaveChanges();

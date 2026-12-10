@@ -26,7 +26,7 @@ public sealed class ServiceTests : IDisposable
 
     private ApplicationUser AddUser(string name)
     {
-        var user = new ApplicationUser { UserName = $"{name}@test.example", Email = $"{name}@test.example", FirstName = name };
+        var user = new ApplicationUser { EmailConfirmed = true, UserName = $"{name}@test.example", Email = $"{name}@test.example", FirstName = name };
         _db.Users.Add(user);
         _db.SaveChanges();
         return user;
