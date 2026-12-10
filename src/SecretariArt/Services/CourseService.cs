@@ -217,11 +217,11 @@ public class CourseService(
             string title = group.Title();
             if (newTeacher != null)
             {
-                notifications.Add([newTeacher], organizationId, $"{organization}: you now teach {title}. It's in your Schedule.", "/schedule");
+                await notifications.AddAsync([newTeacher], organizationId, NotificationKind.TeachingChanged, $"{organization}: you now teach {title}. It's in your Schedule.", "/schedule");
             }
             if (previousTeacher != null)
             {
-                notifications.Add([previousTeacher], organizationId, $"{organization}: you no longer teach {title}.", "/schedule");
+                await notifications.AddAsync([previousTeacher], organizationId, NotificationKind.TeachingChanged, $"{organization}: you no longer teach {title}.", "/schedule");
             }
         }
         await db.SaveChangesAsync();
@@ -474,7 +474,7 @@ public class CourseService(
         if (sessions.Count > 0)
         {
             string organization = await OrganizationNameAsync(organizationId);
-            notifications.Add(people, organizationId, $"{organization}: {what}; its classes are off the timetable.", "/schedule");
+            await notifications.AddAsync(people, organizationId, NotificationKind.ClassChanged, $"{organization}: {what}; its classes are off the timetable.", "/schedule");
         }
         await BookingService.CancelUpcomingAsync(db, notifications, clock, sessions.Select(s => s.Id).ToList(), what);
         db.ClassSessions.RemoveRange(sessions);

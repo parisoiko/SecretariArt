@@ -894,6 +894,11 @@ rounds still have their data: give the groups left with no teacher a teacher (or
 student if a later round needs them, and record the admins each school ends with (A should finish with `admin-1` as an
 admin; the extra admins may stay, but note them, as a school with several admins changes what Members shows).
 
+## Ledger for email notifications
+Add an "Email notifications" section: for each action that sent emails, who did it, when, and the `.eml` (and
+`.html`) names it produced per person; any email you expected and didn't get, or got twice; and whether the app ran
+with `-RealRateLimits`.
+
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
 islands are tested in rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37 (which
@@ -934,7 +939,29 @@ it, read it with the Read tool and judge from the markup) and check:
 - **Nothing from outside:** no images, no logo, no tracking pixel, nothing fetched from another address.
 - **Narrow and dark:** at 390 px wide the card fills the width and nothing needs side-scrolling; with the browser in
   dark mode (if you can switch it), the card turns dark with light text and the button stays readable.
-Record each email's `.html` name in the ledger next to its `.eml`, and anything off as a finding. Add rounds when
-emails for notifications, email settings and confirmation land (the plan's "QA probes").
+Record each email's `.html` name in the ledger next to its `.eml`, and anything off as a finding.
+
+Step 4 emails the notifications themselves. Every bell notice about **you** now also arrives as an email (up to a
+minute later), one per person, naming only that school, with an "Open My schedule" or "Open My payments" button:
+- **Your classes:** a class of your group added, moved or taken off the timetable (Schedule, the class form), a
+  generated draft used, a course or group you're in deleted.
+- **Teaching:** you were given a group to teach, or taken off one (the group's page).
+- **Check-ins:** yours were cancelled (unenrolled, moved group, class moved or deleted): **one** email per student and
+  school for everything one action cancelled ("your 3 check-ins to A, B and C were cancelled…", "and 2 more" beyond three).
+- **Payments:** a fee due soon (the hourly reminder, once per charge), a one-off charge, a payment recorded (the
+  receipt), a payment removed, a charge waived.
+- **Your place:** removed from a school (as before), made an admin.
+
+Bell only, **no** email: notices to the other admins about someone else ("… made Maria an admin", "… removed … as a
+teacher"), and notices from before this step. The bell texts are unchanged. Probes while you run any round that does
+these: count the new `.eml` files (one per person told, none for the bell-only ones); Dimitra (`multi-1`) gets a
+separate email per school; the subject is "{School}: your classes changed" (or "a new charge", "payment received"…);
+the email's sentence matches the bell without the school's name in front, and the button opens the right page. A
+person who teaches and studies in the same group gets one email per change, not two. The pages that notify people
+share a new per-person limit (`NotifyingChanges`, 60 posts a minute); `qa/start-qa-app.ps1` raises it like the
+others, so you'll only meet it with `-RealRateLimits`: then 61 quick payment or timetable posts in a minute give the
+"too many requests" page. Addresses aren't confirmed yet (step 9), so every QA address gets its emails.
+
+Add rounds when email settings, grouping and confirmation land (the plan's "QA probes").
 
 If you find a link to something unfinished, note it in the report.

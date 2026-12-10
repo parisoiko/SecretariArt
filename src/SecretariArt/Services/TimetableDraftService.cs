@@ -153,7 +153,7 @@ public class TimetableDraftService(
         }).ToList();
         db.ClassSessions.AddRange(added);
         db.ScheduleDrafts.Remove(draft);
-        NotifyPeople(context, draft.Mode, before, added);
+        await NotifyPeopleAsync(context, draft.Mode, before, added);
         await db.SaveChangesAsync();
 
         return ServiceResult.Ok(draft.Mode == GenerationMode.StartOver
@@ -246,14 +246,15 @@ public class TimetableDraftService(
 
     // One notification per person, listing their classes in the new week (or the new ones, when filling gaps), rather
     // than one per class.
-    private void NotifyPeople(ScheduleContext context, GenerationMode mode, IReadOnlyList<ClassSession> before, IReadOnlyList<ClassSession> added)
+    private async Task NotifyPeopleAsync(ScheduleContext context, GenerationMode mode, IReadOnlyList<ClassSession> before, IReadOnlyList<ClassSession> added)
     {
         var touchedGroups = added.Select(s => s.GroupId)
             .Concat(mode == GenerationMode.StartOver ? before.Select(s => s.GroupId) : []).ToHashSet();
         var byPerson = new Dictionary<string, List<ClassSession>>();
         foreach (CourseGroup group in context.Groups.Where(g => touchedGroups.Contains(g.Id)))
         {
-            var people = group.Enrolments.Select(e => e.StudentId).Append(group.TeacherId).OfType<string>();
+            // Distinct: someone who both teaches and studies in the group gets its classes once.
+            var people = group.Enrolments.Select(e => e.StudentId).Append(group.TeacherId).OfType<string>().Distinct();
             foreach (string person in people)
             {
                 if (!byPerson.TryGetValue(person, out var list))
@@ -265,6 +266,7 @@ public class TimetableDraftService(
         }
 
         string organization = context.Organization.Name;
+        var notices = new List<PersonalNotice>();
         foreach (var (person, classes) in byPerson)
         {
             // Like the single-class notices: course and group, day, time and room (QA, G3). The rest on their Schedule.
@@ -285,7 +287,9 @@ public class TimetableDraftService(
                 : described.Count == 1
                     ? $"{organization}: new class: {list}"
                     : $"{organization}: new classes: {list}";
-            notifications.Add([person], context.Organization.Id, DisplayNames.Truncate(text, TextLimits.Long), "/schedule");
+            notices.Add(new PersonalNotice(person, DisplayNames.Truncate(text, TextLimits.Long)));
         }
+        // One batch: the people, their roles and the school are read once, however many are told.
+        await notifications.AddEachAsync(context.Organization.Id, NotificationKind.ClassChanged, "/schedule", notices);
     }
 }

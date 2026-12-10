@@ -19,6 +19,10 @@ public static class TestEmail
 
     public static EmailOutbox Outbox(SecretariArtDbContext db, TimeProvider clock) => new(db, clock, Renderer());
 
+    // The bell and its emails (email notifications step 4), queuing to the outbox on the test's database.
+    public static NotificationService Notifications(SecretariArtDbContext db, TimeProvider clock, string? publicUrl = PublicUrl) =>
+        new(db, clock, Outbox(db, clock), Settings(publicUrl));
+
     // The email layout's renderer, as the app has it; one for all tests (it keeps no state between renders).
     private static readonly EmailRenderer SharedRenderer = new(NullLoggerFactory.Instance);
 

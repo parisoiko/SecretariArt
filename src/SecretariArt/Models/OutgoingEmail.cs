@@ -1,12 +1,5 @@
 namespace SecretariArt.Models;
 
-// What an outgoing email is about. Kept on the row after its body is cleared (who was told what, and when).
-public enum EmailKind
-{
-    // "You're no longer a student at …" (MembershipService.RemoveAsync, RemovalNotice).
-    Removed
-}
-
 // Queued: waiting for its next try (NextAttemptAt). Sending: a worker has claimed it (until NextAttemptAt, the lease).
 // Sent, or Failed after the last try.
 public enum OutgoingEmailStatus
@@ -34,7 +27,9 @@ public class OutgoingEmail
     public ApplicationUser? User { get; set; }
     public string To { get; set; } = "";
 
-    public EmailKind Kind { get; set; }
+    // What it's about: the kind of the notification it came with (one list for both, NotificationKind). Kept on the
+    // row after its body is cleared (who was told what, and when).
+    public NotificationKind Kind { get; set; }
     public string Subject { get; set; } = "";
 
     // The message itself (EmailMessage). Cleared 30 days after it was sent or failed (personal data), with To and

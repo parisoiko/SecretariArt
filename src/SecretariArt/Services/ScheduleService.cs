@@ -99,7 +99,7 @@ public class ScheduleService(
             Day = input.Day, Starts = input.Starts, Ends = check.Ends, UpdatedAt = Now,
         };
         db.ClassSessions.Add(session);
-        Notify(context, group, $"new class: {group.Title()} on {session.When()} in {room.Name}.");
+        await NotifyAsync(context, group, $"new class: {group.Title()} on {session.When()} in {room.Name}.");
         await db.SaveChangesAsync();
         return Saved($"{group.Title()} added on {session.When()} in {room.Name}.", check, session.Id);
     }
@@ -143,7 +143,7 @@ public class ScheduleService(
             return ServiceResult.Ok("Nothing changed.");
         }
 
-        Notify(context, group, $"{group.Title()} moved from {before} to {after}.");
+        await NotifyAsync(context, group, $"{group.Title()} moved from {before} to {after}.");
         await db.SaveChangesAsync();
         return Saved($"{group.Title()} moved to {after}. Its teacher and students have been told." +
             (cancelled > 0 ? $" {DisplayNames.Plural(cancelled, "upcoming check-in")} {(cancelled == 1 ? "was" : "were")} cancelled." : ""), check);
@@ -161,7 +161,7 @@ public class ScheduleService(
         CourseGroup group = context.Group(session.GroupId)!;
         int cancelled = await BookingService.CancelUpcomingAsync(db, notifications, clock, [session.Id], "the class was taken off the timetable");
         db.ClassSessions.Remove(session);
-        Notify(context, group, $"{group.Title()} on {session.When()} has been taken off the timetable.");
+        await NotifyAsync(context, group, $"{group.Title()} on {session.When()} has been taken off the timetable.");
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"{group.Title()} on {session.When()} removed. Its teacher and students have been told." +
             (cancelled > 0 ? $" {DisplayNames.Plural(cancelled, "upcoming check-in")} {(cancelled == 1 ? "was" : "were")} cancelled." : ""));
@@ -280,14 +280,14 @@ public class ScheduleService(
         return new SessionView(session, group, room, check.Problems, warnings);
     }
 
-    private void Notify(ScheduleContext context, CourseGroup group, string text)
+    private Task NotifyAsync(ScheduleContext context, CourseGroup group, string text)
     {
         var people = group.Enrolments.Select(e => e.StudentId).ToList();
         if (group.TeacherId != null)
         {
             people.Add(group.TeacherId);
         }
-        notifications.Add(people, context.Organization.Id, $"{context.Organization.Name}: {text}", "/schedule");
+        return notifications.AddAsync(people, context.Organization.Id, NotificationKind.ClassChanged, $"{context.Organization.Name}: {text}", "/schedule");
     }
 
     private static ServiceResult Saved(string message, ScheduleCheck check, int? createdId = null) =>

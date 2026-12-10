@@ -34,6 +34,14 @@ public class RateLimitSettings
     // Removing people from an organisation (B6): a script, or a stolen admin session, emptying a school in seconds.
     // Generous enough for an office taking off, one by one, a class that has left.
     public RateLimit MemberChanges { get; set; } = new(30, 600);
+
+    // Changes that notify and email other people (email notifications step 4): moving, adding or removing classes,
+    // using a draft, changing a group's teacher, deleting a course or group, enrolment changes that cancel check-ins,
+    // and the payment forms. Each post can email a whole group, so a script, a stuck key or a stolen admin session
+    // could flood a school's families. 60 posts a minute is about one a second, well beyond an office recording a
+    // stack of payments or rearranging a timetable by hand (each form takes several seconds to fill in), yet it caps
+    // a script at a minute's worth of posts.
+    public RateLimit NotifyingChanges { get; set; } = new(60, 60);
 }
 
 // A plain class (not a positional record), so configuration can override one value and keep the other.
@@ -56,6 +64,7 @@ public static class RateLimitPolicies
     public const string Generation = "generation";
     public const string AccountRecovery = "account-recovery";
     public const string MemberChanges = "member-changes";
+    public const string NotifyingChanges = "notifying-changes";
 
     // Where the "too many requests" page reads how long to wait.
     public const string RetryAfterItem = "RetryAfterSeconds";
@@ -87,6 +96,7 @@ public static class RateLimitPolicies
             options.AddPolicy(Generation, context => Action(context, s => s.Generation, Generation));
             options.AddPolicy(AccountRecovery, context => Action(context, s => s.AccountRecovery, AccountRecovery, byAddress: true));
             options.AddPolicy(MemberChanges, context => Action(context, s => s.MemberChanges, MemberChanges));
+            options.AddPolicy(NotifyingChanges, context => Action(context, s => s.NotifyingChanges, NotifyingChanges));
 
             options.OnRejected = (context, _) =>
             {

@@ -8,22 +8,22 @@ namespace SecretariArt.Services;
 
 public interface IEmailOutbox
 {
-    // Adds the email to the caller's unit of work, as INotificationService.Add does for the bell: the caller's
+    // Adds the email to the caller's unit of work, as INotificationService.AddAsync does for the bell: the caller's
     // SaveChanges stores it with the change it tells of, so a change that is rolled back sends nothing. EmailWorker
     // sends it afterwards. userId: the account it goes to; organizationId: the school it is about, if any.
-    void Queue(EmailMessage message, EmailKind kind, string? userId, int? organizationId);
+    void Queue(EmailMessage message, NotificationKind kind, string? userId, int? organizationId);
 
     // The same, for an email in the common layout (EmailLayout): renders both parts of `content` for `to`, then
     // queues it. Rendering touches no database, so the caller's unit of work is as Queue leaves it.
-    Task QueueAsync(string to, EmailContent content, EmailKind kind, string? userId, int? organizationId);
+    Task QueueAsync(string to, EmailContent content, NotificationKind kind, string? userId, int? organizationId);
 }
 
 public class EmailOutbox(SecretariArtDbContext db, TimeProvider clock, EmailRenderer renderer) : IEmailOutbox
 {
-    public async Task QueueAsync(string to, EmailContent content, EmailKind kind, string? userId, int? organizationId) =>
+    public async Task QueueAsync(string to, EmailContent content, NotificationKind kind, string? userId, int? organizationId) =>
         Queue(await renderer.RenderAsync(to, content), kind, userId, organizationId);
 
-    public void Queue(EmailMessage message, EmailKind kind, string? userId, int? organizationId)
+    public void Queue(EmailMessage message, NotificationKind kind, string? userId, int? organizationId)
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
         db.OutgoingEmails.Add(new OutgoingEmail

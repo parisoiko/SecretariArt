@@ -28,7 +28,7 @@ other commitments, a solver that drafts the whole week, and payment books that k
 - **Conflict checks while you edit:** room double-bookings, teachers or students in two places (even at another school), rooms without a piano or mirrors when the course needs one. Real conflicts are refused; softer ones (outside a teacher's availability, a small room) are saved with a warning.
 - **Automatic timetables:** Google OR-Tools' CP-SAT solver fills the gaps or plans the week from scratch, and respects the school's own order of priorities. The result is a draft to review, never a surprise.
 - **Payments:** monthly fees billed automatically, or per class attended with check-ins and places per class. Bundles, stacked discounts, due days, reminders and an overdue list. Someone who has left keeps their charges, and can still be given a one-off charge. Billing is idempotent, so it runs whenever a page opens and hourly in the background.
-- **Notifications** when a class moves, a request is decided or a fee is due, and a notification plus an email when someone is removed from a school.
+- **Notifications** when a class moves, a request is decided or a fee is due. Everything about your own classes, check-ins, payments and place at a school also comes by email (one per school, naming only that school); notices about other people stay on the bell.
 - **Self-service accounts:** edit your details, change your password, reset a forgotten one by email.
 
 | Generated draft | A student's statement |
@@ -212,7 +212,9 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 Each message goes out as plain text and HTML (one layout for every email, no images or tracking) through the SMTP server in the settings above; a
 wrong or missing setting stops the app at start with a message naming it. Notification emails are saved with the
 change they tell of and sent by a background job within about a minute, retried for several hours if the server is
-down; their text is cleared after 30 days. Before going live:
+down; their text is cleared after 30 days. Email addresses aren't confirmed yet, so an account registered with
+someone else's address would get that person's emails: email confirmation (step 9 of the email plan) must land before
+going live. Before going live:
 
 1. Pick a provider and create SMTP credentials; set `Email__Delivery=Smtp`, `Email__From`, `Email__Smtp__Host`
    (`__Port`, `__Security` if not 587 with STARTTLS) and `Email__Smtp__UserName` / `Email__Smtp__Password` as
@@ -233,7 +235,8 @@ Built in eight milestones: accounts and organisations · administration · sched
 timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation) · a
 new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run ·
 plain messages (a refusal shows under the field that can fix it, in our own words). Then removing a member who has
-left, with several admins per school. Next: email notifications (real delivery, and notifications by email too).
+left, with several admins per school. In progress: email notifications (real delivery and notifications by email
+are in; email settings, grouping, the missing notices, the school as sender and email confirmation are next).
 Ideas for later: online payments, calendar export (iCal), a full membership history, and Greek alongside English.
 
 ## Licence

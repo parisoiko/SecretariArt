@@ -17,7 +17,7 @@ namespace SecretariArt.Tests.Integration;
 public class SecretariArtFactory : WebApplicationFactory<Program>
 {
     protected virtual IEnumerable<(string Limit, int Permits)> Limits =>
-        new[] { "Global", "SignIn", "Register", "InviteCodes", "OrganizationRequests", "Generation", "AccountRecovery", "MemberChanges" }.Select(l => (l, 100_000));
+        new[] { "Global", "SignIn", "Register", "InviteCodes", "OrganizationRequests", "Generation", "AccountRecovery", "MemberChanges", "NotifyingChanges" }.Select(l => (l, 100_000));
 
     // An in-memory SQLite database lives as long as one connection to it stays open.
     private readonly SqliteConnection _connection = new("DataSource=:memory:");

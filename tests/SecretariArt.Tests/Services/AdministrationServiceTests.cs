@@ -30,11 +30,11 @@ public sealed class AdministrationServiceTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var memberships = new MembershipService(_db, _clock, new NotificationService(_db, _clock), new BillingService(_db, new NotificationService(_db, _clock), _clock), TestEmail.Outbox(_db, _clock), TestEmail.Settings());
+        var memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock), TestEmail.Settings());
         _rules = new RulesService(_db, _clock);
         _classrooms = new ClassroomService(_db);
-        _courses = new CourseService(_db, _rules, memberships, new NotificationService(_db, _clock), _clock);
-        _enrolments = new EnrolmentService(_db, memberships, _clock, new NotificationService(_db, _clock));
+        _courses = new CourseService(_db, _rules, memberships, TestEmail.Notifications(_db, _clock), _clock);
+        _enrolments = new EnrolmentService(_db, memberships, _clock, TestEmail.Notifications(_db, _clock));
 
         ApplicationUser owner = AddUser("owner");
         _org = AddOrganization("Athens", owner).Id;

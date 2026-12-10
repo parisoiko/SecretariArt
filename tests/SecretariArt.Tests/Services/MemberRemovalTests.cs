@@ -36,9 +36,9 @@ public sealed class MemberRemovalTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var notifications = new NotificationService(_db, _clock);
+        var notifications = TestEmail.Notifications(_db, _clock);
         _billing = new BillingService(_db, notifications, _clock);
-        _memberships = new MembershipService(_db, _clock, notifications, _billing, TestEmail.Outbox(_db, _clock), TestEmail.Settings());
+        _memberships = new MembershipService(_db, _clock, notifications, _billing, TestEmail.Settings());
         _bookings = new BookingService(_db, _clock);
 
         _admin = AddUser("admin");
@@ -246,15 +246,15 @@ public sealed class MemberRemovalTests : IDisposable
         EmailMessage email = Assert.Single(sent.All);
         Assert.Equal((_maria.Email, "You're no longer a student at Atelier"), (email.To, email.Subject));
         OutgoingEmail row = Assert.Single(_db.OutgoingEmails.AsNoTracking());
-        Assert.Equal((EmailKind.Removed, (int?)_atelier, _maria.Id, OutgoingEmailStatus.Sent), (row.Kind, row.OrganizationId, row.UserId, row.Status));
+        Assert.Equal((NotificationKind.Removed, (int?)_atelier, _maria.Id, OutgoingEmailStatus.Sent), (row.Kind, row.OrganizationId, row.UserId, row.Status));
     }
 
     [Fact]
     public async Task WithoutAPublicUrl_TheLinkUsesTheSitesOwnAddress()
     {
         await SeptemberAsync();
-        var notifications = new NotificationService(_db, _clock);
-        var memberships = new MembershipService(_db, _clock, notifications, _billing, TestEmail.Outbox(_db, _clock), TestEmail.Settings(publicUrl: null));
+        var notifications = TestEmail.Notifications(_db, _clock);
+        var memberships = new MembershipService(_db, _clock, notifications, _billing, TestEmail.Settings(publicUrl: null));
 
         Assert.True((await memberships.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id, "https://office.example/")).Succeeded);
 
@@ -715,14 +715,14 @@ public sealed class MemberRemovalTests : IDisposable
         await SeptemberAsync();
         // The other admin's removal lands after this one's checks, just before it claims her membership.
         await using var otherDb = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
-        var otherNotifications = new NotificationService(otherDb, _clock);
-        var other = new MembershipService(otherDb, _clock, otherNotifications, new BillingService(otherDb, otherNotifications, _clock), TestEmail.Outbox(otherDb, _clock), TestEmail.Settings());
+        var otherNotifications = TestEmail.Notifications(otherDb, _clock);
+        var other = new MembershipService(otherDb, _clock, otherNotifications, new BillingService(otherDb, otherNotifications, _clock), TestEmail.Settings());
         await using var slowerDb = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection)
             .AddInterceptors(new RaceBeforeTransaction(async () =>
                 Assert.True((await other.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id)).Succeeded)))
             .Options);
-        var slowerNotifications = new NotificationService(slowerDb, _clock);
-        var slower = new MembershipService(slowerDb, _clock, slowerNotifications, new BillingService(slowerDb, slowerNotifications, _clock), TestEmail.Outbox(slowerDb, _clock), TestEmail.Settings());
+        var slowerNotifications = TestEmail.Notifications(slowerDb, _clock);
+        var slower = new MembershipService(slowerDb, _clock, slowerNotifications, new BillingService(slowerDb, slowerNotifications, _clock), TestEmail.Settings());
         DateTime firstAt = _clock.GetUtcNow().UtcDateTime;
 
         ServiceResult result = await slower.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], "second-admin");
@@ -756,8 +756,8 @@ public sealed class MemberRemovalTests : IDisposable
                 return true;
             }))
             .Options);
-        var notifications = new NotificationService(raceDb, _clock);
-        var memberships = new MembershipService(raceDb, _clock, notifications, new BillingService(raceDb, notifications, _clock), TestEmail.Outbox(raceDb, _clock), TestEmail.Settings());
+        var notifications = TestEmail.Notifications(raceDb, _clock);
+        var memberships = new MembershipService(raceDb, _clock, notifications, new BillingService(raceDb, notifications, _clock), TestEmail.Settings());
         var chargesBefore = ChargesOf(_atelier);
 
         ServiceResult result = await memberships.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id);

@@ -54,8 +54,8 @@ without being told where. Other schools' names stay private.
   aren't told its teacher changed.
 - **The person removed is told once** (`Services/RemovalNotice.cs`): one bell notification and one email, built from
   the same facts. They name only that school, the roles removed, a teacher's groups (three by name, then "and 2 more
-  groups"), and how many upcoming check-ins were cancelled (a count, not one notice each as Unenrol and moving group
-  still send). "What you still owe there is on My payments" appears only when something is owed. No reason and no
+  groups"), and how many upcoming check-ins were cancelled (a count, folded into this one notice rather than the
+  separate "check-ins cancelled" notice that Unenrol and moving group send). "What you still owe there is on My payments" appears only when something is owed. No reason and no
   "if this is a mistake" line: the admin types none. The bell is saved inside the removal's transaction, so it exists
   exactly when the removal does. So is the email, as a row in the outbox (below); it leaves within a minute or so,
   and a failed send is retried and undoes nothing.
@@ -300,7 +300,7 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   with a try counted but not made.
 - **Old emails lose their text after 30 days** (owner's decision, 10 Dec). Address, subject (it names the school and
   the person's role), body and headers are cleared 30 days after the email was sent or given up on; the row keeps who
-  (`UserId`), which school, what kind (`EmailKind`) and when, so "were they told?" can still be answered. Logs never hold an address or subject, only the row's id and kind (the senders stopped
+  (`UserId`), which school, what kind (`NotificationKind`) and when, so "were they told?" can still be answered. Logs never hold an address or subject, only the row's id and kind (the senders stopped
   logging the subject too).
 - **Account emails don't use the outbox.** A password reset carries a live one-use link, which must not sit in a
   table; it is still sent straight away (step 9 moves account emails to an in-memory queue).
@@ -323,6 +323,33 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
 - **Rendering happens inside the caller's transaction, and that's fine.** `QueueAsync` renders before it adds the row,
   so the removal's transaction waits for it. Rendering is a few milliseconds of in-memory work and touches no database,
   so it adds no locks and nothing that can fail halfway.
+- **Every notification has a kind, and one table decides which are emailed** (`NotificationKind`,
+  `Services/NotificationEmails.cs`; email notifications step 4). The owner's rule (Q1): everything addressed to you
+  about your own classes, check-ins, payments and place at the school is emailed; notices about other people ("Eleni
+  made Maria an admin") stay on the bell. Notifications from before kinds existed became `General`, bell only, so the
+  migration emails nobody. The bell and the outbox share one list of kinds (`EmailKind` was merged into it), so every
+  email can be traced to the notice it came with. `NotificationEmails.For` names every kind and throws for one it
+  doesn't know, and a test runs through them all: a new kind can't quietly be emailed, or quietly not, until someone
+  decides.
+- **The bell and its email are added in one call** (`INotificationService.AddAsync`, `AddEachAsync`). Callers can't
+  forget the email, and both land in the caller's save, so a change that rolls back rings no bell and sends nothing.
+  Each email names only the school it's about, even for Dimitra, who is at two. `AddEachAsync` gives each person their
+  own words (a draft used, check-ins cancelled) and reads the people, their roles and the school's name once per
+  batch, not once per person.
+- **Cancelled check-ins: one notice per student and school, per action** (owner's decision, 10 Dec). Deleting a
+  course can cancel several of a student's classes at once; one email listing three by name, then "and 2 more", is
+  better than five emails in a row.
+- **Reminders are claimed before they're sent** (`BillingService.SendRemindersAsync`). Each charge is marked reminded
+  with a conditional update (only while `ReminderSentAt` is empty), in the same transaction as its notice. With two
+  app instances, the second waits for the first's commit and finds the charge already reminded, so nobody gets the
+  same reminder twice. Now that a reminder is an email, a duplicate would be noticed.
+- **A stopgap limit on actions that notify people** (`NotifyingChanges`, 60 posts a minute per person; owner's
+  decision, 10 Dec). Each post can email a whole group, so a script, a stuck key or a stolen admin session could flood
+  a school's families. One a second is far beyond an office filling in forms by hand. Step 6's daily cap per person
+  replaces it as the real protection.
+- **Unconfirmed addresses are emailed for now** (owner's decision, 10 Dec). Until email confirmation (step 9), anyone
+  can register with someone else's address and that person gets the account's emails. Acceptable with no real users;
+  step 9 must land before going live.
 - **How mail leaves must be said outside Development** (`Email:Delivery`: `Pickup` or `Smtp`, `EmailSettingsValidator`).
   Development, tests and QA save `.eml` files, so nobody gets real mail by accident; a server must choose, so it never
   ends up quietly saving its mail to a folder because a setting was forgotten. Like `PublicUrl`, a missing or wrong
@@ -342,8 +369,9 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   set-up on one machine, not one to reach from the network. Mailpit (profile `mail`) is optional, so the
   trial still runs with `Pickup` and nothing else.
 - **Rate limits** (`Extensions/RateLimiting.cs`): a global flood guard, plus sliding windows for sign-in, registration and
-  password recovery (per IP), and for invite codes, organisation requests, timetable generation and removing members
-  (per person; 30 in 10 minutes, so a script or a stolen admin session can't empty a school in seconds). Since
+  password recovery (per IP), and for invite codes, organisation requests, timetable generation, removing members
+  (per person; 30 in 10 minutes, so a script or a stolen admin session can't empty a school in seconds) and admin
+  actions that notify people (`NotifyingChanges`, above). Since
   milestone 8, My account's posts share sign-in's window: changing your password means typing the current one, so it
   could be used to guess it.
 - **Browser headers** (`Extensions/SecurityHeaders.cs`): a Content Security Policy that runs scripts only from

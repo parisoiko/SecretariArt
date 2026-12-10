@@ -1,5 +1,6 @@
 @page "/admin/{OrganizationId:int}/courses/{CourseId:int}/groups/new"
 @page "/admin/{OrganizationId:int}/courses/groups/{GroupId:int}/edit"
+@attribute [EnableRateLimiting(RateLimitPolicies.NotifyingChanges)]
 @inherits OrganizationPage
 @using SecretariArt.Extensions
 @inject ICourseService CourseService

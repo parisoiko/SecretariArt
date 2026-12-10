@@ -248,9 +248,9 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
             ApplicationUser second = AddUser(db, "second");
             AddMembership(db, second, _org, MembershipRole.Admin, MembershipStatus.Active);
             var clock = new MovableClock();
-            var notifications = new NotificationService(db, clock);
+            var notifications = TestEmail.Notifications(db, clock);
             var memberships = new MembershipService(db, clock, notifications, new BillingService(db, notifications, clock),
-                TestEmail.Outbox(db, clock), TestEmail.Settings());
+                TestEmail.Settings());
             ServiceResult removed = await memberships.RemoveAsync(_org, _admin.Id, [MembershipRole.Admin], second.Id);
             Assert.True(removed.Succeeded, removed.Error);
         }

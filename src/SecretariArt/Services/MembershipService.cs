@@ -49,7 +49,7 @@ public interface IMembershipService
 
 public class MembershipService(
     SecretariArtDbContext db, TimeProvider clock, INotificationService notifications, IBillingService billing,
-    IEmailOutbox outbox, IOptions<EmailSettings> emailSettings) : IMembershipService
+    IOptions<EmailSettings> emailSettings) : IMembershipService
 {
     public Task<Organization?> FindByInviteCodeAsync(string code)
     {
@@ -376,12 +376,9 @@ public class MembershipService(
             school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
             string? publicUrl = emailSettings.Value.PublicUrl is { Length: > 0 } configured ? configured : siteBaseUrl;
             RemovalNotice notice = RemovalNotice.For(school, person.FirstName, what, groups, cancelled, owes, publicUrl);
-            notifications.Add([userId], organizationId, notice.Bell, notice.BellUrl);
-            // In the same save as the removal: a removal that is undone (below, or a lost race) emails nobody.
-            if (!string.IsNullOrEmpty(person.Email))
-            {
-                await outbox.QueueAsync(person.Email, notice.Email, EmailKind.Removed, userId, organizationId);
-            }
+            // The bell and the email, in the same save as the removal: a removal that is undone (below, or a lost
+            // race) tells nobody.
+            await notifications.AddAsync([userId], organizationId, NotificationKind.Removed, notice.Bell, notice.BellUrl, notice.Email);
             if (admin)
             {
                 await TellOtherAdminsAsync(organizationId, school, person, what, groups.Count, byUserId);
@@ -469,7 +466,7 @@ public class MembershipService(
         {
             text += $" {DisplayNames.Plural(groups, "group has", "groups have")} no teacher now.";
         }
-        notifications.Add(others, organizationId, DisplayNames.Truncate(text, TextLimits.Long), $"/admin/{organizationId}/members");
+        await notifications.AddAsync(others, organizationId, NotificationKind.AdminNotice, DisplayNames.Truncate(text, TextLimits.Long), $"/admin/{organizationId}/members");
     }
 
     // The last admin stays one: refused for the whole form (it's about the school, not about a tick).
@@ -648,10 +645,10 @@ public class MembershipService(
                     return AlreadyAdmin(name);
                 }
             }
-            notifications.Add([userId], organizationId,
+            await notifications.AddAsync([userId], organizationId, NotificationKind.MadeAdmin,
                 DisplayNames.Truncate($"{school}: you're now an admin there. You can manage its members, courses, timetable and payments.", TextLimits.Long),
                 $"/admin/{organizationId}/members");
-            notifications.Add(otherAdmins, organizationId,
+            await notifications.AddAsync(otherAdmins, organizationId, NotificationKind.AdminNotice,
                 DisplayNames.Truncate($"{school}: {by} made {name} an admin.", TextLimits.Long), $"/admin/{organizationId}/members");
             await db.SaveChangesAsync();
             await transaction.CommitAsync();

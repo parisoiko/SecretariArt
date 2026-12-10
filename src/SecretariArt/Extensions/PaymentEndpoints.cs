@@ -21,7 +21,9 @@ public static class PaymentEndpoints
     {
         // The policy reads {organizationId} from these addresses, as for the admin pages.
         RouteGroupBuilder charges = app.MapGroup("/admin/{organizationId:int}/payments/charges/{chargeId:int}")
-            .RequireAuthorization(Policies.OrganizationAdmin);
+            .RequireAuthorization(Policies.OrganizationAdmin)
+            // Each post tells the student (bell and email).
+            .RequireRateLimiting(RateLimitPolicies.NotifyingChanges);
 
         charges.MapPost("/payments",
                 async (int organizationId, int chargeId, HttpRequest request, IBillingService billing, FlashMessageService flash) =>

@@ -170,7 +170,7 @@ diff.
    reset link (so it can be copied when the button doesn't work); a two-line footer: "You get this email because…" /
    "Sent by SecretariArt for <school>."; the look as built: grey page, white card, site-blue button, a dark-mode
    version, no logo.
-4. **A kind on every notification, and emails for them** (Q1). `NotificationKind` (stored as text; old rows get
+4. **A kind on every notification, and emails for them** (Q1). (Done 10 Dec; NotificationEmails decides; owner: NotifyingChanges rate limit now, cancelled check-ins grouped per action, unconfirmed addresses emailed until step 9.) `NotificationKind` (stored as text; old rows get
    `General`), `INotificationService.Add(…, kind, …)`, every call site in the table passes its kind, and `Add` queues
    the email for the kinds Q1 chose. Tests per call site: Giorgos gets one email when his class moves; Petros gets
    "you now teach"; the other-admins notices stay bell-only (if Q1 A); Dimitra's emails name only one school each.

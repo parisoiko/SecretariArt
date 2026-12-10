@@ -188,3 +188,39 @@ public class MemberChangesLimitTests(MemberChangesLimitFactory factory) : IClass
         Assert.Equal(HttpStatusCode.TooManyRequests, (await admin.SubmitFormAsync(page, page, nothingTicked)).StatusCode);
     }
 }
+
+public class NotifyingChangesLimitFactory() : TinyLimitFactory("NotifyingChanges", 2);
+
+// Changes that notify and email people (email notifications step 4): one limit per person across the pages and
+// endpoints that make them. Opening the pages doesn't count; posting does. The posts here are refused by validation
+// (no day, no time), so nothing changes and nobody is told.
+public class NotifyingChangesLimitTests(NotifyingChangesLimitFactory factory) : IClassFixture<NotifyingChangesLimitFactory>
+{
+    [Fact]
+    public async Task ChangingOverAndOver_IsStopped_AcrossPagesAndEndpoints_ButOpeningPagesIsNot()
+    {
+        HttpClient admin = factory.CreateBrowser();
+        await admin.SignInAsync("eleni@demo.secretariart.app");
+        int athens = factory.Query(db => db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id);
+        int session = factory.Query(db => db.ClassSessions.Where(s => s.OrganizationId == athens).OrderBy(s => s.Id).First().Id);
+        int charge = factory.Query(db => db.Charges.Where(c => c.OrganizationId == athens).OrderBy(c => c.Id).First().Id);
+        string page = $"/admin/{athens}/schedule/{session}/edit";
+
+        for (int i = 0; i < 4; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(page)).StatusCode);
+        }
+        Dictionary<string, string> nothingChosen = new() { ["_handler"] = "move", ["Input.Day"] = "", ["Input.Starts"] = "" };
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await admin.SubmitFormAsync(page, page, nothingChosen)).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await admin.SubmitFormAsync(page, page, nothingChosen)).StatusCode);
+
+        // The same count covers the payment endpoints: recording a payment is refused too, before anything is read.
+        HttpResponseMessage payment = await admin.PostAsync($"/admin/{athens}/payments/charges/{charge}/payments",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["Amount"] = "1" }));
+        Assert.Equal(HttpStatusCode.TooManyRequests, payment.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/admin/{athens}/payments/students/{factory.Query(db => db.Charges.Single(c => c.Id == charge).StudentId)}")).StatusCode);
+    }
+}

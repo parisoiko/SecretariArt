@@ -91,7 +91,8 @@ public class MemberRemoveAdminPageTests(SecretariArtFactory factory)
             // Told by bell and email; Eleni alone again has no Remove link on her row.
             Assert.Contains("Athens Drama School: you're no longer an admin there.", WebUtility.HtmlDecode(await ariadne.GetStringAsync("/notifications")));
             await factory.SendQueuedEmailsAsync();
-            Assert.Equal("You're no longer an admin at Athens Drama School", Assert.Single(factory.Emails.To(ariadneEmail)).Subject);
+            // (Being made an admin, above, was emailed too: email notifications step 4.)
+            Assert.Single(factory.Emails.To(ariadneEmail), m => m.Subject == "You're no longer an admin at Athens Drama School");
             Assert.DoesNotContain($"members/{EleniId}/remove", await eleni.GetStringAsync(MembersPage));
         }
         finally

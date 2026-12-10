@@ -41,7 +41,7 @@ public sealed class TimetableGeneratorTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var notifications = new NotificationService(_db, _clock);
+        var notifications = TestEmail.Notifications(_db, _clock);
         _rules = new RulesService(_db, _clock);
         _schedule = new ScheduleService(_db, _rules, notifications, _clock);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Generation:TimeLimitSeconds"] = "10" }).Build();
@@ -308,6 +308,25 @@ public sealed class TimetableGeneratorTests : IDisposable
         Assert.Single(_db.Notifications.Where(n => n.UserId == _teacher.Id));
     }
 
+    // Email notifications step 4: using a draft emails each person once, with their own list of classes, even someone
+    // who both teaches and studies in a group (its classes are listed once).
+    [Fact]
+    public async Task UsingADraft_EmailsEachPersonOnce_ListingAGroupTheyTeachAndStudyInOnce()
+    {
+        Enrol(_teacher, _voiceA);
+        Assert.True((await _drafts.GenerateAsync(_org, GenerationMode.StartOver, _admin.Id)).Succeeded);
+
+        Assert.True((await _drafts.UseAsync(_org)).Succeeded);
+
+        var emails = _db.OutgoingEmails.AsNoTracking().ToList();
+        Assert.Equal(new[] { "student@test.example", "teacher@test.example" }, emails.Select(e => e.To).Order());
+        Assert.All(emails, e => Assert.Equal((NotificationKind.ClassChanged, (int?)_org, "Athens: your classes changed"), (e.Kind, e.OrganizationId, e.Subject)));
+        string teacher = emails.Single(e => e.UserId == _teacher.Id).Body!;
+        Assert.Single(Regex.Matches(teacher, "Voice \\(group A\\)"));
+        Assert.Equal(2, Regex.Matches(teacher, "Acting \\(group A\\)").Count);
+        Assert.Equal(2, _db.Notifications.Count(n => n.Kind == NotificationKind.ClassChanged));
+    }
+
     [Fact]
     public async Task ADraftThatNoLongerFits_IsRefused()
     {
@@ -332,7 +351,7 @@ public sealed class TimetableGeneratorTests : IDisposable
             ["Generation:MaxConcurrent"] = "1", ["Generation:WaitSeconds"] = "0",
         }).Build();
         using var slots = new GenerationSlots(configuration);
-        var drafts = new TimetableDraftService(_db, _schedule, new NotificationService(_db, _clock), _clock, configuration, slots);
+        var drafts = new TimetableDraftService(_db, _schedule, TestEmail.Notifications(_db, _clock), _clock, configuration, slots);
         Assert.True(await slots.WaitAsync(CancellationToken.None));  // someone else is generating
 
         ServiceResult result = await drafts.GenerateAsync(_org, GenerationMode.StartOver, _admin.Id);

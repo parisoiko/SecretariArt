@@ -232,6 +232,11 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             .ToListAsync();
 
         int sent = 0;
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        // Two app instances may run this in the same hour: each reminder is claimed in the database (only while
+        // ReminderSentAt is still empty) before its notice and email are added, all in one transaction. On SQL Server
+        // the second instance's claim waits for the first to commit, then finds the charge already reminded.
+        await using var transaction = await db.Database.BeginTransactionAsync();
         foreach (Charge charge in candidates)
         {
             int days = settings.TryGetValue(charge.OrganizationId, out PaymentSettings? s) ? s.ReminderDays : PaymentDefaults.ReminderDays;
@@ -239,13 +244,22 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             {
                 continue;
             }
-            notifications.Add([charge.StudentId], charge.OrganizationId,
+            int claimed = await db.Charges.Where(c => c.Id == charge.Id && c.ReminderSentAt == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(c => c.ReminderSentAt, now));
+            if (claimed == 0)
+            {
+                continue;
+            }
+            // As stored: the tracked charge would otherwise still say "not reminded".
+            db.Entry(charge).Property(c => c.ReminderSentAt).CurrentValue = now;
+            db.Entry(charge).Property(c => c.ReminderSentAt).IsModified = false;
+            await notifications.AddAsync([charge.StudentId], charge.OrganizationId, NotificationKind.PaymentReminder,
                 $"{charge.Organization!.Name}: {DisplayNames.Money(charge.Balance)} for {charge.Description} is due {(charge.DueOn == today ? "today" : $"on {DisplayNames.LongDate(charge.DueOn)}")}.",
                 "/payments");
-            charge.ReminderSentAt = clock.GetUtcNow().UtcDateTime;
             sent++;
         }
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return sent;
     }
 
@@ -453,7 +467,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             RecordedById = recordedById, RecordedAt = clock.GetUtcNow().UtcDateTime,
         });
         bool settled = charge.Balance == 0;
-        notifications.Add([charge.StudentId], organizationId,
+        await notifications.AddAsync([charge.StudentId], organizationId, NotificationKind.PaymentReceived,
             $"{await OrganizationNameAsync(organizationId)}: payment of {DisplayNames.Money(input.Amount)} received for {charge.Description}." +
             (settled ? " It's paid in full." : $" {DisplayNames.Money(charge.Balance)} still to pay."), "/payments");
         await db.SaveChangesAsync();
@@ -472,7 +486,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
 
         db.Payments.Remove(payment);
         // The student was told when it was recorded, so they're told it's gone (QA, P14).
-        notifications.Add([payment.Charge!.StudentId], organizationId,
+        await notifications.AddAsync([payment.Charge!.StudentId], organizationId, NotificationKind.PaymentRemoved,
             $"{await OrganizationNameAsync(organizationId)}: the payment of {DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)} " +
             $"for {payment.Charge.Description} was removed from your account, so it's owed again. Ask the office if you think that's a mistake.", "/payments");
         await db.SaveChangesAsync();
@@ -506,7 +520,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         db.Charges.Add(charge);
         string school = await OrganizationNameAsync(organizationId);
         string from = standing.Current ? school : $"{school} (you left on {DisplayNames.DayMonth(standing.LeftAt!.Value.ToSchoolTime())})";
-        notifications.Add([studentId], organizationId,
+        await notifications.AddAsync([studentId], organizationId, NotificationKind.NewCharge,
             $"{from}: new charge: {charge.Description}, {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.", "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"{charge.Description} ({DisplayNames.Money(charge.Amount)}) added to {student.FullName}'s account.", charge.Id);
@@ -581,7 +595,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         decimal waived = charge.Balance;
         charge.CancelledAt = clock.GetUtcNow().UtcDateTime;
         charge.CancelReason = reason.Trim();
-        notifications.Add([charge.StudentId], organizationId,
+        await notifications.AddAsync([charge.StudentId], organizationId, NotificationKind.ChargeWaived,
             $"{await OrganizationNameAsync(organizationId)}: {DisplayNames.Money(waived)} for {charge.Description} was waived: you don't need to pay it.", "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"{DisplayNames.Money(waived)} for {charge.Description} waived.");

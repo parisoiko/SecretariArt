@@ -19,5 +19,7 @@ public static class EnrolmentEndpoints
                 })
             // The policy reads {organizationId} from this address, as for the admin pages.
             .RequireAuthorization(Policies.OrganizationAdmin)
+            // Unenrolling cancels the student's upcoming check-ins and tells them (bell and email).
+            .RequireRateLimiting(RateLimitPolicies.NotifyingChanges)
             .RequireAntiforgeryToken();
 }

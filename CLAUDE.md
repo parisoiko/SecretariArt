@@ -50,7 +50,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   (`Components/Layout/AdminSections.cs`). A student takes a course in one group (unique index).
 - The timetable is weekly (`ClassSession`: group, room, day, start–end, every week of the term). All clash rules live in
   `ScheduleChecker` (problems refuse, warnings save with a note); enrolment and group-teacher changes use
-  `TimetableClashes`. Session changes notify the group's teacher and students (`INotificationService`).
+  `TimetableClashes`. Session changes notify the group's teacher and students (bell + email).
 - Payments: a course is paid monthly (billed automatically) or per class attended (students check in to dated classes,
   `BookingService`; places are per class, enrolment isn't capped). `BillingService.EnsureChargesAsync` makes what's due
   (idempotent via `Charge.Key`) when pages open and hourly in `BillingWorker` (`Billing:RunInBackground=false` in tests).
@@ -75,7 +75,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
   sliding windows on sign-in (My account shares it), registration and password recovery (per IP), invite codes, organisation requests,
-  timetable generation and removing members (per person). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
+  timetable generation, removing members and every admin action that notifies people (`NotifyingChanges`) (per person). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
   (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*` (`Extensions/HostingExtensions.cs`),
   or every visitor shares the proxy's address. Tests raise the limits (`SecretariArtFactory.Limits`).
 - Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from files (the site's, jsdelivr), plus
@@ -90,8 +90,10 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   vars or user-secrets, never `appsettings*.json`. Links in emails use `Email:PublicUrl`, required outside Development
   (checked in `Program.cs` before migrating). New emails are an `EmailContent` (plain fields; HTML part from
   `Components/Email/EmailLayout.razor`, text part from `PlainText()`) rendered by `EmailRenderer`; Pickup saves an
-  `.html` beside each `.eml`. Notification emails: `IEmailOutbox.QueueAsync(to, content, …)` in the same save as the change
-  (an `OutgoingEmail` row); `EmailWorker` sends them every minute with retries (`Email:RunInBackground=false` in tests,
+  `.html` beside each `.eml`. Notifications: every one has a `NotificationKind`; add them only with
+  `INotificationService.AddAsync` / `AddEachAsync` (each person their own words), which also queue the email in the
+  same save when `NotificationEmails.For(kind)` says so (a new kind throws there until decided). Under it,
+  `IEmailOutbox.QueueAsync` adds an `OutgoingEmail` row; `EmailWorker` sends them every minute with retries (`Email:RunInBackground=false` in tests,
   `SecretariArtFactory.SendQueuedEmailsAsync()`). Account emails (password reset) go straight to `IEmailSender`; a
   failed send never undoes the save. Never log an address, subject or body. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
 - Forms (static SSR): `EditForm` + `[SupplyParameterFromForm]` with a `FormName`, several per page by name; buttons of

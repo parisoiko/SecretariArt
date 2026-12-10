@@ -57,7 +57,7 @@ public sealed class EmailOutboxTests : IDisposable
     private void Queue(EmailMessage? message = null)
     {
         TestEmail.Outbox(_db, _clock).Queue(message ?? new EmailMessage(Address, "You're no longer a student at Atelier", Body),
-            EmailKind.Removed, _maria.Id, _atelier);
+            NotificationKind.Removed, _maria.Id, _atelier);
         _db.SaveChanges();
     }
 
@@ -68,13 +68,13 @@ public sealed class EmailOutboxTests : IDisposable
     [Fact]
     public async Task Queue_IsSavedWithTheCallersSave_AndNotBefore()
     {
-        TestEmail.Outbox(_db, _clock).Queue(new EmailMessage(Address, "Subject", Body), EmailKind.Removed, _maria.Id, _atelier);
+        TestEmail.Outbox(_db, _clock).Queue(new EmailMessage(Address, "Subject", Body), NotificationKind.Removed, _maria.Id, _atelier);
         Assert.Empty(TestEmail.Queued(_db));
 
         await _db.SaveChangesAsync();
 
         OutgoingEmail row = Row();
-        Assert.Equal((OutgoingEmailStatus.Queued, 0, EmailKind.Removed, _atelier, _maria.Id), (row.Status, row.Attempts, row.Kind, row.OrganizationId, row.UserId));
+        Assert.Equal((OutgoingEmailStatus.Queued, 0, NotificationKind.Removed, _atelier, _maria.Id), (row.Status, row.Attempts, row.Kind, row.OrganizationId, row.UserId));
         Assert.Equal(_clock.GetUtcNow().UtcDateTime, row.NextAttemptAt);
     }
 
@@ -83,7 +83,7 @@ public sealed class EmailOutboxTests : IDisposable
     {
         await using (var transaction = await _db.Database.BeginTransactionAsync())
         {
-            TestEmail.Outbox(_db, _clock).Queue(new EmailMessage(Address, "Subject", Body), EmailKind.Removed, _maria.Id, _atelier);
+            TestEmail.Outbox(_db, _clock).Queue(new EmailMessage(Address, "Subject", Body), NotificationKind.Removed, _maria.Id, _atelier);
             await _db.SaveChangesAsync();
             await transaction.RollbackAsync();
         }
@@ -316,7 +316,7 @@ public sealed class EmailOutboxTests : IDisposable
             Assert.Equal(("", "", null, null, null), (cleared.To, cleared.Subject, cleared.Body, cleared.HtmlBody, cleared.Headers));
             Assert.Equal(_clock.GetUtcNow().UtcDateTime, cleared.BodyClearedAt);
             // Who, which school, what kind and when stay.
-            Assert.Equal((_maria.Id, (int?)_atelier, EmailKind.Removed), (cleared.UserId, cleared.OrganizationId, cleared.Kind));
+            Assert.Equal((_maria.Id, (int?)_atelier, NotificationKind.Removed), (cleared.UserId, cleared.OrganizationId, cleared.Kind));
             Assert.NotEqual(default, cleared.CreatedAt);
         }
         Assert.Equal((Address, "Waiting", Body), (rows[2].To, rows[2].Subject, rows[2].Body));

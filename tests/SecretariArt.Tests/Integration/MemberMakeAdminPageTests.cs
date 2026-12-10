@@ -99,10 +99,13 @@ public class MemberMakeAdminPageTests(SecretariArtFactory factory)
             Assert.Equal(MembershipStatus.Active,
                 factory.Query(db => db.Memberships.Single(m => m.UserId == userId && m.OrganizationId == Athens && m.Role == MembershipRole.Teacher).Status));
 
-            // They're told on their bell (no email), and the admin pages open for them now, with no new sign-in.
+            // They're told on their bell and by email (email notifications step 4, Q1), and the admin pages open for
+            // them now, with no new sign-in.
             Assert.Contains("Athens Drama School: you're now an admin there.", WebUtility.HtmlDecode(await aris.GetStringAsync("/notifications")));
             await factory.SendQueuedEmailsAsync();
-            Assert.Empty(factory.Emails.To(email));
+            EmailMessage told = Assert.Single(factory.Emails.To(email));
+            Assert.Equal("Athens Drama School: you're now an admin", told.Subject);
+            Assert.Contains($"http://localhost/admin/{Athens}/members", told.Body);
             HttpResponseMessage adminPages = await aris.GetAsync($"/admin/{Athens}/members");
             Assert.Equal(HttpStatusCode.OK, adminPages.StatusCode);
             Assert.Equal($"/admin/{Athens}/members", adminPages.RequestMessage!.RequestUri!.AbsolutePath);

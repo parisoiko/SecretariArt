@@ -97,9 +97,10 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
         // Step 4: they're told once, by email (a link to My payments on this site's address) and on their bell.
         // The email is queued with the removal and leaves when the worker runs.
         string email = factory.Query(db => db.Users.Single(u => u.Id == userId).Email!);
+        // (The charge above was emailed too, as a new charge: email notifications step 4.)
         Assert.Empty(factory.Emails.To(email));
         await factory.SendQueuedEmailsAsync();
-        EmailMessage sent = Assert.Single(factory.Emails.To(email));
+        EmailMessage sent = Assert.Single(factory.Emails.To(email), m => m.Subject.StartsWith("You're no longer"));
         Assert.Equal("You're no longer a student at Athens Drama School", sent.Subject);
         Assert.Equal("Hello Vangelis,\n\nYou're no longer a student at Athens Drama School.\n" +
                      "\nWhat you still owe there is on My payments:\nhttp://localhost/payments\n" +

@@ -64,9 +64,9 @@ public sealed class MakeAdminTests : IDisposable
 
     private MembershipService Service(SecretariArtDbContext db)
     {
-        var notifications = new NotificationService(db, _clock);
+        var notifications = TestEmail.Notifications(db, _clock);
         return new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock),
-            TestEmail.Outbox(db, _clock), TestEmail.Settings());
+            TestEmail.Settings());
     }
 
     private ApplicationUser AddUser(string name)

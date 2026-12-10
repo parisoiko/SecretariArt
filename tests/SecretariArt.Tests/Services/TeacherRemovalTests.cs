@@ -47,10 +47,10 @@ public sealed class TeacherRemovalTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var notifications = new NotificationService(_db, _clock);
+        var notifications = TestEmail.Notifications(_db, _clock);
         var billing = new BillingService(_db, notifications, _clock);
         var rules = new RulesService(_db, _clock);
-        _memberships = new MembershipService(_db, _clock, notifications, billing, TestEmail.Outbox(_db, _clock), TestEmail.Settings());
+        _memberships = new MembershipService(_db, _clock, notifications, billing, TestEmail.Settings());
         _schedule = new ScheduleService(_db, rules, notifications, _clock);
         _bookings = new BookingService(_db, _clock);
         _availability = new AvailabilityService(_db, _memberships, rules);
@@ -357,8 +357,8 @@ public sealed class TeacherRemovalTests : IDisposable
     {
         var db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection)
             .AddInterceptors(interceptor).Options);
-        var notifications = new NotificationService(db, _clock);
-        return (new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock), TestEmail.Outbox(db, _clock), TestEmail.Settings()), db);
+        var notifications = TestEmail.Notifications(db, _clock);
+        return (new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock), TestEmail.Settings()), db);
     }
 
     [Fact]

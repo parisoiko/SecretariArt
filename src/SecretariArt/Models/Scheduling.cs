@@ -54,6 +54,9 @@ public class Notification
     public int? OrganizationId { get; set; }
     public Organization? Organization { get; set; }
 
+    // What it's about (email notifications step 4): which kinds are also emailed is NotificationEmails.For.
+    public NotificationKind Kind { get; set; }
+
     public string Text { get; set; } = "";
     public string? Url { get; set; }
 

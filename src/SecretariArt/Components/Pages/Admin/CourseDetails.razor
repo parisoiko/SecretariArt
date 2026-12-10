@@ -1,4 +1,5 @@
 @page "/admin/{OrganizationId:int}/courses/{CourseId:int}"
+@attribute [EnableRateLimiting(RateLimitPolicies.NotifyingChanges)]
 @inherits OrganizationPage
 @using SecretariArt.Client.Courses
 @using SecretariArt.Extensions

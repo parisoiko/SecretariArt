@@ -1,13 +1,26 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SecretariArt.Data;
 using SecretariArt.Models;
 
 namespace SecretariArt.Services;
 
+// One person's notice in a batch (INotificationService.AddEachAsync): each person can be told something different.
+public record PersonalNotice(string UserId, string Text);
+
 public interface INotificationService
 {
     // Adds the notifications to the unit of work; the caller's SaveChanges stores them with the change they describe.
-    void Add(IEnumerable<string> userIds, int organizationId, string text, string? url);
+    // For the kinds that are also emailed (NotificationEmails.For), one email per person goes to the outbox in the same
+    // unit of work, so a change that is rolled back neither rings the bell nor sends anything. Each email names only
+    // this school.
+    // email: what to send instead of the email made from the text, for one person only (RemovalNotice's own wording).
+    Task AddAsync(IEnumerable<string> userIds, int organizationId, NotificationKind kind, string text, string? url, EmailContent? email = null);
+
+    // The same for many people at one school, each with their own words (a timetable used from a draft, check-ins
+    // cancelled at once): the people, their roles and the school's name are read once for the whole batch. A person
+    // named twice gets only the first of their notices.
+    Task AddEachAsync(int organizationId, NotificationKind kind, string? url, IEnumerable<PersonalNotice> notices);
     Task<int> UnreadCountAsync(string userId);
 
     // Whether they have any, read or not: the bell and the page are there for anyone who has (B6: a removed student
@@ -17,18 +30,143 @@ public interface INotificationService
     Task MarkAllReadAsync(string userId);
 }
 
-public class NotificationService(SecretariArtDbContext db, TimeProvider clock) : INotificationService
+// http: the request's own address for links, only when Email:PublicUrl isn't set. That happens only in Development:
+// everywhere else the app refuses to start without PublicUrl (EmailSettingsValidator), because a link built from the
+// request's Host header could be pointed at another site by whoever sends the request. Without either (the hourly
+// billing run in Development) the email names the page without a link.
+public class NotificationService(
+    SecretariArtDbContext db, TimeProvider clock, IEmailOutbox outbox, IOptions<EmailSettings> emailSettings,
+    IHttpContextAccessor? http = null) : INotificationService
 {
-    public void Add(IEnumerable<string> userIds, int organizationId, string text, string? url)
+    public Task AddAsync(
+        IEnumerable<string> userIds, int organizationId, NotificationKind kind, string text, string? url, EmailContent? email = null)
+    {
+        List<string> people = userIds.Distinct().ToList();
+        if (email != null && people.Count > 1)
+        {
+            throw new ArgumentException("An email written for one person can't go to several.", nameof(email));
+        }
+        return AddBatchAsync(organizationId, kind, url, people.Select(p => new PersonalNotice(p, text)).ToList(), email);
+    }
+
+    public Task AddEachAsync(int organizationId, NotificationKind kind, string? url, IEnumerable<PersonalNotice> notices) =>
+        AddBatchAsync(organizationId, kind, url, notices.DistinctBy(n => n.UserId).ToList(), null);
+
+    private async Task AddBatchAsync(int organizationId, NotificationKind kind, string? url, List<PersonalNotice> notices, EmailContent? email)
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
-        foreach (string userId in userIds.Distinct())
+        foreach (PersonalNotice notice in notices)
         {
             db.Notifications.Add(new Notification
             {
-                UserId = userId, OrganizationId = organizationId, Text = text, Url = url, CreatedAt = now,
+                UserId = notice.UserId, OrganizationId = organizationId, Kind = kind, Text = notice.Text, Url = url, CreatedAt = now,
             });
         }
+
+        if (NotificationEmails.For(kind) is not NotificationEmail how || notices.Count == 0)
+        {
+            return;
+        }
+        List<string> people = notices.Select(n => n.UserId).ToList();
+        var recipients = await db.Users.AsNoTracking()
+            .Where(u => people.Contains(u.Id) && u.Email != null && u.Email != "")
+            .Select(u => new { u.Id, u.Email, u.FirstName }).ToListAsync();
+        if (recipients.Count == 0)
+        {
+            return;
+        }
+        string school = await db.Organizations.AsNoTracking().Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
+        // Their roles here, for the footer's "why you got this" (a former student billed after leaving: "you were"),
+        // with any the caller is adding in this same save (a new admin row, MakeAdminAsync).
+        var memberships = (await db.Memberships.AsNoTracking()
+            .Where(m => m.OrganizationId == organizationId && people.Contains(m.UserId) &&
+                        (m.Status == MembershipStatus.Active || m.Status == MembershipStatus.Removed))
+            .Select(m => new { m.UserId, m.Role, m.Status }).ToListAsync())
+            .Concat(db.ChangeTracker.Entries<Membership>()
+                .Where(e => e.State == EntityState.Added && e.Entity.OrganizationId == organizationId && people.Contains(e.Entity.UserId))
+                .Select(e => new { e.Entity.UserId, e.Entity.Role, e.Entity.Status }))
+            .ToList();
+        string? siteUrl = SiteUrl();
+        var texts = notices.ToDictionary(n => n.UserId, n => n.Text);
+
+        foreach (var person in recipients)
+        {
+            EmailContent content = email ?? Compose(how, school, person.FirstName, texts[person.Id], url, siteUrl,
+                memberships.Where(m => m.UserId == person.Id && m.Status == MembershipStatus.Active).Select(m => m.Role).ToList(),
+                memberships.Where(m => m.UserId == person.Id && m.Status == MembershipStatus.Removed).Select(m => m.Role).ToList());
+            await outbox.QueueAsync(person.Email!, content, kind, person.Id, organizationId);
+        }
+    }
+
+    // The email made from a bell notification: the bell's words without the school's name in front (the subject and
+    // footer name it), and a link to the bell's page.
+    //   Subject: "Athens Drama School: your classes changed"
+    //   Body:    "Hello Giorgos," / "Acting I (group A) moved from … to …." / "Your classes are on My schedule:" [button]
+    //   Footer:  "You get this email because you're a student at Athens Drama School."
+    // A bell that starts "Athens Drama School (you left on 1 Sept): …" (a former student's charge) keeps the bracket
+    // as a sentence of its own after the rest: "New charge: …. You left on 1 Sept."
+    public static EmailContent Compose(
+        NotificationEmail how, string school, string firstName, string text, string? url, string? siteUrl,
+        IReadOnlyList<MembershipRole> roles, IReadOnlyList<MembershipRole> formerRoles)
+    {
+        string body = text;
+        string? aside = null;
+        if (text.StartsWith($"{school}: ", StringComparison.Ordinal))
+        {
+            body = text[(school.Length + 2)..];
+        }
+        else if (text.StartsWith($"{school} (", StringComparison.Ordinal) && text.IndexOf("): ", school.Length, StringComparison.Ordinal) is int close and > 0)
+        {
+            aside = Capitalised(text[(school.Length + 2)..close]) + ".";
+            body = text[(close + 3)..];
+        }
+        // The bell's own pointer to the page: the email's link says it instead.
+        foreach ((string bell, string instead) in how.Rewrites)
+        {
+            body = body.Replace(bell, instead, StringComparison.Ordinal);
+        }
+        body = Capitalised(body) + (aside == null ? "" : " " + aside);
+
+        string? link = url != null && siteUrl is { Length: > 0 } ? $"{siteUrl.TrimEnd('/')}{url}" : null;
+        return new EmailContent
+        {
+            Subject = $"{school}: {how.Subject}",
+            Greeting = $"Hello {firstName},",
+            // Without an address for the site, the page is named without a link.
+            Paragraphs = url != null && link == null ? [body, $"{how.Lead} {how.Page}."] : [body],
+            Link = link != null ? new EmailLink(how.Lead + " " + how.Page, $"Open {how.Page}", link) : null,
+            Why = Why(school, roles, formerRoles),
+            School = school,
+        };
+    }
+
+    private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpper(text[0]) + text[1..];
+
+    // "You get this email because you're a teacher and student at Athens Drama School." A former student billed after
+    // leaving: "because you were a student at …".
+    private static string Why(string school, IReadOnlyList<MembershipRole> roles, IReadOnlyList<MembershipRole> formerRoles)
+    {
+        static string Named(IEnumerable<MembershipRole> list) =>
+            DisplayNames.WithArticle(DisplayNames.AndList(list.Distinct().Order().Select(r => r.LowerName()).ToList()));
+
+        if (roles.Count > 0)
+        {
+            return $"You get this email because you're {Named(roles)} at {school}.";
+        }
+        return formerRoles.Count > 0
+            ? $"You get this email because you were {Named(formerRoles)} at {school}."
+            : $"You get this email because of your account at {school}.";
+    }
+
+    // Email:PublicUrl, or (Development only, see above) the address of the request being served.
+    private string? SiteUrl()
+    {
+        if (emailSettings.Value.PublicUrl is { Length: > 0 } configured)
+        {
+            return configured;
+        }
+        HttpRequest? request = http?.HttpContext?.Request;
+        return request == null ? null : $"{request.Scheme}://{request.Host}{request.PathBase}";
     }
 
     public Task<bool> HasAnyAsync(string userId) => db.Notifications.AnyAsync(n => n.UserId == userId);

@@ -246,18 +246,43 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
         {
             return 0;
         }
-        var organizationIds = upcoming.Select(b => b.OrganizationId).Distinct().ToList();
-        var names = await db.Organizations.Where(o => organizationIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.Name);
-        foreach (Booking booking in upcoming)
+        if (notifications != null)
         {
-            ClassSession session = booking.Session!;
-            notifications?.Add([booking.StudentId], session.OrganizationId,
-                $"{names[session.OrganizationId]}: your check-in to {ClassName(session, booking.Date)} " +
-                $"was cancelled because {why}. You won't be billed for it: check in to another class on your Schedule.",
-                "/schedule?tab=book");
+            var organizationIds = upcoming.Select(b => b.OrganizationId).Distinct().ToList();
+            var names = await db.Organizations.Where(o => organizationIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.Name);
+            // One notice (and email) per student and school for everything this change cancelled, not one per check-in
+            // (owner's decision): deleting a course can cancel several of a student's classes at once.
+            foreach (var school in upcoming.GroupBy(b => b.OrganizationId))
+            {
+                var notices = school.GroupBy(b => b.StudentId)
+                    .Select(mine => new PersonalNotice(mine.Key, CancelledText(names[school.Key], mine.OrderBy(b => b.Date).ThenBy(b => b.Session!.Starts).ToList(), why)))
+                    .ToList();
+                await notifications.AddEachAsync(school.Key, NotificationKind.CheckInCancelled, "/schedule?tab=book", notices);
+            }
         }
         db.Bookings.RemoveRange(upcoming);
         return upcoming.Count;
+    }
+
+    // Check-ins named in one notice; the rest are counted ("and 2 more").
+    public const int CheckInsNamed = 3;
+
+    // "Atelier: your check-in to Life drawing on Wednesday 9 September at 19:00 was cancelled because …", or for
+    // several: "Atelier: your 3 check-ins to A, B and C were cancelled because …". The list is cut to fit the column
+    // before the ending goes on, so the "won't be billed" sentence is never cut off.
+    private static string CancelledText(string school, IReadOnlyList<Booking> bookings, string why)
+    {
+        if (bookings.Count == 1)
+        {
+            return DisplayNames.Truncate($"{school}: your check-in to {ClassName(bookings[0].Session!, bookings[0].Date)} " +
+                $"was cancelled because {why}. You won't be billed for it: check in to another class on your Schedule.", TextLimits.Long);
+        }
+        var named = bookings.Take(CheckInsNamed).Select(b => ClassName(b.Session!, b.Date)).ToList();
+        int more = bookings.Count - named.Count;
+        string list = more > 0 ? $"{string.Join(", ", named)} and {more} more" : DisplayNames.AndList(named);
+        string ending = " You won't be billed for them: check in to other classes on your Schedule.";
+        return DisplayNames.Truncate($"{school}: your {DisplayNames.Plural(bookings.Count, "check-in")} to {list} were cancelled because {why}.",
+            TextLimits.Long - ending.Length) + ending;
     }
 
     // The check-ins CancelUpcomingAsync would cancel: not cancelled, to classes that haven't started yet (school

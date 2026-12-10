@@ -1,19 +1,22 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 10 Dec 2026 (email notifications steps 1–3 done).
+records them. Updated 10 Dec 2026 (email notifications steps 1–4 done).
 
 ## Now
-- **Milestone: email notifications.** Today only two things are emailed: a password reset and "you were removed"
-  (B6), and both are only saved as `.eml` files. Reminders that a fee is due and "your class moved" sit under the
+- **Milestone: email notifications.** Before it, only two things were emailed: a password reset and "you were removed"
+  (B6), and both were only saved as `.eml` files. Reminders that a fee is due and "your class moved" sat under the
   bell, which people only see when they sign in. A school's families and teachers live in their inbox, so the office
   ends up phoning or messaging them anyway. This milestone delivers email for real (SMTP), sends the app's
   notifications by email too (through an outbox with retries), and adds email settings, the school as sender, email
   confirmation and an overdue notice. Source: owner (4 Dec).
   - Design: `docs/plans/2026-12-09-email-notifications.md` (10 steps). Done: step 1 (real delivery by SMTP), step 2
     (outbox and worker; owner, 10 Dec: an email's text is cleared after 30 days), step 3 (the email layout; owner,
-    10 Dec: the full address under every button, a two-line footer, the look as built). **Next: step 4 (a kind on every
-    notification, and emails for them).**
+    10 Dec: the full address under every button, a two-line footer, the look as built), step 4 (a kind on every
+    notification, and emails for them; owner, 10 Dec: a 60-a-minute limit on admin actions that notify people until
+    step 6's daily cap, cancelled check-ins grouped into one notice per student and school, unconfirmed addresses
+    still emailed until step 9). **Next: step 5 (email settings and unsubscribe).** **Step 9 (email confirmation) must
+    land before going live.**
     Technical defaults (SMTP via MailKit, outbox, `.eml` pickup kept for dev/tests/QA, plain text + HTML,
     preferences per person) are in the plan.
   - Owner's decisions (9 Dec, Q1–Q6 all A): email everything about yourself, bell-only for notices about others;
@@ -78,3 +81,6 @@ records them. Updated 10 Dec 2026 (email notifications steps 1–3 done).
   names. Source: QA 3 Dec (B18 retest).
 - The class form's live "rights lost" check (someone stops being an admin while the form is open): QA'd in round 43
   once B6 made it reachable (8 Dec, nothing saved); it also has a component test (22b). Source: QA 2 Dec, 8 Dec.
+- On SQL Server the hourly reminder run holds its claimed charges until it commits, so recording a payment on one of
+  them can wait a few seconds while the run renders its emails. Committing every N charges would shorten it.
+  Source: code review, email step 4 (10 Dec).
