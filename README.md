@@ -95,6 +95,7 @@ The reasoning behind these, and the alternatives I turned down, is in [docs/NOTE
 | Data | EF Core 10, SQL Server (LocalDB in development), migrations applied at start-up |
 | Accounts | ASP.NET Core Identity |
 | Solver | Google OR-Tools CP-SAT |
+| Email | MailKit: SMTP to any provider, or `.eml` files in a folder for development and tests |
 | Tests | xUnit: service tests on in-memory SQLite, bUnit component tests, `WebApplicationFactory` integration tests through the real forms |
 | QA | a separate Claude agent driving the app with Playwright from a written test plan ([qa/](qa/README.md)) |
 | CI | GitHub Actions: build, test and build the Docker image on every push |
@@ -184,6 +185,9 @@ The app is a standard ASP.NET Core app with SQL Server. A container image builds
 SA_PASSWORD='Choose-a-strong-one1' ADMIN_PASSWORD='Another-strong-one1' docker compose up --build
 ```
 
+It answers on http://localhost:8080, on this machine only (a trial set-up, not one to reach from the network), and
+saves emails as files in the `mail` volume.
+
 Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 
 | Setting | What it's for |
@@ -191,14 +195,35 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 | `ConnectionStrings:SecretariArt` | the SQL Server database; migrations are applied at start-up |
 | `PlatformAdmin:Email`, `:Password`, `:FirstName`, `:LastName` | the first platform admin, created at start-up if missing |
 | `Email:PublicUrl` | **required outside Development**: the site's public address, an absolute http(s) URL (e.g. `https://secretariart.example`), for links in emails (password reset, removal notices). Without it the app stops at start with a message saying so, rather than build links from the Host header a request claims |
+| `Email:Delivery` | **required outside Development**: `Smtp` to send email, or `Pickup` to only save each message as an `.eml` file in `Email:PickupDirectory` (default `App_Data/mail`; the default in Development, tests and QA) |
+| `Email:From` | the sender, `no-reply@your-domain` or `SecretariArt <no-reply@your-domain>`; required with `Smtp`, on a domain your mail provider sends for |
+| `Email:Smtp:Host`, `:Port`, `:Security` | the SMTP server (any provider: Postmark, Amazon SES, Brevo, SendGrid, a Microsoft 365 or Google Workspace mailbox). Port defaults to 587; `Security` is `StartTls` (default, refuses a server without encryption), `SslOnConnect` (port 465), or `None`, which outside Development is only accepted for a server on the same machine or the Mailpit container (`localhost`, `127.0.0.1`, `mailpit`). `Auto` is refused there (it falls back to clear text) |
+| `Email:Smtp:UserName`, `:Password` | the SMTP sign-in, both or neither. **Only from environment variables** (`Email__Smtp__Password`) **or, on a developer machine, `dotnet user-secrets`**: the app refuses to start if either is in an `appsettings*.json` file. Never logged |
+| `Email:Smtp:TimeoutSeconds` | how long to wait for the server, 1 to 300 (default 30) |
 | `DataProtection:KeysDirectory` | where sign-in keys are kept, so a restart doesn't sign everyone out (set in the image to `/data/keys`; mount a volume) |
 | `ForwardedHeaders:Enabled`, `:KnownProxies`, `:KnownNetworks` | behind a reverse proxy: trust its `X-Forwarded-For`/`-Proto`, so rate limits see real visitors and HTTPS is detected |
 | `RateLimits:*` | per-action limits (see `Extensions/RateLimiting.cs`) |
 | `Generation:TimeLimitSeconds`, `:MaxConcurrent` | how long one timetable generation may take, and how many may run at once |
 
-`GET /health` answers 200 when the database is reachable, for a load balancer to probe. Emails are written to a folder
-in this version; sending real ones is a matter of implementing `IEmailSender` (`Services/EmailSender.cs`) for an SMTP
-server or an email service.
+`GET /health` answers 200 when the database is reachable, for a load balancer to probe.
+
+### Sending email
+
+Each message goes out as plain text (and HTML, where there is one) through the SMTP server in the settings above; a
+wrong or missing setting stops the app at start with a message naming it. Before going live:
+
+1. Pick a provider and create SMTP credentials; set `Email__Delivery=Smtp`, `Email__From`, `Email__Smtp__Host`
+   (`__Port`, `__Security` if not 587 with STARTTLS) and `Email__Smtp__UserName` / `Email__Smtp__Password` as
+   environment variables (or your host's secret store), never in a file in the image.
+2. Set up the sending domain with the provider: the SPF and DKIM DNS records it gives you, and a DMARC record
+   (start with `v=DMARC1; p=none; rua=mailto:…`). Without them mail lands in spam or is refused.
+3. Send yourself a password reset (**Forgot your password?** on the sign-in page) and check it arrives, with its link
+   pointing at `Email:PublicUrl`.
+
+To try real SMTP without a provider, `docker compose --profile mail up` (with `EMAIL_DELIVERY=Smtp`) starts Mailpit, a
+local server that keeps every message and shows it on http://localhost:8025. On a developer machine, run Mailpit and
+set `Email__Delivery=Smtp`, `Email__From=no-reply@secretariart.local`, `Email__Smtp__Host=localhost`,
+`Email__Smtp__Port=1025`, `Email__Smtp__Security=None`.
 
 ## Status
 

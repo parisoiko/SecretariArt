@@ -53,13 +53,19 @@ public class SecretariArtFactory : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<SecretariArtDbContext>>();
             services.RemoveAll<IDbContextOptionsConfiguration<SecretariArtDbContext>>();
             services.AddDbContext<SecretariArtDbContext>(options => options.UseSqlite(_connection));
-            // Emails are kept here for the tests to read, instead of written to App_Data.
-            services.RemoveAll<IEmailSender>();
-            services.AddSingleton<IEmailSender>(Emails);
+            // Emails are kept here for the tests to read, instead of written to App_Data (SmtpDeliveryTests keep the
+            // configured sender).
+            if (CaptureEmails)
+            {
+                services.RemoveAll<IEmailSender>();
+                services.AddSingleton<IEmailSender>(Emails);
+            }
         });
     }
 
     public CapturedEmails Emails { get; } = new();
+
+    protected virtual bool CaptureEmails => true;
 
     public HttpClient CreateBrowser(bool followRedirects = true) =>
         CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = followRedirects });

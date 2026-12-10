@@ -266,14 +266,40 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   once, and links built from a configured `Email:PublicUrl`, so a forged `Host` header can't point a reset link at someone
   else's site.
 - **`Email:PublicUrl` is required outside Development** (B6). Every link in an email (reset, removal notice) comes from
-  it; only Development may leave it empty and use the request's own address. The check (`ValidateOnStart` in
-  `ServiceCollectionExtensions`) is also forced in `Program.cs` right after `Build()`, before the database is migrated or
+  it; only Development may leave it empty and use the request's own address. The check (`ValidateOnStart` with
+  `EmailSettingsValidator`, which checks every `Email` setting below too) is also forced in `Program.cs` right after `Build()`, before the database is migrated or
   seeded, so a misconfigured app stops with a clear message and touches nothing. `ValidateOnStart` alone would check only
   when the host starts, after the migration.
-- **Email header lines are cleaned in the sender** (`PickupDirectoryEmailSender.HeaderValue`). A subject can carry a
-  name someone else typed (a school's), and a line break there would end the `Subject:` line and start another
-  (`Bcc: …`). Control characters and the Unicode line and paragraph separators become one space. It's done in the
-  sender, where every message passes, rather than trusting every caller to remember.
+- **Email header lines are cleaned where every message is built** (`EmailMime.HeaderValue`, `Services/EmailSender.cs`).
+  A subject or sender name can carry a name someone else typed (a school's), and a line break there would end the
+  `Subject:` line and start another (`Bcc: …`). Control characters and the Unicode line and paragraph separators become
+  one space. Addresses aren't cleaned but refused: `maria@x.example` followed by a line break and `Cc: …` must be one
+  address or nothing. Extra headers may not replace the ones the message is built from (`From`, `To`, `Subject`…).
+  Both senders build their message with `EmailMime.Build`, so the `.eml` QA reads is what an SMTP server receives, and
+  no caller has to remember.
+- **Real email goes out by SMTP** (MailKit, `SmtpEmailSender`; email notifications step 1). Every provider offers SMTP
+  (Postmark, Amazon SES, Brevo, a Microsoft 365 mailbox…), so choosing one is a setting and a bill, not code; a
+  provider's own API would tie the code to one company. One connection per message: the app sends a handful an hour.
+  The server's refusal is passed on as codes only, because its wording often quotes the address, and logs never hold
+  an address, a body or the SMTP sign-in.
+- **How mail leaves must be said outside Development** (`Email:Delivery`: `Pickup` or `Smtp`, `EmailSettingsValidator`).
+  Development, tests and QA save `.eml` files, so nobody gets real mail by accident; a server must choose, so it never
+  ends up quietly saving its mail to a folder because a setting was forgotten. Like `PublicUrl`, a missing or wrong
+  setting stops the app at start, naming the setting and the fix.
+- **SMTP is encrypted outside Development.** `Security` must be `StartTls` (the default) or `SslOnConnect`; `Auto` is
+  refused because it falls back to clear text when the server, or someone in between, doesn't offer encryption. `None`
+  is allowed only for a server on the same machine or the Mailpit container, where nothing crosses the network. A
+  timeout (1 to 300 seconds, default 30) keeps a hung server from holding the Forgot password page.
+- **The SMTP user name and password never sit in a settings file.** They come from environment variables
+  (`Email__Smtp__Password`) or, on a developer machine, `dotnet user-secrets`; the app refuses to start if an
+  `appsettings*.json` file sets either. Those files are checked in and copied into the Docker image, where anyone with
+  the code or the image could read the password.
+- **Forgot password answers the same when a send fails.** A refused address or a server that's down is logged
+  (without the address), and the page says what it says for an unknown address: an error page would tell a stranger
+  the address has an account.
+- **`docker-compose.yml` listens on this machine only** (`127.0.0.1:8080`, Mailpit on `127.0.0.1:8025`): it's a trial
+  set-up on one machine, not one to reach from the network. Mailpit (profile `mail`) is optional, so the
+  trial still runs with `Pickup` and nothing else.
 - **Rate limits** (`Extensions/RateLimiting.cs`): a global flood guard, plus sliding windows for sign-in, registration and
   password recovery (per IP), and for invite codes, organisation requests, timetable generation and removing members
   (per person; 30 in 10 minutes, so a script or a stolen admin session can't empty a school in seconds). Since

@@ -1,27 +1,28 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 8 Dec 2026 (B6 closed; next: email notifications).
+records them. Updated 9 Dec 2026 (email notifications moved to Now; design drafted).
 
 ## Now
-- Nothing in progress. Next up: the email notifications milestone below.
+- **Milestone: email notifications.** Today only two things are emailed: a password reset and "you were removed"
+  (B6), and both are only saved as `.eml` files. Reminders that a fee is due and "your class moved" sit under the
+  bell, which people only see when they sign in. A school's families and teachers live in their inbox, so the office
+  ends up phoning or messaging them anyway. This milestone delivers email for real (SMTP), sends the app's
+  notifications by email too (through an outbox with retries), and adds email settings, the school as sender, email
+  confirmation and an overdue notice. Source: owner (4 Dec).
+  - Design: `docs/plans/2026-12-09-email-notifications.md` (10 steps). **Next: step 1 (real delivery).**
+    Technical defaults (SMTP via MailKit, outbox, `.eml` pickup kept for dev/tests/QA, plain text + HTML,
+    preferences per person) are in the plan.
+  - Owner's decisions (9 Dec, Q1–Q6 all A): email everything about yourself, bell-only for notices about others;
+    sent at once, class changes within ~10 minutes grouped per person and school; class emails and receipts can be
+    turned off, payment reminders, overdue notices, charges and account/membership emails can't; from "<School> via
+    SecretariArt" with Reply-To an optional office email; email confirmed before sign-in, Register answers the same
+    either way; one overdue email the morning after the due date.
+  - Gaps found while designing: nobody is told their join request was approved or turned down, nor an organisation
+    request's outcome; nothing is sent once a fee is overdue (Eleftheria's case). Covered in step 7.
 
 ## Next
-- **Milestone: email notifications.** Today only two things are emailed: a password reset and "you were removed"
-  (B6). Reminders that a fee is due and "your class moved" sit under the bell, which people only see when they sign in.
-  A school's families and teachers live in their inbox, so the office ends up phoning or messaging them anyway. This
-  milestone delivers email for real and sends the app's notifications by email too. Source: owner (4 Dec).
-  - What exists: `IEmailSender` with one implementation, `PickupDirectoryEmailSender`, which saves `.eml` files to
-    `Email:PickupDirectory` (plain text, the subject written straight into a header line); `Email:PublicUrl` for
-    links in emails; the password reset email (`PasswordResetService`) as its only user before B6, then B6's removal
-    email; `INotificationService` (bell notifications: one row per person, with an organisation and a link) for
-    schedule changes, check-in cancellations, teacher changes and payment reminders (`BillingWorker`).
-  - To settle when we get there: the provider (SMTP from the school's own mail, or a service such as SendGrid,
-    Postmark or Amazon SES; secrets and sender domain set-up); which notifications also go by email (all, or a
-    chosen few such as reminders and class changes) and whether they're sent at once or as a daily digest; opting out
-    per person (and per kind); templates (plain text or HTML, the school's name and logo); failed sends and retries;
-    Greek alongside English later (wording kept in one place, as milestone 8 did).
-- After that, B6's own email becomes a real one with no further change (it already goes through `IEmailSender`).
+- Nothing queued. Pick from Later once email notifications is done.
 
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.

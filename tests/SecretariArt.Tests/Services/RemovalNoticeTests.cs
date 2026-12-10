@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using MimeKit;
 using SecretariArt.Models;
 using SecretariArt.Services;
 
@@ -83,25 +84,42 @@ public sealed class RemovalNoticeTests : IDisposable
             TimeProvider.System, NullLogger<PickupDirectoryEmailSender>.Instance);
         RemovalNotice notice = RemovalNotice.For(school, "Maria", "student", [], 0, owes: false, null);
 
-        await sender.SendAsync(new EmailMessage("maria@test.example\r\nCc: x@example.com", notice.Subject, notice.Body));
+        await sender.SendAsync(new EmailMessage("maria@test.example", notice.Subject, notice.Body));
 
-        // Line endings as the source file has them (a checkout may turn them into CRLF).
-        string eml = (await File.ReadAllTextAsync(Assert.Single(Directory.GetFiles(_folder, "*.eml")))).Replace("\r\n", "\n");
-        string[] headers = eml[..eml.IndexOf("\n\n", StringComparison.Ordinal)].Split('\n');
-        Assert.Equal(["From", "To", "Subject", "Date", "Content-Type"], headers.Select(h => h.Split(':')[0]));
-        Assert.Equal("Subject: You're no longer a student at Atelier Bcc: everyone@example.com", headers[2]);
-        Assert.Equal("To: maria@test.example Cc: x@example.com", headers[1]);
+        // Read back as a mail program would: one recipient, no Bcc or Cc, and the whole name in the subject.
+        MimeMessage saved = await MimeMessage.LoadAsync(Assert.Single(Directory.GetFiles(_folder, "*.eml")));
+        Assert.Equal("maria@test.example", Assert.Single(saved.To.Mailboxes).Address);
+        Assert.Empty(saved.Bcc);
+        Assert.Empty(saved.Cc);
+        Assert.Equal("You're no longer a student at Atelier Bcc: everyone@example.com", saved.Subject);
+    }
+
+    // A recipient that isn't one plain address isn't cleaned into something that might still parse: nothing is written.
+    [Theory]
+    [InlineData("maria@test.example\r\nCc: x@example.com")]
+    [InlineData("maria@test.example, x@example.com")]
+    [InlineData("Maria <maria@test.example>")]
+    [InlineData("not an address")]
+    public async Task ARecipientThatIsntOneAddress_IsRefused(string to)
+    {
+        var sender = new PickupDirectoryEmailSender(
+            Options.Create(new EmailSettings { PickupDirectory = _folder }), new TestEnvironment(),
+            TimeProvider.System, NullLogger<PickupDirectoryEmailSender>.Instance);
+
+        await Assert.ThrowsAsync<ArgumentException>(() => sender.SendAsync(new EmailMessage(to, "Hello", "Body")));
+
+        Assert.False(Directory.Exists(_folder) && Directory.GetFiles(_folder).Length > 0);
     }
 
     [Fact]
     public void HeaderValue_KeepsOrdinaryText_AndGreek()
     {
         Assert.Equal("You're no longer a student at Δραματική Σχολή – Αθήνα",
-            PickupDirectoryEmailSender.HeaderValue("You're no longer a student at Δραματική Σχολή – Αθήνα"));
-        Assert.Equal("a b", PickupDirectoryEmailSender.HeaderValue("a\tb\0"));
+            EmailMime.HeaderValue("You're no longer a student at Δραματική Σχολή – Αθήνα"));
+        Assert.Equal("a b", EmailMime.HeaderValue("a\tb\0"));
     }
 
-    private sealed class TestEnvironment : IWebHostEnvironment
+    internal sealed class TestEnvironment : IWebHostEnvironment
     {
         public string WebRootPath { get; set; } = "";
         public IFileProvider WebRootFileProvider { get; set; } = new NullFileProvider();

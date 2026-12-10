@@ -1,6 +1,10 @@
 # The app and a SQL Server, for trying a production-like set-up on one machine:
 #   SA_PASSWORD='Choose-a-strong-one1' ADMIN_PASSWORD='Another-strong-one1' docker compose up --build
 # Then open http://localhost:8080 and sign in as admin@secretariart.local. No demo data outside Development.
+# Emails are saved as files in the "mail" volume. To see them arrive over real SMTP instead, start Mailpit too and
+# point the app at it; its inbox is on http://localhost:8025. EMAIL_DELIVERY=Smtp needs --profile mail (without
+# Mailpit running, every send fails and is logged):
+#   EMAIL_DELIVERY=Smtp SA_PASSWORD=… ADMIN_PASSWORD=… docker compose --profile mail up --build
 services:
   db:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -14,7 +18,8 @@ services:
     build: .
     depends_on: [db]
     ports:
-      - "8080:8080"
+      # Only on this machine (127.0.0.1): a trial set-up, not one to reach from the network.
+      - "127.0.0.1:8080:8080"
     environment:
       ConnectionStrings__SecretariArt: "Server=db;Database=SecretariArt;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True"
       PlatformAdmin__Email: admin@secretariart.local
@@ -22,11 +27,26 @@ services:
       PlatformAdmin__FirstName: Platform
       PlatformAdmin__LastName: Admin
       Email__PublicUrl: http://localhost:8080
+      # Pickup (files in the mail volume) or Smtp. A real provider: set Email__Smtp__Host, __Port, __Security
+      # (StartTls), Email__From, and Email__Smtp__UserName / __Password from the environment, never in a file.
+      Email__Delivery: ${EMAIL_DELIVERY:-Pickup}
+      Email__From: "SecretariArt <no-reply@secretariart.local>"
+      Email__Smtp__Host: mailpit
+      Email__Smtp__Port: "1025"
+      Email__Smtp__Security: None
     volumes:
       - keys:/data/keys
       - mail:/app/App_Data
     # SQL Server takes a few seconds to accept connections on first start; the app retries by restarting.
     restart: on-failure
+
+  # Optional (profile "mail"): a local SMTP server that keeps every message and shows it on http://localhost:8025.
+  # Nothing leaves the machine.
+  mailpit:
+    image: axllent/mailpit:v1.34.0
+    profiles: [mail]
+    ports:
+      - "127.0.0.1:8025:8025"
 
 volumes:
   sqldata:

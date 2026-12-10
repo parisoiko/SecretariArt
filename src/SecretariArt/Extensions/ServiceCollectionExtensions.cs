@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using SecretariArt.Authorization;
 using SecretariArt.Data;
 using SecretariArt.Models;
@@ -76,17 +77,20 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPaymentSetupService, PaymentSetupService>();
         services.AddHostedService<BillingWorker>();
 
-        // Outside Development the site's public address is required, so no link in an email (password reset, removal
-        // notice) is ever built from the Host header a request claims. Checked at start: a missing or wrong one stops
-        // the app with this message rather than surfacing in the first email.
+        // Email (EmailSettingsValidator): outside Development the site's public address and the way mail leaves are
+        // required, so no link in an email is ever built from the Host header a request claims and a server never
+        // quietly saves its mail to a folder; SMTP needs a host and a sender; the SMTP user name and password never
+        // come from an appsettings file. Checked at start: a wrong setting stops the app with a message saying which.
         services.AddOptions<EmailSettings>()
             .Bind(configuration.GetSection("Email"))
-            .Validate<IHostEnvironment>((email, environment) => environment.IsDevelopment() || EmailSettings.IsPublicUrl(email.PublicUrl),
-                "Email:PublicUrl must be set to the site's public address, an absolute http or https URL such as " +
-                "https://secretariart.example (environment variable Email__PublicUrl). Links in emails are built from it; " +
-                "only Development may leave it empty.")
             .ValidateOnStart();
-        services.AddSingleton<IEmailSender, PickupDirectoryEmailSender>();
+        services.AddSingleton<IValidateOptions<EmailSettings>, EmailSettingsValidator>();
+        services.AddSingleton<PickupDirectoryEmailSender>();
+        services.AddSingleton<SmtpEmailSender>();
+        services.AddSingleton<IEmailSender>(provider =>
+            provider.GetRequiredService<IOptions<EmailSettings>>().Value.DeliveryOrDefault == EmailDelivery.Smtp
+                ? provider.GetRequiredService<SmtpEmailSender>()
+                : provider.GetRequiredService<PickupDirectoryEmailSender>());
         services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<FlashMessageService>();
 

@@ -905,6 +905,12 @@ B6 (removing a member, several admins per school) is done: rounds 39–43 and th
 (`qa/reports/2026-12-08-run.md`), including the "live check after rights are lost" that round 37 had to skip. R1 and R2
 are fixed (see "Retesting"). Gaps that run left: billing at removal for a class attended earlier the same month, "You
 turned down…" as the rejecting admin, the crafted approve and the rate limit; cover them when you can, but don't add new
-rounds for B6. Next: the email notifications milestone (see `docs/BACKLOG.md`).
+rounds for B6.
+
+Email notifications (`docs/plans/2026-12-09-email-notifications.md`) is in progress. Step 1 (real delivery by SMTP)
+changes nothing you can see: the QA app still saves `.eml` files (`Email:Delivery` = Pickup). They are now full MIME
+messages (a `Message-Id` and `MIME-Version` line; a subject with Greek letters is encoded as `=?utf-8?…?=`), but the
+body stays plain readable text, so rounds 25 and 39–43 read them as before. Add rounds when emails for notifications,
+email settings and confirmation land (the plan's "QA probes").
 
 If you find a link to something unfinished, note it in the report.

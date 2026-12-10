@@ -15,7 +15,8 @@ public interface IPasswordResetService
 }
 
 public class PasswordResetService(
-    UserManager<ApplicationUser> users, IEmailSender email, IOptions<EmailSettings> emailSettings) : IPasswordResetService
+    UserManager<ApplicationUser> users, IEmailSender email, IOptions<EmailSettings> emailSettings,
+    ILogger<PasswordResetService> logger) : IPasswordResetService
 {
     public async Task SendLinkAsync(string address, string siteBaseUrl)
     {
@@ -31,16 +32,25 @@ public class PasswordResetService(
         string baseUrl = emailSettings.Value.PublicUrl is { Length: > 0 } publicUrl ? publicUrl : siteBaseUrl;
         string link = $"{baseUrl.TrimEnd('/')}/account/reset-password?{query}";
 
-        await email.SendAsync(new EmailMessage(user.Email!, "Reset your SecretariArt password", $"""
-            Hello {user.FirstName},
+        // A send that fails (a refused address, a server that's down) is logged, without the address, and the page
+        // answers as for an unknown address: an error here would tell a stranger the address has an account.
+        try
+        {
+            await email.SendAsync(new EmailMessage(user.Email!, "Reset your SecretariArt password", $"""
+                Hello {user.FirstName},
 
-            Someone (hopefully you) asked to reset the password of your SecretariArt account.
-            To choose a new password, open this link within two hours:
+                Someone (hopefully you) asked to reset the password of your SecretariArt account.
+                To choose a new password, open this link within two hours:
 
-            {link}
+                {link}
 
-            If you didn't ask for this, ignore this email: your password stays as it is.
-            """));
+                If you didn't ask for this, ignore this email: your password stays as it is.
+                """));
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogError(exception, "The password reset email couldn't be sent.");
+        }
     }
 
     // The token, Base64Url-encoded so it survives the query string.
