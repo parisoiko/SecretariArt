@@ -19,16 +19,16 @@ other commitments, a solver that drafts the whole week, and payment books that k
 
 | Who | What they can do |
 |---|---|
-| **Admin** | sets the school's rules (days, hours, changeover time, teaching limits); manages classrooms with their features, courses with groups and bundles, and enrolments; builds the timetable by hand or has it **generated**; sets prices and discounts; records payments and chases overdue ones; approves who joins, removes who leaves and makes others admins (or removes them; a school always keeps one) |
+| **Admin** | sets the school's rules (days, hours, changeover time, teaching limits); sets the office email that replies to the school's emails go to; manages classrooms with their features, courses with groups and bundles, and enrolments; builds the timetable by hand or has it **generated**; sets prices and discounts; records payments and chases overdue ones; approves who joins, removes who leaves and makes others admins (or removes them; a school always keeps one) |
 | **Teacher** | posts their weekly availability; sees what they teach, where and when, across every school; marks no-shows on check-in lists |
 | **Student** | sees their week across every school they attend, with clashes flagged; checks in to pay-per-class sessions; sees what they owe and when it's due |
-| **Platform admin** | approves new organisations |
+| **Platform admin** | approves new organisations (names that could pass for a website or for SecretariArt are flagged) |
 
 - **One account everywhere:** the same person can teach at one school and study at another. Roles come from memberships, not from separate logins.
 - **Conflict checks while you edit:** room double-bookings, teachers or students in two places (even at another school), rooms without a piano or mirrors when the course needs one. Real conflicts are refused; softer ones (outside a teacher's availability, a small room) are saved with a warning.
 - **Automatic timetables:** Google OR-Tools' CP-SAT solver fills the gaps or plans the week from scratch, and respects the school's own order of priorities. The result is a draft to review, never a surprise.
 - **Payments:** monthly fees billed automatically, or per class attended with check-ins and places per class. Bundles, stacked discounts, due days, reminders, one overdue notice the morning after a fee was due, and an overdue list. Someone who has left keeps their charges, and can still be given a one-off charge. Billing is idempotent, so it runs whenever a page opens and hourly in the background.
-- **Notifications** when a class moves, a request to join or to register an organisation is approved or turned down (with the reason), or a fee is due or overdue. Everything about your own classes, check-ins, payments and place at a school also comes by email (one per school, naming only that school); notices about other people stay on the bell. Class changes made within ten minutes of each other arrive as one email ("Athens Drama School: 3 changes to your classes"); payment emails made at night wait until 08:00; and nobody gets more than 20 emails a day from one school (the 21st says the rest are under the bell). Class emails and receipts can be turned off on My account or from the email itself (including the mail program's own Unsubscribe button); reminders, overdue notices, charges and the outcome of a request can't, and the bell keeps everything.
+- **Notifications** when a class moves, a request to join or to register an organisation is approved or turned down (with the reason), or a fee is due or overdue. Everything about your own classes, check-ins, payments and place at a school also comes by email (one per school, naming only that school); notices about other people stay on the bell. Class changes made within ten minutes of each other arrive as one email ("Athens Drama School: 3 changes to your classes"); payment emails made at night wait until 08:00; and nobody gets more than 20 emails a day from one school (the 21st says the rest are under the bell). Class emails and receipts can be turned off on My account or from the email itself (including the mail program's own Unsubscribe button); reminders, overdue notices, charges and the outcome of a request can't, and the bell keeps everything. A school's emails come from "Athens Drama School via SecretariArt", and replies go to the office email its admins set on **Settings** (without one, the email says replies aren't read); the other admins are told whenever it changes.
 - **Self-service accounts:** edit your details, change your password, reset a forgotten one by email.
 
 | Generated draft | A student's statement |
@@ -198,7 +198,7 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 | `PlatformAdmin:Email`, `:Password`, `:FirstName`, `:LastName` | the first platform admin, created at start-up if missing |
 | `Email:PublicUrl` | **required outside Development**: the site's public address, an absolute http(s) URL (e.g. `https://secretariart.example`), for links in emails (password reset, removal notices). Without it the app stops at start with a message saying so, rather than build links from the Host header a request claims |
 | `Email:Delivery` | **required outside Development**: `Smtp` to send email, or `Pickup` to only save each message as an `.eml` file in `Email:PickupDirectory` (default `App_Data/mail`; the default in Development, tests and QA) |
-| `Email:From` | the sender, `no-reply@your-domain` or `SecretariArt <no-reply@your-domain>`; required with `Smtp`, on a domain your mail provider sends for |
+| `Email:From` | the sender, `no-reply@your-domain` or `SecretariArt <no-reply@your-domain>`; required with `Smtp`, on a domain your mail provider sends for. Every school sends from this address, named "{School} via SecretariArt", with Reply-To its office email when it has one |
 | `Email:Smtp:Host`, `:Port`, `:Security` | the SMTP server (any provider: Postmark, Amazon SES, Brevo, SendGrid, a Microsoft 365 or Google Workspace mailbox). Port defaults to 587; `Security` is `StartTls` (default, refuses a server without encryption), `SslOnConnect` (port 465), or `None`, which outside Development is only accepted for a server on the same machine or the Mailpit container (`localhost`, `127.0.0.1`, `mailpit`). `Auto` is refused there (it falls back to clear text) |
 | `Email:Smtp:UserName`, `:Password` | the SMTP sign-in, both or neither. **Only from environment variables** (`Email__Smtp__Password`) **or, on a developer machine, `dotnet user-secrets`**: the app refuses to start if either is in an `appsettings*.json` file. Never logged |
 | `Email:Smtp:TimeoutSeconds` | how long to wait for the server, 1 to 300 (default 30) |
@@ -251,7 +251,7 @@ new front end in Blazor (it was ASP.NET Core MVC until then), checked in product
 plain messages (a refusal shows under the field that can fix it, in our own words). Then removing a member who has
 left, with several admins per school. In progress: email notifications (real delivery, notifications by email and
 email settings with one-click unsubscribe, grouping, night-time waiting, a daily limit, request outcomes and the
-overdue notice are in; the school as sender and email confirmation are next).
+overdue notice and the school as sender are in; email confirmation is next).
 Ideas for later: online payments, calendar export (iCal), a full membership history, and Greek alongside English.
 
 ## Licence

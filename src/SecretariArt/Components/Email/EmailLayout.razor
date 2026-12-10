@@ -66,10 +66,13 @@
                             </td>
                         </tr>
                         <tr>
-                            @* Step 8 adds the school's office line here. *@
                             <td class="sa-footer" style="padding: 16px 24px 0; color: #595f66; font-size: 13px; line-height: 1.5; text-align: left;">
                                 <p style="margin: 0 0 4px;">@Content.Why</p>
                                 <p style="margin: 0;">@Content.SentBy</p>
+                                @if (Content.RepliesText is { } replies)
+                                {
+                                    <p style="margin: 4px 0 0;">@replies</p>
+                                }
                                 @if (Content.TurnOff != null || Content.SettingsUrl != null)
                                 {
                                     @* Underlined: in a grey footer, colour alone wouldn't mark them as links. *@

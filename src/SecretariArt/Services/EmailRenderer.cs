@@ -30,7 +30,15 @@ public class EmailRenderer(ILoggerFactory loggers)
             HtmlRootComponent root = await renderer.RenderComponentAsync<EmailLayout>(parameters);
             return root.ToHtmlString();
         });
-        return new EmailMessage(to, content.Subject, content.PlainText()) { HtmlBody = html, Headers = Headers(content) };
+        return new EmailMessage(to, content.Subject, content.PlainText())
+        {
+            HtmlBody = html,
+            Headers = Headers(content),
+            // Step 8: a school's emails come from "{School} via SecretariArt" and answers go to its office; anything
+            // else keeps the configured sender (Email:From, "SecretariArt") and has no Reply-To.
+            FromName = content.FromSchool && content.School != null ? EmailMime.SchoolSender(content.School) : null,
+            ReplyTo = content.ReplyTo,
+        };
     }
 
     // An email that can be turned off says so in its headers too (RFC 2369 and RFC 8058): mail programs then show

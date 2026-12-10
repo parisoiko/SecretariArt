@@ -229,8 +229,8 @@ public class EmailOutboxSender(
             List<OutgoingEmail> told = [.. (headOff ? group : group.Append(email)).OrderBy(e => e.CreatedAt).ThenBy(e => e.Id)];
             if (told.Count > 1 || headOff)
             {
-                written = message = WithRowSender(
-                    await renderer.RenderAsync(email.To, EmailDigest.Merge([.. told.Select(r => EmailDigest.Deserialize(r.Content)!)])), email);
+                EmailContent merged = EmailDigest.Merge([.. told.Select(r => EmailDigest.Deserialize(r.Content)!)]);
+                written = message = WithSender(await renderer.RenderAsync(email.To, merged), merged, email);
             }
 
             if (email.UserId != null && email.OrganizationId != null)
@@ -366,13 +366,16 @@ public class EmailOutboxSender(
             Subject = school, Greeting = "Hello,", Why = $"You get this email because of your account at {school}.", School = school,
         };
         string? site = settings.Value.PublicUrl is { Length: > 0 } configured ? configured : EmailDigest.SiteOf(about);
-        return WithRowSender(await renderer.RenderAsync(email.To, EmailDigest.Overflow(about, school, site)), email);
+        EmailContent overflow = EmailDigest.Overflow(about, school, site);
+        return WithSender(await renderer.RenderAsync(email.To, overflow), overflow, email);
     }
 
-    // The sender name and Reply-To the row was queued with (step 8 sets them per school) stay on an email the worker
-    // writes itself.
-    private static EmailMessage WithRowSender(EmailMessage message, OutgoingEmail row) =>
-        message with { FromName = row.FromName, ReplyTo = row.ReplyTo };
+    // The sender name and Reply-To of an email the worker writes itself. From the content it was written from (step 8):
+    // the merged email's footer is the newest change's, so its Reply-To must be too, or an office email changed
+    // within the window would have the footer name one address and Reply-To another (step 8 review). Content queued
+    // before step 8 says nothing of the school's sender: then the row's (null for those rows, as before).
+    private static EmailMessage WithSender(EmailMessage message, EmailContent content, OutgoingEmail row) =>
+        content.FromSchool ? message : message with { FromName = row.FromName, ReplyTo = row.ReplyTo };
 
     // The outcome, only while this claim still holds the row. Not cancelled with the worker: a message that has left
     // must be marked Sent, or it would go again. written: the message that left, when the worker wrote it (step 6).

@@ -48,7 +48,7 @@ public sealed class DecisionNoticeTests : IDisposable
     {
         NotificationService notifications = TestEmail.Notifications(db, _clock);
         return (new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock), TestEmail.Settings()),
-                new OrganizationService(db, new InviteCodeGenerator(), _clock, notifications));
+                new OrganizationService(db, new InviteCodeGenerator(), _clock, notifications, TestEmail.Outbox(db, _clock)));
     }
 
     private ApplicationUser AddUser(string name)

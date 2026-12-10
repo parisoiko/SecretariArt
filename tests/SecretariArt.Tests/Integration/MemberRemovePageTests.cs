@@ -105,6 +105,7 @@ public class MemberRemovePageTests(SecretariArtFactory factory)
         Assert.Equal("Hello Vangelis,\n\nYou're no longer a student at Athens Drama School.\n" +
                      "\nWhat you still owe there is on My payments:\nhttp://localhost/payments\n" +
                      "\n-- \nYou get this email because you were a student at Athens Drama School.\nSent by SecretariArt for Athens Drama School.\n" +
+                     "Replies to this email aren't read: please contact Athens Drama School directly.\n" +
                      "Manage your email settings: http://localhost/account/profile#emails\n", sent.Body);
         // Step 3: the same words in the HTML part, with a button to the same page.
         Assert.Contains("<a href=\"http://localhost/payments\"", sent.HtmlBody);

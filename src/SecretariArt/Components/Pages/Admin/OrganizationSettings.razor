@@ -1,0 +1,71 @@
+@page "/admin/{OrganizationId:int}/settings"
+@inherits OrganizationPage
+@using Microsoft.AspNetCore.RateLimiting
+@attribute [EnableRateLimiting(RateLimitPolicies.NotifyingChanges)]
+@inject IOrganizationService Organizations
+@inject FlashMessageService Flash
+@inject NavigationManager Navigation
+
+@*
+    The organisation's own settings (email notifications step 8): for now, the office email that replies to the
+    school's emails go to (their Reply-To). Rate-limited like the forms that email people: what is saved here goes
+    into every email the school sends, so a script shouldn't be able to change it over and over.
+*@
+
+@if (!Loaded || Input == null)
+{
+    return;
+}
+
+<PageTitle>Settings · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="Settings" Intro="How your organisation appears in the emails SecretariArt sends for it." />
+
+<div class="narrow">
+    <EditForm Model="Input" FormName="organization-settings" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate Context="form">
+        <DataAnnotationsValidator />
+        <FormAlert Message="@error" />
+        <h2 class="section-title">Emails</h2>
+        <p>Emails to your students and teachers come from <strong>@EmailMime.SchoolSender(Organization!.Name)</strong>.</p>
+
+        <div class="mb-4">
+            <label for="office-email" class="form-label">Office email (optional)</label>
+            <InputText id="office-email" type="email" @bind-Value="Input.OfficeEmail" class="form-control" autocomplete="email"
+                       maxlength="@Organization.OfficeEmailMaxLength" placeholder="e.g. office@example.com" aria-describedby="office-email-error office-email-help" />
+            <FieldMessage For="() => Input.OfficeEmail" Id="office-email-error" />
+            <div class="form-text" id="office-email-help">When someone replies to one of your organisation's emails, the reply goes here. Leave it empty and the emails say that replies aren't read. Use a shared office address, not a personal one: it shows at the foot of every email. Emails already waiting to go out keep the old address for a short while.</div>
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save settings</button>
+    </EditForm>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // Filled from the post when the form is sent; otherwise the settings as saved.
+    [SupplyParameterFromForm(FormName = "organization-settings")] private OrganizationSettingsViewModel? Input { get; set; }
+
+    private string? error;
+
+    private string Address => $"admin/{OrganizationId}/settings";
+
+    protected override Task LoadAsync()
+    {
+        Input ??= OrganizationSettingsViewModel.From(Organization!);
+        return Task.CompletedTask;
+    }
+
+    // The service's refusals are the field's own (not one address, too long): under it, with what was typed kept.
+    private async Task SaveAsync(EditContext form)
+    {
+        ServiceResult result = await Organizations.SaveOfficeEmailAsync(OrganizationId, Input!.OfficeEmail, HttpContext.User.UserId()!);
+        if (!result.Succeeded)
+        {
+            error = form.ShowRefusal(result);
+            return;
+        }
+        Flash.Report(HttpContext, result);
+        Navigation.NavigateTo(Address);
+    }
+}

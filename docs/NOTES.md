@@ -274,7 +274,8 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
 - **Email header lines are cleaned where every message is built** (`EmailMime.HeaderValue`, `Services/EmailSender.cs`).
   A subject or sender name can carry a name someone else typed (a school's), and a line break there would end the
   `Subject:` line and start another (`Bcc: …`). Control characters and the Unicode line and paragraph separators become
-  one space. Addresses aren't cleaned but refused: `maria@x.example` followed by a line break and `Cc: …` must be one
+  one space; invisible format characters (zero-width spaces, the right-to-left override) are removed (step 8).
+  Addresses aren't cleaned but refused: `maria@x.example` followed by a line break and `Cc: …` must be one
   address or nothing. Extra headers may not replace the ones the message is built from (`From`, `To`, `Subject`…).
   Both senders build their message with `EmailMime.Build`, so the `.eml` QA reads is what an SMTP server receives, and
   no caller has to remember.
@@ -314,7 +315,7 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   without it is still readable. No images, logos or tracking pixels: nothing reports who opened what, and nothing is
   fetched from outside. The full address sits under every button (owner's decision, 10 Dec), because some programs
   block buttons and a person should be able to see where a link goes. The footer is two lines: why you got this email,
-  and who sent it.
+  and who sent it (since step 8 a school's emails add a third: where replies go).
 - **Typed names are encoded, Greek is not.** A school's or person's name goes in as text and Razor encodes it, so
   `<b>` or a quote in a name can't change the email. `HtmlRenderer`'s default encoder also turns every Greek letter
   into `&#x…;`, which makes the HTML several times bigger and the saved `.eml` unreadable. `EmailRenderer` gives its
@@ -410,6 +411,48 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   following the security auditor, to be confirmed). They don't count towards the 20 and always go. They're rare, and they
   are how a person learns that someone took over or emptied their school: a takeover that first sent 20 class changes
   must not be able to hide them. Payment emails stay capped.
+- **A school's emails come from "{School} via SecretariArt"** (`EmailMime.SchoolSender`; email notifications step 8,
+  owner's Q4). Giorgos should see at a glance that the email is from Athens Drama School, so the school's name leads.
+  But every school sends from the one platform address (`Email:From`): a school's own domain would need its own DKIM
+  and SPF set-up, which no drama school's office will do. "via SecretariArt" always stays, so a school reads as a
+  customer of the platform, never as the platform itself. The name is cleaned like any header value and cut at 40
+  characters (at a word if it can, never through the middle of an emoji), so "via SecretariArt" still shows in an
+  inbox's sender column.
+- **Replies go to the office, or the email says nobody reads them.** Families will press Reply. A school's admins can
+  set an optional office email on the new Settings page (`/admin/{OrganizationId}/settings`), and it becomes the
+  emails' Reply-To and a footer line: "Replies to this email go to the office at …". Without one, the footer says
+  "Replies to this email aren't read: please contact Athens Drama School directly", rather than let a parent's
+  question vanish silently. It is a separate field from `ContactEmail`: that is the requester's address for the
+  platform admins and was never meant for families. Only one plain address is accepted, checked the way the email
+  header will use it (`EmailMime.IsOneAddress`), so a saved office email can never make the school's emails fail.
+- **The platform's own decisions come from plain "SecretariArt"** (`FromPlatform` in `NotificationEmails`). An
+  organisation approved or turned down is the platform's word, not the school's, and a turned-down school has no office
+  to reply to. Account emails (a password reset) are the same. `NotificationService` sets the sender on every other
+  notification email from the school's row, so all of one school's emails agree, including the removal notice, which
+  has its own wording.
+- **Changing the office email is announced** (`OfficeEmailChanged`; decided overnight for the owner, following the
+  security auditor, to be confirmed). Whoever holds the office email reads every reply to the school's emails. A
+  stolen admin session could point it at a stranger's inbox and quietly collect parents' replies. So the school's
+  other admins get a bell and an email naming who changed it and to what. It can't be turned off and goes past the
+  daily limit, like becoming an admin. The old address gets a short note that it is no longer the office email. That
+  note names neither the admin nor the new address (whoever reads the old inbox may have left the school), and it has no
+  Reply-To. The page is rate-limited with the other actions that notify people (`NotifyingChanges`). The alert to
+  the admins has no Reply-To either (`NoReplyTo`): replying "was this you?" must never reach the new address it warns
+  about. Each admin and each old address gets at most 3 of these emails a day from one school
+  (`OfficeChangeEmailsADay`); past that the admins still get the bell, so flipping the address can't flood an inbox.
+- **Emails already queued keep their sender.** A row in the outbox carries the sender and Reply-To it was queued with,
+  so a class change queued at 10:00 still answers to the old office if the address changed at 10:05. The page says so
+  ("for a short while"). When the worker merges several class changes into one email, it takes the sender from the
+  newest change, the same one the footer comes from, so the footer and Reply-To never name two different addresses.
+- **Names that could pass for someone else are flagged, not refused** (`OrganizationNameCheck`, on the platform
+  approval page; decided overnight for the owner, to be confirmed). The name now sits in every email's sender, so
+  "SecretariArt Security – verify at secretariart-login.com" would make a school's emails look like the platform's.
+  The approval page warns about a name with a web address, an email address or the word "SecretariArt" (also spelt
+  with spaces, dashes or hidden characters in between). It doesn't refuse: a real school may have a dot in its name,
+  and a platform admin reads every request anyway. Invisible characters are different: a zero-width space can hide
+  "SecretariArt" from the check, and the right-to-left override can make "via SecretariArt" read backwards, so a name
+  containing any is refused when the organisation is requested ("Type it again rather than pasting it"), and they are
+  stripped from every header value too.
 - **A decided request tells the person** (`JoinApproved`, `JoinTurnedDown`, `OrganizationApproved`,
   `OrganizationTurnedDown`; step 7). Until now Katerina only learnt she'd been approved by signing in again, and Sofia
   never heard about her organisation. Each outcome is a bell and an email, both pointing at Home, which lists your

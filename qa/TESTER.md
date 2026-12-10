@@ -932,6 +932,68 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       is a finding.
     - At 390×844: Home with a turned-down request and its long reason wraps. `browser_console_messages`: no errors.
 
+### Email notifications: the school as sender (round 47)
+47. **Who an email is from, and where replies go** (email notifications step 8). A school's emails now come from
+    "{School} via SecretariArt" (at the one platform address; in the QA app `no-reply@secretariart.app`), and replies
+    go to the school's office email, which its admins set on a new **Settings** page. Read the `From:` and `Reply-To:`
+    lines at the top of each `.eml` (the one place you read headers), and the footer in both parts. Use fresh accounts
+    so the daily limit from round 45 doesn't get in the way; count `.eml` files only.
+    - **The page.** As `admin-1`, the sidebar's Set-up group has **Settings** (after Bundles); it opens
+      `/admin/{A}/settings`: heading "Settings", the line "Emails to your students and teachers come from **{A} via
+      SecretariArt**", an "Office email (optional)" box with its hint, and "Save settings". A teacher or student of A
+      opening the address: refused. `admin-1` opening `/admin/{B}/settings`: refused, and a post there (change the
+      address in DevTools or replay one) changes nothing at B.
+    - **No office email yet.** Before saving anything, make A send someone an email (record a payment for a fresh
+      student). `From: "{A} via SecretariArt" <no-reply@secretariart.app>`, **no** `Reply-To:` line, and under "Sent by
+      SecretariArt for {A}." a third footer line: "Replies to this email aren't read: please contact {A} directly."
+      Same in the `.html`.
+    - **Setting it.** Save `office@a.example` (type it with spaces around it): flash "Settings saved. Replies to your
+      emails now go to office@a.example.", the box shows it trimmed. The next email from A: `Reply-To:
+      office@a.example` and the footer "Replies to this email go to the office at office@a.example." Emails from B are
+      unchanged (B has none set).
+    - **Refused under the field**, nothing saved: `not-an-address`, `a@b.example, c@d.example`, `Office <o@a.example>`,
+      an address of 257 characters or more. Each message sits under the box (no alert at the top), what you typed is
+      kept, and the field is focused. Then clear the box and save: "Settings saved. Your emails now say that replies
+      aren't read.", and the next email has no `Reply-To:` again.
+    - **The other admins are told** (an overnight default for the owner to confirm, not a finding if the owner later
+      changes it). Make a second admin at A first (round 41's Make admin). As `admin-1`, set, change and remove the
+      office email. Each time the **other** admin gets a bell ("{A}: {admin-1's name} set the office email to …" /
+      "changed the office email from … to …" / "removed the office email (…): replies to the school's emails aren't
+      read now") and an email, subject "{A}: the office email changed", with a button to Settings; `admin-1` gets
+      neither. On their My account → Emails, "Office email changes" is under "Always sent", with no box. Saving the
+      same address again (or in different capitals) tells nobody.
+    - **The old address gets a note.** When an address is changed or removed, one `.eml` goes **to the old address**:
+      subject "{A}: this address is no longer its office email", saying replies won't come there any more. It names
+      neither the admin nor the new address, has **no** `Reply-To:`, and its footer says replies aren't read. Setting
+      an address for the first time sends no such note.
+    - **Emails already waiting.** With `Email:GroupMinutes` in use, change a class of a fresh student's group, then
+      (inside the window) change the office email: the grouped class email that leaves later may still carry the **old**
+      `Reply-To:` (the page's hint says "for a short while"). Its footer line and its `Reply-To:` must name the **same**
+      address; two different addresses in one email is a finding.
+    - **Plain "SecretariArt".** These come `From: SecretariArt <no-reply@secretariart.app>`, no "via", no `Reply-To:`,
+      no "Replies…" footer line: a Forgot password email (round 25), and an organisation request approved or turned down
+      (round 46). A join request approved or turned down, a removal and becoming an admin are the school's own: "{A}
+      via SecretariArt".
+    - **Long and odd names.** Request (and approve, as the platform admin) an organisation whose name is over 40
+      characters, e.g. "The Very Long Name Academy of Dramatic and Musical Arts": its emails' `From:` name is cut at a
+      word with "…" and still ends "via SecretariArt" (the Settings page shows the same). One with Greek letters and an
+      emoji near the 40th character: the cut never leaves a broken character (no "?" or box before the "…").
+    - **Invisible characters are refused.** On Request an organisation, paste a name with a zero-width space in it
+      ("SecretariArt School" with the zero-width space U+200B between "Secretari" and "Art"; `browser_evaluate` can
+      fill the box, writing the character as a JavaScript escape): refused under the Name field with "The name has
+      invisible characters in it. Type it again rather than pasting it."; the same with the right-to-left override
+      U+202E.
+    - **Misleading names are flagged, not refused** (an overnight default to confirm). Request organisations named
+      "SecretariArt Support", "Secretari Art Team", "Drama www.example.com", "Visit drama-school.gr" and "Help
+      help@example.com": each is accepted, and on the platform admin's approval page each shows a warning under its
+      name ("Check this name: it contains the word SecretariArt / a web address / an email address…", naming the sender
+      it would have). "St. Mary's Drama School" and an ordinary Greek name show **no** warning. Approving a flagged one
+      still works.
+    - **The rate limit** (`NotifyingChanges`, 60 posts a minute per person): only with `-RealRateLimits`; skip
+      otherwise and say so. Then the 61st Save settings in a minute gives the "too many requests" page.
+    - At 390×844: Settings fits (the box and its hint wrap); the approval page's warning wraps under the name.
+      `browser_console_messages` on the pages you used: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -1048,6 +1110,9 @@ who reached the daily limit, the school, the date, the "more news under the bell
 From round 46: each request decided (person or organisation, approved / turned down, by whom, the reason) with its
 `.eml`, and the "already handled" attempts; for the overdue notice, each charge you set up (student, amount, due
 date, left unpaid / paid / waived) and the `.eml` it produced the next morning, or "none".
+From round 47: per school, its office email over time (set / changed / removed, by whom, when), so later rounds know
+which `Reply-To:` to expect; for each change, the other admins' `.eml` and the note to the old address; and each
+organisation name you requested with whether the approval page flagged it (and why) or the request page refused it.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1126,6 +1191,11 @@ Step 7 (the missing notices) is round 46. From then on, in **every** round, appr
 reason): count them. Approving and rejecting share the member-changes rate limit (30 in 10 minutes) with removing and
 making admins, which `qa/start-qa-app.ps1` raises. An unpaid fee whose due date passes while the app runs gets one
 overdue email from 08:00 the next morning.
-Add rounds when the school as sender (step 8) and confirmation (step 9) land (the plan's "QA probes").
+Step 8 (the school as sender) is round 47. From then on, in **every** round, an email about a school is `From:
+"{School} via SecretariArt"` and has a third footer line about replies (step 3's "two lines" check reads "three
+lines, then the links"); only Forgot password and organisation request outcomes come from plain "SecretariArt".
+Check the ledger's office email for the `Reply-To:` to expect. Changing the office email emails the school's other
+admins and the old address: count those `.eml` files too.
+Add rounds when email confirmation (step 9) lands (the plan's "QA probes").
 
 If you find a link to something unfinished, note it in the report.

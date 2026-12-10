@@ -15,7 +15,10 @@ public interface INotificationService
     // unit of work, so a change that is rolled back neither rings the bell nor sends anything. Each email names only
     // this school.
     // email: what to send instead of the email made from the text, for one person only (RemovalNotice's own wording).
-    Task AddAsync(IEnumerable<string> userIds, int organizationId, NotificationKind kind, string text, string? url, EmailContent? email = null);
+    // sendEmail: false for the bell alone, whatever the kind (OrganizationService past its own limit on office email
+    // change emails).
+    Task AddAsync(IEnumerable<string> userIds, int organizationId, NotificationKind kind, string text, string? url, EmailContent? email = null,
+        bool sendEmail = true);
 
     // The same for many people at one school, each with their own words (a timetable used from a draft, check-ins
     // cancelled at once): the people, their roles and the school's name are read once for the whole batch. A person
@@ -39,20 +42,22 @@ public class NotificationService(
     EmailTurnOffTokens turnOffTokens, IHttpContextAccessor? http = null) : INotificationService
 {
     public Task AddAsync(
-        IEnumerable<string> userIds, int organizationId, NotificationKind kind, string text, string? url, EmailContent? email = null)
+        IEnumerable<string> userIds, int organizationId, NotificationKind kind, string text, string? url, EmailContent? email = null,
+        bool sendEmail = true)
     {
         List<string> people = userIds.Distinct().ToList();
         if (email != null && people.Count > 1)
         {
             throw new ArgumentException("An email written for one person can't go to several.", nameof(email));
         }
-        return AddBatchAsync(organizationId, kind, url, people.Select(p => new PersonalNotice(p, text)).ToList(), email);
+        return AddBatchAsync(organizationId, kind, url, people.Select(p => new PersonalNotice(p, text)).ToList(), email, sendEmail);
     }
 
     public Task AddEachAsync(int organizationId, NotificationKind kind, string? url, IEnumerable<PersonalNotice> notices) =>
         AddBatchAsync(organizationId, kind, url, notices.DistinctBy(n => n.UserId).ToList(), null);
 
-    private async Task AddBatchAsync(int organizationId, NotificationKind kind, string? url, List<PersonalNotice> notices, EmailContent? email)
+    private async Task AddBatchAsync(
+        int organizationId, NotificationKind kind, string? url, List<PersonalNotice> notices, EmailContent? email, bool sendEmail = true)
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
         foreach (PersonalNotice notice in notices)
@@ -63,7 +68,7 @@ public class NotificationService(
             });
         }
 
-        if (NotificationEmails.For(kind) is not NotificationEmail how || notices.Count == 0)
+        if (!sendEmail || NotificationEmails.For(kind) is not NotificationEmail how || notices.Count == 0)
         {
             return;
         }
@@ -79,7 +84,9 @@ public class NotificationService(
         {
             return;
         }
-        string school = await db.Organizations.AsNoTracking().Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
+        var organization = await db.Organizations.AsNoTracking().Where(o => o.Id == organizationId)
+            .Select(o => new { o.Name, o.OfficeEmail }).SingleAsync();
+        string school = organization.Name;
         // Their roles here, for the footer's "why you got this" (a former student billed after leaving: "you were"),
         // with any the caller is adding in this same save (a new admin row, MakeAdminAsync).
         var memberships = (await db.Memberships.AsNoTracking()
@@ -99,6 +106,15 @@ public class NotificationService(
                 memberships.Where(m => m.UserId == person.Id && m.Status == MembershipStatus.Active).Select(m => m.Role).ToList(),
                 // A former role: removed once, whatever has happened since (asked again: Pending; turned down: Rejected).
                 memberships.Where(m => m.UserId == person.Id && m.Status != MembershipStatus.Active && m.RemovedAt != null).Select(m => m.Role).ToList());
+            // Step 8 (owner, Q4 A): the school sends it, and replies go to its office, unless the platform decided or
+            // the kind has no Reply-To (the office email's own change). Set here for every email, the caller's own
+            // wording (RemovalNotice) too.
+            content = content with
+            {
+                FromSchool = !how.FromPlatform,
+                OfficeEmail = how.FromPlatform || how.NoReplyTo ? null : organization.OfficeEmail,
+                RepliesNote = how.NoReplyTo ? how.RepliesNote?.Replace("{School}", school, StringComparison.Ordinal) : null,
+            };
             await outbox.QueueAsync(person.Email!, WithSettings(content, how.Setting, kind, person.Id, siteUrl), kind, person.Id, organizationId);
         }
     }

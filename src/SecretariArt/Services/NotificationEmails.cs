@@ -23,6 +23,18 @@ public record NotificationEmail(string Subject, string Lead, string Page, EmailS
     // The footer's "why you got this" for someone who holds no role at the school, now or before (step 7): "You get
     // this email because you asked to join {0}." ({0}: the school). Without it: "because of your account at {0}".
     public string? WhyWithoutRole { get; init; }
+
+    // The platform decided, not the school (step 8): an organisation request approved or turned down. Sent as
+    // "SecretariArt" with no Reply-To, like an account email; every other kind is the school's own ("{School} via
+    // SecretariArt", replies to its office).
+    public bool FromPlatform { get; init; }
+
+    // From the school, but with no Reply-To (step 8 review): the alert that the office email changed must not reply
+    // to the new address, which is the very thing it warns about (whoever took over an admin's session would get the
+    // "was this you?" answers). RepliesNote: the footer's line instead of "Replies go to the office at …" ({School}:
+    // the school's name).
+    public bool NoReplyTo { get; init; }
+    public string? RepliesNote { get; init; }
 }
 
 // When an email leaves the outbox (email notifications step 6).
@@ -133,10 +145,22 @@ public static class NotificationEmails
         NotificationKind.OrganizationApproved => new("your organisation was approved", Home.Lead, Home.Page, OrganizationRequests)
         {
             PastTheLimit = true,
+            FromPlatform = true,
         },
         NotificationKind.OrganizationTurnedDown => new("your organisation request was turned down", Home.Lead, Home.Page, OrganizationRequests)
         {
             WhyWithoutRole = "You get this email because you asked to register {0} on SecretariArt.",
+            FromPlatform = true,
+        },
+        // Step 8 review (decided overnight for the owner, to confirm): whoever holds the office email reads every reply
+        // to the school's emails, so a change is news every other admin gets, like becoming an admin: it can't be
+        // turned off and the daily limit never holds it back.
+        NotificationKind.OfficeEmailChanged => new("the office email changed", "To check the school's settings, open", "Settings",
+            new("Office email changes", "office email changes", "Another admin of your school changes where replies to its emails go.", CanTurnOff: false))
+        {
+            PastTheLimit = true,
+            NoReplyTo = true,
+            RepliesNote = "Replies to this email aren't read: check the office email on {School}'s Settings page.",
         },
         NotificationKind.General or NotificationKind.AdminNotice => null,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind,

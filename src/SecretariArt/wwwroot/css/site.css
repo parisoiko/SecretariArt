@@ -224,6 +224,8 @@ fieldset legend.section-title { float: none; }
 
 .warning-list { list-style: none; padding: 0; margin: 0.5rem 0 0; font-size: 0.88rem; color: #8a5a10; }
 .warning-list li { margin-top: 0.15rem; }
+/* A request whose name could pass for SecretariArt or another site in its emails (platform approval page, email step 8). */
+.name-warning { max-width: 22rem; color: #7a4d08; background: #fff4d6; border-left: 3px solid #a86a12; padding: 0.25rem 0.5rem; border-radius: 0.25rem; }
 
 .course-list { display: grid; gap: 0.75rem; }
 .course-row {

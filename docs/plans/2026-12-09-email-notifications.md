@@ -186,7 +186,7 @@ diff.
    approved / turned down (Sofia), each bell + email; the overdue notice (Q6) in `BillingWorker`
    (`OverdueNoticeSentAt`, migration). Tests: Eleftheria gets one overdue notice and no second on the next run; a
    charge paid or waived before the day gets none; Katerina approved at Athens is told.
-8. **The school as sender** (Q4). From name "Athens Drama School via SecretariArt"; an optional office email on the
+8. **The school as sender** (Done 11 Dec; Settings page for the office email; changes announced to the other admins and the old address, no Reply-To, 3 a day; misleading names flagged, invisible characters refused.) (Q4). From name "Athens Drama School via SecretariArt"; an optional office email on the
    organisation (admin settings page, validated, migration); Reply-To on that school's emails; without it, the footer
    says replies aren't read and to contact the office. Tests: Reply-To only on that school's emails; a crafted post
    for another school's settings refused.

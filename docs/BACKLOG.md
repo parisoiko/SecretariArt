@@ -1,7 +1,7 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 10 Dec 2026 (email notifications steps 1–7 done).
+records them. Updated 10 Dec 2026 (email notifications steps 1–8 done).
 
 ## Now
 - **Milestone: email notifications.** Before it, only two things were emailed: a password reset and "you were removed"
@@ -31,8 +31,15 @@ records them. Updated 10 Dec 2026 (email notifications steps 1–7 done).
     students still owing get the overdue email too (their bell says when they left); a due date moved to a later date
     earns one new overdue notice (one moved into the past, or a charge added already overdue, gets none); a turned-down
     email gives the reason but not when they can ask again; the decision emails link to Home (someone turned down has
-    no school page).
-    **Next: step 8 (the school as sender).** **Step 9 (email confirmation) must land before going live.**
+    no school page). Step 8 (the school as sender, owner's Q4: a school's emails come from "{School} via
+    SecretariArt" at the one platform address, the name cut at 40 characters; replies go to an optional office email
+    its admins set on the new Settings page, otherwise the footer says replies aren't read; organisation request
+    outcomes and account emails come from plain "SecretariArt"; emails already queued keep the address they were
+    queued with; names with invisible characters are refused when requested). **Defaults taken overnight for the
+    owner to confirm (following the security auditor):** changing the office email tells the school's other admins
+    (bell and email, can't be turned off, past the daily limit) and sends the old address a short note; names that
+    could pass for a website or for SecretariArt are flagged on the platform approval page, not refused.
+    **Next: step 9 (email confirmation), which must land before going live.**
     Technical defaults (SMTP via MailKit, outbox, `.eml` pickup kept for dev/tests/QA, plain text + HTML,
     preferences per person) are in the plan.
   - Owner's decisions (9 Dec, Q1–Q6 all A): email everything about yourself, bell-only for notices about others;

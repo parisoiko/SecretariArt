@@ -195,6 +195,7 @@ public sealed class NotificationEmailTests : IDisposable
         NotificationKind[] pastTheLimit =
         [
             NotificationKind.JoinApproved, NotificationKind.Removed, NotificationKind.MadeAdmin, NotificationKind.OrganizationApproved,
+            NotificationKind.OfficeEmailChanged,
         ];
         // Turned down: the admin's own words, so counted (security review, step 7).
         NotificationKind[] atOnceAndLimited = [NotificationKind.JoinTurnedDown, NotificationKind.OrganizationTurnedDown];

@@ -57,6 +57,10 @@ public enum NotificationKind
     OrganizationApproved,
     OrganizationTurnedDown,
 
+    // The school's office email (where replies to its emails go) was set, changed or removed by another admin
+    // (OrganizationService.SaveOfficeEmailAsync, email notifications step 8 review). To the school's other admins.
+    OfficeEmailChanged,
+
     // About someone else, to a school's other admins ("Eleni made Maria an admin", "… removed … as a teacher"). Bell only.
     AdminNotice,
 }

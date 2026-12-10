@@ -48,6 +48,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             organization.Property(o => o.City).HasMaxLength(100);
             organization.Property(o => o.ContactEmail).HasMaxLength(256);
             organization.Property(o => o.ContactPhone).HasMaxLength(30);
+            organization.Property(o => o.OfficeEmail).HasMaxLength(Organization.OfficeEmailMaxLength);
             organization.Property(o => o.InviteCode).HasMaxLength(12);
             organization.Property(o => o.RejectionReason).HasMaxLength(RejectionReasons.MaxLength);
 

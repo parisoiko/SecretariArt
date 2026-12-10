@@ -141,3 +141,16 @@ public class RejectViewModel
     public string Details { get; set; } = "";
     public string CancelUrl { get; set; } = "";
 }
+
+// An organisation's own settings, changed by its admins on Settings (email notifications step 8). Optional, so no
+// [Required]: an empty office email means replies to the school's emails aren't read (the footer says so).
+public class OrganizationSettingsViewModel
+{
+    [EmailAddress(ErrorMessage = Messages.InvalidEmail), StringLength(Organization.OfficeEmailMaxLength, ErrorMessage = Messages.UpTo)]
+    [Display(Name = "Office email (optional)")]
+    // An empty box posts "", which [EmailAddress] would refuse: empty means none. Trimmed here as the service trims
+    // it, so the length checked on the form is the length saved.
+    public string? OfficeEmail { get; set => field = string.IsNullOrWhiteSpace(value) ? null : value.Trim(); }
+
+    public static OrganizationSettingsViewModel From(Organization organization) => new() { OfficeEmail = organization.OfficeEmail };
+}

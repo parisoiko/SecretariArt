@@ -263,6 +263,11 @@ public class NotifyingChangesLimitTests(NotifyingChangesLimitFactory factory) : 
         HttpResponseMessage payment = await admin.PostAsync($"/admin/{athens}/payments/charges/{charge}/payments",
             new FormUrlEncodedContent(new Dictionary<string, string> { ["Amount"] = "1" }));
         Assert.Equal(HttpStatusCode.TooManyRequests, payment.StatusCode);
+        // And the organisation's Settings (email notifications step 8: the office email goes into every email it sends).
+        HttpResponseMessage settings = await admin.PostAsync($"/admin/{athens}/settings",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["_handler"] = "organization-settings", ["Input.OfficeEmail"] = "x@example.com" }));
+        Assert.Equal(HttpStatusCode.TooManyRequests, settings.StatusCode);
+        Assert.Null(factory.Query(db => db.Organizations.Single(o => o.Id == athens).OfficeEmail));
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/admin/{athens}/payments/students/{factory.Query(db => db.Charges.Single(c => c.Id == charge).StudentId)}")).StatusCode);
     }
 }

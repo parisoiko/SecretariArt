@@ -22,6 +22,7 @@ public static class AdminSections
             new("classrooms", "Classrooms"),
             new("courses", "Courses"),
             new("bundles", "Bundles"),
+            new("settings", "Settings"),
         ]),
         ("Running", [
             new("schedule", "Schedule"),

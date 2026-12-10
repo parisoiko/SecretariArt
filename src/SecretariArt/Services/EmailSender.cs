@@ -76,24 +76,57 @@ public static partial class EmailMime
     // One header line. Subjects and display names carry text other people typed (a school's name), and a line break
     // there would end the header and start another ("Bcc: …") or the body. So every control character (CR, LF, tab, …)
     // and the Unicode line and paragraph separators (a run of them) become one space, here where every message passes,
-    // whatever the caller forgot. MimeKit then encodes what isn't ASCII (Greek names).
-    public static string HeaderValue(string value) => HeaderBreaks().Replace(value, " ").Trim();
+    // whatever the caller forgot. Invisible format characters (zero-width spaces, the right-to-left override U+202E)
+    // are taken out altogether (step 8 review): in a sender's name they could hide or reverse what follows, making
+    // "School" + U+202E + " via SecretariArt" read as something else. MimeKit then encodes what isn't ASCII (Greek names).
+    public static string HeaderValue(string value) => HeaderBreaks().Replace(FormatCharacters().Replace(value, ""), " ").Trim();
 
     // Exactly one plain address: "maria@x.example\r\nCc: …" is refused rather than cleaned into something that
     // might still parse as two.
-    private static MailboxAddress Mailbox(string address, string what)
+    private static MailboxAddress Mailbox(string address, string what) =>
+        OneAddress(address.Trim()) ?? throw new ArgumentException($"The {what} isn't one email address.", nameof(address));
+
+    // Whether `address` (as it is, untrimmed) is exactly one plain address, as Build accepts for To and Reply-To. A
+    // school's office email is checked with this before it is saved (step 8), so a saved one can never make its
+    // school's emails fail here.
+    public static bool IsOneAddress(string address) => OneAddress(address) != null;
+
+    private static MailboxAddress? OneAddress(string address) =>
+        !HeaderBreaks().IsMatch(address) && MailboxAddress.TryParse(address, out MailboxAddress? mailbox) &&
+        mailbox.Address == address && address.Contains('@')
+            ? mailbox
+            : null;
+
+    // The sender's name on a school's emails (step 8, owner's Q4 A): "Athens Drama School via SecretariArt", at the one
+    // SecretariArt address. "via SecretariArt" stays whatever the school is called, so the school reads as a customer
+    // of the platform, never as the platform itself (security check, step 3). The name is cleaned as a header value
+    // (a line break can't start another header) and a long one is cut at a word, so the whole name fits in an inbox's
+    // sender column with "via SecretariArt" still showing.
+    public static string SchoolSender(string school)
     {
-        string trimmed = address.Trim();
-        if (HeaderBreaks().IsMatch(trimmed) || !MailboxAddress.TryParse(trimmed, out MailboxAddress? mailbox) ||
-            mailbox.Address != trimmed || !trimmed.Contains('@'))
+        string name = HeaderValue(school);
+        if (name.Length > SchoolSenderMaxLength)
         {
-            throw new ArgumentException($"The {what} isn't one email address.", nameof(address));
+            int space = name.LastIndexOf(' ', SchoolSenderMaxLength - 1);
+            int cut = space >= SchoolSenderMaxLength / 2 ? space : SchoolSenderMaxLength - 1;
+            // Never between the two halves of a character outside the basic plane (an emoji, a rare letter).
+            if (char.IsHighSurrogate(name[cut - 1]))
+            {
+                cut--;
+            }
+            name = name[..cut].TrimEnd(' ', ',', '-', '.', ':', ';') + "…";
         }
-        return mailbox;
+        return $"{name} via SecretariArt";
     }
+
+    // The most of a school's name its emails' sender shows, the "…" included.
+    public const int SchoolSenderMaxLength = 40;
 
     [GeneratedRegex(@"[\p{Cc}\p{Zl}\p{Zp}]+")]
     private static partial Regex HeaderBreaks();
+
+    [GeneratedRegex(@"\p{Cf}+")]
+    public static partial Regex FormatCharacters();
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9-]*$")]
     private static partial Regex HeaderName();

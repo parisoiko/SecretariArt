@@ -10,6 +10,15 @@ public class Organization
     public string ContactEmail { get; set; } = "";
     public string? ContactPhone { get; set; }
 
+    // Email notifications step 8 (owner, Q4 A): where replies to this school's emails go (their Reply-To), set by its
+    // admins on Settings. Optional: without it the emails' footer says replies aren't read. One plain address, stored
+    // trimmed (OrganizationService.SaveOfficeEmailAsync checks it as EmailMime will). Not ContactEmail: that is the
+    // requester's address for the platform admins, never shown to the school's families.
+    public string? OfficeEmail { get; set; }
+
+    // As long as an account's email address may be (Identity's own column).
+    public const int OfficeEmailMaxLength = 256;
+
     public OrganizationStatus Status { get; set; } = OrganizationStatus.Pending;
 
     // Handed out by the organisation's admins; people use it to ask to join. Only set once approved.

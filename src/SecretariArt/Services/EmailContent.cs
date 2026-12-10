@@ -17,6 +17,7 @@ namespace SecretariArt.Services;
 //   --
 //   You get this email because …                  Why
 //   Sent by SecretariArt for Athens Drama School. School (who sent it)
+//   Replies to this email go to the office at …   RepliesText (a school's own emails, step 8)
 //   Turn off emails about class changes: https://…  TurnOff (only the kinds that can be turned off)
 //   Email settings: https://…/account/profile#emails SettingsUrl
 //
@@ -31,10 +32,29 @@ public record EmailContent
     public IReadOnlyList<string> After { get; init; } = [];
 
     // The footer: why this person got the email ("You get this email because you were a student at Athens Drama
-    // School.") and the school it comes from, if any. Step 8 adds the office's reply line below these, in the footer
-    // of PlainText() and EmailLayout alike.
+    // School.") and the school it comes from, if any.
     public required string Why { get; init; }
     public string? School { get; init; }
+
+    // Step 8 (owner, Q4 A): the school sends it. Its sender is then "Athens Drama School via SecretariArt"
+    // (EmailMime.SchoolSender), replies go to the school's office email when it has one (Reply-To), and the footer
+    // says where replies go. False for account emails (a password reset) and for the platform's own decisions (an
+    // organisation request approved or turned down): those come from "SecretariArt", with no Reply-To.
+    // NotificationService sets both from the school's row, so every notification email of one school agrees.
+    public bool FromSchool { get; init; }
+    public string? OfficeEmail { get; init; }
+
+    // The reply line's own words, for an email with no Reply-To (NotificationEmail.RepliesNote).
+    public string? RepliesNote { get; init; }
+
+    // Where replies go, under "Sent by …" (both parts): to the office, or nowhere anyone reads.
+    public string? RepliesText => !FromSchool || School == null ? null
+        : RepliesNote != null ? RepliesNote
+        : OfficeEmail != null ? $"Replies to this email go to the office at {OfficeEmail}."
+        : $"Replies to this email aren't read: please contact {School} directly.";
+
+    // Reply-To: the office email, on a school's own emails only.
+    public string? ReplyTo => FromSchool ? OfficeEmail : null;
 
     // Step 5: the person's email settings (My account) and, on the kinds they can turn off, the link that turns off
     // this kind. Notification emails only (NotificationService adds them); none without an address for the site.
@@ -65,6 +85,10 @@ public record EmailContent
 
         var text = new StringBuilder(string.Join("\n\n", blocks));
         text.Append("\n\n-- \n").Append(Why).Append('\n').Append(SentBy).Append('\n');
+        if (RepliesText != null)
+        {
+            text.Append(RepliesText).Append('\n');
+        }
         if (TurnOff != null)
         {
             text.Append(TurnOffText).Append(": ").Append(TurnOff.PageUrl).Append('\n');

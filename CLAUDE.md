@@ -30,6 +30,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - One account per person; what they can do comes from `Membership` (user + organisation + role + status). Roles are
   Admin / Teacher / Student; a person can hold different roles in different organisations (or several in one).
 - New organisations: requested by any user → approved by a platform admin (Identity role `PlatformAdmin`) → requester becomes Admin.
+  Names with invisible characters are refused; names that could pass for a site or SecretariArt are flagged on the
+  approval page (`OrganizationNameCheck`), never refused.
 - Joining: invite code / link (`/join/{code}`) → pending membership → an admin of that organisation approves.
   Leaving: `MembershipService.RemoveAsync` marks the row Removed (never delete a membership); joining again re-opens it as Pending.
   The person gets one bell + one email (`RemovalNotice`).
@@ -110,9 +112,14 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `Grouped` (wait `Email:GroupMinutes`, then the worker merges that person's and school's waiting class rows into one
   email by conditional update, `Merged`/`MergedIntoId`), payment kinds `Daytime` (made 22:00–08:00 Athens, wait for
   08:00), the rest `AtOnce`. `EmailDigest.DailyLimit` (20 a day per person and school): the 21st becomes "more news
-  under the bell", later ones `Capped`; `PastTheLimit` kinds (Removed, MadeAdmin, JoinApproved, OrganizationApproved) don't count and always go (turned-down ones
+  under the bell", later ones `Capped`; `PastTheLimit` kinds (Removed, MadeAdmin, JoinApproved, OrganizationApproved,
+  OfficeEmailChanged) don't count and always go (turned-down ones
   carry an admin's own words, so they count). Turned off while
-  waiting: `Skipped`. Account emails (password reset) go straight to `IEmailSender`; a
+  waiting: `Skipped`. Sender: `NotificationService` sets `FromSchool` + the school's `OfficeEmail` on every
+  notification email ("{School} via SecretariArt", `EmailMime.SchoolSender`; Reply-To the office email, else the footer
+  says replies aren't read); `FromPlatform` kinds (organisation request outcomes) and account emails are plain
+  "SecretariArt", no Reply-To. The office email is set on the admin Settings page (`SaveOfficeEmailAsync`: other
+  admins get `OfficeEmailChanged`, the old address a note). Account emails (password reset) go straight to `IEmailSender`; a
   failed send never undoes the save. Never log an address, subject or body. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
 - Forms (static SSR): `EditForm` + `[SupplyParameterFromForm]` with a `FormName`, several per page by name; buttons of
   many rows share one always-present form (`form="id"` + name/value); per-row forms with their own fields, or actions

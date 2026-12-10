@@ -44,7 +44,14 @@ else
                 @foreach (var organization in pending)
                 {
                     <tr>
-                        <td data-label="Organisation"><strong>@organization.Name</strong><div class="text-muted small">@organization.City</div></td>
+                        <td data-label="Organisation">
+                            <strong>@organization.Name</strong><div class="text-muted small">@organization.City</div>
+                            @* A name that could pass for SecretariArt or another site in its emails' sender: flagged, never blocked (step 8). *@
+                            @if (OrganizationNameCheck.Warning(organization.Name) is { } warning)
+                            {
+                                <div class="name-warning small mt-1"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @warning</div>
+                            }
+                        </td>
                         <td data-label="Type">@organization.Type.Display()</td>
                         <td data-label="Requested by">@organization.RequestedBy!.FullName<div class="text-muted small"><EmailText Value="@organization.RequestedBy.Email" /></div></td>
                         <td data-label="Contact"><EmailText Value="@organization.ContactEmail" /><div class="text-muted small">@organization.ContactPhone</div></td>
