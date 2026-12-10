@@ -397,6 +397,9 @@ namespace SecretariArt.Data.Migrations
                     b.Property<int>("OrganizationId")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("OverdueNoticeSentAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("ReminderSentAt")
                         .HasColumnType("datetime2");
 

@@ -19,6 +19,10 @@ public record NotificationEmail(string Subject, string Lead, string Page, EmailS
     // leaving a school or becoming an admin there must not be swapped for "more news under the bell". Not counted
     // towards the limit either, so the "more news" email always comes before anything is held back.
     public bool PastTheLimit { get; init; }
+
+    // The footer's "why you got this" for someone who holds no role at the school, now or before (step 7): "You get
+    // this email because you asked to join {0}." ({0}: the school). Without it: "because of your account at {0}".
+    public string? WhyWithoutRole { get; init; }
 }
 
 // When an email leaves the outbox (email notifications step 6).
@@ -72,6 +76,13 @@ public static class NotificationEmails
         {
             Timing = EmailTiming.Daytime,
         },
+        // Q6 A: one notice the morning after the due date, then nothing more. Can't be turned off (Q3 A); counted towards
+        // the daily limit like the reminder (it is one email a charge, made by the hourly run).
+        NotificationKind.PaymentOverdue => new("a payment is overdue", "Your fees and payments are on", Payments,
+            new("Overdue payments", "overdue payments", "The morning after a fee of yours was due, if it's still unpaid.", CanTurnOff: false))
+        {
+            Timing = EmailTiming.Daytime,
+        },
         NotificationKind.NewCharge => new("a new charge", "Your fees and payments are on", Payments,
             new("New charges", "new charges", "A one-off charge is added to your account.", CanTurnOff: false))
         {
@@ -105,6 +116,28 @@ public static class NotificationEmails
         {
             PastTheLimit = true,
         },
+        // Step 7: a request decided. Membership and account emails (Q3 A: can't be turned off), one by one (Q2 A). Both
+        // outcomes of a request share one line on My account. The link opens Home, which lists the person's schools and
+        // requests (with the reason). Approved: like becoming an admin, never held back by the daily limit. Turned
+        // down: counted and held back like any other (security review): its text is the admin's own, and someone can
+        // register a stranger's address, ask to join and be turned down again every ten minutes, so an admin could
+        // otherwise send that address unlimited emails in their own words. (Email confirmation, step 9, is the cure.)
+        NotificationKind.JoinApproved => new("your request to join was approved", Home.Lead, Home.Page, JoinRequests)
+        {
+            PastTheLimit = true,
+        },
+        NotificationKind.JoinTurnedDown => new("your request to join was turned down", Home.Lead, Home.Page, JoinRequests)
+        {
+            WhyWithoutRole = "You get this email because you asked to join {0}.",
+        },
+        NotificationKind.OrganizationApproved => new("your organisation was approved", Home.Lead, Home.Page, OrganizationRequests)
+        {
+            PastTheLimit = true,
+        },
+        NotificationKind.OrganizationTurnedDown => new("your organisation request was turned down", Home.Lead, Home.Page, OrganizationRequests)
+        {
+            WhyWithoutRole = "You get this email because you asked to register {0} on SecretariArt.",
+        },
         NotificationKind.General or NotificationKind.AdminNotice => null,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind,
             "Decide whether this kind of notification is emailed, in NotificationEmails.For."),
@@ -131,4 +164,14 @@ public static class NotificationEmails
         Settings.Where(s => string.Equals(s.Kind.ToString(), name, StringComparison.Ordinal)).Select(s => (NotificationKind?)s.Kind).FirstOrDefault();
 
     private const string Schedule = "My schedule", Payments = "My payments";
+
+    // Step 7: Home lists the person's schools (with their pages) and their requests, a turned-down one with its reason.
+    // Properties, not fields: Settings above is built from For when the class is first used, before any field below it.
+    private static (string Lead, string Page) Home => ("Your schools and requests are on", "your Home page");
+
+    private static EmailSetting JoinRequests =>
+        new("Requests to join a school", "requests to join a school", "Your request to join a school is approved or turned down.", CanTurnOff: false);
+
+    private static EmailSetting OrganizationRequests =>
+        new("Organisation requests", "organisation requests", "Your request to register an organisation is approved or turned down.", CanTurnOff: false);
 }

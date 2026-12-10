@@ -112,7 +112,7 @@
             <h3 class="h6">Always sent</h3>
             <p class="form-text mt-0">Emails about money you owe and your place at a school can't be turned off: your school counts on them reaching you.</p>
             <ul class="mb-4">
-                @foreach ((NotificationKind _, EmailSetting setting) in NotificationEmails.Settings.Where(s => !s.Setting.CanTurnOff))
+                @foreach ((NotificationKind _, EmailSetting setting) in NotificationEmails.Settings.Where(s => !s.Setting.CanTurnOff).DistinctBy(s => s.Setting))
                 {
                     <li>@setting.Label <span class="text-muted">· @setting.Note</span></li>
                 }

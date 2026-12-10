@@ -23,6 +23,10 @@ public enum NotificationKind
     // A fee of yours is due soon (BillingService.SendRemindersAsync, hourly).
     PaymentReminder,
 
+    // A fee of yours was due yesterday (or a few days ago) and is still unpaid: one notice per charge and due date
+    // (BillingService.SendOverdueNoticesAsync, hourly from 08:00 school time; owner, Q6 A).
+    PaymentOverdue,
+
     // A one-off charge was added to your account (BillingService.AddChargeAsync).
     NewCharge,
 
@@ -35,11 +39,23 @@ public enum NotificationKind
     // A charge of yours was waived (BillingService.WaiveChargeAsync).
     ChargeWaived,
 
+    // Your request to join a school as a teacher or student was approved, or turned down with the admin's reason
+    // (MembershipService.ApproveAsync and RejectAsync).
+    JoinApproved,
+    JoinTurnedDown,
+
     // You're no longer a member there (MembershipService.RemoveAsync; the email is RemovalNotice's).
     Removed,
 
     // You were made an admin there (MembershipService.MakeAdminAsync).
     MadeAdmin,
+
+    // Your request to register an organisation was approved (you're its admin) or turned down with the platform admin's
+    // reason (OrganizationService). The notification's OrganizationId is the requested organisation's, also when it
+    // was turned down: its row stays (Status Rejected), so the email still names one organisation, and the outbox's
+    // per-person-and-school rules (the daily limit, grouping) work as for any other school.
+    OrganizationApproved,
+    OrganizationTurnedDown,
 
     // About someone else, to a school's other admins ("Eleni made Maria an admin", "… removed … as a teacher"). Bell only.
     AdminNotice,

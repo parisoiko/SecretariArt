@@ -20,5 +20,7 @@ public static class MemberEndpoints
                 })
             // The same policy as the admin pages: it reads {organizationId} from this address.
             .RequireAuthorization(Policies.OrganizationAdmin)
-            .RequireAntiforgeryToken();
+            .RequireAntiforgeryToken()
+            // Approving emails the person (email notifications step 7): counted with the other member changes.
+            .RequireRateLimiting(RateLimitPolicies.MemberChanges);
 }

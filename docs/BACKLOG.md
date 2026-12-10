@@ -1,7 +1,7 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 10 Dec 2026 (email notifications steps 1–6 done).
+records them. Updated 10 Dec 2026 (email notifications steps 1–7 done).
 
 ## Now
 - **Milestone: email notifications.** Before it, only two things were emailed: a password reset and "you were removed"
@@ -22,9 +22,17 @@ records them. Updated 10 Dec 2026 (email notifications steps 1–6 done).
     made 22:00–08:00 wait for 08:00; 20 emails a day per person and school, then one "more news under the bell";
     two app instances may go one over the cap, accepted). **Decision taken overnight for the owner to confirm:**
     leaving a school and becoming an admin don't count towards the cap and are never held back by it (the security
-    auditor's advice: they warn of a takeover and are rare); payment emails stay capped.
-    **Next: step 7 (the missing notices: join and organisation requests decided, the overdue notice).** **Step 9 (email
-    confirmation) must land before going live.**
+    auditor's advice: they warn of a takeover and are rare); payment emails stay capped. Step 7 (the missing notices:
+    a join or organisation request approved or turned down, with the reason, bell and email; one overdue notice the
+    morning after a fee's due date, from 08:00, for a week at most; a decision is claimed so two admins deciding at once
+    tell the person once; approving and turning down count under the member-changes rate limit; approvals go past
+    the daily limit, turn-downs count under it, as they carry an admin's own words; the migration marks fees already
+    overdue as told, so deployment day sends none). **Defaults taken overnight for the owner to confirm:** former
+    students still owing get the overdue email too (their bell says when they left); a due date moved to a later date
+    earns one new overdue notice (one moved into the past, or a charge added already overdue, gets none); a turned-down
+    email gives the reason but not when they can ask again; the decision emails link to Home (someone turned down has
+    no school page).
+    **Next: step 8 (the school as sender).** **Step 9 (email confirmation) must land before going live.**
     Technical defaults (SMTP via MailKit, outbox, `.eml` pickup kept for dev/tests/QA, plain text + HTML,
     preferences per person) are in the plan.
   - Owner's decisions (9 Dec, Q1–Q6 all A): email everything about yourself, bell-only for notices about others;
@@ -33,7 +41,7 @@ records them. Updated 10 Dec 2026 (email notifications steps 1–6 done).
     SecretariArt" with Reply-To an optional office email; email confirmed before sign-in, Register answers the same
     either way; one overdue email the morning after the due date.
   - Gaps found while designing: nobody is told their join request was approved or turned down, nor an organisation
-    request's outcome; nothing is sent once a fee is overdue (Eleftheria's case). Covered in step 7.
+    request's outcome; nothing is sent once a fee is overdue (Eleftheria's case). Covered in step 7 (done).
 
 ## Next
 - Nothing queued. Pick from Later once email notifications is done.

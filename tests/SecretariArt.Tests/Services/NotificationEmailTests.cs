@@ -180,6 +180,35 @@ public sealed class NotificationEmailTests : IDisposable
         Assert.Throws<ArgumentOutOfRangeException>(() => NotificationEmails.For((NotificationKind)999));
     }
 
+    // When each emailed kind leaves the outbox, and which go even past the daily limit (steps 6 and 7). A new kind
+    // fails here until someone puts it in a list on purpose (or leaves it AtOnce and limited, also on purpose).
+    // Changing a list is a product decision (the owner's Q2; the limit's exceptions are membership news).
+    [Fact]
+    public void EveryEmailedKind_HasItsTimingAndLimitChosen()
+    {
+        NotificationKind[] grouped = [NotificationKind.ClassChanged, NotificationKind.TeachingChanged, NotificationKind.CheckInCancelled];
+        NotificationKind[] daytime =
+        [
+            NotificationKind.PaymentReminder, NotificationKind.PaymentOverdue, NotificationKind.NewCharge, NotificationKind.PaymentReceived,
+            NotificationKind.PaymentRemoved, NotificationKind.ChargeWaived,
+        ];
+        NotificationKind[] pastTheLimit =
+        [
+            NotificationKind.JoinApproved, NotificationKind.Removed, NotificationKind.MadeAdmin, NotificationKind.OrganizationApproved,
+        ];
+        // Turned down: the admin's own words, so counted (security review, step 7).
+        NotificationKind[] atOnceAndLimited = [NotificationKind.JoinTurnedDown, NotificationKind.OrganizationTurnedDown];
+
+        foreach (NotificationKind kind in Enum.GetValues<NotificationKind>().Where(NotificationEmails.IsEmailed))
+        {
+            Assert.True(grouped.Contains(kind) || daytime.Contains(kind) || pastTheLimit.Contains(kind) || atOnceAndLimited.Contains(kind),
+                $"Decide when {kind} emails go and whether the daily limit holds them back, then list it here.");
+            EmailTiming expected = grouped.Contains(kind) ? EmailTiming.Grouped : daytime.Contains(kind) ? EmailTiming.Daytime : EmailTiming.AtOnce;
+            Assert.Equal(expected, NotificationEmails.Timing(kind));
+            Assert.Equal(pastTheLimit.Contains(kind), NotificationEmails.GoesPastTheLimit(kind));
+        }
+    }
+
     public static TheoryData<NotificationKind> EmailedKinds() =>
         [.. Enum.GetValues<NotificationKind>().Where(k => !BellOnly.Contains(k))];
 

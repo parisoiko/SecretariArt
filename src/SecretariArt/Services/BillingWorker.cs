@@ -5,8 +5,9 @@ using SecretariArt.Models;
 namespace SecretariArt.Services;
 
 // Every hour: makes the charges that have come due (a new month's fees, last month's classes) and sends payment
-// reminders, so nothing waits for someone to open the books. Pages run the same billing for what they show, so this
-// is only the clock; it can be switched off with Billing:RunInBackground=false (the tests do, to control time).
+// reminders and overdue notices (email notifications step 7), so nothing waits for someone to open the books. Pages
+// run the same billing for what they show, so this is only the clock; it can be switched off with
+// Billing:RunInBackground=false (the tests do, to control time).
 public class BillingWorker(IServiceScopeFactory scopes, IConfiguration configuration, ILogger<BillingWorker> logger) : BackgroundService
 {
     private static readonly TimeSpan Every = TimeSpan.FromHours(1);
@@ -50,6 +51,11 @@ public class BillingWorker(IServiceScopeFactory scopes, IConfiguration configura
         if (reminders > 0)
         {
             logger.LogInformation("Sent {Count} payment reminders.", reminders);
+        }
+        int overdue = await billing.SendOverdueNoticesAsync();
+        if (overdue > 0)
+        {
+            logger.LogInformation("Sent {Count} overdue notices.", overdue);
         }
     }
 }

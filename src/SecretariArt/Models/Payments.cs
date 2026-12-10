@@ -51,6 +51,11 @@ public static class PaymentDefaults
 
     // The most a price, charge or payment can be: a typing error guard.
     public const decimal MaxPrice = 100_000m;
+
+    // The overdue notice (email notifications step 7, owner's Q6 A) goes the morning after the due date. If the hourly
+    // run couldn't (the app was down), it still goes for a fee due up to this many days ago; an older one is left to
+    // the office, which follows up from the books anyway.
+    public const int OverdueCatchUpDays = 7;
 }
 
 // A discount the organisation gives, e.g. "Siblings" 25%, "Scholarship" 50%.
@@ -177,6 +182,11 @@ public class Charge
     public string? CancelReason { get; set; }
 
     public DateTime? ReminderSentAt { get; set; }
+
+    // Email notifications step 7 (Q6 A): when the one overdue notice was sent (claimed with a conditional update, like
+    // ReminderSentAt). Set at once on a charge added with its due date already passed (its "new charge" notice says
+    // the date), and cleared when the due date changes, so a new due date earns its own notice.
+    public DateTime? OverdueNoticeSentAt { get; set; }
 
     public List<Payment> Payments { get; set; } = [];
 

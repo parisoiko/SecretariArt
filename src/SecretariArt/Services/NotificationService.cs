@@ -84,11 +84,11 @@ public class NotificationService(
         // with any the caller is adding in this same save (a new admin row, MakeAdminAsync).
         var memberships = (await db.Memberships.AsNoTracking()
             .Where(m => m.OrganizationId == organizationId && people.Contains(m.UserId) &&
-                        (m.Status == MembershipStatus.Active || m.Status == MembershipStatus.Removed))
-            .Select(m => new { m.UserId, m.Role, m.Status }).ToListAsync())
+                        (m.Status == MembershipStatus.Active || m.RemovedAt != null))
+            .Select(m => new { m.UserId, m.Role, m.Status, m.RemovedAt }).ToListAsync())
             .Concat(db.ChangeTracker.Entries<Membership>()
                 .Where(e => e.State == EntityState.Added && e.Entity.OrganizationId == organizationId && people.Contains(e.Entity.UserId))
-                .Select(e => new { e.Entity.UserId, e.Entity.Role, e.Entity.Status }))
+                .Select(e => new { e.Entity.UserId, e.Entity.Role, e.Entity.Status, e.Entity.RemovedAt }))
             .ToList();
         string? siteUrl = SiteUrl();
         var texts = notices.ToDictionary(n => n.UserId, n => n.Text);
@@ -97,7 +97,8 @@ public class NotificationService(
         {
             EmailContent content = email ?? Compose(how, school, person.FirstName, texts[person.Id], url, siteUrl,
                 memberships.Where(m => m.UserId == person.Id && m.Status == MembershipStatus.Active).Select(m => m.Role).ToList(),
-                memberships.Where(m => m.UserId == person.Id && m.Status == MembershipStatus.Removed).Select(m => m.Role).ToList());
+                // A former role: removed once, whatever has happened since (asked again: Pending; turned down: Rejected).
+                memberships.Where(m => m.UserId == person.Id && m.Status != MembershipStatus.Active && m.RemovedAt != null).Select(m => m.Role).ToList());
             await outbox.QueueAsync(person.Email!, WithSettings(content, how.Setting, kind, person.Id, siteUrl), kind, person.Id, organizationId);
         }
     }
@@ -139,7 +140,7 @@ public class NotificationService(
             // Without an address for the site, the page is named without a link.
             Paragraphs = url != null && link == null ? [body, $"{how.Lead} {how.Page}."] : [body],
             Link = link != null ? new EmailLink(how.Lead + " " + how.Page, $"Open {how.Page}", link) : null,
-            Why = Why(school, roles, formerRoles),
+            Why = Why(school, roles, formerRoles, how.WhyWithoutRole),
             School = school,
         };
     }
@@ -166,8 +167,9 @@ public class NotificationService(
     private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpper(text[0]) + text[1..];
 
     // "You get this email because you're a teacher and student at Athens Drama School." A former student billed after
-    // leaving: "because you were a student at …".
-    private static string Why(string school, IReadOnlyList<MembershipRole> roles, IReadOnlyList<MembershipRole> formerRoles)
+    // leaving: "because you were a student at …". Someone with no role there, now or before: the kind's own reason
+    // (step 7: "because you asked to join …"), or their account.
+    private static string Why(string school, IReadOnlyList<MembershipRole> roles, IReadOnlyList<MembershipRole> formerRoles, string? withoutRole)
     {
         static string Named(IEnumerable<MembershipRole> list) =>
             DisplayNames.WithArticle(DisplayNames.AndList(list.Distinct().Order().Select(r => r.LowerName()).ToList()));
@@ -178,6 +180,7 @@ public class NotificationService(
         }
         return formerRoles.Count > 0
             ? $"You get this email because you were {Named(formerRoles)} at {school}."
+            : withoutRole != null ? string.Format(System.Globalization.CultureInfo.InvariantCulture, withoutRole, school)
             : $"You get this email because of your account at {school}.";
     }
 

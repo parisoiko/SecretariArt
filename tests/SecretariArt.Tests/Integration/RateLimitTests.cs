@@ -1,4 +1,5 @@
 using System.Net;
+using SecretariArt.Models;
 
 namespace SecretariArt.Tests.Integration;
 
@@ -186,6 +187,47 @@ public class MemberChangesLimitTests(MemberChangesLimitFactory factory) : IClass
             Assert.Equal(HttpStatusCode.OK, (await admin.SubmitFormAsync(page, page, nothingTicked)).StatusCode);
         }
         Assert.Equal(HttpStatusCode.TooManyRequests, (await admin.SubmitFormAsync(page, page, nothingTicked)).StatusCode);
+    }
+}
+
+// Email notifications step 7 (security review): deciding a request emails the person, so turning down (the
+// admin's own words) and approving count with the other member changes, per person. The posts here are refused by
+// validation or find nothing, so nobody is told anything.
+public class DecisionLimitTests(MemberChangesLimitFactory factory) : IClassFixture<MemberChangesLimitFactory>
+{
+    [Fact]
+    public async Task DecidingRequestsOverAndOver_IsStopped_ForSchoolAdminsAndThePlatformAdmin()
+    {
+        HttpClient admin = factory.CreateBrowser();
+        await admin.SignInAsync("eleni@demo.secretariart.app");
+        int athens = factory.Query(db => db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id);
+        // Katerina's request, waiting.
+        int request = factory.Query(db => db.Memberships.Single(m => m.OrganizationId == athens && m.Status == MembershipStatus.Pending).Id);
+        string reject = $"/admin/{athens}/members/{request}/reject";
+        Dictionary<string, string> noReason = new() { ["Input.Reason"] = " " };
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(reject)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.SubmitFormAsync(reject, reject, noReason)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.SubmitFormAsync($"/admin/{athens}/members", $"/admin/{athens}/members/999999/approve", [])).StatusCode);
+        // The third post, on either: refused. Opening the page still works.
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await admin.SubmitFormAsync(reject, reject, noReason)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests,
+            (await admin.SubmitFormAsync($"/admin/{athens}/members", $"/admin/{athens}/members/999999/approve", [])).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync(reject)).StatusCode);
+
+        // The platform admin's own count: rejecting without a reason twice, then refused; approving too.
+        HttpClient platform = factory.CreateBrowser();
+        await platform.SignInAsync("platform@demo.secretariart.app");
+        int sofias = factory.Query(db => db.Organizations.Single(o => o.Status == OrganizationStatus.Pending).Id);
+        string platformReject = $"/platform/organizations/{sofias}/reject";
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await platform.SubmitFormAsync(platformReject, platformReject, noReason)).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await platform.SubmitFormAsync(platformReject, platformReject, noReason)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await platform.PostAsync("/platform/organizations",
+            new FormUrlEncodedContent(new Dictionary<string, string> { ["_handler"] = "approve", ["ApproveId"] = "999999" }))).StatusCode);
+        Assert.Equal(OrganizationStatus.Pending, factory.Query(db => db.Organizations.Single(o => o.Id == sofias).Status));
     }
 }
 

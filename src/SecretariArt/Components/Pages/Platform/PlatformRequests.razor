@@ -1,4 +1,6 @@
 @page "/platform/organizations"
+@attribute [EnableRateLimiting(RateLimitPolicies.MemberChanges)]
+@using Microsoft.AspNetCore.RateLimiting
 @using SecretariArt.Extensions
 @inject IOrganizationService Organizations
 @inject FlashMessageService Flash

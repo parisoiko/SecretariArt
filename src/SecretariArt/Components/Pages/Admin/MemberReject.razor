@@ -1,5 +1,6 @@
 @page "/admin/{OrganizationId:int}/members/{MembershipId:int}/reject"
 @inherits OrganizationPage
+@attribute [EnableRateLimiting(RateLimitPolicies.MemberChanges)]
 @using Microsoft.AspNetCore.Components.Authorization
 @using SecretariArt.Extensions
 @inject IMembershipService Memberships

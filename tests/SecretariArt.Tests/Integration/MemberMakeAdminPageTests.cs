@@ -103,7 +103,8 @@ public class MemberMakeAdminPageTests(SecretariArtFactory factory)
             // them now, with no new sign-in.
             Assert.Contains("Athens Drama School: you're now an admin there.", WebUtility.HtmlDecode(await aris.GetStringAsync("/notifications")));
             await factory.SendQueuedEmailsAsync();
-            EmailMessage told = Assert.Single(factory.Emails.To(email));
+            // (Their approval as a teacher, above, had its own email: step 7.)
+            EmailMessage told = Assert.Single(factory.Emails.To(email), m => m.Subject.EndsWith("admin", StringComparison.Ordinal));
             Assert.Equal("Athens Drama School: you're now an admin", told.Subject);
             Assert.Contains($"http://localhost/admin/{Athens}/members", told.Body);
             HttpResponseMessage adminPages = await aris.GetAsync($"/admin/{Athens}/members");

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using SecretariArt.Models;
+using SecretariArt.Services;
 using static SecretariArt.Tests.Integration.FieldErrorAssertions;
 
 namespace SecretariArt.Tests.Integration;
@@ -309,6 +310,14 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
 
         // The person sees the reason, and has to wait before asking again.
         Assert.Contains("Reason: “Our spring classes are full.”", WebUtility.HtmlDecode(await student.GetStringAsync("/")));
+        // They're told, on the bell and by email, with the reason (email notifications step 7); the admin isn't.
+        Assert.Contains("Athens Drama School: your request to join as a student was turned down. The reason given: “Our spring classes are full.”",
+            WebUtility.HtmlDecode(await student.GetStringAsync("/notifications")));
+        await factory.SendQueuedEmailsAsync();
+        EmailMessage turnedDown = Assert.Single(factory.Emails.To(email));
+        Assert.Equal("Athens Drama School: your request to join was turned down", turnedDown.Subject);
+        Assert.Contains("The reason given: “Our spring classes are full.”", turnedDown.Body);
+        Assert.Contains("Your schools and requests are on your Home page:\nhttp://localhost/\n", turnedDown.Body);
         string tooSoon = await (await student.SubmitFormAsync("/join", "/join", new()
         {
             ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Student),
@@ -319,6 +328,9 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
             .Content.ReadAsStringAsync();
         Assert.Contains("Irini Tester is now a student here.", afterApprove);
         Assert.Equal(MembershipStatus.Active, factory.Query(db => db.Memberships.Single(m => m.Id == requestId).Status));
+        await factory.SendQueuedEmailsAsync();
+        Assert.Equal(["Athens Drama School: your request to join was turned down", "Athens Drama School: your request to join was approved"],
+            factory.Emails.To(email).Select(m => m.Subject));
     }
 
     [Fact]
@@ -359,7 +371,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
     public async Task ThePlatformAdmin_SeesEveryOrganisation_AndRejectsWithAReason()
     {
         HttpClient requester = factory.CreateBrowser();
-        await requester.RegisterNewUserAsync("Orestis");
+        string requesterEmail = await requester.RegisterNewUserAsync("Orestis");
         string name = $"Atelier {Guid.NewGuid():N}"[..20];
         await requester.SubmitFormAsync("/organizations/request", "/organizations/request", new()
         {
@@ -389,6 +401,14 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         Assert.Contains(name, rejectedOnly);
 
         Assert.Contains("Reason: “Please use your school's official name.”", WebUtility.HtmlDecode(await requester.GetStringAsync("/")));
+        // Told on the bell and by email, about that organisation only (email notifications step 7).
+        Assert.Contains($"{name}: your request to register this organisation was turned down. The reason given: “Please use your school's official name.”",
+            WebUtility.HtmlDecode(await requester.GetStringAsync("/notifications")));
+        await factory.SendQueuedEmailsAsync();
+        EmailMessage told = Assert.Single(factory.Emails.To(requesterEmail));
+        Assert.Equal($"{name}: your organisation request was turned down", told.Subject);
+        Assert.Contains("The reason given: “Please use your school's official name.”", told.Body);
+        Assert.Equal(id, factory.Query(db => db.OutgoingEmails.Single(e => e.To == requesterEmail).OrganizationId));
     }
 
     [Fact]

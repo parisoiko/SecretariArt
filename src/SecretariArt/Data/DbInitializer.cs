@@ -449,6 +449,19 @@ public static class DbInitializer
                             RecordedById = eleni, RecordedAt = now.AddDays(-30),
                         });
                     }
+                    decimal owed = fee.Amount - (fee.Paid?.Amount ?? 0);
+                    if (owed > 0)
+                    {
+                        // Told the morning after it was due, as the hourly billing run does (email notifications step 7):
+                        // stamped so starting the demo never sends overdue emails, and on the bell for the wording.
+                        DateTime toldAt = now.AddDays(-(today.DayNumber - charge.DueOn.DayNumber - 1));
+                        charge.OverdueNoticeSentAt = toldAt;
+                        db.Notifications.Add(new Notification
+                        {
+                            UserId = student.Id, OrganizationId = athens.Id, Kind = NotificationKind.PaymentOverdue, CreatedAt = toldAt, Url = "/payments",
+                            Text = Services.BillingService.OverdueText(athens.Name, owed, charge.Description, charge.DueOn, null),
+                        });
+                    }
                     db.Charges.Add(charge);
                 }
             }

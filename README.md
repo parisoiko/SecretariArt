@@ -27,8 +27,8 @@ other commitments, a solver that drafts the whole week, and payment books that k
 - **One account everywhere:** the same person can teach at one school and study at another. Roles come from memberships, not from separate logins.
 - **Conflict checks while you edit:** room double-bookings, teachers or students in two places (even at another school), rooms without a piano or mirrors when the course needs one. Real conflicts are refused; softer ones (outside a teacher's availability, a small room) are saved with a warning.
 - **Automatic timetables:** Google OR-Tools' CP-SAT solver fills the gaps or plans the week from scratch, and respects the school's own order of priorities. The result is a draft to review, never a surprise.
-- **Payments:** monthly fees billed automatically, or per class attended with check-ins and places per class. Bundles, stacked discounts, due days, reminders and an overdue list. Someone who has left keeps their charges, and can still be given a one-off charge. Billing is idempotent, so it runs whenever a page opens and hourly in the background.
-- **Notifications** when a class moves, a request is decided or a fee is due. Everything about your own classes, check-ins, payments and place at a school also comes by email (one per school, naming only that school); notices about other people stay on the bell. Class changes made within ten minutes of each other arrive as one email ("Athens Drama School: 3 changes to your classes"); payment emails made at night wait until 08:00; and nobody gets more than 20 emails a day from one school (the 21st says the rest are under the bell). Class emails and receipts can be turned off on My account or from the email itself (including the mail program's own Unsubscribe button); reminders and charges can't, and the bell keeps everything.
+- **Payments:** monthly fees billed automatically, or per class attended with check-ins and places per class. Bundles, stacked discounts, due days, reminders, one overdue notice the morning after a fee was due, and an overdue list. Someone who has left keeps their charges, and can still be given a one-off charge. Billing is idempotent, so it runs whenever a page opens and hourly in the background.
+- **Notifications** when a class moves, a request to join or to register an organisation is approved or turned down (with the reason), or a fee is due or overdue. Everything about your own classes, check-ins, payments and place at a school also comes by email (one per school, naming only that school); notices about other people stay on the bell. Class changes made within ten minutes of each other arrive as one email ("Athens Drama School: 3 changes to your classes"); payment emails made at night wait until 08:00; and nobody gets more than 20 emails a day from one school (the 21st says the rest are under the bell). Class emails and receipts can be turned off on My account or from the email itself (including the mail program's own Unsubscribe button); reminders, overdue notices, charges and the outcome of a request can't, and the bell keeps everything.
 - **Self-service accounts:** edit your details, change your password, reset a forgotten one by email.
 
 | Generated draft | A student's statement |
@@ -217,7 +217,9 @@ wrong or missing setting stops the app at start with a message naming it. Notifi
 change they tell of and sent by a background job within about a minute, retried for several hours if the server is
 down; their text is cleared after 30 days. Class changes wait `Email:GroupMinutes` and go out together, payment
 emails made between 22:00 and 08:00 (Athens time) wait until 08:00, and each person gets at most 20 emails a day from
-one school (a notice that they've left a school or been made an admin always goes). Email addresses aren't confirmed yet, so an account registered with
+one school (a notice that they've left a school, been made an admin or had a request approved always goes). The
+overdue notice goes from 08:00 the day after a fee was due; charges already overdue when you first deploy this
+version are marked as told, so nobody gets a backlog of overdue emails on day one. Email addresses aren't confirmed yet, so an account registered with
 someone else's address would get that person's emails: email confirmation (step 9 of the email plan) must land before
 going live. Before going live:
 
@@ -248,8 +250,8 @@ timetable generation · polish (account self-service, a security review, accessi
 new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run ·
 plain messages (a refusal shows under the field that can fix it, in our own words). Then removing a member who has
 left, with several admins per school. In progress: email notifications (real delivery, notifications by email and
-email settings with one-click unsubscribe, grouping, night-time waiting and a daily limit are in; the missing
-notices, the school as sender and email confirmation are next).
+email settings with one-click unsubscribe, grouping, night-time waiting, a daily limit, request outcomes and the
+overdue notice are in; the school as sender and email confirmation are next).
 Ideas for later: online payments, calendar export (iCal), a full membership history, and Greek alongside English.
 
 ## Licence

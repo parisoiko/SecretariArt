@@ -19,7 +19,7 @@ public interface IOrganizationService
 }
 
 public class OrganizationService(
-    SecretariArtDbContext db, IInviteCodeGenerator codes, TimeProvider clock) : IOrganizationService
+    SecretariArtDbContext db, IInviteCodeGenerator codes, TimeProvider clock, INotificationService notifications) : IOrganizationService
 {
     // Enough for a real person; stops one account from flooding the platform admins with requests.
     public const int MaxPendingRequestsPerUser = 3;
@@ -69,36 +69,48 @@ public class OrganizationService(
             .OrderByDescending(o => o.ReviewedAt ?? o.RequestedAt)
             .ToListAsync();
 
+    // Step 7 (email notifications): the requester is told, bell and email, in the same save. The decision is claimed
+    // with a conditional update (only while the request is still Pending), so two platform admins deciding at once
+    // make one decision and one notice. The notice belongs to the requested organisation (OrganizationId), turned
+    // down or not: see NotificationKind.OrganizationTurnedDown.
     public async Task<ServiceResult> ApproveAsync(int organizationId)
     {
-        Organization? organization = await db.Organizations.FindAsync(organizationId);
+        Organization? organization = await db.Organizations.AsNoTracking().FirstOrDefaultAsync(o => o.Id == organizationId);
         if (CannotDecide(organization) is { } refusal)
         {
             return refusal;
         }
 
-        organization!.Status = OrganizationStatus.Active;
-        organization.ReviewedAt = Now;
-        organization.InviteCode = await NewUniqueCodeAsync();
+        DateTime now = Now;
+        string code = await NewUniqueCodeAsync();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (!await ClaimAsync(organizationId, OrganizationStatus.Active, now, code, null))
+        {
+            await transaction.RollbackAsync();
+            return AlreadyHandled;
+        }
 
         // Whoever asked for the organisation becomes its first admin.
         db.Memberships.Add(new Membership
         {
-            UserId = organization.RequestedById,
+            UserId = organization!.RequestedById,
             OrganizationId = organization.Id,
             Role = MembershipRole.Admin,
             Status = MembershipStatus.Active,
             RequestedAt = organization.RequestedAt,
-            DecidedAt = Now,
+            DecidedAt = now,
         });
-
+        await notifications.AddAsync([organization.RequestedById], organization.Id, NotificationKind.OrganizationApproved,
+            DisplayNames.Truncate($"{organization.Name}: your organisation was approved, and you're its admin. To " +
+                                  "invite your teachers and students, share its invite code from Members.", TextLimits.Long), "/");
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return ServiceResult.Ok();
     }
 
     public async Task<ServiceResult> RejectAsync(int organizationId, string reason)
     {
-        Organization? organization = await db.Organizations.FindAsync(organizationId);
+        Organization? organization = await db.Organizations.AsNoTracking().FirstOrDefaultAsync(o => o.Id == organizationId);
         if (CannotDecide(organization) is { } refusal)
         {
             return refusal;
@@ -109,17 +121,51 @@ public class OrganizationService(
             return ServiceResult.Fail("Give a reason, so the requester knows why.", RejectionReasons.Field);
         }
 
-        organization!.Status = OrganizationStatus.Rejected;
-        organization.ReviewedAt = Now;
-        organization.RejectionReason = reason.Trim();
+        string reasonGiven = reason.Trim();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        if (!await ClaimAsync(organizationId, OrganizationStatus.Rejected, Now, null, reasonGiven))
+        {
+            await transaction.RollbackAsync();
+            return AlreadyHandled;
+        }
+        // The reason goes to the requester, never to the log. A long one is cut on the bell; Home shows it whole.
+        await notifications.AddAsync([organization!.RequestedById], organization.Id, NotificationKind.OrganizationTurnedDown,
+            DisplayNames.Truncate($"{organization.Name}: your request to register this organisation was turned down. The reason given: “{reasonGiven}”",
+                TextLimits.Long), "/");
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return ServiceResult.Ok($"The request for {organization.Name} was rejected.");
     }
+
+    // Decides the request only while it is still Pending; false when another decision got there first.
+    private async Task<bool> ClaimAsync(int organizationId, OrganizationStatus status, DateTime now, string? inviteCode, string? reason)
+    {
+        int claimed = await db.Organizations
+            .Where(o => o.Id == organizationId && o.Status == OrganizationStatus.Pending)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(o => o.Status, status)
+                .SetProperty(o => o.ReviewedAt, now)
+                .SetProperty(o => o.InviteCode, inviteCode)
+                .SetProperty(o => o.RejectionReason, reason));
+        if (claimed == 1)
+        {
+            db.AsStored(db.Organizations.Local.FirstOrDefault(o => o.Id == organizationId), o =>
+            {
+                o.Status = status;
+                o.ReviewedAt = now;
+                o.InviteCode = inviteCode;
+                o.RejectionReason = reason;
+            });
+        }
+        return claimed == 1;
+    }
+
+    private static readonly ServiceResult AlreadyHandled = ServiceResult.Fail("This request has already been handled.");
 
     private static ServiceResult? CannotDecide(Organization? organization) => organization switch
     {
         null => ServiceResult.Fail("We couldn't find that request."),
-        { Status: not OrganizationStatus.Pending } => ServiceResult.Fail("This request has already been handled."),
+        { Status: not OrganizationStatus.Pending } => AlreadyHandled,
         _ => null,
     };
 

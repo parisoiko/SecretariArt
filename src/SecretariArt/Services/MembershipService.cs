@@ -148,6 +148,11 @@ public class MembershipService(
             .FirstOrDefaultAsync(m => m.Id == membershipId && m.OrganizationId == organizationId &&
                                       m.Status == MembershipStatus.Pending);
 
+    // Step 7 (email notifications): the person is told, bell and email, in the same save. The decision is claimed with
+    // a conditional update that requires the request still to be as the admin found it, so two admins deciding at once
+    // make one decision and one notice; the other is told it's already handled. That includes an approve racing a
+    // reject: the approve was meant for a waiting request, not for one just turned down (approving a turned-down one
+    // after all is still possible, from a page that shows it turned down).
     public async Task<ServiceResult> ApproveAsync(int organizationId, int membershipId, string decidedById)
     {
         Membership? membership = await FindForDecisionAsync(organizationId, membershipId);
@@ -160,14 +165,37 @@ public class MembershipService(
         // removed person asks again through the invite code, so nobody comes back by a crafted approve.
         if (membership.Status is not (MembershipStatus.Pending or MembershipStatus.Rejected))
         {
-            return ServiceResult.Fail("This request has already been handled.");
+            return AlreadyHandled;
         }
 
-        membership.Status = MembershipStatus.Active;
-        membership.DecidedAt = Now;
-        membership.DecidedById = decidedById;
+        DateTime now = Now;
+        string school = await SchoolNameAsync(organizationId);
+        string role = membership.Role.LowerName();
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        int claimed = await db.Memberships
+            .Where(m => m.Id == membership.Id && m.OrganizationId == organizationId && m.Status == membership.Status)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(m => m.Status, MembershipStatus.Active)
+                .SetProperty(m => m.DecidedAt, now)
+                .SetProperty(m => m.DecidedById, decidedById));
+        if (claimed == 0)
+        {
+            await transaction.RollbackAsync();
+            return AlreadyHandled;
+        }
+        db.AsStored(db.Memberships.Local.FirstOrDefault(m => m.Id == membership.Id), m =>
+        {
+            m.Status = MembershipStatus.Active;
+            m.DecidedAt = now;
+            m.DecidedById = decidedById;
+        });
+        // Approved in the database already (the update above, in this transaction), so the email's footer says
+        // "because you're a student at …".
+        await notifications.AddAsync([membership.UserId], organizationId, NotificationKind.JoinApproved,
+            $"{school}: your request to join as {DisplayNames.WithArticle(role)} was approved. You're now {DisplayNames.WithArticle(role)} there.", "/");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{membership.User!.FullName} is now a {membership.Role.LowerName()} here.");
+        await transaction.CommitAsync();
+        return ServiceResult.Ok($"{membership.User!.FullName} is now a {role} here.");
     }
 
     public async Task<ServiceResult> RejectAsync(int organizationId, int membershipId, string reason, string decidedById)
@@ -180,7 +208,7 @@ public class MembershipService(
 
         if (membership.Status != MembershipStatus.Pending)
         {
-            return ServiceResult.Fail("This request has already been handled.");
+            return AlreadyHandled;
         }
 
         if (string.IsNullOrWhiteSpace(reason))
@@ -188,16 +216,47 @@ public class MembershipService(
             return ServiceResult.Fail("Give a reason, so the person knows why.", RejectionReasons.Field);
         }
 
-        membership.Status = MembershipStatus.Rejected;
-        membership.DecidedAt = Now;
-        membership.DecidedById = decidedById;
-        membership.LastRejectedAt = Now;
-        membership.RejectionReason = reason.Trim();
+        DateTime now = Now;
+        string reasonGiven = reason.Trim();
+        string school = await SchoolNameAsync(organizationId);
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        int claimed = await db.Memberships
+            .Where(m => m.Id == membership.Id && m.OrganizationId == organizationId && m.Status == MembershipStatus.Pending)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(m => m.Status, MembershipStatus.Rejected)
+                .SetProperty(m => m.DecidedAt, now)
+                .SetProperty(m => m.DecidedById, decidedById)
+                .SetProperty(m => m.LastRejectedAt, now)
+                .SetProperty(m => m.RejectionReason, reasonGiven));
+        if (claimed == 0)
+        {
+            await transaction.RollbackAsync();
+            return AlreadyHandled;
+        }
+        db.AsStored(db.Memberships.Local.FirstOrDefault(m => m.Id == membership.Id), m =>
+        {
+            m.Status = MembershipStatus.Rejected;
+            m.DecidedAt = now;
+            m.DecidedById = decidedById;
+            m.LastRejectedAt = now;
+            m.RejectionReason = reasonGiven;
+        });
+        // The reason is what the form asked for "so the person knows why": it goes to them, never to the log. A long
+        // one is cut on the bell (its column's limit); Home shows it whole.
+        await notifications.AddAsync([membership.UserId], organizationId, NotificationKind.JoinTurnedDown,
+            DisplayNames.Truncate($"{school}: your request to join as {DisplayNames.WithArticle(membership.Role.LowerName())} was turned down. " +
+                                  $"The reason given: “{reasonGiven}”", TextLimits.Long), "/");
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return ServiceResult.Ok(
             $"{membership.User!.FullName}'s request to join as a {membership.Role.LowerName()} was rejected. " +
             "You'll find it under Turned down recently if you change your mind.");
     }
+
+    private static readonly ServiceResult AlreadyHandled = ServiceResult.Fail("This request has already been handled.");
+
+    private Task<string> SchoolNameAsync(int organizationId) =>
+        db.Organizations.AsNoTracking().Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
 
     public Task<bool> IsActiveAdminAsync(string userId, int organizationId) =>
         db.Memberships.Live().AnyAsync(m => m.UserId == userId && m.OrganizationId == organizationId && m.Role == MembershipRole.Admin);
@@ -672,8 +731,9 @@ public class MembershipService(
     private static ServiceResult AlreadyAdmin(string name) => ServiceResult.Fail($"{name} is already an admin here.");
 
     // Filtering by organisation too means an admin can never decide on another organisation's requests.
+    // Read only: the decision itself is a conditional update (ApproveAsync, RejectAsync).
     private Task<Membership?> FindForDecisionAsync(int organizationId, int membershipId) =>
-        db.Memberships
+        db.Memberships.AsNoTracking()
             .Include(m => m.User)
             .FirstOrDefaultAsync(m => m.Id == membershipId && m.OrganizationId == organizationId);
 

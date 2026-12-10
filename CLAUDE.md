@@ -40,6 +40,10 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   transaction, then the checks, and the claim itself requires another admin. "An admin" is always `Admins(org)`.
   Make admin: `MakeAdminAsync` (an approved teacher or student only; Active at once, re-uses an old Admin row; the
   other admins get a bell). Who decided goes in `DecidedById` beside `DecidedAt` (approve, turn down, make admin).
+  Deciding a join or organisation request claims it by conditional update on the status as loaded, and tells the
+  person (bell + email, `Join…`/`Organization…` kinds) in the same transaction; the loser of a race gets "already handled".
+- Claims: change a row with `ExecuteUpdate` only while it's still as read (one decision, one notice); then
+  `db.AsStored(tracked, e => …)` (`Data/StoredUpdates.cs`) updates a tracked copy without re-saving it, so later changes still save.
 - Everything requires sign-in (fallback policy). Organisation admin pages use the `OrganizationAdmin` policy, which reads
   `{organizationId}` from the route: every admin route must contain it. Pages and endpoints read the organisation from
   the route only; the policy refuses a request whose form or query names another organisation.
@@ -56,7 +60,9 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   (idempotent via `Charge.Key`) when pages open and hourly in `BillingWorker` (`Billing:RunInBackground=false` in tests).
   Charges keep their amounts; only current students' unpaid fees this month follow price or discount changes. A removed
   student's attended classes are billed at removal (`BillAttendedAsync`, `PR:` keys). A named discount
-  applies to a fee at most once (`PaymentSetupService.GiveDiscountAsync`). Times and dates are the
+  applies to a fee at most once (`PaymentSetupService.GiveDiscountAsync`). Overdue: `SendOverdueNoticesAsync` (hourly
+  from 08:00 school time) sends one notice per unpaid, unwaived charge due in the last `OverdueCatchUpDays` (7), former
+  students too, claimed via `Charge.OverdueNoticeSentAt`; a charge added or moved into the past is stamped (no notice). Times and dates are the
   school's (`SchoolTime`, Europe/Athens). SQLite can't sum or compare decimals: do money maths in memory.
 - Timetable generation: `TimetableGenerator` (pure, CP-SAT over one week axis in minutes) plans from a `ScheduleContext`;
   hard constraints = ScheduleChecker's problems, soft ones = its warnings. `TimetableDraftService` stores one draft per
@@ -75,7 +81,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
   sliding windows on sign-in (My account shares it), registration and password recovery (per IP), invite codes, organisation requests,
-  timetable generation, removing members and every admin action that notifies people (`NotifyingChanges`) (per person),
+  timetable generation, member changes (`MemberChanges`: remove, make admin, approve or turn down join and organisation
+  requests) and every admin action that notifies people (`NotifyingChanges`) (per person),
   and turning emails off from a link (`TurnOffEmails`, per IP). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
   (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*` (`Extensions/HostingExtensions.cs`),
   or every visitor shares the proxy's address. Tests raise the limits (`SecretariArtFactory.Limits`).
@@ -103,7 +110,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `Grouped` (wait `Email:GroupMinutes`, then the worker merges that person's and school's waiting class rows into one
   email by conditional update, `Merged`/`MergedIntoId`), payment kinds `Daytime` (made 22:00–08:00 Athens, wait for
   08:00), the rest `AtOnce`. `EmailDigest.DailyLimit` (20 a day per person and school): the 21st becomes "more news
-  under the bell", later ones `Capped`; `PastTheLimit` kinds (Removed, MadeAdmin) don't count and always go. Turned off while
+  under the bell", later ones `Capped`; `PastTheLimit` kinds (Removed, MadeAdmin, JoinApproved, OrganizationApproved) don't count and always go (turned-down ones
+  carry an admin's own words, so they count). Turned off while
   waiting: `Skipped`. Account emails (password reset) go straight to `IEmailSender`; a
   failed send never undoes the save. Never log an address, subject or body. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
 - Forms (static SSR): `EditForm` + `[SupplyParameterFromForm]` with a `FormName`, several per page by name; buttons of

@@ -11,6 +11,10 @@ public interface IBillingService
     Task<int> EnsureChargesAsync(int organizationId, string? studentId = null);
     Task<int> SendRemindersAsync();
 
+    // Email notifications step 7 (owner, Q6 A): the morning after a fee's due date, if it's still unpaid, one notice
+    // and email to the student; then nothing more. Returns how many.
+    Task<int> SendOverdueNoticesAsync();
+
     // B6: a student being removed is billed now for the classes they attended; the preview shows that amount first.
     Task<int> BillAttendedAsync(int organizationId, string studentId);
     Task<decimal> UnbilledAttendedAsync(int organizationId, string studentId);
@@ -250,9 +254,9 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             {
                 continue;
             }
-            // As stored: the tracked charge would otherwise still say "not reminded".
-            db.Entry(charge).Property(c => c.ReminderSentAt).CurrentValue = now;
-            db.Entry(charge).Property(c => c.ReminderSentAt).IsModified = false;
+            // As stored: the tracked charge would otherwise still say "not reminded" (and a later change in this
+            // context, a new due date clearing it, wouldn't be saved).
+            db.AsStored(charge, c => c.ReminderSentAt = now);
             await notifications.AddAsync([charge.StudentId], charge.OrganizationId, NotificationKind.PaymentReminder,
                 $"{charge.Organization!.Name}: {DisplayNames.Money(charge.Balance)} for {charge.Description} is due {(charge.DueOn == today ? "today" : $"on {DisplayNames.LongDate(charge.DueOn)}")}.",
                 "/payments");
@@ -261,6 +265,74 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return sent;
+    }
+
+    // Hourly from BillingWorker, like the reminders, but only from 08:00 school time: the notice comes the morning after
+    // the due date (bell and email together), never in the night. For a charge still owing something, not waived, at
+    // an active school, due yesterday or up to PaymentDefaults.OverdueCatchUpDays ago (a run missed while the app was
+    // down still goes; an older charge is left to the office).
+    // Former students who still owe get it too, like the reminders, and their bell says when they left, as a late
+    // charge's does (B6: what they owe stays theirs, and the removal email points them at My payments).
+    // Two app instances: each notice is claimed in the database (only while OverdueNoticeSentAt is still empty) before
+    // its notice and email are added, all in one transaction, as SendRemindersAsync does.
+    public async Task<int> SendOverdueNoticesAsync()
+    {
+        DateTime schoolNow = clock.SchoolNow();
+        if (TimeOnly.FromDateTime(schoolNow) < EmailDigest.MorningStarts)
+        {
+            return 0;
+        }
+        DateOnly today = DateOnly.FromDateTime(schoolNow);
+        DateOnly oldest = today.AddDays(-PaymentDefaults.OverdueCatchUpDays);
+        // Balances are worked out in memory (SQLite can't sum decimals).
+        var candidates = (await db.Charges.Include(c => c.Payments).Include(c => c.Organization)
+                .Where(c => c.OverdueNoticeSentAt == null && c.CancelledAt == null && c.DueOn < today && c.DueOn >= oldest &&
+                            c.Organization!.Status == OrganizationStatus.Active)
+                .OrderBy(c => c.DueOn).ThenBy(c => c.Id)
+                .ToListAsync())
+            .Where(c => c.Balance > 0).ToList();
+        if (candidates.Count == 0)
+        {
+            return 0;
+        }
+
+        // Who is a student there now, and when the others left (a former student's bell says so).
+        var students = candidates.Select(c => c.StudentId).Distinct().ToList();
+        var studentRows = await db.Memberships.AsNoTracking().Include(m => m.Organization)
+            .Where(m => students.Contains(m.UserId) && m.Role == MembershipRole.Student)
+            .ToListAsync();
+
+        int sent = 0;
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        foreach (Charge charge in candidates)
+        {
+            int claimed = await db.Charges.Where(c => c.Id == charge.Id && c.OverdueNoticeSentAt == null)
+                .ExecuteUpdateAsync(set => set.SetProperty(c => c.OverdueNoticeSentAt, now));
+            if (claimed == 0)
+            {
+                continue;
+            }
+            db.AsStored(charge, c => c.OverdueNoticeSentAt = now);
+
+            var rows = studentRows.Where(m => m.UserId == charge.StudentId && m.OrganizationId == charge.OrganizationId).ToList();
+            DateTime? leftAt = rows.Any(m => m.IsLive) ? null : rows.Max(m => m.RemovedAt);
+            await notifications.AddAsync([charge.StudentId], charge.OrganizationId, NotificationKind.PaymentOverdue,
+                OverdueText(charge.Organization!.Name, charge.Balance, charge.Description, charge.DueOn, leftAt), "/payments");
+            sent++;
+        }
+        await db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return sent;
+    }
+
+    // "Athens Drama School: €180.00 for Year 1 – Acting (bundle), November 2026 was due on Thursday 5 November and is
+    // still unpaid." A former student's: "Athens Drama School (you left on 1 Sept): …". Also the demo data's wording.
+    public static string OverdueText(string school, decimal owed, string description, DateOnly dueOn, DateTime? leftAt)
+    {
+        string from = leftAt is DateTime left ? $"{school} (you left on {DisplayNames.DayMonth(left.ToSchoolTime())})" : school;
+        return DisplayNames.Truncate($"{from}: {DisplayNames.Money(owed)} for {description} was due on {DisplayNames.LongDate(dueOn)} and is still unpaid.",
+            TextLimits.Long);
     }
 
     public async Task<RepriceResult> RepriceAsync(int organizationId, string? studentId)
@@ -517,6 +589,11 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             BaseAmount = Math.Round(input.Amount, 2), Amount = Math.Round(input.Amount, 2), DueOn = input.DueOn,
             CreatedAt = clock.GetUtcNow().UtcDateTime,
         };
+        if (charge.DueOn < clock.SchoolToday())
+        {
+            // Added already overdue: the notice below gives its due date, so no overdue notice follows it.
+            charge.OverdueNoticeSentAt = charge.CreatedAt;
+        }
         db.Charges.Add(charge);
         string school = await OrganizationNameAsync(organizationId);
         string from = standing.Current ? school : $"{school} (you left on {DisplayNames.DayMonth(standing.LeftAt!.Value.ToSchoolTime())})";
@@ -568,8 +645,11 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         charge.DueOn = dueOn;
         if (dueChanged)
         {
-            // A new due date earns a new reminder.
+            // A new due date earns a new reminder, and a new overdue notice if it passes unpaid. One already passed
+            // counts as told, as for a charge added overdue: the student isn't emailed about a date the office moved
+            // into the past.
             charge.ReminderSentAt = null;
+            charge.OverdueNoticeSentAt = dueOn < clock.SchoolToday() ? clock.GetUtcNow().UtcDateTime : null;
         }
         await db.SaveChangesAsync();
         return ServiceResult.Ok($"{charge.Description} saved: {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.");

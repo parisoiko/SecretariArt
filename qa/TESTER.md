@@ -877,6 +877,61 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       arrives at 08:00 and a class change doesn't wait). Two app instances may send one email over the limit: accepted.
     - `browser_console_messages` on the pages you used: no errors.
 
+### Email notifications: decisions and the overdue notice (round 46)
+46. **Being told the outcome** (email notifications step 7). Deciding a request to join or to register an organisation
+    now tells the person, bell and email (within a minute), and an unpaid fee gets one overdue notice the morning after
+    its due date. None of these can be turned off. Count `.eml` files only; use fresh accounts (`student-n`, `admin-n`)
+    so the daily limit from round 45 doesn't get in the way.
+    - **My account → Emails**, "Always sent": now also Overdue payments, Requests to join a school and Organisation
+      requests (each once, with its note), and no box for any of them.
+    - **Join approved.** A fresh student joins A by the invite code; as `admin-1`, approve them. Their bell: "{A}: your
+      request to join as a student was approved. You're now a student there." One `.eml`, subject "{A}: your request
+      to join was approved", the same sentence, an "Open your Home page" button that opens Home (signed in: their
+      schools), and the footer "You get this email because you're a student at {A}." The same for a teacher ("as a
+      teacher", "a teacher there").
+    - **Join turned down.** Another fresh person asks to join; reject them with a reason that has Greek letters, quotes
+      and `<b>x</b>`. Bell: "{A}: your request to join as a student was turned down. The reason given: “…”", the reason
+      exactly as typed (in the `.html`, the tags show as text, not bold). Subject "{A}: your request to join was turned
+      down"; footer "You get this email because you asked to join {A}." Home shows the reason whole. A reason of
+      several hundred characters: the bell and the email are cut short with "…"; Home keeps it whole.
+      The email does **not** say when they may ask again (an overnight default, not a finding).
+    - **Changing your mind.** From Members → Turned down recently, approve that person after all: one more email, "…
+      was approved". Their bell now has both notices.
+    - **Two decisions on one request.** As `admin-1`, open a waiting request's Reject page in tab 1 and type a reason;
+      in tab 2, approve the same request from Members; back in tab 1, press Reject: "This request has already been
+      handled.", and it stays approved. The person gets **one** email, about the approval only. Then the other way
+      round with another request (reject in tab 2, then Reject again in tab 1): "already handled", one email. A
+      double-click on Approve: one email.
+    - **Organisation approved.** A fresh account requests an organisation; as the platform admin, approve it. Bell and
+      email: "{Org}: your organisation was approved, and you're its admin. To invite your teachers and students, share
+      its invite code from Members." Subject "{Org}: your organisation was approved"; footer "…because you're an admin
+      at {Org}." The button opens Home, where the organisation is listed.
+    - **Organisation turned down.** Another request, rejected with a reason: "{Org}: your request to register this
+      organisation was turned down. The reason given: “…”"; footer "You get this email because you asked to register
+      {Org} on SecretariArt." Approving or rejecting it again (back button, a second tab): "This request has already
+      been handled.", no second email.
+    - **No email to the deciders.** Nobody else gets an email for these: not the admin who decided, not the other
+      admins, not the platform admin.
+    - **The rate limit** (`MemberChanges`, 30 decisions, removals and make-admins in 10 minutes per person): only with
+      `-RealRateLimits`; skip otherwise and say so. Then the 31st approve or reject in ten minutes gives the "too many
+      requests" page, for a school admin and for the platform admin.
+    - **The overdue notice** needs a due date to **pass** while the app runs: a charge added with a due date already in
+      the past, or moved into the past, is marked as told and **never** gets one (by design), and the QA app has no demo
+      data. So only if this run spans a night: on day one, as `admin-1`, add a one-off charge due **today** to a fresh
+      student and leave it unpaid; give a second student a charge due today and record it paid in full; a third, due
+      today, waived. Next morning after 08:00 Athens time (the billing run goes about 10 seconds after the app starts,
+      then hourly), the first student gets one bell and email: "{A}: €{amount} for {description} was due on {weekday
+      day month} and is still unpaid.", subject "{A}: a payment is overdue", "Open My payments". The paid and waived
+      ones get nothing. Restart the app or wait an hour: no second notice. A part-paid charge's notice gives what's
+      left, not the full amount. If you removed one of those students from A in the meantime, their notice starts
+      "{A} (you left on {day month}): …" (an overnight default: former students get it too). If the run doesn't span a
+      night, skip it and say so: service tests cover it, and the dev app's demo data shows the wording on Eleftheria's
+      bell.
+    - **Nothing on deployment day.** The first start of this version marked every charge already overdue as told: no
+      overdue email for any charge whose due date had passed before today's start. An overdue email for such a charge
+      is a finding.
+    - At 390×844: Home with a turned-down request and its long reason wraps. `browser_console_messages`: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -990,6 +1045,9 @@ with `-RealRateLimits`. From round 44, an "Email settings" table: per person, wh
 the turn-off page, one-click) and when, so later rounds know who should get no email for what. From round 45: the
 `Email:GroupMinutes` the app ran with; for each grouped email, the changes it held and the `.eml` name; and per person
 who reached the daily limit, the school, the date, the "more news under the bell" `.eml` and what came after it.
+From round 46: each request decided (person or organisation, approved / turned down, by whom, the reason) with its
+`.eml`, and the "already handled" attempts; for the overdue notice, each charge you set up (student, amount, due
+date, left unpaid / paid / waived) and the `.eml` it produced the next morning, or "none".
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1063,7 +1121,11 @@ Step 6 (grouping, night-time waiting, the daily limit) is round 45. From then on
 (10 by default), and several in that time come as one: wait for the window before counting, and count emails, not
 changes. Payment emails made at night arrive at 08:00 Athens time. Someone past 20 emails from a school today gets the
 bell only: check the ledger before calling a missing email a finding.
-Add rounds when the missing notices (step 7), the school as sender (step 8) and confirmation (step 9) land (the plan's
-"QA probes").
+Step 7 (the missing notices) is round 46. From then on, in **every** round, approving or rejecting a join request
+(rounds 2, 4, 39–43) or an organisation request (rounds 1, 4) sends the person one email (the rejection with its
+reason): count them. Approving and rejecting share the member-changes rate limit (30 in 10 minutes) with removing and
+making admins, which `qa/start-qa-app.ps1` raises. An unpaid fee whose due date passes while the app runs gets one
+overdue email from 08:00 the next morning.
+Add rounds when the school as sender (step 8) and confirmation (step 9) land (the plan's "QA probes").
 
 If you find a link to something unfinished, note it in the report.

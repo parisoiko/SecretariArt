@@ -352,8 +352,8 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   step 9 must land before going live.
 - **Some emails can be turned off, some can't** (`EmailSetting.CanTurnOff` in `Services/NotificationEmails.cs`; email
   notifications step 5, owner's Q3). Class changes, groups you teach, cancelled check-ins, receipts and waived charges
-  can be turned off: they're news, and the bell still has them. Payment reminders, new charges, removed payments,
-  leaving a school and becoming an admin can't: they're about money owed or your place at a school, and the school
+  can be turned off: they're news, and the bell still has them. Payment reminders, overdue notices, new charges,
+  removed payments, leaving a school, becoming an admin and the outcome of a join or organisation request can't: they're about money owed or your place at a school, and the school
   counts on them reaching you. Turning a kind off never touches the bell (`NotificationService` adds the notice, then
   skips only the email). Each kind's setting sits beside its subject in the same table, so a new kind can't be added
   without choosing.
@@ -410,6 +410,55 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   following the security auditor, to be confirmed). They don't count towards the 20 and always go. They're rare, and they
   are how a person learns that someone took over or emptied their school: a takeover that first sent 20 class changes
   must not be able to hide them. Payment emails stay capped.
+- **A decided request tells the person** (`JoinApproved`, `JoinTurnedDown`, `OrganizationApproved`,
+  `OrganizationTurnedDown`; step 7). Until now Katerina only learnt she'd been approved by signing in again, and Sofia
+  never heard about her organisation. Each outcome is a bell and an email, both pointing at Home, which lists your
+  schools and requests (with the reason, if turned down). Home rather than a school's page, because someone turned
+  down has no school page to open (decided overnight, to be confirmed). A turned-down email gives the reason the admin
+  typed, but not when they may ask again (also to confirm). The footer of someone with no role there says why they
+  got it: "because you asked to join Athens Drama School". An organisation's notice belongs to the requested
+  organisation even when it's turned down: its row stays (`Rejected`), so the email names one school and the daily
+  limit works as for any other.
+- **Approvals go past the daily limit; turn-downs don't** (security review). An approval is rare and says "you're
+  in", like becoming an admin. A turn-down carries the admin's own words, and today anyone can register a stranger's
+  address, ask to join and be turned down again every ten minutes: without the limit, a school admin could send that
+  stranger unlimited emails in words of their choosing. Counting them caps it at 20 a day; email confirmation (step 9)
+  is the real cure, because then nobody can ask to join with an address that isn't theirs.
+- **One decision, one notice: decisions are claims** (`MembershipService.ApproveAsync`/`RejectAsync`,
+  `OrganizationService.ApproveAsync`/`RejectAsync`). Before step 7 two admins pressing Approve at once both "won", which
+  did no harm: the row ended Active either way. Now each decision sends an email, so a race would send two, or an
+  approval and a turn-down. So the page reads the request without tracking it, and the decision is one conditional
+  update: "set Active where the status is still what I read". The first admin's update changes one row; the second
+  changes none and gets "This request has already been handled." The notice is added in the same transaction, so a
+  lost race tells nobody. That includes Approve racing Turn down: the approving admin saw a waiting request, not one
+  just turned down. (Approving a turned-down request on purpose still works, from Turned down recently, where it shows
+  as turned down.)
+- **A claimed row stays saveable** (`Data/StoredUpdates.cs`, `db.AsStored`). `ExecuteUpdate` changes the database
+  directly; EF's change tracker doesn't see it. If the same request already holds a tracked copy, that copy still says
+  "Pending" (or "not reminded"), and the next `SaveChanges` could write the old value back or skip a later change.
+  `AsStored` sets the new values on the copy and marks them as already stored: they aren't written again, and anything
+  else changed on the copy is still saved. The payment reminder uses it too: a due date changed in the same context
+  after the reminder's claim is now saved.
+- **One overdue notice, the morning after** (`BillingService.SendOverdueNoticesAsync`, `Charge.OverdueNoticeSentAt`;
+  owner's Q6). Eleftheria's case: her fee was due, she didn't pay, and nothing told her. The hourly billing run now
+  sends one bell and email for each charge still owing something and not waived, from 08:00 school time the day after
+  the due date: "Athens Drama School: €180.00 for Year 1 – Acting … was due on Saturday 5 September and is still
+  unpaid." Then nothing more: the office follows up from the books. Each charge is claimed, like the reminder, so two
+  app instances can't both send it. It counts towards the daily limit, and like every payment email it waits for
+  08:00 if made at night.
+- **A missed morning is caught up for a week, no longer** (`PaymentDefaults.OverdueCatchUpDays`). If the app was down
+  on the morning, the notice still goes later; a fee due more than seven days ago is left to the office, who may have
+  phoned already.
+- **Former students get it too** (decided overnight, to be confirmed). What they owe stays theirs (B6), and the
+  reminders already reach them. Their bell says when they left: "Athens Drama School (you left on 1 Sept): …".
+- **Dates the office sets in the past send nothing.** A one-off charge added with its due date already passed is
+  stamped as told: its "new charge" notice already gives the date, and a second email an hour later saying it's
+  overdue would read as a telling-off. The same for a due date moved into the past. A due date moved to today or later
+  clears the stamp, so if that date passes unpaid, one new notice goes (decided overnight, to be confirmed).
+- **Deployment day sends nothing.** The `OverdueNotices` migration stamps every charge already past its due date
+  (by the school's calendar, Europe/Athens), so the first hourly run doesn't email a week of unpaid fees at once to
+  people the office may have spoken to. Only due dates that pass from then on get a notice. The demo data does the
+  same for its overdue fees, and puts the notice on their bell so the wording can be seen.
 - **The token sits in an address**, in the footer link and the header. It's cleared with the rest of the email after
   30 days (the outbox clears headers too), but a reverse proxy's access log may record it in the query string. The
   README's deployment notes say so.
@@ -432,8 +481,10 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   set-up on one machine, not one to reach from the network. Mailpit (profile `mail`) is optional, so the
   trial still runs with `Pickup` and nothing else.
 - **Rate limits** (`Extensions/RateLimiting.cs`): a global flood guard, plus sliding windows for sign-in, registration and
-  password recovery (per IP), and for invite codes, organisation requests, timetable generation, removing members
-  (per person; 30 in 10 minutes, so a script or a stolen admin session can't empty a school in seconds) and admin
+  password recovery (per IP), and for invite codes, organisation requests, timetable generation, member changes
+  (`MemberChanges`, per person; 30 in 10 minutes, so a script or a stolen admin session can't empty a school in
+  seconds; since email step 7 it also counts approving and turning down join and organisation requests, which now
+  email the person) and admin
   actions that notify people (`NotifyingChanges`, above). Turning emails off from a link (`TurnOffEmails`) counts
   per address, 60 posts a minute: generous, because one-click posts come from a mail provider's few servers, shared
   by many families; a token can't be guessed, so the limit only keeps a script from keeping the database busy. Since

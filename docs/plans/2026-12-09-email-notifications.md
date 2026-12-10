@@ -182,7 +182,7 @@ diff.
    school ("3 changes to your classes at Athens Drama School"); payment emails made at night wait until 08:00; the
    daily cap. Tests with the clock: Eleni's three edits in a row make one email for Giorgos; an Athens and a Patras
    change for Dimitra make two.
-7. **The missing notices.** Join request approved / turned down (with the admin's reason), organisation request
+7. **The missing notices.** (Done 11 Dec; decisions claimed and rate-limited, turned-down emails under the daily cap; overdue once from 08:00, backfilled on deployment.) Join request approved / turned down (with the admin's reason), organisation request
    approved / turned down (Sofia), each bell + email; the overdue notice (Q6) in `BillingWorker`
    (`OverdueNoticeSentAt`, migration). Tests: Eleftheria gets one overdue notice and no second on the next run; a
    charge paid or waived before the day gets none; Katerina approved at Athens is told.
