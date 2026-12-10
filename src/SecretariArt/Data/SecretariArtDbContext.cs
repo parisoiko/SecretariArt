@@ -246,6 +246,8 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             email.Property(e => e.Status).HasConversion<string>().HasMaxLength(20);
             // The worker's question every minute: what is due (Queued, or a claim that has run out) by now.
             email.HasIndex(e => new { e.Status, e.NextAttemptAt });
+            // Step 6: the class changes that went out inside a row's email, read on every try of it.
+            email.HasIndex(e => e.MergedIntoId);
             email.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
             email.HasOne(e => e.Organization).WithMany().HasForeignKey(e => e.OrganizationId)

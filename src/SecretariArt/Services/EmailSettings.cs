@@ -36,6 +36,12 @@ public class EmailSettings
 
     public SmtpSettings Smtp { get; set; } = new();
 
+    // Step 6 (owner, Q2 A: "class changes made within about 10 minutes are grouped"): how long a class change waits
+    // for others to the same person at the same school, to go out with them as one email. 0 sends each at once.
+    public int GroupMinutes { get; set; } = 10;
+
+    public const int MaxGroupMinutes = 60;
+
     public EmailDelivery DeliveryOrDefault => Delivery ?? EmailDelivery.Pickup;
 
     // The From mailbox, read once the settings are valid.
@@ -130,6 +136,11 @@ public class EmailSettingsValidator(IHostEnvironment environment, IConfiguration
             {
                 problems.Add("Email:Smtp:UserName and Email:Smtp:Password go together: set both (to sign in to the server) or neither.");
             }
+        }
+        if (email.GroupMinutes is < 0 or > EmailSettings.MaxGroupMinutes)
+        {
+            problems.Add($"Email:GroupMinutes must be between 0 and {EmailSettings.MaxGroupMinutes}: how long a class change " +
+                         "waits for others to the same person, to go out with them as one email (10 by default; 0 sends each at once).");
         }
         foreach (string key in SecretKeys.Where(InSettingsFile))
         {

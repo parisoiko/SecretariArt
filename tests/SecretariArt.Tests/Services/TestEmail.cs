@@ -18,7 +18,8 @@ public static class TestEmail
 
     public static IOptions<EmailSettings> Settings(string? publicUrl = PublicUrl) => Options.Create(new EmailSettings { PublicUrl = publicUrl });
 
-    public static EmailOutbox Outbox(SecretariArtDbContext db, TimeProvider clock) => new(db, clock, Renderer());
+    public static EmailOutbox Outbox(SecretariArtDbContext db, TimeProvider clock, IOptions<EmailSettings>? settings = null) =>
+        new(db, clock, Renderer(), settings ?? Settings());
 
     // The bell and its emails (email notifications step 4), queuing to the outbox on the test's database.
     public static NotificationService Notifications(SecretariArtDbContext db, TimeProvider clock, string? publicUrl = PublicUrl) =>
@@ -45,8 +46,8 @@ public static class TestEmail
             .Select(EmailOutboxSender.Message).ToList();
 
     // The worker's sender on the test's database, sending through `sender`.
-    public static EmailOutboxSender Worker(SecretariArtDbContext db, TimeProvider clock, IEmailSender sender) =>
-        new(db, sender, clock, NullLogger<EmailOutboxSender>.Instance);
+    public static EmailOutboxSender Worker(SecretariArtDbContext db, TimeProvider clock, IEmailSender sender, IOptions<EmailSettings>? settings = null) =>
+        new(db, sender, clock, NullLogger<EmailOutboxSender>.Instance, Renderer(), settings ?? Settings());
 }
 
 // A sender that always fails, as a mail provider that's down would.

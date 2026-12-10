@@ -99,7 +99,12 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   Optional emails carry a signed turn-off link (`EmailTurnOffTokens`) and List-Unsubscribe one-click
   (`Extensions/EmailEndpoints.cs`: anonymous, no antiforgery, the token is the only authority). Under it,
   `IEmailOutbox.QueueAsync` adds an `OutgoingEmail` row; `EmailWorker` sends them every minute with retries (`Email:RunInBackground=false` in tests,
-  `SecretariArtFactory.SendQueuedEmailsAsync()`). Account emails (password reset) go straight to `IEmailSender`; a
+  `SecretariArtFactory.SendQueuedEmailsAsync()`). When a row leaves is `NotificationEmails` `Timing`: class kinds are
+  `Grouped` (wait `Email:GroupMinutes`, then the worker merges that person's and school's waiting class rows into one
+  email by conditional update, `Merged`/`MergedIntoId`), payment kinds `Daytime` (made 22:00–08:00 Athens, wait for
+  08:00), the rest `AtOnce`. `EmailDigest.DailyLimit` (20 a day per person and school): the 21st becomes "more news
+  under the bell", later ones `Capped`; `PastTheLimit` kinds (Removed, MadeAdmin) don't count and always go. Turned off while
+  waiting: `Skipped`. Account emails (password reset) go straight to `IEmailSender`; a
   failed send never undoes the save. Never log an address, subject or body. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
 - Forms (static SSR): `EditForm` + `[SupplyParameterFromForm]` with a `FormName`, several per page by name; buttons of
   many rows share one always-present form (`form="id"` + name/value); per-row forms with their own fields, or actions

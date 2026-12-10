@@ -178,7 +178,7 @@ diff.
    (boxes for what can be turned off, the rest listed as "always sent"); signed unsubscribe link in each optional
    email's footer, a confirm page, and the one-click `List-Unsubscribe` headers. Tests: turned-off kinds queue
    nothing but the bell still appears; a tampered or other-purpose token is refused; `AssertErrorsLinked` on the form.
-6. **Grouping, quiet hours and the cap** (Q2). Class-change emails wait a few minutes and are merged per person and
+6. **Grouping, quiet hours and the cap** (Q2). (Done 11 Dec; class, teaching and check-in emails grouped; removal and make-admin emails never capped and not counted, decided overnight, to confirm.) Class-change emails wait a few minutes and are merged per person and
    school ("3 changes to your classes at Athens Drama School"); payment emails made at night wait until 08:00; the
    daily cap. Tests with the clock: Eleni's three edits in a row make one email for Giorgos; an Athens and a Patras
    change for Dimitra make two.

@@ -833,12 +833,49 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       made-admin email, and no box for them. Only if `browser_evaluate` can change the form: on My account, set a box's
       `value` to `Nonsense` and save: "Choose one of the options." under the boxes, nothing changed. Set it to
       `PaymentReminder`: saved, and reminders still come.
-    - **By design, not findings:** an email already queued when a kind is turned off is still sent (within a minute);
-      a turn-off link keeps working after the person changes their email address, and never expires. The page's
+    - **By design, not findings:** since step 6, an email still waiting when its kind is turned off (a class change
+      in its ten minutes, see round 45) isn't sent, and the bell keeps it; a turn-off link keeps working after the person changes their email address, and never expires. The page's
       rate limit (`TurnOffEmails`, 60 posts a minute per address) isn't raised by `qa/start-qa-app.ps1`; normal use never
       meets it, so don't test it.
     - At 390×844: My account's Emails section and the turn-off page wrap and stay usable. Keyboard only: Tab reaches each
       box, Space ticks it, and the hint is read with it. `browser_console_messages`: no errors.
+
+### Email notifications: grouping and the daily limit (round 45)
+45. **Fewer, fuller emails** (email notifications step 6). Class emails (a class added, moved or taken off; the groups
+    you teach; cancelled check-ins) now wait `Email:GroupMinutes` from the **first** change (10 minutes by default),
+    and every class email for the same person and school made in that time goes out with it as **one** email.
+    Whoever starts the QA app may set `$env:Email__GroupMinutes = '2'` before `qa/start-qa-app.ps1` to shorten the
+    wait; read the first class email's timing to know which is in use (it arrives that long after the change, plus up
+    to a minute), and note it in the ledger. Count `.eml` files only.
+    - **Three changes, one email.** As `admin-1`, move three classes of one group, one after another, inside the window.
+      Each student and the teacher get the bell for each change straight away, but **no** email until the window ends;
+      then **one** `.eml` each, subject "{School}: 3 changes to your classes", greeting, then the three changes'
+      sentences in the order you made them, one "Open My schedule" button. Same words in the `.html`.
+    - **One change alone** still reads as in step 4 ("{School}: your classes changed"), just later.
+    - **The window doesn't stretch.** Make one change, wait until just before the window ends, make another: the first
+      email holds both (it was inside). A change made after the first email left starts a new window and a new email.
+    - **A move with a check-in.** A student checked in to a dated per-class class; move that class: **one** email
+      saying both the class moved and the check-in was cancelled, not two.
+    - **Never across schools.** As the two schools' admins, change one of `multi-1`'s classes at each inside the same
+      window: **two** emails, each naming only its school.
+    - **Turned off while waiting.** Change a class, then (inside the window) the student unticks Class changes on My
+      account: no class-change email for them; the bell has it. If a cancelled check-in was in the same window and is
+      still on, the email comes with that alone.
+    - **Payments aren't grouped.** Record a payment (daytime): the receipt comes within a minute, on its own.
+    - **The footer.** A grouped email of class changes only has "Turn off emails about class changes"; one that mixes
+      a class change and a cancelled check-in has only "Manage your email settings" (one link can't turn off both).
+    - **The daily limit** (20 emails a day per person and school, Athens midnight to midnight). Pick one student and
+      one school; record payments and waive charges for them (each is an email at once in the daytime) until they
+      have had 20 emails from that school today (count from midnight Athens time, including class emails). The 21st
+      action's email is replaced by "{School}: more news under the bell" ("You've had a lot of news from {School}
+      today…", a button to Notifications, no turn-off link). A 22nd action: bell only, **no** email, and none
+      tomorrow either. Their emails from the **other** school still come. Then remove that student from the school
+      (or make them an admin): that email **still arrives**, past the limit. Note the time you started; if the day
+      turns in Athens mid-count, start again. Use a fresh student, not one a later round needs emails for.
+    - **Can't be checked live, not findings:** payment emails made between 22:00 and 08:00 Athens time wait until
+      08:00 (tests cover it with a clock; only if you happen to be running at night, check that a receipt made then
+      arrives at 08:00 and a class change doesn't wait). Two app instances may send one email over the limit: accepted.
+    - `browser_console_messages` on the pages you used: no errors.
 
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
@@ -950,7 +987,9 @@ admin; the extra admins may stay, but note them, as a school with several admins
 Add an "Email notifications" section: for each action that sent emails, who did it, when, and the `.eml` (and
 `.html`) names it produced per person; any email you expected and didn't get, or got twice; and whether the app ran
 with `-RealRateLimits`. From round 44, an "Email settings" table: per person, which kinds are off, how (My account,
-the turn-off page, one-click) and when, so later rounds know who should get no email for what.
+the turn-off page, one-click) and when, so later rounds know who should get no email for what. From round 45: the
+`Email:GroupMinutes` the app ran with; for each grouped email, the changes it held and the `.eml` name; and per person
+who reached the daily limit, the school, the date, the "more news under the bell" `.eml` and what came after it.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1019,6 +1058,12 @@ Step 5 (email settings and turning emails off) is round 44. From then on every n
 footer line of links ("Turn off emails about …" and "Email settings", or "Manage your email settings" alone), so step
 3's "footer's two lines" check reads "two lines, then the links". Someone who turned a kind off gets the bell but no
 email for it: check the ledger's Email settings table before counting `.eml` files in any round.
-Add rounds when grouping and confirmation land (the plan's "QA probes").
+Step 6 (grouping, night-time waiting, the daily limit) is round 45. From then on, in **every** round, class emails
+(class changes, groups you teach, cancelled check-ins) arrive up to `Email:GroupMinutes` plus a minute after the change
+(10 by default), and several in that time come as one: wait for the window before counting, and count emails, not
+changes. Payment emails made at night arrive at 08:00 Athens time. Someone past 20 emails from a school today gets the
+bell only: check the ledger before calling a missing email a finding.
+Add rounds when the missing notices (step 7), the school as sender (step 8) and confirmation (step 9) land (the plan's
+"QA probes").
 
 If you find a link to something unfinished, note it in the report.

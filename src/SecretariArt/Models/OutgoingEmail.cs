@@ -2,12 +2,22 @@ namespace SecretariArt.Models;
 
 // Queued: waiting for its next try (NextAttemptAt). Sending: a worker has claimed it (until NextAttemptAt, the lease).
 // Sent, or Failed after the last try.
+// Merged (step 6): taken into another row's email (MergedIntoId), a class change grouped with others; it went out
+// when that row was Sent. If that row ends Failed, Capped or Skipped instead, its merged rows are given the same status.
+// Capped (step 6): not sent, because the person had already had the day's limit of emails from that school (and the
+// one "more under the bell" email); the bell has it.
+// Skipped (step 6): not sent, because the person turned this kind of email off while it was waiting (a receipt
+// waiting for the morning, a class change waiting for others); the bell has it.
+// Stored as text: never rename a value without a migration that renames the stored rows.
 public enum OutgoingEmailStatus
 {
     Queued,
     Sending,
     Sent,
-    Failed
+    Failed,
+    Merged,
+    Capped,
+    Skipped
 }
 
 // Email notifications step 2: one email waiting to leave, or that left (the outbox). Written in the same save as the
@@ -40,6 +50,18 @@ public class OutgoingEmail
     public string? ReplyTo { get; set; }
     // Extra header lines, as JSON ({"List-Unsubscribe": "…"}).
     public string? Headers { get; set; }
+
+    // What the email says (EmailContent as JSON), kept so the worker can write a new email from several rows: the
+    // grouped class changes in one, or the "more under the bell" email at the daily limit (step 6). Cleared with the
+    // body. Null for emails queued as a finished message (IEmailOutbox.Queue).
+    public string? Content { get; set; }
+
+    // Step 6 (owner, Q2 A): a class change, waiting up to Email:GroupMinutes from its creation so the person's other
+    // class changes at the same school in that time go out with it as one email (EmailOutboxSender merges them).
+    public bool Grouped { get; set; }
+
+    // Merged: the row whose email carried this one.
+    public int? MergedIntoId { get; set; }
 
     public OutgoingEmailStatus Status { get; set; }
     // Tries so far, counted when a worker claims it (a worker that dies mid-send still used one).

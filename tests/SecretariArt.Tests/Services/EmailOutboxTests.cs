@@ -52,7 +52,8 @@ public sealed class EmailOutboxTests : IDisposable
         new(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).AddInterceptors(interceptors).Options);
 
     private EmailOutboxSender Worker(IEmailSender? sender = null, SecretariArtDbContext? db = null, ILogger<EmailOutboxSender>? log = null) =>
-        new(db ?? _db, sender ?? _sent, _clock, log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<EmailOutboxSender>.Instance);
+        new(db ?? _db, sender ?? _sent, _clock, log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<EmailOutboxSender>.Instance,
+            TestEmail.Renderer(), TestEmail.Settings());
 
     private void Queue(EmailMessage? message = null)
     {

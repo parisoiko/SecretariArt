@@ -345,8 +345,8 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   same reminder twice. Now that a reminder is an email, a duplicate would be noticed.
 - **A stopgap limit on actions that notify people** (`NotifyingChanges`, 60 posts a minute per person; owner's
   decision, 10 Dec). Each post can email a whole group, so a script, a stuck key or a stolen admin session could flood
-  a school's families. One a second is far beyond an office filling in forms by hand. Step 6's daily cap per person
-  replaces it as the real protection.
+  a school's families. One a second is far beyond an office filling in forms by hand. It stays since step 6: it
+  limits what one admin can do, and the daily cap (below) limits what one person can receive.
 - **Unconfirmed addresses are emailed for now** (owner's decision, 10 Dec). Until email confirmation (step 9), anyone
   can register with someone else's address and that person gets the account's emails. Acceptable with no real users;
   step 9 must land before going live.
@@ -377,9 +377,39 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   should still do what it says. They also keep working after the person changes their email address: accepted,
   because what a link can do is small and undone on My account. They stop working only if the Data Protection keys
   are lost (`DataProtection:KeysDirectory` must be on a volume).
-- **Emails already queued are still sent.** Turning a kind off is checked when the email is queued, not when it's
-  sent, so anything already in the outbox goes out at the next worker run (within a minute). Not worth a second
-  check for a minute's overlap.
+- **Turning a kind off is checked twice: when queued, and again when sent** (step 6). Until step 6 a queued email
+  left within a minute, so a second check wasn't worth it. Now a class change can wait ten minutes and a receipt all
+  night, so the worker looks again: a row whose kind was turned off while it waited is `Skipped`, and the bell still
+  has it. In a group, only that change is dropped; the others still go.
+- **Class changes made close together go as one email** (`EmailTiming.Grouped`, `EmailDigest.Merge`; step 6, owner's
+  Q2). Eleni moving three of Giorgos's classes in five minutes should not mean three emails. A class change, a
+  change to the groups you teach and a cancelled check-in wait `Email:GroupMinutes` (10 by default, 0 to 60; 0 sends
+  each at once). When the first is due, every other class change for the same person and school made in its first ten
+  minutes joins it: "Athens Drama School: 3 changes to your classes", each change's sentence in the order it was made.
+  A class moved with a check-in on it is one email, not two. Never across schools: Dimitra's Athens and Patras changes
+  stay two emails. The window is counted from the first change and doesn't stretch, so an admin working all morning
+  can't hold a person's news back for hours.
+- **Merging is a claim, like sending.** The worker claims the first row as usual, then takes the waiting rows with one
+  conditional update (only rows still `Queued`, never tried, and only while its own claim holds). Each taken row is
+  marked `Merged` with `MergedIntoId` pointing at the row that carried it. A second worker can't take the same row,
+  and a row can't go both inside a group and on its own. On a retry the same rows go again. If the carrying row ends
+  `Failed` or `Capped`, its merged rows are given the same status, so none reads as sent when it wasn't. To merge,
+  the worker needs each change's words, not just a finished email, so rows keep their `EmailContent` (`Content`),
+  cleared with the rest after 30 days.
+- **Payment emails made at night wait for 08:00** (`EmailTiming.Daytime`, `EmailDigest.Daytime`). The hourly billing
+  run or an admin working late shouldn't ping a phone at 02:00. From 22:00 to 08:00 Athens time they wait until 08:00;
+  08:00 is safe from clock changes (Greece changes at 03:00 and 04:00), so the morning always comes exactly once.
+  Class changes never wait: a 09:00 class moved at 07:30 matters now. A retry ignores the night: the email was due
+  already.
+- **At most 20 emails a day per person and school** (`EmailDigest.DailyLimit`; the plan's flood guard). A mistake or a
+  stolen admin session could email a school's families all day; the per-admin rate limit slows that, this caps what
+  each inbox gets. The day runs midnight to midnight Athens time. The 21st email is replaced by one saying "more news
+  under the bell"; later ones are `Capped` and never sent, not even the next day (the bell has them, and a backlog
+  arriving at once would be the flood again). Two app instances sending at the same moment may go one over: accepted.
+- **Leaving a school and becoming an admin are never capped** (`PastTheLimit`; decided overnight on the owner's behalf,
+  following the security auditor, to be confirmed). They don't count towards the 20 and always go. They're rare, and they
+  are how a person learns that someone took over or emptied their school: a takeover that first sent 20 class changes
+  must not be able to hide them. Payment emails stay capped.
 - **The token sits in an address**, in the footer link and the header. It's cleared with the rest of the email after
   30 days (the outbox clears headers too), but a reverse proxy's access log may record it in the query string. The
   README's deployment notes say so.

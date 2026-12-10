@@ -1,7 +1,7 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 10 Dec 2026 (email notifications steps 1–5 done).
+records them. Updated 10 Dec 2026 (email notifications steps 1–6 done).
 
 ## Now
 - **Milestone: email notifications.** Before it, only two things were emailed: a password reset and "you were removed"
@@ -17,7 +17,13 @@ records them. Updated 10 Dec 2026 (email notifications steps 1–5 done).
     step 6's daily cap, cancelled check-ins grouped into one notice per student and school, unconfirmed addresses
     still emailed until step 9), step 5 (email settings and unsubscribe: one list per person for all their schools,
     class emails and receipts can be turned off, a link in each optional email and one-click unsubscribe; turn-off
-    links don't expire and keep working after an email change, accepted). **Next: step 6 (grouping, quiet hours and the daily cap).** **Step 9 (email
+    links don't expire and keep working after an email change, accepted), step 6 (grouping, quiet hours and the daily
+    cap: class emails for one person and school within `Email:GroupMinutes`, 10 by default, go as one; payment emails
+    made 22:00–08:00 wait for 08:00; 20 emails a day per person and school, then one "more news under the bell";
+    two app instances may go one over the cap, accepted). **Decision taken overnight for the owner to confirm:**
+    leaving a school and becoming an admin don't count towards the cap and are never held back by it (the security
+    auditor's advice: they warn of a takeover and are rare); payment emails stay capped.
+    **Next: step 7 (the missing notices: join and organisation requests decided, the overdue notice).** **Step 9 (email
     confirmation) must land before going live.**
     Technical defaults (SMTP via MailKit, outbox, `.eml` pickup kept for dev/tests/QA, plain text + HTML,
     preferences per person) are in the plan.

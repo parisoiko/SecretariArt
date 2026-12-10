@@ -11,6 +11,27 @@ namespace SecretariArt.Services;
 public record NotificationEmail(string Subject, string Lead, string Page, EmailSetting Setting)
 {
     public IReadOnlyList<(string Bell, string Email)> Rewrites { get; init; } = [];
+
+    // When it leaves the outbox (step 6).
+    public EmailTiming Timing { get; init; } = EmailTiming.AtOnce;
+
+    // Sent even past the daily limit (EmailDigest.DailyLimit), with its own words (step 6 review): the one notice of
+    // leaving a school or becoming an admin there must not be swapped for "more news under the bell". Not counted
+    // towards the limit either, so the "more news" email always comes before anything is held back.
+    public bool PastTheLimit { get; init; }
+}
+
+// When an email leaves the outbox (email notifications step 6).
+// AtOnce: on the worker's next run (account and membership emails, and anything without a kind).
+// Grouped: class changes (owner, Q2 A). It waits Email:GroupMinutes (about 10) from the first change, and every class
+// change for the same person at the same school in that time goes out with it, as one email.
+// Daytime: payment emails. Made at night (the hourly billing run, or an admin working late), they wait until 08:00
+// school time (EmailOutbox.Daytime); class changes never wait for the morning (a 09:00 class moved at 07:30 matters).
+public enum EmailTiming
+{
+    AtOnce,
+    Grouped,
+    Daytime
 }
 
 // One line of the email settings on My account (email notifications step 5, owner's Q3 A).
@@ -28,41 +49,74 @@ public static class NotificationEmails
     public static NotificationEmail? For(NotificationKind kind) => kind switch
     {
         NotificationKind.ClassChanged => new("your classes changed", "Your classes are on", Schedule,
-            new("Class changes", "class changes", "A class of yours is added, moved or taken off the timetable.", CanTurnOff: true)),
+            new("Class changes", "class changes", "A class of yours is added, moved or taken off the timetable.", CanTurnOff: true))
+        {
+            Timing = EmailTiming.Grouped,
+        },
         NotificationKind.TeachingChanged => new("the groups you teach changed", "Your classes are on", Schedule,
             new("Groups you teach", "the groups you teach", "You're given a group to teach, or taken off one.", CanTurnOff: true))
         {
             Rewrites = [(" It's in your Schedule.", "")],
+            Timing = EmailTiming.Grouped,
         },
         // One per person and school for everything one change cancelled (owner's decision, step 4 review).
         NotificationKind.CheckInCancelled => new("cancelled check-ins", "To check in to another class, open", Schedule,
             new("Cancelled check-ins", "cancelled check-ins", "A class you checked in to is moved or cancelled.", CanTurnOff: true))
         {
             Rewrites = [(": check in to another class on your Schedule.", "."), (": check in to other classes on your Schedule.", ".")],
+            // A class moved with a check-in on it: the move and the cancelled check-in go in one email.
+            Timing = EmailTiming.Grouped,
         },
         NotificationKind.PaymentReminder => new("a payment is due soon", "Your fees and payments are on", Payments,
-            new("Payment reminders", "payments due soon", "A few days before a fee of yours is due.", CanTurnOff: false)),
+            new("Payment reminders", "payments due soon", "A few days before a fee of yours is due.", CanTurnOff: false))
+        {
+            Timing = EmailTiming.Daytime,
+        },
         NotificationKind.NewCharge => new("a new charge", "Your fees and payments are on", Payments,
-            new("New charges", "new charges", "A one-off charge is added to your account.", CanTurnOff: false)),
+            new("New charges", "new charges", "A one-off charge is added to your account.", CanTurnOff: false))
+        {
+            Timing = EmailTiming.Daytime,
+        },
         NotificationKind.PaymentReceived => new("payment received", "Your fees and payments are on", Payments,
-            new("Receipts", "payments received", "A payment of yours is recorded.", CanTurnOff: true)),
+            new("Receipts", "payments received", "A payment of yours is recorded.", CanTurnOff: true))
+        {
+            Timing = EmailTiming.Daytime,
+        },
         // Money is owed again: like a new charge, it can't be turned off.
         NotificationKind.PaymentRemoved => new("a payment was removed", "Your fees and payments are on", Payments,
-            new("Removed payments", "removed payments", "A payment of yours is taken off, so the fee is owed again.", CanTurnOff: false)),
+            new("Removed payments", "removed payments", "A payment of yours is taken off, so the fee is owed again.", CanTurnOff: false))
+        {
+            Timing = EmailTiming.Daytime,
+        },
         // Good news about money, like a receipt: it can be turned off with them.
         NotificationKind.ChargeWaived => new("a charge was waived", "Your fees and payments are on", Payments,
-            new("Waived charges", "waived charges", "A charge of yours is waived.", CanTurnOff: true)),
+            new("Waived charges", "waived charges", "A charge of yours is waived.", CanTurnOff: true))
+        {
+            Timing = EmailTiming.Daytime,
+        },
         // The email itself is RemovalNotice's (passed to AddAsync); this is only its fallback wording.
         NotificationKind.Removed => new("your place changed", "What you still owe there is on", Payments,
-            new("Leaving a school", "leaving a school", "You're no longer a student, teacher or admin at a school.", CanTurnOff: false)),
+            new("Leaving a school", "leaving a school", "You're no longer a student, teacher or admin at a school.", CanTurnOff: false))
+        {
+            PastTheLimit = true,
+        },
         NotificationKind.MadeAdmin => new("you're now an admin", "To manage the school, open", "Members",
-            new("Becoming an admin", "becoming an admin", "You're made an admin at a school.", CanTurnOff: false)),
+            new("Becoming an admin", "becoming an admin", "You're made an admin at a school.", CanTurnOff: false))
+        {
+            PastTheLimit = true,
+        },
         NotificationKind.General or NotificationKind.AdminNotice => null,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind,
             "Decide whether this kind of notification is emailed, in NotificationEmails.For."),
     };
 
     public static bool IsEmailed(NotificationKind kind) => For(kind) != null;
+
+    // When its email leaves the outbox (step 6); at once for kinds that aren't emailed (queued with their own words).
+    public static EmailTiming Timing(NotificationKind kind) => For(kind)?.Timing ?? EmailTiming.AtOnce;
+
+    // Whether its email goes even past the daily limit (step 6 review: leaving a school, becoming an admin).
+    public static bool GoesPastTheLimit(NotificationKind kind) => For(kind)?.PastTheLimit == true;
 
     // Whether a person may turn this kind of email off (owner, Q3 A). False for every kind that isn't emailed.
     public static bool CanTurnOff(NotificationKind kind) => For(kind)?.Setting.CanTurnOff == true;

@@ -37,9 +37,12 @@ public class EmailWorker(IServiceScopeFactory scopes, IConfiguration configurati
         var outbox = scope.ServiceProvider.GetRequiredService<EmailOutboxSender>();
 
         OutboxRun run = await outbox.SendDueAsync(stoppingToken);
-        if (run.Sent + run.Retrying + run.Failed > 0)
+        if (run.Sent + run.Retrying + run.Failed + run.Merged + run.Capped + run.Skipped > 0)
         {
-            logger.LogInformation("Queued emails: {Sent} sent, {Retrying} to try again, {Failed} given up.", run.Sent, run.Retrying, run.Failed);
+            logger.LogInformation(
+                "Queued emails: {Sent} sent ({Merged} more changes inside them), {Retrying} to try again, {Failed} given up, " +
+                "{Capped} held back by the daily limit, {Skipped} turned off while waiting.",
+                run.Sent, run.Merged, run.Retrying, run.Failed, run.Capped, run.Skipped);
         }
         int cleared = await outbox.ClearOldBodiesAsync(stoppingToken);
         if (cleared > 0)

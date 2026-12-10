@@ -1011,6 +1011,9 @@ namespace SecretariArt.Data.Migrations
                     b.Property<Guid?>("ClaimId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("Content")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1020,6 +1023,9 @@ namespace SecretariArt.Data.Migrations
                     b.Property<string>("FromName")
                         .HasMaxLength(300)
                         .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("Grouped")
+                        .HasColumnType("bit");
 
                     b.Property<string>("Headers")
                         .HasColumnType("nvarchar(max)");
@@ -1031,6 +1037,9 @@ namespace SecretariArt.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
+
+                    b.Property<int?>("MergedIntoId")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("NextAttemptAt")
                         .HasColumnType("datetime2");
@@ -1064,6 +1073,8 @@ namespace SecretariArt.Data.Migrations
                         .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("MergedIntoId");
 
                     b.HasIndex("OrganizationId");
 

@@ -266,6 +266,23 @@ public sealed class EmailDeliveryTests : IDisposable
         Assert.Contains("Email:Smtp:TimeoutSeconds must be between 1 and 300", Validate(settings, "Development").FailureMessage);
     }
 
+    // Step 6: how long class changes wait to be grouped. 0 sends each at once; more than an hour isn't "about ten minutes".
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(0, true)]
+    [InlineData(60, true)]
+    [InlineData(61, false)]
+    public void GroupMinutes_IsBounded(int minutes, bool valid)
+    {
+        ValidateOptionsResult result = Validate(new EmailSettings { GroupMinutes = minutes }, "Development");
+
+        Assert.Equal(valid, result.Succeeded);
+        if (!valid)
+        {
+            Assert.Contains("Email:GroupMinutes must be between 0 and 60", result.FailureMessage);
+        }
+    }
+
     // Outside Development the password and every email are encrypted on the way; clear text only to a server on this
     // machine or the Mailpit container. Auto and StartTlsWhenAvailable fall back to clear text, so they're refused.
     [Theory]
