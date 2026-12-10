@@ -43,8 +43,9 @@ public sealed class RemovalNoticeTests : IDisposable
 
         Assert.Equal("Atelier: you're no longer a student there. Your 2 upcoming check-ins were cancelled: you won't be billed for them.", notice.Bell);
         Assert.Null(notice.BellUrl);
-        Assert.DoesNotContain("My payments", notice.Body);
-        Assert.DoesNotContain("https://", notice.Body);
+        Assert.Null(notice.Email.Link);
+        Assert.DoesNotContain("My payments", notice.Email.PlainText());
+        Assert.DoesNotContain("https://", notice.Email.PlainText());
     }
 
     [Fact]
@@ -52,7 +53,9 @@ public sealed class RemovalNoticeTests : IDisposable
     {
         RemovalNotice notice = RemovalNotice.For("Atelier", "Maria", "student", [], 0, owes: true, siteUrl: null);
 
-        Assert.EndsWith("\n\nWhat you still owe there is on My payments.\n", notice.Body);
+        Assert.Null(notice.Email.Link);
+        Assert.Equal("What you still owe there is on My payments.", notice.Email.Paragraphs[^1]);
+        Assert.Contains("\n\nWhat you still owe there is on My payments.\n\n-- \n", notice.Email.PlainText());
     }
 
     [Fact]
@@ -84,7 +87,7 @@ public sealed class RemovalNoticeTests : IDisposable
             TimeProvider.System, NullLogger<PickupDirectoryEmailSender>.Instance);
         RemovalNotice notice = RemovalNotice.For(school, "Maria", "student", [], 0, owes: false, null);
 
-        await sender.SendAsync(new EmailMessage("maria@test.example", notice.Subject, notice.Body));
+        await sender.SendAsync(await TestEmail.Renderer().RenderAsync("maria@test.example", notice.Email));
 
         // Read back as a mail program would: one recipient, no Bcc or Cc, and the whole name in the subject.
         MimeMessage saved = await MimeMessage.LoadAsync(Assert.Single(Directory.GetFiles(_folder, "*.eml")));

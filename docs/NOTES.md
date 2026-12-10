@@ -304,6 +304,25 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   logging the subject too).
 - **Account emails don't use the outbox.** A password reset carries a live one-use link, which must not sit in a
   table; it is still sent straight away (step 9 moves account emails to an in-memory queue).
+- **Every email has one layout and one source of words** (`EmailContent`, `Components/Email/EmailLayout.razor`,
+  `EmailRenderer`; email notifications step 3). An email is plain fields (greeting, paragraphs, one link, why you got
+  it, which school). The HTML part comes from the layout component and the plain-text part from `PlainText()`, both
+  reading the same fields, so the two parts can't drift apart and a Greek version later has one place to translate.
+  The plain text is always sent: some people and programs read only that.
+- **Built for mail programs, not browsers.** Inline styles and tables, because many programs drop `<style>` blocks
+  and Outlook on Windows lays out with Word; one small `<style>` adds dark mode and narrow screens, and an email
+  without it is still readable. No images, logos or tracking pixels: nothing reports who opened what, and nothing is
+  fetched from outside. The full address sits under every button (owner's decision, 10 Dec), because some programs
+  block buttons and a person should be able to see where a link goes. The footer is two lines: why you got this email,
+  and who sent it.
+- **Typed names are encoded, Greek is not.** A school's or person's name goes in as text and Razor encodes it, so
+  `<b>` or a quote in a name can't change the email. `HtmlRenderer`'s default encoder also turns every Greek letter
+  into `&#x…;`, which makes the HTML several times bigger and the saved `.eml` unreadable. `EmailRenderer` gives its
+  renderer its own small service provider with `HtmlEncoder.Create(UnicodeRanges.All)`: letters of any language pass
+  as they are, while `<`, `>`, `&` and quotes are still encoded. The pages keep the app's own encoder.
+- **Rendering happens inside the caller's transaction, and that's fine.** `QueueAsync` renders before it adds the row,
+  so the removal's transaction waits for it. Rendering is a few milliseconds of in-memory work and touches no database,
+  so it adds no locks and nothing that can fail halfway.
 - **How mail leaves must be said outside Development** (`Email:Delivery`: `Pickup` or `Smtp`, `EmailSettingsValidator`).
   Development, tests and QA save `.eml` files, so nobody gets real mail by accident; a server must choose, so it never
   ends up quietly saving its mail to a folder because a setting was forgotten. Like `PublicUrl`, a missing or wrong

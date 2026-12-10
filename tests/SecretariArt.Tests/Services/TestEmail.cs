@@ -17,7 +17,12 @@ public static class TestEmail
 
     public static IOptions<EmailSettings> Settings(string? publicUrl = PublicUrl) => Options.Create(new EmailSettings { PublicUrl = publicUrl });
 
-    public static EmailOutbox Outbox(SecretariArtDbContext db, TimeProvider clock) => new(db, clock);
+    public static EmailOutbox Outbox(SecretariArtDbContext db, TimeProvider clock) => new(db, clock, Renderer());
+
+    // The email layout's renderer, as the app has it; one for all tests (it keeps no state between renders).
+    private static readonly EmailRenderer SharedRenderer = new(NullLoggerFactory.Instance);
+
+    public static EmailRenderer Renderer() => SharedRenderer;
 
     // What the outbox holds (saved, whatever this context still tracks), oldest first, as the worker would send it;
     // only those to `to` when given.

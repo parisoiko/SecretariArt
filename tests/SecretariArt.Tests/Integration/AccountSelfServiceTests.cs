@@ -21,7 +21,12 @@ public class AccountSelfServiceTests(SecretariArtFactory factory)
         HttpResponseMessage sent = await visitor.SubmitFormAsync("/account/forgot-password", "/account/forgot-password", new() { ["Input.Email"] = email });
         Assert.Contains("Check your email", await sent.Content.ReadAsStringAsync());
 
-        string link = ResetLink(Assert.Single(factory.Emails.To(email)));
+        EmailMessage message = Assert.Single(factory.Emails.To(email));
+        string link = ResetLink(message);
+        // Step 3: the HTML part's button and the address under it open the same link.
+        Assert.Equal(2, Regex.Matches(message.HtmlBody!, "href=\"([^\"]*)\"").Count);
+        Assert.All(Regex.Matches(message.HtmlBody!, "href=\"([^\"]*)\""),
+            href => Assert.Equal(link, new Uri(WebUtility.HtmlDecode(href.Groups[1].Value)).PathAndQuery));
         HttpResponseMessage reset = await visitor.SubmitFormAsync(link, "/account/reset-password", ResetFields(link, NewPassword));
         Assert.Contains("Your password has been changed", await reset.Content.ReadAsStringAsync());
 

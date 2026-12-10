@@ -5,8 +5,9 @@ namespace SecretariArt.Services;
 // What a person removed from an organisation is told (B6 step 4, Q6): one bell notification and one email, built from
 // the same facts, naming only that school. No reason: the admin types none.
 //   Bell:  "Athens Drama School: you're no longer a teacher there. You no longer teach Acting I (group A)."
-//   Email: "You're no longer a teacher at Athens Drama School" with the same sentences in the body.
-public record RemovalNotice(string Bell, string? BellUrl, string Subject, string Body)
+//   Email: "You're no longer a teacher at Athens Drama School" with the same sentences in the body (EmailContent:
+//          EmailRenderer makes its HTML and plain-text parts).
+public record RemovalNotice(string Bell, string? BellUrl, EmailContent Email)
 {
     // A teacher's groups are named up to this many; the rest are counted ("and 2 more groups").
     public const int GroupsNamed = 3;
@@ -39,13 +40,20 @@ public record RemovalNotice(string Bell, string? BellUrl, string Subject, string
             TextLimits.Long - ending.Length) + ending;
 
         string? link = siteUrl is { Length: > 0 } ? $"{siteUrl.TrimEnd('/')}{PaymentsPath}" : null;
-        string body = $"Hello {firstName},\n\n" +
-                      $"You're no longer {DisplayNames.WithArticle(what)} at {school}." + string.Concat(details.Select(d => " " + d)) + "\n" +
-                      (owes ? (link != null ? $"\n{owed}:\n{link}\n" : $"\n{owed}.\n") : "");
+        string role = DisplayNames.WithArticle(what);
+        string first = $"You're no longer {role} at {school}." + string.Concat(details.Select(d => " " + d));
+        var email = new EmailContent
+        {
+            Subject = $"You're no longer {role} at {school}",
+            Greeting = $"Hello {firstName},",
+            // Without an address for the site, My payments is named without a link.
+            Paragraphs = owes && link == null ? [first, $"{owed}."] : [first],
+            Link = owes && link != null ? new EmailLink(owed, "Open My payments", link) : null,
+            Why = $"You get this email because you were {role} at {school}.",
+            School = school,
+        };
 
-        return new RemovalNotice(
-            bell, owes ? PaymentsPath : null,
-            $"You're no longer {DisplayNames.WithArticle(what)} at {school}", body);
+        return new RemovalNotice(bell, owes ? PaymentsPath : null, email);
     }
 
     // "A", "A and B", "A, B and C", "A, B, C and 2 more groups".

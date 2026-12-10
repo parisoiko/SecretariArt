@@ -1,0 +1,88 @@
+@*
+    The HTML part of every email (email notifications step 3), rendered to a string by EmailRenderer, never served as a
+    page. Its words come from EmailContent, the same fields the plain-text part (EmailContent.PlainText) is built from.
+
+    Why it looks like this:
+    - Styles are inline: many mail programs drop <style> blocks and every external stylesheet. The one <style> below
+      only adds what inline styles can't (dark mode, narrow screens); a program that drops it still gets a readable,
+      light email.
+    - Tables for layout: Outlook on Windows renders with Word and ignores most CSS boxes, but centres a table.
+    - No images, logos or tracking pixels (the app has none to send, and nothing should report who opened what).
+    - Dark mode: color-scheme says the email copes with both; programs that recolour it themselves (Gmail) still get
+      dark text on light and a button whose white text stays on blue.
+    - role="article" named by the subject: how screen readers in webmail (inside the mail program's own page) announce
+      where the email starts and what it is.
+    - The address under the button: some programs block buttons or show them oddly, and it lets a person check where
+      the link goes before opening it.
+*@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="supported-color-schemes" content="light dark" />
+    <title>@Content.Subject</title>
+    <style>
+        @@media (prefers-color-scheme: dark) {
+            .sa-page { background: #121417 !important; }
+            .sa-card { background: #1e2125 !important; color: #e9ecef !important; }
+            .sa-footer { color: #b4bcc4 !important; }
+            .sa-link { color: #8bb9fe !important; }
+        }
+        @@media (max-width: 480px) {
+            .sa-card { padding: 20px 16px !important; }
+            .sa-footer { padding: 16px 16px 0 !important; }
+        }
+    </style>
+</head>
+<body class="sa-page" style="margin: 0; padding: 0; background: #f3f4f6;">
+        <div role="article" aria-roledescription="email" aria-label="@Content.Subject" lang="en-GB" dir="ltr">
+        <table role="presentation" class="sa-page" width="100%" cellspacing="0" cellpadding="0" border="0" style="background: #f3f4f6;">
+            <tr>
+                <td align="center" style="padding: 24px 12px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width: 560px; font-family: @Fonts;">
+                        <tr>
+                            <td class="sa-card" style="background: #ffffff; color: #212529; padding: 28px 24px; border-radius: 8px; font-size: 16px; line-height: 1.5; text-align: left;">
+                                <p style="@Paragraph">@Content.Greeting</p>
+                                @foreach (string paragraph in Content.Paragraphs)
+                                {
+                                    <p style="@Paragraph">@paragraph</p>
+                                }
+                                @if (Content.Link is { } link)
+                                {
+                                    <p style="@Paragraph">@link.Lead:</p>
+                                    <p style="margin: 0 0 12px;">
+                                        <a href="@link.Url" style="display: inline-block; background: #0b5ed7; color: #ffffff; padding: 12px 20px; border-radius: 6px; font-weight: 600; text-decoration: none;">@link.Label</a>
+                                    </p>
+                                    <p style="margin: 0 0 16px; font-size: 14px; word-break: break-all;">
+                                        Or open this address: <a class="sa-link" href="@link.Url" style="color: #0b5ed7;">@link.Url</a>
+                                    </p>
+                                }
+                                @foreach (string paragraph in Content.After)
+                                {
+                                    <p style="@Paragraph">@paragraph</p>
+                                }
+                            </td>
+                        </tr>
+                        <tr>
+                            @* Step 5 adds the email settings and "turn off these emails" links here, step 8 the school's office line. *@
+                            <td class="sa-footer" style="padding: 16px 24px 0; color: #595f66; font-size: 13px; line-height: 1.5; text-align: left;">
+                                <p style="margin: 0 0 4px;">@Content.Why</p>
+                                <p style="margin: 0;">@Content.SentBy</p>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+    </div>
+</body>
+</html>
+
+@code {
+    private const string Fonts = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+    private const string Paragraph = "margin: 0 0 16px;";
+
+    [Parameter, EditorRequired] public EmailContent Content { get; set; } = default!;
+}

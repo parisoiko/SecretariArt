@@ -380,7 +380,7 @@ public class MembershipService(
             // In the same save as the removal: a removal that is undone (below, or a lost race) emails nobody.
             if (!string.IsNullOrEmpty(person.Email))
             {
-                outbox.Queue(new EmailMessage(person.Email, notice.Subject, notice.Body), EmailKind.Removed, userId, organizationId);
+                await outbox.QueueAsync(person.Email, notice.Email, EmailKind.Removed, userId, organizationId);
             }
             if (admin)
             {

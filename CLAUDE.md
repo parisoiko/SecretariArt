@@ -88,7 +88,9 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   default in Development, tests, QA) or `Smtp` (MailKit, `Email:From` + `Email:Smtp:*`); both build with `EmailMime.Build`,
   which cleans header values. `EmailSettingsValidator` checks it all at start; SMTP user name/password only from env
   vars or user-secrets, never `appsettings*.json`. Links in emails use `Email:PublicUrl`, required outside Development
-  (checked in `Program.cs` before migrating). Notification emails: `IEmailOutbox.Queue` in the same save as the change
+  (checked in `Program.cs` before migrating). New emails are an `EmailContent` (plain fields; HTML part from
+  `Components/Email/EmailLayout.razor`, text part from `PlainText()`) rendered by `EmailRenderer`; Pickup saves an
+  `.html` beside each `.eml`. Notification emails: `IEmailOutbox.QueueAsync(to, content, …)` in the same save as the change
   (an `OutgoingEmail` row); `EmailWorker` sends them every minute with retries (`Email:RunInBackground=false` in tests,
   `SecretariArtFactory.SendQueuedEmailsAsync()`). Account emails (password reset) go straight to `IEmailSender`; a
   failed send never undoes the save. Never log an address, subject or body. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").

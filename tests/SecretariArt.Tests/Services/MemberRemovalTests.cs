@@ -205,9 +205,11 @@ public sealed class MemberRemovalTests : IDisposable
         EmailMessage email = Assert.Single(TestEmail.Queued(_db, _maria.Email));
         Assert.Equal("You're no longer a student at Atelier", email.Subject);
         Assert.Equal("Hello maria,\n\nYou're no longer a student at Atelier. Your upcoming check-in was cancelled: you won't be billed for it.\n" +
-                     $"\nWhat you still owe there is on My payments:\n{TestEmail.PublicUrl}/payments\n", email.Body);
+                     $"\nWhat you still owe there is on My payments:\n{TestEmail.PublicUrl}/payments\n" +
+                     "\n-- \nYou get this email because you were a student at Atelier.\nSent by SecretariArt for Atelier.\n", email.Body);
+        Assert.Contains($"<a href=\"{TestEmail.PublicUrl}/payments\"", email.HtmlBody);
         Assert.Single(TestEmail.Queued(_db));
-        Assert.DoesNotContain("Studio", notice.Text + email.Subject + email.Body);
+        Assert.DoesNotContain("Studio", notice.Text + email.Subject + email.Body + email.HtmlBody);
     }
 
     // The email leaves after the removal, from the outbox: a sender that fails there touches nothing of the removal,

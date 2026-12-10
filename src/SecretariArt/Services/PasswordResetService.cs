@@ -15,7 +15,7 @@ public interface IPasswordResetService
 }
 
 public class PasswordResetService(
-    UserManager<ApplicationUser> users, IEmailSender email, IOptions<EmailSettings> emailSettings,
+    UserManager<ApplicationUser> users, IEmailSender email, EmailRenderer renderer, IOptions<EmailSettings> emailSettings,
     ILogger<PasswordResetService> logger) : IPasswordResetService
 {
     public async Task SendLinkAsync(string address, string siteBaseUrl)
@@ -36,22 +36,24 @@ public class PasswordResetService(
         // answers as for an unknown address: an error here would tell a stranger the address has an account.
         try
         {
-            await email.SendAsync(new EmailMessage(user.Email!, "Reset your SecretariArt password", $"""
-                Hello {user.FirstName},
-
-                Someone (hopefully you) asked to reset the password of your SecretariArt account.
-                To choose a new password, open this link within two hours:
-
-                {link}
-
-                If you didn't ask for this, ignore this email: your password stays as it is.
-                """));
+            await email.SendAsync(await renderer.RenderAsync(user.Email!, ResetEmail(user.FirstName, link)));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             logger.LogError(exception, "The password reset email couldn't be sent.");
         }
     }
+
+    // Sent at once, never through the outbox: a live one-use link must not sit in a table.
+    public static EmailContent ResetEmail(string firstName, string link) => new()
+    {
+        Subject = "Reset your SecretariArt password",
+        Greeting = $"Hello {firstName},",
+        Paragraphs = ["Someone (hopefully you) asked to reset the password of your SecretariArt account."],
+        Link = new EmailLink("To choose a new password, open this link within two hours", "Choose a new password", link),
+        After = ["If you didn't ask for this, ignore this email: your password stays as it is."],
+        Why = "You get this email because someone asked for a new password for the SecretariArt account with this address.",
+    };
 
     // The token, Base64Url-encoded so it survives the query string.
     public static string EncodeCode(string token) => WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(token));

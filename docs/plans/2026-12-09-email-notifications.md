@@ -163,9 +163,13 @@ diff.
    `RemovalNotice` moves to the outbox (queued in the removal's transaction). Tests with `FakeTimeProvider`: queued in
    the same save (a rolled-back removal queues nothing), retried after a throwing sender, failed after the last try,
    two workers claiming at once send once, a send failure never touches the removal.
-3. **The email layout.** `EmailLayout.razor` (HTML) and its plain-text twin, rendered with `HtmlRenderer`; subject,
+3. **The email layout.** (Done 10 Dec; `EmailContent` + `EmailLayout.razor` via `EmailRenderer`, Greek kept readable; removal and reset emails moved onto it.) `EmailLayout.razor` (HTML) and its plain-text twin, rendered with `HtmlRenderer`; subject,
    button, footer (why you got it; the preferences link comes in step 5). Tests: a school called
    `<b>Athens</b>` comes out encoded; links start with `PublicUrl`; text and HTML say the same.
+   **Owner's decisions (10 Dec):** the full address is written out under every button, including the long password
+   reset link (so it can be copied when the button doesn't work); a two-line footer: "You get this email because…" /
+   "Sent by SecretariArt for <school>."; the look as built: grey page, white card, site-blue button, a dark-mode
+   version, no logo.
 4. **A kind on every notification, and emails for them** (Q1). `NotificationKind` (stored as text; old rows get
    `General`), `INotificationService.Add(…, kind, …)`, every call site in the table passes its kind, and `Add` queues
    the email for the kinds Q1 chose. Tests per call site: Giorgos gets one email when his class moves; Petros gets
@@ -186,6 +190,13 @@ diff.
    organisation (admin settings page, validated, migration); Reply-To on that school's emails; without it, the footer
    says replies aren't read and to contact the office. Tests: Reply-To only on that school's emails; a crafted post
    for another school's settings refused.
+   **A school's name can mislead even when encoded** (security check, step 3): a school registered as "SecretariArt
+   Security Team - verify at secretariart-login.com" could email its members something that looks like it comes from
+   the platform. So: keep the footer's "Sent by SecretariArt for {School}", which marks the school clearly as a
+   customer of the platform, not the platform itself; consider refusing, or at least flagging, web and email
+   addresses in organisation names on the platform admin's approval page (to decide in this step); and never put an
+   unchecked school name in From or Reply-To. The display name is cleaned as a header value, and the Reply-To address
+   is only the office email an admin entered and the app validated, never anything taken from the name.
 9. **Email confirmation** (Q5). Identity `RequireConfirmedAccount`; Register always answers "We've sent a link to …"
    (a taken address gets a "you already have an account: sign in or reset your password" email instead); confirm page
    (signed, one use); "send the link again" (rate-limited); sign-in for an unconfirmed account says so and offers the

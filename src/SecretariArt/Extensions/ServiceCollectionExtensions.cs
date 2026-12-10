@@ -91,6 +91,8 @@ public static class ServiceCollectionExtensions
             provider.GetRequiredService<IOptions<EmailSettings>>().Value.DeliveryOrDefault == EmailDelivery.Smtp
                 ? provider.GetRequiredService<SmtpEmailSender>()
                 : provider.GetRequiredService<PickupDirectoryEmailSender>());
+        // Every email's HTML and plain-text parts, from one layout (EmailLayout).
+        services.AddSingleton<EmailRenderer>();
         // Notification emails: queued in the same save as their change, sent by the worker every minute.
         services.AddScoped<IEmailOutbox, EmailOutbox>();
         services.AddScoped<EmailOutboxSender>();

@@ -150,7 +150,7 @@ Things to try:
   Then **Generate** → *Start over* for a whole new week, compare, and discard or use it.
 - As Dimitra, open **My schedule**: Athens teaching and Patras ballet in one week, with the clash flagged.
 - **Forgot your password?** on the sign-in page: in Development the email is saved as an `.eml` file under
-  `src/SecretariArt/App_Data/mail` instead of being sent.
+  `src/SecretariArt/App_Data/mail` instead of being sent, with an `.html` file beside it to see the formatted email in a browser.
 
 ## Tests
 
@@ -209,7 +209,7 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 
 ### Sending email
 
-Each message goes out as plain text (and HTML, where there is one) through the SMTP server in the settings above; a
+Each message goes out as plain text and HTML (one layout for every email, no images or tracking) through the SMTP server in the settings above; a
 wrong or missing setting stops the app at start with a message naming it. Notification emails are saved with the
 change they tell of and sent by a background job within about a minute, retried for several hours if the server is
 down; their text is cleared after 30 days. Before going live:

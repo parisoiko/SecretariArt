@@ -1,7 +1,7 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 10 Dec 2026 (email notifications steps 1–2 done).
+records them. Updated 10 Dec 2026 (email notifications steps 1–3 done).
 
 ## Now
 - **Milestone: email notifications.** Today only two things are emailed: a password reset and "you were removed"
@@ -11,7 +11,9 @@ records them. Updated 10 Dec 2026 (email notifications steps 1–2 done).
   notifications by email too (through an outbox with retries), and adds email settings, the school as sender, email
   confirmation and an overdue notice. Source: owner (4 Dec).
   - Design: `docs/plans/2026-12-09-email-notifications.md` (10 steps). Done: step 1 (real delivery by SMTP), step 2
-    (outbox and worker; owner, 10 Dec: an email's text is cleared after 30 days). **Next: step 3 (the email layout).**
+    (outbox and worker; owner, 10 Dec: an email's text is cleared after 30 days), step 3 (the email layout; owner,
+    10 Dec: the full address under every button, a two-line footer, the look as built). **Next: step 4 (a kind on every
+    notification, and emails for them).**
     Technical defaults (SMTP via MailKit, outbox, `.eml` pickup kept for dev/tests/QA, plain text + HTML,
     preferences per person) are in the plan.
   - Owner's decisions (9 Dec, Q1–Q6 all A): email everything about yourself, bell-only for notices about others;

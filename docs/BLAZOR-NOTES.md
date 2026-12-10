@@ -3,7 +3,8 @@
 Milestone 7 moved SecretariArt's front end from ASP.NET Core MVC (controllers and Razor views) to Blazor, one small
 step at a time. Each section below is one step: the Blazor ideas it introduces, where to find them in our code, and the
 MVC piece they replaced. Paths are relative to `src/SecretariArt/`. Section 22c looks back over the whole move; 22d
-and 22e close the milestone (release checks, then the final QA run). Milestone 7 is done.
+and 22e close the milestone (release checks, then the final QA run). Milestone 7 is done. Section 23 and later
+cover Blazor features met in later milestones.
 
 The plan in one paragraph: pages render on the server, like MVC views do ("static server-side rendering", static SSR).
 Interactivity is added only where it helps, as "islands": **Interactive Server** where the page needs live server data,
@@ -40,6 +41,7 @@ had moved (step 16), and MVC was removed in step 17.
 22c. [Looking back: what milestone 7 changed, and where to go next](#22c-looking-back-what-milestone-7-changed-and-where-to-go-next)
 22d. [Release checks](#22d-release-checks)
 22e. [The final QA run](#22e-the-final-qa-run)
+23. [After milestone 7: a component rendered to a string (the email layout)](#23-after-milestone-7-a-component-rendered-to-a-string-the-email-layout)
 
 ---
 
@@ -2167,3 +2169,63 @@ pass the file, so no quoting is involved. (PowerShell 7 passes such arguments wh
 
 **Try it:** with a screen reader (Narrator: Ctrl+Win+Enter) open My schedule as Dimitra and press Tab
 through the Check in buttons. Each should be read with its class and date.
+
+## 23. After milestone 7: a component rendered to a string (the email layout)
+Email notifications step 3 gave every email a formatted HTML part. The HTML is written as a Razor component, but no
+browser ever asks for it: the app renders it to a **string** and puts that string in the email. This is a Blazor
+feature in its own right, and it works outside any web request (the email worker has none).
+
+**The concept.** `HtmlRenderer` (in `Microsoft.AspNetCore.Components.Web`) runs a component once and hands back its
+HTML. It's the same engine that renders our static pages, without the page around it: no request, no `HttpContext`,
+no sign-in, no routing, no interactivity. Three things to know:
+- **Its own services.** You give it an `IServiceProvider`. Anything the component `[Inject]`s comes from there, and
+  so does the `HtmlEncoder` it uses for every `@value`.
+- **The Dispatcher.** Components must run on the renderer's own thread of control, so the work goes through
+  `renderer.Dispatcher.InvokeAsync(...)`. (Pages never show this: the framework does it for you.)
+- **It waits.** `RenderComponentAsync` waits for the component's async work (`OnInitializedAsync` and so on) before
+  returning. Compare 22d, where an error page did *not* wait.
+
+**Where it is in our code.** The words of an email are plain data, `Services/EmailContent.cs` (greeting, paragraphs,
+one link, the footer's "why" and the school). `Components/Email/EmailLayout.razor` is a normal component with one
+parameter, `Content`, and `Services/EmailRenderer.cs` renders it:
+```csharp
+await using var renderer = new HtmlRenderer(Services, loggers);
+string html = await renderer.Dispatcher.InvokeAsync(async () =>
+{
+    var parameters = ParameterView.FromDictionary(new Dictionary<string, object?> { [nameof(EmailLayout.Content)] = content });
+    HtmlRootComponent root = await renderer.RenderComponentAsync<EmailLayout>(parameters);
+    return root.ToHtmlString();
+});
+return new EmailMessage(to, content.Subject, content.PlainText()) { HtmlBody = html };
+```
+`ParameterView.FromDictionary` is how you pass parameters by hand, the same job `Content="@x"` does in markup. The
+plain-text part comes from `content.PlainText()`, so both parts read the same fields. `IEmailOutbox.QueueAsync`
+(`Services/EmailOutbox.cs`) renders and then queues; the removal notice (`MembershipService.RemoveAsync`) and the
+password reset (`PasswordResetService.SendLinkAsync`) both use it.
+
+**Encoding, and why the renderer has its own provider.** As on our pages, `@Content.Greeting` is HTML-encoded, so a
+school called `<b>Athens</b>` shows those characters rather than bold text. But the default encoder also writes every
+Greek letter as `&#x3B1;`-style codes. `EmailRenderer` therefore builds a tiny provider holding just one service:
+```csharp
+private static readonly IServiceProvider Services = new ServiceCollection()
+    .AddSingleton(HtmlEncoder.Create(UnicodeRanges.All))
+    .BuildServiceProvider();
+```
+"All ranges" means letters of any language pass as they are; `<`, `>`, `&` and quotes are still encoded. The app's
+own provider (and so every page) is untouched.
+
+**Two Razor details in the layout.**
+- `@@media` in the `<style>` block: `@` starts C# in Razor, so a CSS at-rule needs it doubled.
+- Styles are written inline (`style="..."`) rather than in `site.css`: an email can't link our stylesheet, and many
+  mail programs drop `<style>` blocks anyway. So the layout looks old-fashioned (tables, inline styles) on purpose.
+
+**What it replaced.** Before, each email was one C# string (a `$"""..."""` raw string in `PasswordResetService`), plain
+text only. MVC has no built-in way to render a view to a string outside a request: you'd fake an `ActionContext` and
+drive `IRazorViewEngine` yourself, or add a library. In Blazor it's a supported feature of the framework.
+
+**Tests.** `tests/SecretariArt.Tests/Services/EmailLayoutTests.cs` renders real emails: every line of the text part
+appears in the HTML, typed names come out encoded, Greek stays Greek, and links start with `Email:PublicUrl`.
+
+**Try it:** run the app, use **Forgot your password?** for `giorgos@demo.secretariart.app`, then open the newest
+`.html` file in `src/SecretariArt/App_Data/mail` in your browser. Open the `.eml` beside it in a text editor to see both
+parts in one message.

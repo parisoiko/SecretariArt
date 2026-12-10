@@ -296,8 +296,8 @@ student, or moving them to another group, cancels their upcoming check-ins in th
 ### Milestone 6: polish (rounds 24–27)
 New: **My account** (account menu → My account, `/account/profile`) to change your name, phone and password; **Forgot your
 password?** on the sign-in page. The QA app doesn't send email: each message is saved as an `.eml` text file in
-`qa/reports/mail/` (newest last by name). Read it with the Read tool to get the reset link. That's the one file you may read
-outside the browser. Also new: security headers (a Content Security Policy), accessibility fixes, emails that wrap at "@"
+`qa/reports/mail/` (newest last by name). Read it with the Read tool to get the reset link. Those mail files (the `.eml`
+and the `.html` beside it, see "Future milestones") are the only files you may read outside the browser. Also new: security headers (a Content Security Policy), accessibility fixes, emails that wrap at "@"
 and "." on narrow screens, and a refused draft that names the deleted group.
 
 24. **My account.** As an existing teacher and a student:
@@ -694,7 +694,7 @@ approve them, as in round 2. Note every user's id when you see it in a Remove li
       notification per removal, not one per group or check-in.
     - **The email:** after up to a minute, the newest `.eml` in `qa/reports/mail/` is addressed to them, subject "You're no longer a
       {role} at {A}", "Hello {first name}," and the same sentences, plus a link to `/payments` if they owe. Exactly one
-      new file per removal. Nothing about B in `multi-1`'s.
+      new `.eml` (with its `.html`) per removal. Nothing about B in `multi-1`'s.
     - **Access, at once:** Home no longer lists A under "Your organisations", and doesn't show it under "Your
       requests" as waiting. My week shows none of A's classes. The student: Check in to classes offers none of A's
       classes; Payments still shows what they owe A. The teacher: Availability no longer offers A; Who's coming lists
@@ -882,7 +882,7 @@ Add a "B6" section, and keep the Accounts and Memberships tables true: a members
 - **Removals:** who, which roles, by whom, when, and what went with them (enrolments, groups left with no teacher,
   availability, discounts, cancelled check-ins, the per-class charge made at removal). Update the Enrolments,
   Courses (group teachers), Availability and discounts sections to match.
-- **Bells and emails:** the `.eml` file name for each removal.
+- **Bells and emails:** the `.eml` file name for each removal (and, from email notifications step 3, its `.html`).
 - **One-off charges to former students:** who, what, amount, due date (they stay in the books like any charge).
 - **Admins per organisation:** who was made admin, by whom, and who was removed as admin (including yourself).
 - **Coming back:** each re-join (role, approved / rejected / left pending) and what was given back by hand.
@@ -916,7 +916,25 @@ messages (a `Message-Id` and `MIME-Version` line; a subject with Greek letters i
 body stays plain readable text, so rounds 25 and 39–43 read them as before. Step 2 (the outbox) changes one thing:
 the removal email is now queued with the removal and sent by a background job every minute, so in rounds 39–43 and
 the B6 probes its `.eml` arrives up to a minute after the removal (wait for it before reading the newest file). A
-Forgot password email (round 25) still arrives at once. Add rounds when emails for notifications, email settings and
-confirmation land (the plan's "QA probes").
+Forgot password email (round 25) still arrives at once.
+Step 3 (the email layout) gives every email a formatted HTML part. The `.eml` now holds two parts (the plain text
+first, then the HTML), and the QA app saves the HTML part again as an `.html` file **beside** it, with the same name
+(`…-{id}.eml` and `…-{id}.html`): count `.eml` files only when a probe says "one email". The plain-text part still
+reads as before, so rounds 25 and 39–43 work unchanged. Whenever a round produces an email, also look at its `.html`:
+open it in the browser by its `file:///` address (the one exception to "only localhost:5200"; if the browser refuses
+it, read it with the Read tool and judge from the markup) and check:
+- **Same words in both parts:** greeting, sentences, the footer's two lines ("You get this email because you were a
+  {role} at {A}." / "Sent by SecretariArt for {A}."; the reset email has no school). The text part has the address
+  where the HTML has a button.
+- **The button and the address under it:** the button's words ("Choose a new password", "Open My payments") and,
+  under it, "Or open this address:" with the full link, which starts with the QA app's address. Both go to the same
+  place; the long reset link wraps rather than running off the card.
+- **Names as typed:** a school or person named with `<b>`, `&` or quotes shows those characters, not bold text or a
+  broken page; a Greek name shows as Greek letters in the browser *and* in the `.html` file itself (not `&#x…;`).
+- **Nothing from outside:** no images, no logo, no tracking pixel, nothing fetched from another address.
+- **Narrow and dark:** at 390 px wide the card fills the width and nothing needs side-scrolling; with the browser in
+  dark mode (if you can switch it), the card turns dark with light text and the button stays readable.
+Record each email's `.html` name in the ledger next to its `.eml`, and anything off as a finding. Add rounds when
+emails for notifications, email settings and confirmation land (the plan's "QA probes").
 
 If you find a link to something unfinished, note it in the report.
