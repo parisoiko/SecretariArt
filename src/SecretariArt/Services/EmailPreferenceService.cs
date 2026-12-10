@@ -172,8 +172,13 @@ public class EmailTurnOffTokens(IDataProtectionProvider protection)
 // The addresses the email footer links to (step 5).
 public static class EmailLinks
 {
-    // My account's Emails section.
-    public const string SettingsPath = "/account/profile#emails";
+    // My account's Emails section. An address without a fragment (QA E3): a link opened while signed out goes through
+    // sign-in, and the browser never sends "#emails", so the ReturnUrl lost it. /account/emails redirects to the
+    // section (AccountEndpoints) after sign-in instead.
+    public const string SettingsPath = "/account/emails";
+
+    // Where it sends you, and what emails queued or sent before the fix still link to (they still open My account).
+    public const string SettingsSection = "/account/profile#emails";
 
     // The turn-off page (GET shows, the page's button turns off) and the one-click address mail programs post to.
     public const string TurnOffPath = "/emails/turn-off";

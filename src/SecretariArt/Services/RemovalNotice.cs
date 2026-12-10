@@ -51,6 +51,8 @@ public record RemovalNotice(string Bell, string? BellUrl, EmailContent Email)
             Link = owes && link != null ? new EmailLink(owed, "Open My payments", link) : null,
             Why = $"You get this email because you were {role} at {school}.",
             School = school,
+            // The school's own email ("Sent by SecretariArt for …"); NotificationService sets the same when it sends it.
+            FromSchool = true,
         };
 
         return new RemovalNotice(bell, owes ? PaymentsPath : null, email);

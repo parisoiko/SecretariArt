@@ -217,7 +217,7 @@ public class MemberComingBackTests(SecretariArtFactory factory)
         Assert.Contains("turned down your request a moment ago", await AskWithTheLinkAsync(student, MembershipRole.Student));
 
         // After the wait, the request carries both: removed before, and turned down before (with the reason).
-        DateTime rejectedAt = DateTime.UtcNow - RejectionReasons.RejoinWait - TimeSpan.FromMinutes(1);
+        DateTime rejectedAt = factory.UtcNow - RejectionReasons.RejoinWait - TimeSpan.FromMinutes(1);
         factory.Query(db =>
         {
             Membership row = db.Memberships.Single(m => m.Id == id);

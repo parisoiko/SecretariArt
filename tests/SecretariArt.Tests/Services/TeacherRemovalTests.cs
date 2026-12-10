@@ -234,7 +234,7 @@ public sealed class TeacherRemovalTests : IDisposable
                      // Step 8: the school has no office email.
                      "Replies to this email aren't read: please contact Athens directly.\n" +
                      // Step 5: an email that can't be turned off links only to the email settings.
-                     $"Manage your email settings: {TestEmail.PublicUrl}/account/profile#emails\n", email.Body);
+                     $"Manage your email settings: {TestEmail.PublicUrl}/account/emails\n", email.Body);
         Assert.DoesNotContain("Patras", email.Subject + email.Body + email.HtmlBody);
         Assert.DoesNotContain("Lyceum", email.Subject + email.Body + email.HtmlBody);
         Assert.DoesNotContain("My payments", email.Body);

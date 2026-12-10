@@ -333,6 +333,86 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
             factory.Emails.To(email).Select(m => m.Subject));
     }
 
+    // QA E1: Reject pressed on a page opened before the request was approved elsewhere (another tab, another admin).
+    // Not a bare 400: Members says it was handled, the request stays approved, and only the approval is emailed.
+    [Fact]
+    public async Task RejectOnAnOutOfDatePage_SaysTheRequestWasHandled_AndChangesNothing()
+    {
+        HttpClient student = factory.CreateBrowser();
+        string email = await student.RegisterNewUserAsync("Ilektra");
+        await student.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Student) });
+        int requestId = factory.Query(db => db.Memberships.Single(m => m.User!.Email == email).Id);
+
+        HttpClient admin = factory.CreateBrowser();
+        await admin.SignInAsync("eleni@demo.secretariart.app");
+        int athens = OrganizationId("Athens Drama School");
+        string membersUrl = $"/admin/{athens}/members";
+        string rejectUrl = $"{membersUrl}/{requestId}/reject";
+        string stalePage = await admin.GetStringAsync(rejectUrl);
+
+        await admin.SubmitFormAsync(membersUrl, $"{membersUrl}/{requestId}/approve", []);
+        await factory.SendQueuedEmailsAsync();
+        Assert.Single(factory.Emails.To(email));
+
+        HttpResponseMessage response = await PostStaleAsync(admin, stalePage, rejectUrl, "reject", new() { ["Input.Reason"] = "Classes are full." });
+
+        string page = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(membersUrl, response.RequestMessage!.RequestUri!.AbsolutePath);
+        Assert.Contains("This request has already been handled.", page);
+        Assert.DoesNotContain("alert-success", page);
+        Assert.Equal(MembershipStatus.Active, factory.Query(db => db.Memberships.Single(m => m.Id == requestId).Status));
+        await factory.SendQueuedEmailsAsync();
+        Assert.Equal(["Athens Drama School: your request to join was approved"], factory.Emails.To(email).Select(m => m.Subject));
+    }
+
+    // The same on the platform's reject page: an organisation request turned down in another tab.
+    [Fact]
+    public async Task PlatformRejectOnAnOutOfDatePage_SaysTheRequestWasHandled_AndChangesNothing()
+    {
+        HttpClient requester = factory.CreateBrowser();
+        string requesterEmail = await requester.RegisterNewUserAsync("Lambros");
+        string name = $"Kiln {Guid.NewGuid():N}"[..20];
+        await requester.SubmitFormAsync("/organizations/request", "/organizations/request", new()
+        {
+            ["Input.Name"] = name, ["Input.Type"] = nameof(OrganizationType.Atelier), ["Input.City"] = "Lamia",
+            ["Input.ContactEmail"] = "office@kiln.example",
+        });
+        int id = OrganizationId(name);
+
+        HttpClient platform = factory.CreateBrowser();
+        await platform.SignInAsync(PlatformAdmin);
+        string rejectUrl = $"/platform/organizations/{id}/reject";
+        string stalePage = await platform.GetStringAsync(rejectUrl);
+        await platform.SubmitFormAsync(rejectUrl, rejectUrl, new() { ["Input.Reason"] = "Please use the official name." });
+        await factory.SendQueuedEmailsAsync();
+        Assert.Single(factory.Emails.To(requesterEmail));
+
+        HttpResponseMessage response = await PostStaleAsync(platform, stalePage, rejectUrl, "reject", new() { ["Input.Reason"] = "A second reason." });
+
+        string page = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("/platform/organizations", response.RequestMessage!.RequestUri!.AbsolutePath);
+        Assert.Contains("This request has already been handled.", page);
+        Assert.DoesNotContain("alert-success", page);
+        Organization request = factory.Query(db => db.Organizations.Single(o => o.Id == id));
+        Assert.Equal(OrganizationStatus.Rejected, request.Status);
+        Assert.Equal("Please use the official name.", request.RejectionReason);
+        await factory.SendQueuedEmailsAsync();
+        Assert.Single(factory.Emails.To(requesterEmail));
+    }
+
+    // Posts a form as it was on a page loaded earlier (its anti-forgery token and Blazor form name), as a tab left open does.
+    private static Task<HttpResponseMessage> PostStaleAsync(
+        HttpClient client, string page, string postUrl, string formName, Dictionary<string, string> fields)
+    {
+        string token = Regex.Match(page, "name=\"__RequestVerificationToken\" value=\"([^\"]+)\"").Groups[1].Value;
+        Assert.NotEmpty(token);
+        fields["__RequestVerificationToken"] = WebUtility.HtmlDecode(token);
+        fields["_handler"] = formName;
+        return client.PostAsync(postUrl, new FormUrlEncodedContent(fields));
+    }
+
     [Fact]
     public async Task DecidingOnAMissingRequest_IsShownAsAProblem_NotASuccess()
     {

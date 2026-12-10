@@ -449,6 +449,12 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   should still do what it says. They also keep working after the person changes their email address: accepted,
   because what a link can do is small and undone on My account. They stop working only if the Data Protection keys
   are lost (`DataProtection:KeysDirectory` must be on a volume).
+- **The "Email settings" link has no `#` in it** (`EmailLinks.SettingsPath`, `/account/emails`; QA E3). It used to be
+  `/account/profile#emails`. The part after `#` (the fragment) never leaves the browser, so when someone signed out
+  opened it, the server sent them to sign in with `ReturnUrl=/account/profile`, and they landed at the top of My
+  account, the Emails section a screen further down. `/account/emails` is a real address, so it survives sign-in
+  whole; it then redirects to `/account/profile#emails` (`Extensions/AccountEndpoints.cs`), which the browser can
+  jump to. Emails sent before the fix still link to the old address, which still opens My account.
 - **Turning a kind off is checked twice: when queued, and again when sent** (step 6). Until step 6 a queued email
   left within a minute, so a second check wasn't worth it. Now a class change can wait ten minutes and a receipt all
   night, so the worker looks again: a row whose kind was turned off while it waited is `Skipped`, and the bell still
@@ -498,7 +504,8 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   header will use it (`EmailMime.IsOneAddress`), so a saved office email can never make the school's emails fail.
 - **The platform's own decisions come from plain "SecretariArt"** (`FromPlatform` in `NotificationEmails`). An
   organisation approved or turned down is the platform's word, not the school's, and a turned-down school has no office
-  to reply to. Account emails (a password reset, a confirmation link, "you already have an account") are the same. `NotificationService` sets the sender on every other
+  to reply to, so their footer says only "Sent by SecretariArt." (QA E2: it said "for {Org}", as if a turned-down
+  school had sent it). Account emails (a password reset, a confirmation link, "you already have an account") are the same. `NotificationService` sets the sender on every other
   notification email from the school's row, so all of one school's emails agree, including the removal notice, which
   has its own wording.
 - **Changing the office email is announced** (`OfficeEmailChanged`; decided overnight for the owner, following the
@@ -546,7 +553,8 @@ one method, `BookingService.CancelUpcomingAsync`, called wherever classes go awa
   changes none and gets "This request has already been handled." The notice is added in the same transaction, so a
   lost race tells nobody. That includes Approve racing Turn down: the approving admin saw a waiting request, not one
   just turned down. (Approving a turned-down request on purpose still works, from Turned down recently, where it shows
-  as turned down.)
+  as turned down.) The same answer comes from a Reject page left open in another tab: on a post it draws an empty
+  form of the same name, so the service can say so instead of Blazor's bare 400 (QA E1; CLAUDE.md's hidden-form rule).
 - **A claimed row stays saveable** (`Data/StoredUpdates.cs`, `db.AsStored`). `ExecuteUpdate` changes the database
   directly; EF's change tracker doesn't see it. If the same request already holds a tracked copy, that copy still says
   "Pending" (or "not reminded"), and the next `SaveChanges` could write the old value back or skip a later change.

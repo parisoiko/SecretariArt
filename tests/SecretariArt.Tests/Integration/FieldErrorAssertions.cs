@@ -31,6 +31,21 @@ public static partial class FieldErrorAssertions
         }
     }
 
+    // QA E4: on any page, refused or not, every id a field names in aria-describedby is there, once (an empty message
+    // element stands in until there's something to say).
+    public static void AssertDescribedByOnPage(string html)
+    {
+        List<string> fields = DescribedTags().Matches(html).Select(m => m.Value).ToList();
+        Assert.True(fields.Count > 0, "No field names anything in aria-describedby.");
+        foreach (string tag in fields)
+        {
+            foreach (string id in DescribedBy().Match(tag).Groups[1].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                Assert.True(Regex.Matches(html, $@"\sid=""{Regex.Escape(id)}""").Count == 1, $"aria-describedby names \"{id}\", which isn't on the page once: {tag}");
+            }
+        }
+    }
+
     // Milestone 8: a refusal that belongs to a field leaves no alert above the form (FormAlert's class)...
     public static void AssertNoFormAlert(string html) => Assert.DoesNotContain("form-alert", html);
 
@@ -83,6 +98,9 @@ public static partial class FieldErrorAssertions
 
     [GeneratedRegex(@"<(?:input|select|textarea)\b[^>]*\baria-invalid=""true""[^>]*>")]
     private static partial Regex InvalidTags();
+
+    [GeneratedRegex(@"<(?:input|select|textarea)\b[^>]*\baria-describedby=""[^""]*""[^>]*>")]
+    private static partial Regex DescribedTags();
 
     [GeneratedRegex(@"\baria-describedby=""([^""]*)""")]
     private static partial Regex DescribedBy();

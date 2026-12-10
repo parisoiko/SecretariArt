@@ -123,7 +123,7 @@ public class MemberMakeAdminPageTests(SecretariArtFactory factory)
             Assert.Matches(@"<span[^>]*>Aris</span> is already an admin here\.", WebUtility.HtmlDecode(await eleni.GetStringAsync(page)));
 
             // Who made them an admin, and when (school time): "you" for Eleni, her name for Aris.
-            string on = DateTime.UtcNow.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+            string on = factory.UtcNow.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
             Assert.Equal(EleniId, factory.Query(db => db.Memberships.Single(m => m.UserId == userId && m.OrganizationId == Athens && m.Role == MembershipRole.Admin).DecidedById));
             Assert.Matches($@"Aris Tester</span>.*?Made admin by you on {on}", Regex.Replace(members, @"\s+", " "));
             string arisView = Regex.Replace(WebUtility.HtmlDecode(await aris.GetStringAsync($"/admin/{Athens}/members")), @"\s+", " ");

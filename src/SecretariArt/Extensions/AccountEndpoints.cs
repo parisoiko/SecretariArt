@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using SecretariArt.Models;
+using SecretariArt.Services;
 
 namespace SecretariArt.Extensions;
 
@@ -22,5 +23,10 @@ public static class AccountEndpoints
         // The MVC page posted its password form to this address, so a refused change left it in the address bar (QA, A2).
         // Both forms now post to /account/profile; an old link or bookmark still lands on the page.
         app.MapGet("/account/profile/password", () => Results.LocalRedirect("/account/profile"));
+
+        // The emails' "Email settings" link (QA E3). Signed out, the fallback policy sends the person to sign in with
+        // ReturnUrl=/account/emails (a fragment never reaches the server, so it can't go in the ReturnUrl); signed in,
+        // this lands on My account's Emails section, the fragment added here.
+        app.MapGet(EmailLinks.SettingsPath, () => Results.LocalRedirect(EmailLinks.SettingsSection));
     }
 }

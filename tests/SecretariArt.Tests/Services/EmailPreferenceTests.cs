@@ -264,7 +264,7 @@ public sealed class EmailPreferenceTests : IDisposable
         string token = TokenIn(optional);
         string page = $"{TestEmail.PublicUrl}/emails/turn-off?token={Uri.EscapeDataString(token)}";
         string oneClick = $"{TestEmail.PublicUrl}/emails/turn-off/one-click?token={Uri.EscapeDataString(token)}";
-        Assert.Contains($"\nTurn off emails about class changes: {page}\nEmail settings: {TestEmail.PublicUrl}/account/profile#emails\n", optional.Body);
+        Assert.Contains($"\nTurn off emails about class changes: {page}\nEmail settings: {TestEmail.PublicUrl}/account/emails\n", optional.Body);
         Assert.Contains($"href=\"{page.Replace("&", "&amp;")}\"", optional.HtmlBody);
         Assert.Contains(">Turn off emails about class changes</a>", optional.HtmlBody);
         Assert.Equal(new Dictionary<string, string>
@@ -275,7 +275,7 @@ public sealed class EmailPreferenceTests : IDisposable
 
         Assert.Empty(Headers(compulsory));
         Assert.DoesNotContain("turn-off", compulsory.Body + compulsory.HtmlBody);
-        Assert.Contains($"\nManage your email settings: {TestEmail.PublicUrl}/account/profile#emails\n", compulsory.Body);
+        Assert.Contains($"\nManage your email settings: {TestEmail.PublicUrl}/account/emails\n", compulsory.Body);
         Assert.Contains(">Manage your email settings</a>", compulsory.HtmlBody);
 
         // The headers reach the message the worker sends.

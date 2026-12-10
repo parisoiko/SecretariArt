@@ -363,7 +363,7 @@ public class EmailOutboxSender(
             .Select(o => o.Name).SingleAsync(cancellationToken);
         EmailContent about = EmailDigest.Deserialize(email.Content) ?? new EmailContent
         {
-            Subject = school, Greeting = "Hello,", Why = $"You get this email because of your account at {school}.", School = school,
+            Subject = school, Greeting = "Hello,", Why = $"You get this email because of your account at {school}.", School = school, FromSchool = true,
         };
         string? site = settings.Value.PublicUrl is { Length: > 0 } configured ? configured : EmailDigest.SiteOf(about);
         EmailContent overflow = EmailDigest.Overflow(about, school, site);

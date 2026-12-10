@@ -101,10 +101,12 @@ public static class EmailDigest
 
     // The site's address an email's own links were built with (its settings link), when the worker has no
     // Email:PublicUrl (Development, where links come from the request that made the change).
+    // (Content queued before QA E3 links to the section itself.)
     public static string? SiteOf(EmailContent content) =>
-        content.SettingsUrl is { } settings && settings.EndsWith(EmailLinks.SettingsPath, StringComparison.Ordinal)
-            ? settings[..^EmailLinks.SettingsPath.Length]
-            : null;
+        content.SettingsUrl is not { } settings ? null
+        : settings.EndsWith(EmailLinks.SettingsPath, StringComparison.Ordinal) ? settings[..^EmailLinks.SettingsPath.Length]
+        : settings.EndsWith(EmailLinks.SettingsSection, StringComparison.Ordinal) ? settings[..^EmailLinks.SettingsSection.Length]
+        : null;
 
     private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpper(text[0]) + text[1..];
 }

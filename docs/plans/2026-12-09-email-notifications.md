@@ -1,4 +1,7 @@
-# Email notifications (9 Dec 2026, owner's answers in)
+# Email notifications (9 Dec 2026, owner's answers in; done 11 Dec 2026)
+
+**Status: done.** All ten steps are in, and the QA run's findings (E1–E4) are fixed and retested. The decisions taken
+overnight for the owner to confirm are listed in `docs/BACKLOG.md` ("Decided / done").
 
 The owner answered Q1–Q6 on 9 Dec, choosing A each time; see "Decisions" at the end. The steps below follow them.
 
@@ -210,7 +213,10 @@ diff.
    the response time would reveal which addresses have accounts, undoing this step's privacy gain. A lost message
    on restart is acceptable: the person asks for the link again. Tests: the page answers before the sender runs
    (a deliberately slow sender), and the queue sends the message afterwards.
-10. **QA run and docs.** QA probes below; README (deploying with SMTP, the domain set-up), NOTES (outbox, why SMTP,
+10. **QA run and docs.** (Done 11 Dec; QA run `qa/reports/2026-12-11-run.md`, rounds 44–48: E1 a Reject on a request
+    already handled gave a bare 400, now "already handled"; E2 organisation request emails end "Sent by SecretariArt.";
+    E3 the "Email settings" link is `/account/emails`, which survives sign-in; E4 a dangling `aria-describedby`; all
+    four fixed in the Email retest.) QA probes below; README (deploying with SMTP, the domain set-up), NOTES (outbox, why SMTP,
     privacy of one-school emails), CLAUDE.md (call `Add` with a kind; the outbox rule replaces "send after commit"),
     TESTER rounds, BACKLOG.
 

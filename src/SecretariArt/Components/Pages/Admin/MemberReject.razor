@@ -14,7 +14,21 @@
     the MVC page, it sits in the admin layout, with the sidebar, like the rest of the organisation's administration.
 *@
 
-@if (request != null)
+@if (!Loaded)
+{
+    return;
+}
+@if (request == null)
+{
+    @* QA E1: a Reject pressed on a page opened before the request was handled (in another tab, or by another admin).
+       Blazor only takes a post for a form it renders, so the form is here, empty, and the service says why nothing
+       happens ("This request has already been handled."). On a GET the page went back to Members instead. *@
+    if (HttpMethods.IsPost(HttpContext.Request.Method))
+    {
+        <form method="post" @formname="reject" @onsubmit="RejectHandledAsync"><AntiforgeryToken /></form>
+    }
+}
+else
 {
     string heading = $"Reject {request.User!.FullName}'s request";
     string details = $"{request.User.FullName} ({request.User.Email}) asked to join as a {request.Role.LowerName()}. " +
@@ -37,7 +51,7 @@
     protected override async Task LoadAsync()
     {
         request = await Memberships.FindPendingAsync(OrganizationId, MembershipId);
-        if (request == null)
+        if (request == null && !HttpMethods.IsPost(HttpContext.Request.Method))
         {
             Flash.Problem(HttpContext, "We couldn't find that request, or it has already been handled.");
             Navigation.NavigateTo(MembersUrl);
@@ -56,5 +70,13 @@
             Navigation.NavigateTo(MembersUrl);
         }
         return result;
+    }
+
+    // The post for a request that is no longer waiting: no reason to check, the service refuses it first.
+    private async Task RejectHandledAsync()
+    {
+        string me = (await AuthenticationState).User.UserId()!;
+        Flash.Report(HttpContext, await Memberships.RejectAsync(OrganizationId, MembershipId, "", me));
+        Navigation.NavigateTo(MembersUrl);
     }
 }

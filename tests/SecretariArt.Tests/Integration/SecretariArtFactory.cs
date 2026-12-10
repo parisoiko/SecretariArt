@@ -111,6 +111,10 @@ public class SecretariArtFactory : WebApplicationFactory<Program>
         return $"/account/confirm-email?userId={Uri.EscapeDataString(user.Id)}&code={PasswordResetService.EncodeCode(token)}";
     }
 
+    // "Now" as the app sees it (its TimeProvider): a test that compares with times the app stamps reads this, not
+    // DateTime.UtcNow, so it holds with a factory that moves the clock.
+    public DateTime UtcNow => Services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
+
     public T Query<T>(Func<SecretariArtDbContext, T> query)
     {
         using IServiceScope scope = Services.CreateScope();

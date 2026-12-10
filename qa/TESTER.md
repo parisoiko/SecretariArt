@@ -826,8 +826,9 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
       changes · Email settings" (or "…about payments received"), as links in the `.html` and as addresses in the text
       part. One that can't (new charge, removal, made admin) has only "Manage your email settings". In the `.eml`
       headers, the optional ones carry `List-Unsubscribe: <http://localhost:5200/emails/turn-off/one-click?token=…>` and
-      `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; the compulsory ones carry neither. "Email settings" opens My
-      account at the Emails section (after signing in, if you weren't). An email with no footer links at all: note it,
+      `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; the compulsory ones carry neither. "Email settings"
+      (`http://localhost:5200/account/emails`) opens My account at the Emails section, after signing in if you weren't
+      (since E3; older emails link to `/account/profile#emails`, which still opens My account). An email with no footer links at all: note it,
       with what made it (the QA app sets `Email:PublicUrl` to http://localhost:5200, so every email should have them).
     - **The turn-off link, signed out.** Sign out. Paste a "Turn off emails about class changes" address from an `.eml`
       into the address bar: "Turn off emails about class changes?", a sentence on when they come, "You'll stop getting
@@ -1133,7 +1134,10 @@ was confirmed fixed in round 38. Round 38's W1–W5 were fixed and retested on 4
 said "Enter a whole number.") was confirmed fixed on 8 Dec. The B6 run (`qa/reports/2026-12-08-run.md`) found R1 (a
 removed student's payments page offered Change enrolments, a 404, and the Discounts form) and R2 (your own remove page
 said "they" under Teacher and in the intro); both were fixed after the run: retest them with round 39's student step
-and round 43's "Yourself" step.
+and round 43's "Yourself" step. The email notifications run (`qa/reports/2026-12-11-run.md`) found E1–E4 (a Reject
+on a request already handled gave a bare 400; organisation request emails said "Sent by SecretariArt for {Org}"; the
+"Email settings" link lost the Emails section through sign-in; a dangling `aria-describedby` on My account's email
+boxes); all four were fixed and confirmed in that report's "Email retest".
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
@@ -1209,7 +1213,12 @@ are fixed (see "Retesting"). Gaps that run left: billing at removal for a class 
 turned down…" as the rejecting admin, the crafted approve and the rate limit; cover them when you can, but don't add new
 rounds for B6.
 
-Email notifications (`docs/plans/2026-12-09-email-notifications.md`) is in progress. Step 1 (real delivery by SMTP)
+Email notifications (`docs/plans/2026-12-09-email-notifications.md`) is done: rounds 44–48 ran on 10 Dec
+(`qa/reports/2026-12-11-run.md`), and E1–E4 are fixed and retested (see "Retesting"). Gaps that run left: the rate
+limits (it ran without `-RealRateLimits`), the overdue notice (it needs a night), the 22:00–08:00 wait for payment
+emails, the expired confirmation link (24 hours) and signing other browsers out after a reset; cover them when you
+can, but don't add new rounds for this milestone. The notes below still apply to every round that sends email.
+Step 1 (real delivery by SMTP)
 changes nothing you can see: the QA app still saves `.eml` files (`Email:Delivery` = Pickup). They are now full MIME
 messages (a `Message-Id` and `MIME-Version` line; a subject with Greek letters is encoded as `=?utf-8?…?=`), but the
 body stays plain readable text, so rounds 25 and 39–43 read them as before. Step 2 (the outbox) changes one thing:
@@ -1224,7 +1233,8 @@ reads as before, so rounds 25 and 39–43 work unchanged. Whenever a round produ
 open it in the browser by its `file:///` address (the one exception to "only localhost:5200"; if the browser refuses
 it, read it with the Read tool and judge from the markup) and check:
 - **Same words in both parts:** greeting, sentences, the footer's two lines ("You get this email because you were a
-  {role} at {A}." / "Sent by SecretariArt for {A}."; the reset email has no school). The text part has the address
+  {role} at {A}." / "Sent by SecretariArt for {A}."; the reset email and organisation request outcomes have no
+  school: "Sent by SecretariArt."). The text part has the address
   where the HTML has a button.
 - **The button and the address under it:** the button's words ("Choose a new password", "Open My payments") and,
   under it, "Or open this address:" with the full link, which starts with the QA app's address. Both go to the same
@@ -1280,6 +1290,6 @@ admins and the old address: count those `.eml` files too.
 Step 9 (email confirmation) is round 48. From then on, in **every** round, a new account confirms its address
 through the `.eml` link, with its password, before it can sign in (see "Identities"), and Register answers "Check your
 email" even for an address that already has an account. Accounts from before step 9 were marked confirmed.
-Step 10 (the milestone's QA run and docs) comes next.
+Step 10 (the milestone's QA run and docs) is done: rounds 44–48 above.
 
 If you find a link to something unfinished, note it in the report.

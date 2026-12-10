@@ -255,13 +255,13 @@ set `Email__Delivery=Smtp`, `Email__From=no-reply@secretariart.local`, `Email__S
 
 ## Status
 
-Built in eight milestones: accounts and organisations · administration · schedules by hand · payments · automatic
+Built in nine milestones: accounts and organisations · administration · schedules by hand · payments · automatic
 timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation) · a
 new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run ·
-plain messages (a refusal shows under the field that can fix it, in our own words). Then removing a member who has
-left, with several admins per school. In progress: email notifications (real delivery, notifications by email and
-email settings with one-click unsubscribe, grouping, night-time waiting, a daily limit, request outcomes and the
-overdue notice, the school as sender and email confirmation are in; the milestone's QA run is next).
+plain messages (a refusal shows under the field that can fix it, in our own words) · email notifications (real
+delivery by SMTP, notifications by email with settings and one-click unsubscribe, grouping, night-time waiting and a
+daily limit, request outcomes and the overdue notice, the school as sender, and email confirmation before sign-in),
+checked by its own QA run. Along the way: removing a member who has left, with several admins per school.
 Ideas for later: online payments, calendar export (iCal), a full membership history, and Greek alongside English.
 
 ## Licence

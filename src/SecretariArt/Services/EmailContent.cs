@@ -18,10 +18,10 @@ namespace SecretariArt.Services;
 //   If you didn't ask for this, …                 After
 //   --
 //   You get this email because …                  Why
-//   Sent by SecretariArt for Athens Drama School. School (who sent it)
+//   Sent by SecretariArt for Athens Drama School. School (who sent it; a school's own emails only)
 //   Replies to this email go to the office at …   RepliesText (a school's own emails, step 8)
 //   Turn off emails about class changes: https://…  TurnOff (only the kinds that can be turned off)
-//   Email settings: https://…/account/profile#emails SettingsUrl
+//   Email settings: https://…/account/emails       SettingsUrl
 //
 // Every value is text, never markup: names a school or person typed go in as they are and the layout encodes them.
 public record EmailContent
@@ -67,7 +67,9 @@ public record EmailContent
     public string? SettingsUrl { get; init; }
     public EmailTurnOff? TurnOff { get; init; }
 
-    public string SentBy => School == null ? "Sent by SecretariArt." : $"Sent by SecretariArt for {School}.";
+    // "for {School}" only on a school's own emails: the platform's decisions about an organisation request come from
+    // SecretariArt itself (a turned-down organisation never existed on the site), like the account emails.
+    public string SentBy => !FromSchool || School == null ? "Sent by SecretariArt." : $"Sent by SecretariArt for {School}.";
 
     // "Turn off emails about class changes" (the footer's link, both parts).
     public string? TurnOffText => TurnOff == null ? null : $"Turn off emails about {TurnOff.Topic}";

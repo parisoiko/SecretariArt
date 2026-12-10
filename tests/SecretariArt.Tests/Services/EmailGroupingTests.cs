@@ -264,7 +264,7 @@ public sealed class EmailGroupingTests : IDisposable
         Assert.Contains("Acting I (group A) moved from Wednesday 19:00–20:00 in Main stage to Thursday 19:00–20:00 in Main stage.", email.Body);
         Assert.Contains("You won't be billed for it.", email.Body);
         Assert.DoesNotContain("Turn off emails about", email.Body);
-        Assert.Contains($"Manage your email settings: {TestEmail.PublicUrl}/account/profile#emails", email.Body);
+        Assert.Contains($"Manage your email settings: {TestEmail.PublicUrl}/account/emails", email.Body);
         Assert.Null(email.Headers);
     }
 

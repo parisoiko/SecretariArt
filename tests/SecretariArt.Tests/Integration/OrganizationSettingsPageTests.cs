@@ -60,15 +60,16 @@ public class OrganizationSettingsPageTests(SecretariArtFactory factory)
             Assert.Contains("value=\"office@athensdrama.test\"", after);
             Assert.Equal("office@athensdrama.test", Stored(Athens));
 
-            // The next email to Giorgos from Athens replies to the office; one to Dimitra from Patras doesn't.
+            // The next email to Giorgos from Athens replies to the office; one to Dimitra from Patras doesn't. A kind that
+            // leaves at once (payment emails made at night wait until 08:00, so the test would depend on the hour).
             factory.Emails.Clear();
             using (IServiceScope scope = factory.Services.CreateScope())
             {
                 var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
                 var db = scope.ServiceProvider.GetRequiredService<SecretariArt.Data.SecretariArtDbContext>();
                 string giorgos = db.Users.Single(u => u.Email == Giorgos).Id, dimitra = db.Users.Single(u => u.Email == Dimitra).Id;
-                await notifications.AddAsync([giorgos], Athens, NotificationKind.PaymentReceived, "Athens Drama School: payment received.", "/payments");
-                await notifications.AddAsync([dimitra], Patras, NotificationKind.PaymentReceived, "Patras Dance Studio: payment received.", "/payments");
+                await notifications.AddAsync([giorgos], Athens, NotificationKind.JoinApproved, "Athens Drama School: your request to join was approved.", "/");
+                await notifications.AddAsync([dimitra], Patras, NotificationKind.JoinApproved, "Patras Dance Studio: your request to join was approved.", "/");
                 await db.SaveChangesAsync();
             }
             await factory.SendQueuedEmailsAsync();

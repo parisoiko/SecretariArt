@@ -126,7 +126,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   waiting: `Skipped`. Sender: `NotificationService` sets `FromSchool` + the school's `OfficeEmail` on every
   notification email ("{School} via SecretariArt", `EmailMime.SchoolSender`; Reply-To the office email, else the footer
   says replies aren't read); `FromPlatform` kinds (organisation request outcomes) and account emails are plain
-  "SecretariArt", no Reply-To. The office email is set on the admin Settings page (`SaveOfficeEmailAsync`: other
+  "SecretariArt", no Reply-To, footer "Sent by SecretariArt." (no "for {School}"). The office email is set on the admin Settings page (`SaveOfficeEmailAsync`: other
   admins get `OfficeEmailChanged`, the old address a note). Account emails (password reset) go straight to `IEmailSender`; a
   failed send never undoes the save. Never log an address, subject or body. Show emails with `<EmailText Value="…" />` (wraps at "@" and ".").
 - Forms (static SSR): `EditForm` + `[SupplyParameterFromForm]` with a `FormName`, several per page by name; buttons of
@@ -186,7 +186,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 4 payments (prices, check-ins, discounts, charges, books; done) · 5 automatic generation with Google OR-Tools CP-SAT
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
-done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done). Next: see `docs/BACKLOG.md`.
+done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

@@ -238,6 +238,10 @@ public sealed class SchoolSenderTests : IDisposable
         Assert.Null(email.ReplyTo);
         Assert.DoesNotContain("Replies to this email", email.Body);
         Assert.Equal("SecretariArt", RoundTrip(email).From.Mailboxes.Single().Name);
+        // QA E2: the footer names no school either (a turned-down one never existed on the site).
+        Assert.Contains("\nSent by SecretariArt.\n", email.Body);
+        Assert.DoesNotContain("Sent by SecretariArt for", email.Body);
+        Assert.DoesNotContain("Sent by SecretariArt for", email.HtmlBody);
     }
 
     // A password reset (an account email) is as before: the configured sender, no Reply-To, no reply line.

@@ -38,6 +38,13 @@ public class EmailSettingsPageTests(SecretariArtFactory factory)
     private static bool IsTicked(string html, NotificationKind kind) =>
         System.Text.RegularExpressions.Regex.IsMatch(html, $"""<input[^>]*id="email-{kind}"[^>]*checked""");
 
+    // A redirect's address without the site ("/account/emails"), absolute or not.
+    private static string PathAndQuery(Uri location)
+    {
+        string url = location.IsAbsoluteUri ? location.PathAndQuery : location.OriginalString;
+        return url.StartsWith('/') ? url : "/" + url;
+    }
+
     // ---- My account ----
 
     [Fact]
@@ -64,6 +71,45 @@ public class EmailSettingsPageTests(SecretariArtFactory factory)
         Assert.True(IsTicked(after, NotificationKind.PaymentReceived));
         Assert.False(IsTicked(after, NotificationKind.ClassChanged));
         Assert.Equal([NotificationKind.ClassChanged, NotificationKind.CheckInCancelled, NotificationKind.ChargeWaived], TurnedOff(userId));
+    }
+
+    // QA E3: the emails' settings link has no fragment, so it survives sign-in: signed out, it asks you to sign in and
+    // comes back to itself, which then opens My account at the Emails section.
+    [Fact]
+    public async Task TheSettingsLink_SignedOut_SignsIn_ThenOpensTheEmailsSection()
+    {
+        Assert.Equal("/account/emails", EmailLinks.SettingsPath);
+        HttpClient browser = factory.CreateBrowser(followRedirects: false);
+
+        HttpResponseMessage signedOut = await browser.GetAsync(EmailLinks.SettingsPath);
+        Assert.Equal(HttpStatusCode.Redirect, signedOut.StatusCode);
+        string login = PathAndQuery(signedOut.Headers.Location!);
+        Assert.Equal("/account/login?ReturnUrl=%2Faccount%2Femails", login);
+
+        HttpResponseMessage signedIn = await browser.SubmitFormAsync(login, login,
+            new() { ["Input.Email"] = "giorgos@demo.secretariart.app", ["Input.Password"] = Data.DbInitializer.DemoPassword });
+        Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
+        Assert.Equal(EmailLinks.SettingsPath, PathAndQuery(signedIn.Headers.Location!));
+
+        HttpResponseMessage settings = await browser.GetAsync(EmailLinks.SettingsPath);
+        Assert.Equal(HttpStatusCode.Redirect, settings.StatusCode);
+        Assert.Equal("/account/profile#emails", settings.Headers.Location!.OriginalString);
+
+        // Emails sent before the fix link to the section itself: still My account, with the Emails form.
+        HttpResponseMessage old = await browser.GetAsync("/account/profile");
+        Assert.Equal(HttpStatusCode.OK, old.StatusCode);
+        Assert.Contains("id=\"emails\"", await old.Content.ReadAsStringAsync());
+    }
+
+    // QA E4: before any save, each box's aria-describedby names only what is on the page (the empty message too).
+    [Fact]
+    public async Task MyAccount_TheBoxesNameOnlyWhatIsOnThePage()
+    {
+        (HttpClient browser, _) = await NewPersonAsync("Rena");
+        string page = await browser.GetStringAsync(Profile);
+
+        Assert.Contains("aria-describedby=\"Emails_Receive-error email-ClassChanged-hint\"", page);
+        AssertDescribedByOnPage(page);
     }
 
     [Fact]

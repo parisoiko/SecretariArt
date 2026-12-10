@@ -1,70 +1,18 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 10 Dec 2026 (email notifications steps 1–9 done).
+records them. Updated 11 Dec 2026 (email notifications done).
 
 ## Now
-- **Milestone: email notifications.** Before it, only two things were emailed: a password reset and "you were removed"
-  (B6), and both were only saved as `.eml` files. Reminders that a fee is due and "your class moved" sat under the
-  bell, which people only see when they sign in. A school's families and teachers live in their inbox, so the office
-  ends up phoning or messaging them anyway. This milestone delivers email for real (SMTP), sends the app's
-  notifications by email too (through an outbox with retries), and adds email settings, the school as sender, email
-  confirmation and an overdue notice. Source: owner (4 Dec).
-  - Design: `docs/plans/2026-12-09-email-notifications.md` (10 steps). Done: step 1 (real delivery by SMTP), step 2
-    (outbox and worker; owner, 10 Dec: an email's text is cleared after 30 days), step 3 (the email layout; owner,
-    10 Dec: the full address under every button, a two-line footer, the look as built), step 4 (a kind on every
-    notification, and emails for them; owner, 10 Dec: a 60-a-minute limit on admin actions that notify people until
-    step 6's daily cap, cancelled check-ins grouped into one notice per student and school, unconfirmed addresses
-    still emailed until step 9), step 5 (email settings and unsubscribe: one list per person for all their schools,
-    class emails and receipts can be turned off, a link in each optional email and one-click unsubscribe; turn-off
-    links don't expire and keep working after an email change, accepted), step 6 (grouping, quiet hours and the daily
-    cap: class emails for one person and school within `Email:GroupMinutes`, 10 by default, go as one; payment emails
-    made 22:00–08:00 wait for 08:00; 20 emails a day per person and school, then one "more news under the bell";
-    two app instances may go one over the cap, accepted). **Decision taken overnight for the owner to confirm:**
-    leaving a school and becoming an admin don't count towards the cap and are never held back by it (the security
-    auditor's advice: they warn of a takeover and are rare); payment emails stay capped. Step 7 (the missing notices:
-    a join or organisation request approved or turned down, with the reason, bell and email; one overdue notice the
-    morning after a fee's due date, from 08:00, for a week at most; a decision is claimed so two admins deciding at once
-    tell the person once; approving and turning down count under the member-changes rate limit; approvals go past
-    the daily limit, turn-downs count under it, as they carry an admin's own words; the migration marks fees already
-    overdue as told, so deployment day sends none). **Defaults taken overnight for the owner to confirm:** former
-    students still owing get the overdue email too (their bell says when they left); a due date moved to a later date
-    earns one new overdue notice (one moved into the past, or a charge added already overdue, gets none); a turned-down
-    email gives the reason but not when they can ask again; the decision emails link to Home (someone turned down has
-    no school page). Step 8 (the school as sender, owner's Q4: a school's emails come from "{School} via
-    SecretariArt" at the one platform address, the name cut at 40 characters; replies go to an optional office email
-    its admins set on the new Settings page, otherwise the footer says replies aren't read; organisation request
-    outcomes and account emails come from plain "SecretariArt"; emails already queued keep the address they were
-    queued with; names with invisible characters are refused when requested). **Defaults taken overnight for the
-    owner to confirm (following the security auditor):** changing the office email tells the school's other admins
-    (bell and email, can't be turned off, past the daily limit) and sends the old address a short note; names that
-    could pass for a website or for SecretariArt are flagged on the platform approval page, not refused.
-    Step 9 (email confirmation, owner's Q5 A): nobody signs in before confirming their address; Register always
-    answers "Check your email" (a taken address gets an email instead: "you already have an account", or a "choose a
-    password" link if it was never confirmed); the confirm page acts only on its button and asks for the account's
-    password, so a stranger who registered your address first can't have you confirm it for them; a password reset
-    confirms too; account emails leave after the page answers, one of each kind per address every 5 minutes; only
-    confirmed addresses get notification emails; existing accounts were marked confirmed.
-    **Question for the owner:** Sign in's lockout message ("Too many failed attempts…") still tells anyone who tries
-    five wrong passwords that the address has an account (kept by the owner on 3 Dec). Keep it as it is, or revisit it
-    now that real emails could tell the account's owner instead?
-    **Next: step 10 (QA run and docs for the milestone).**
-    Technical defaults (SMTP via MailKit, outbox, `.eml` pickup kept for dev/tests/QA, plain text + HTML,
-    preferences per person) are in the plan.
-  - Owner's decisions (9 Dec, Q1–Q6 all A): email everything about yourself, bell-only for notices about others;
-    sent at once, class changes within ~10 minutes grouped per person and school; class emails and receipts can be
-    turned off, payment reminders, overdue notices, charges and account/membership emails can't; from "<School> via
-    SecretariArt" with Reply-To an optional office email; email confirmed before sign-in, Register answers the same
-    either way; one overdue email the morning after the due date.
-  - Gaps found while designing: nobody is told their join request was approved or turned down, nor an organisation
-    request's outcome; nothing is sent once a fee is overdue (Eleftheria's case). Covered in step 7 (done).
+- Nothing in progress. The next milestone is the owner's choice (see Next).
 
 ## Next
-- Nothing queued. Pick from Later once email notifications is done.
+- Not chosen yet: the product-planner and the owner pick from Later, and from the questions email notifications left
+  open (under "Decided / done").
 
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
-- ~~Real email delivery~~: moved to Next as the email notifications milestone (owner, 4 Dec).
+- ~~Real email delivery~~: done as the email notifications milestone (owner, 4 Dec; done 11 Dec).
 - **Membership history**: every removal and re-join listed for a person, rather than only who is removed now. Today
   each role is one row that a re-join re-opens, so Members' Removed list shows the latest state, not a log. Source:
   QA 8 Dec (B6 probes), owner's decision.
@@ -76,6 +24,42 @@ records them. Updated 10 Dec 2026 (email notifications steps 1–9 done).
   messages in one wording; that makes a later translation easier, but isn't its aim.)
 
 ## Decided / done
+- **Email notifications: done 11 Dec 2026.** Before it, only a password reset and "you were removed" were emailed,
+  and both were only saved as files; everything else sat under the bell, which people only see when they sign in.
+  Ten steps: real delivery by SMTP, an outbox with retries, one email layout (HTML and plain text), an email for every
+  notice about yourself, email settings with one-click unsubscribe, grouping with night-time waiting and a daily
+  limit of 20 per person and school, the missing notices (requests decided, the overdue notice), the school as
+  sender (with an office email for replies), email confirmation before sign-in, then QA and docs. QA run
+  `qa/reports/2026-12-11-run.md` (rounds 44–48): E1 (Reject on a request already handled gave a bare 400), E2
+  (organisation request emails said "Sent by SecretariArt for {Org}"), E3 (the "Email settings" link lost its place
+  through sign-in) and E4 (a dangling `aria-describedby`), all fixed and retested. Owner's decisions: Q1–Q6 all A
+  (9 Dec); an email's text cleared after 30 days, the full address under every button, a two-line footer, the look
+  as built, a 60-a-minute limit on admin actions that notify people, and one cancelled-check-ins notice per student
+  and school for each action (10 Dec). Design: `docs/plans/2026-12-09-email-notifications.md`. Source: owner (4 Dec).
+  - **Decided overnight (10–11 Dec) on the owner's behalf, for the owner to confirm:**
+    - Leaving a school and becoming an admin (and also an approved request and a changed office email) are never
+      held back by the daily limit and don't count towards it: they're rare and can warn of a takeover. Payment
+      emails and turned-down requests do count.
+    - Class changes, changes to the groups you teach and cancelled check-ins are grouped into one email (within
+      `Email:GroupMinutes`, 10 minutes).
+    - A waived charge's email can be turned off; a removed payment's is always sent.
+    - Email settings are one box per kind of email, in one list per person for all their schools.
+    - Turn-off links never expire, and keep working after an email change.
+    - Former students who still owe get the overdue email too (their bell says when they left).
+    - A due date moved to a later date earns one new overdue notice (one moved into the past gets none).
+    - A turned-down email gives the admin's reason, not when they may ask again.
+    - The decision emails link to Home (someone turned down has no school page).
+    - Changing the office email tells the school's other admins (bell and email) and sends the old address a note.
+    - Names that could pass for a website or for SecretariArt are flagged on the platform approval page, not refused.
+    - A password reset confirms the address, signs the person in and lands on My account with "Check your name and
+      phone number" (they may have been typed by a stranger who started the account).
+  - **Open questions for the owner:**
+    - Sign in's lockout message ("Too many failed attempts…") still tells anyone who tries five wrong passwords that
+      the address has an account (kept on 3 Dec). Keep it, or revisit it now that a real email could tell the
+      account's owner instead?
+    - Never-confirmed accounts stay for good (see Later): remove them after some days, perhaps after a reminder?
+    - Turned-down requests count under the 20-a-day limit, which caps how many of an admin's own words a person can
+      be sent. Is that enough, or should turn-downs have a tighter limit of their own?
 - **B6 (remove a member): done 8 Dec 2026.** Eight steps: the Removed status and a student's side, a teacher's side,
   the remove page, the bell and email, coming back through the invite code, make admin, removing an admin (never the
   last), then QA and docs. QA run `qa/reports/2026-12-08-run.md` (rounds 39–43): R1 (a removed student's payments page

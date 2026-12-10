@@ -42,6 +42,7 @@ had moved (step 16), and MVC was removed in step 17.
 22d. [Release checks](#22d-release-checks)
 22e. [The final QA run](#22e-the-final-qa-run)
 23. [After milestone 7: a component rendered to a string (the email layout)](#23-after-milestone-7-a-component-rendered-to-a-string-the-email-layout)
+24. [After milestone 7: which form was posted (email settings)](#24-after-milestone-7-which-form-was-posted-email-settings)
 
 ---
 
@@ -2004,6 +2005,35 @@ Step 22e's whitespace rule showed up twice in `Members/PeopleTable.razor` (in `S
 
 **The rule:** spacing between two pieces of markup comes from CSS, and spacing inside a sentence comes from C#
 strings. Neither should depend on line breaks in the `.razor` file.
+
+### Found later: the Reject pages, and an address that loses its `#` (email notifications)
+The email notifications QA run (`qa/reports/2026-12-11-run.md`) found B6's rule 1 a third time, and one trap that
+isn't Blazor's but sits right next to it.
+
+**1. The Reject pages hid their form once the request was handled (E1).** Eleni opens Reject for Katerina's request
+and types a reason; meanwhile another admin approves Katerina. Eleni presses Reject: the page no longer draws its
+form (there's no waiting request), so Blazor found no form named `reject` and answered a bare 400. Now, on a post
+only, `Components/Pages/Admin/MemberReject.razor:26` draws the same form, empty:
+```razor
+<form method="post" @formname="reject" @onsubmit="RejectHandledAsync"><AntiforgeryToken /></form>
+```
+Its handler asks the service anyway, which says "This request has already been handled.", and the page goes back to
+Members. `Platform/PlatformReject.razor:24` does the same for organisation requests. One more detail: `LoadAsync` used to go
+back to Members whenever the request was gone; now it does so only on a GET (line 54), because on a post the page
+must stay long enough to render that form.
+
+**2. A `#fragment` doesn't survive sign-in (E3).** The emails' "Email settings" link was `/account/profile#emails`.
+The part after `#` stays in the browser: the server never sees it. So for someone signed out, the fallback policy
+sent them to sign in with `ReturnUrl=/account/profile`, and they landed at the top of My account. The link is now a
+real address, `/account/emails` (`Services/EmailPreferenceService.cs:178`), and a one-line endpoint sends it on to
+the section after sign-in (`Extensions/AccountEndpoints.cs:30`):
+```csharp
+app.MapGet(EmailLinks.SettingsPath, () => Results.LocalRedirect(EmailLinks.SettingsSection));
+```
+MVC had the same limit (a fragment never reaches any server); there it would have been a small controller action.
+
+**The rule:** an address you send out (in an email, a QR code, a letter) should work whole without a `#`, because
+it may pass through sign-in first.
 
 ### Where to go next
 - **Closing the milestone (done).** 22d: release checks (production mode locally: `/health`, the headers, WebAssembly

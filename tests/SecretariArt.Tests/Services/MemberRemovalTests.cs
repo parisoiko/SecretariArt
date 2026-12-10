@@ -208,7 +208,7 @@ public sealed class MemberRemovalTests : IDisposable
                      $"\nWhat you still owe there is on My payments:\n{TestEmail.PublicUrl}/payments\n" +
                      "\n-- \nYou get this email because you were a student at Atelier.\nSent by SecretariArt for Atelier.\n" +
                      "Replies to this email aren't read: please contact Atelier directly.\n" +
-                     $"Manage your email settings: {TestEmail.PublicUrl}/account/profile#emails\n", email.Body);
+                     $"Manage your email settings: {TestEmail.PublicUrl}/account/emails\n", email.Body);
         Assert.Contains($"<a href=\"{TestEmail.PublicUrl}/payments\"", email.HtmlBody);
         Assert.Single(TestEmail.Queued(_db));
         Assert.DoesNotContain("Studio", notice.Text + email.Subject + email.Body + email.HtmlBody);
