@@ -1,14 +1,23 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 11 Dec 2026 (email notifications done).
+records them. Updated 11 Dec 2026 (Greek step 1 done).
 
 ## Now
-- Nothing in progress. The next milestone is the owner's choice (see Next).
+- **Greek alongside English** (in progress; glossary agreed 11 Dec; step 1, groundwork and the switch, done 11 Dec,
+  for the owner to read in Greek on QA before it's committed; step 2 next). Most staff and families at a Greek school work and read in Greek; today every page, bell notice and email is English, so parents phone the office to
+  ask what a fee reminder means and some teachers won't use the app at all. Everyone chooses Ελληνικά or English;
+  pages, messages, notices and emails follow; dates and amounts read the Greek way; what a school typed stays as
+  typed. Eight steps: groundwork and the switch, account pages and form messages, student and teacher pages, admin
+  set-up pages, timetable and payment pages, bell notices per person, emails per person, then QA in both languages
+  and docs. Owner's decisions (11 Dec), Q1–Q7 all A: a switch on every page, saved on the account; the device's
+  language until they choose, saved at registration; emails and bell notices in each person's own language; older
+  notices stay as written; polite "εσείς", emails open "Γεια σας," with no name; role nouns avoided in sentences,
+  the general form in lists; the owner corrects the glossary before step 1, then reads each step's pages in Greek on
+  QA before it's committed. Design: `docs/plans/2026-12-11-greek.md`. Source: README idea, owner's choice (11 Dec).
 
 ## Next
-- Not chosen yet: the product-planner and the owner pick from Later, and from the questions email notifications left
-  open (under "Decided / done").
+- Not chosen yet: after Greek, the owner picks from Later.
 
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
@@ -18,10 +27,10 @@ records them. Updated 11 Dec 2026 (email notifications done).
   QA 8 Dec (B6 probes), owner's decision.
 - **Cleaning up never-confirmed accounts**: an account whose address was never confirmed stays for good, holding the
   address (its owner can still take it back with Forgot password). Removing them after some days, perhaps with a
-  reminder first, keeps mistyped and abandoned sign-ups out of the database. Source: email notifications step 9 (10 Dec).
+  reminder first, keeps mistyped and abandoned sign-ups out of the database. Source: email notifications step 9 (10 Dec);
+  kept in Later by the owner (11 Dec), not picked now.
 - **Calendar export (iCal)**: teachers and students see their classes in their phone's calendar.
-- **Greek alongside English**: most staff and families at a Greek school work in Greek. (Milestone 8 gathers our
-  messages in one wording; that makes a later translation easier, but isn't its aim.)
+- ~~Greek alongside English~~: moved to Now (owner, 11 Dec).
 
 ## Decided / done
 - **Email notifications: done 11 Dec 2026.** Before it, only a password reset and "you were removed" were emailed,
@@ -36,7 +45,7 @@ records them. Updated 11 Dec 2026 (email notifications done).
   (9 Dec); an email's text cleared after 30 days, the full address under every button, a two-line footer, the look
   as built, a 60-a-minute limit on admin actions that notify people, and one cancelled-check-ins notice per student
   and school for each action (10 Dec). Design: `docs/plans/2026-12-09-email-notifications.md`. Source: owner (4 Dec).
-  - **Decided overnight (10–11 Dec) on the owner's behalf, for the owner to confirm:**
+  - **Owner's decisions (taken overnight 10–11 Dec, confirmed by the owner as built on 11 Dec):**
     - Leaving a school and becoming an admin (and also an approved request and a changed office email) are never
       held back by the daily limit and don't count towards it: they're rare and can warn of a takeover. Payment
       emails and turned-down requests do count.
@@ -53,11 +62,10 @@ records them. Updated 11 Dec 2026 (email notifications done).
     - Names that could pass for a website or for SecretariArt are flagged on the platform approval page, not refused.
     - A password reset confirms the address, signs the person in and lands on My account with "Check your name and
       phone number" (they may have been typed by a stranger who started the account).
-  - **Open questions for the owner:**
-    - Sign in's lockout message ("Too many failed attempts…") still tells anyone who tries five wrong passwords that
-      the address has an account (kept on 3 Dec). Keep it, or revisit it now that a real email could tell the
-      account's owner instead?
-    - Never-confirmed accounts stay for good (see Later): remove them after some days, perhaps after a reminder?
+    - Sign in's lockout message ("Too many failed attempts…") stays as it is, although it tells anyone who tries
+      five wrong passwords that the address has an account (kept on 3 Dec, confirmed 11 Dec; question closed).
+    - Never-confirmed accounts stay for good for now; cleaning them up stays in Later, not picked (11 Dec).
+  - **Open question for the owner:**
     - Turned-down requests count under the 20-a-day limit, which caps how many of an admin's own words a person can
       be sent. Is that enough, or should turn-downs have a tighter limit of their own?
 - **B6 (remove a member): done 8 Dec 2026.** Eight steps: the Removed status and a student's side, a teacher's side,

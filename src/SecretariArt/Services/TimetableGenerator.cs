@@ -65,7 +65,8 @@ public static class TimetableGenerator
             // Four workers, not one per core: several schools can generate at once without starving the rest of the site.
             // Within 1% of the best possible is as good as best for a timetable, and proving the last 1% can take most of
             // the time limit on a big school (QA, G8). CP-SAT then reports the answer as optimal.
-            StringParameters = $"max_time_in_seconds:{timeLimit.TotalSeconds:0.#} num_search_workers:4 random_seed:1 relative_gap_limit:0.01",
+            // The solver reads "7.5", not a Greek request's "7,5".
+            StringParameters = FormattableString.Invariant($"max_time_in_seconds:{timeLimit.TotalSeconds:0.#} num_search_workers:4 random_seed:1 relative_gap_limit:0.01"),
         };
         // The admin left the page (or the server is stopping): stop searching rather than finish for nobody.
         using CancellationTokenRegistration stop = cancellationToken.Register(solver.StopSearch);
@@ -149,7 +150,7 @@ public static class TimetableGenerator
                 long[] starts = AllowedStarts(_rules, length);
                 var rooms = SuitableRooms(context, group);
                 string? reason = starts.Length == 0
-                    ? $"Sessions of {DisplayNames.Minutes(length)} don't fit in the teaching day ({_rules.DayStarts:HH:mm}–{_rules.DayEnds:HH:mm}, see Rules)."
+                    ? FormattableString.Invariant($"Sessions of {DisplayNames.Minutes(length)} don't fit in the teaching day ({_rules.DayStarts:HH:mm}–{_rules.DayEnds:HH:mm}, see Rules).")
                     : rooms.Count == 0 ? NoRoomReason(context, group) : null;
                 if (reason != null)
                 {

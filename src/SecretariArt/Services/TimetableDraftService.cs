@@ -92,7 +92,7 @@ public class TimetableDraftService(
 
         int missing = plan.Gaps.Sum(g => g.Missing);
         return ServiceResult.Ok(
-            $"Draft ready in {plan.Milliseconds / 1000.0:0.#} s: {DisplayNames.Plural(plan.Sessions.Count, "class", "classes")} placed" +
+            FormattableString.Invariant($"Draft ready in {plan.Milliseconds / 1000.0:0.#} s: {DisplayNames.Plural(plan.Sessions.Count, "class", "classes")} placed") +
             (missing > 0 ? $", {missing} couldn't be (see why below)." : ".") +
             " Nothing has changed yet: look it over, then use it or discard it.");
     }
@@ -219,7 +219,7 @@ public class TimetableDraftService(
             // class breaking a rule means the draft is out of date.
             if (isNew && check.Problems.Count > 0)
             {
-                outOfDate.Add($"{group.Title()} on {session.Day} {session.Starts:HH:mm}: {check.Problems[0]}");
+                outOfDate.Add(FormattableString.Invariant($"{group.Title()} on {session.Day} {session.Starts:HH:mm}: {check.Problems[0]}"));
             }
         }
 

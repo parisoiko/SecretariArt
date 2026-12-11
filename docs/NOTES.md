@@ -14,6 +14,7 @@ down. Paths are relative to `src/SecretariArt/`.
 7. [Security](#7-security)
 8. [Messages](#8-messages)
 9. [Testing](#9-testing)
+10. [Two languages](#10-two-languages)
 
 ---
 
@@ -807,3 +808,66 @@ cursor lands on it.
   error on a refused draft.
 - **Accessibility:** every page reachable from the navigation was checked with axe-core at desktop width, and for
   horizontal overflow at phone width, for four kinds of user.
+- **One culture for every test:** `TestCulture` (a module initialiser) pins every test to en-GB, so a laptop set to
+  Greek gives the same results as CI. A test that wants Greek says so (`TestCulture.In(TestCulture.Greek, …)`).
+
+## 10. Two languages
+
+Most people at a Greek school read Greek first. The Greek milestone (`docs/plans/2026-12-11-greek.md`) lets everyone
+choose Ελληνικά or English; step 1 laid the groundwork. The owner's answers (11 Dec): a switch on every page, saved on
+the account; the device's language until someone chooses; emails and bell notices in each person's own language;
+older notices stay as written; polite "εσείς"; role nouns avoided in sentences; an agreed glossary (for example
+"ώρα μαθήματος" for one weekly class, "απαλλαγή" for waiving a charge, "μόνιμη έκπτωση" for a named discount).
+
+**How a request gets its language.** In order: the culture cookie, then the browser's languages (Greek if it comes
+before English), then en-GB (`Extensions/LocalizationExtensions.cs`). Not the address: ASP.NET Core can read
+`?culture=el-GR`, but then a link Eleni shares would open in her language for Giorgos, and anyone could craft a link
+that switches someone's site. Addresses stay English in both languages, so links in old emails keep working.
+
+**The choice is the person's, kept in two places.** The switch writes a year-long cookie and, signed in,
+`ApplicationUser.Language` (`"el"`, `"en"`, or null for an account that never chose). Signing in copies the account's
+choice into the cookie (`OnSignedIn`), so Dimitra's phone and the office computer agree; an account that never chose
+leaves the browser's language alone. Registering saves the page's language on the new account, so its emails will
+follow it from the start. One edge the owner decided: someone who presses Ελληνικά on Sign in and then signs in into an
+English account means Greek. So a press while signed out also leaves a small 30-minute marker cookie
+(`.SecretariArt.LanguageChosen`, holding only "el" or "en"); at sign-in it wins and is saved on the account. Only a
+press sets it, never the browser's languages, so an old cookie can't overwrite an account's choice.
+
+**The switch** posts to `/language`: anonymous (Sign in needs it), with antiforgery, a return address only inside the
+site (`LocalUrls`), and its own limit, `ChangeLanguage` (30 a minute). It only changes the person's own setting, but
+each signed-in press writes to the database, so a script shouldn't be able to hammer it. It takes no email address,
+so it can't tell anyone whether an account exists. Saving uses `ExecuteUpdate` on the one column, so a My account form
+open in another tab still saves (the account's concurrency stamp is untouched).
+
+**Hidden until finished.** `Localization:Greek` is on in Development and QA and off in production until step 8. Off,
+there's no switch, `/language` answers 404, and neither a cookie nor a Greek browser can choose Greek. A
+half-translated site should never reach a real school.
+
+**Words in `.resx` files, by key.** One English and one Greek file per area (`Resources/SharedText.resx`,
+`SharedText.el.resx`, …), on the server and in the client project, read with `IStringLocalizer`. Keys are short English
+names (`Layout.SignOut`), never the English sentence, so fixing an English typo never loses the Greek. Rejected: C#
+classes per language. The compiler would catch a missing word, but only a developer could edit the Greek, and
+DataAnnotations, Identity and Blazor all expect `IStringLocalizer`. A test does the compiler's job instead
+(`GreekResourcesTests`: every key in both languages, none empty, the same `{0}` placeholders, both forms of every
+count, and every key the code asks for present). Greek, like English, has two forms for a count, so a counted phrase
+is two keys, `Key.One` and `Key.Other`, chosen by `T.Plural(key, n)`.
+
+**Who is the reader?** A page's thread runs in the reader's culture. But when Eleni moves a class, the notice is for
+Giorgos, and the workers have no reader at all. So `DisplayNames` dates, days and money take the culture as a
+parameter, and without one they're en-GB, never the thread's: otherwise a notice would come out in whichever language
+the admin who caused it happened to read. For the same reason, text that's stored or read by a machine (a charge's
+discount note, `ChargeKeys`, the solver's settings, demo notices) is built with `FormattableString.Invariant`, so
+"12.5%" never turns into "12,5%" because a Greek page ran the code.
+
+**School time, not server time.** Step 1 found pages using `.ToLocalTime()`, the server's time zone. A container runs
+on UTC, two or three hours behind Athens, so "sent 23:30" could show the wrong day. Every time shown now goes through
+`ToSchoolTime()` (Europe/Athens), as Members already did.
+
+**The islands.** WebAssembly has no request to read a culture from. `blazor.web.js` is loaded with
+`autostart="false"` and `site.js` starts it with `applicationCulture` read from `<html lang>`, which the server wrote
+from the request. An inline script in `App.razor` would be the usual way, but the Content Security Policy allows no
+inline scripts. The client loads Greek formatting data (`BlazorWebAssemblyLoadAllGlobalizationData`), which the
+browser doesn't get by default.
+
+**A side effect for browser scripts.** The switch's button comes before the page's own form, so a script that clicks
+"the first submit button" now presses Ελληνικά. Sign-in and crawl scripts click `main button[type=submit]`.

@@ -127,7 +127,7 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
                                     $"before the class, so if you cancel now you'll still be billed ({price}).");
         }
         return ServiceResult.Ok(settings.BillNoShows
-            ? $"You're checked in to {name}. If you can't come, cancel by {DisplayNames.ShortDate(DateOnly.FromDateTime(deadline))} {deadline:HH:mm}, or you'll be billed for it."
+            ? FormattableString.Invariant($"You're checked in to {name}. If you can't come, cancel by {DisplayNames.ShortDate(DateOnly.FromDateTime(deadline))} {deadline:HH:mm}, or you'll be billed for it.")
             : $"You're checked in to {name}. If you can't come, please cancel, so someone else can have your place.");
     }
 
@@ -361,5 +361,5 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
 
     // "Contemporary on Tuesday 2 December at 18:00".
     private static string ClassName(ClassSession session, DateOnly date) =>
-        $"{session.Group!.Course!.Name} on {DisplayNames.LongDate(date)} at {session.Starts:HH:mm}";
+        FormattableString.Invariant($"{session.Group!.Course!.Name} on {DisplayNames.LongDate(date)} at {session.Starts:HH:mm}");
 }

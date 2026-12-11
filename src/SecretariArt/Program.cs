@@ -23,6 +23,10 @@ if (!app.Environment.IsDevelopment())
 
 app.UseSecurityHeaders(app.Environment);
 
+// The request's language (cookie, then the browser's languages, then English), before the error pages: a 404 or 429
+// page is in the visitor's language too.
+app.UseSecretariArtLocalization();
+
 app.UseSecretariArtErrorPages();
 
 app.UseRouting();
@@ -53,6 +57,7 @@ app.MapEnrolmentEndpoints();
 app.MapPaymentEndpoints();
 app.MapMyScheduleEndpoints();
 app.MapEmailEndpoints();
+app.MapLanguageEndpoints();
 // The Blazor pages (Components/). Since step 17 they are the whole front end; the endpoints above answer the small
 // forms that several pages share.
 app.MapRazorComponents<SecretariArt.Components.App>()

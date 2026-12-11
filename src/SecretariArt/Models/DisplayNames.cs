@@ -1,8 +1,16 @@
+using System.Globalization;
+
 namespace SecretariArt.Models;
 
 // Human-readable names for enums shown on pages.
+// Dates, days and money are written in the culture given: a page passes its request's (CultureInfo.CurrentCulture),
+// and code that words something for someone else passes that person's (Languages.Culture). Without one they are
+// British English, never the thread's culture, so a notice or a charge worded for Giorgos doesn't come out in whatever
+// language the admin who caused it reads (Greek milestone, default 4).
 public static class DisplayNames
 {
+    private static CultureInfo Or(CultureInfo? culture) => culture ?? Languages.EnglishCulture;
+
     public static string Display(this OrganizationType type) => type switch
     {
         OrganizationType.DramaSchool => "Drama school",
@@ -40,8 +48,8 @@ public static class DisplayNames
     public static readonly TeachingDays[] AllDays =
         Enum.GetValues<TeachingDays>().Where(d => d != TeachingDays.None).ToArray();
 
-    // "Mon–Sat", "Mon, Wed, Fri": short enough for a summary line.
-    public static string Display(this TeachingDays days)
+    // "Mon–Sat", "Mon, Wed, Fri" ("Δευ–Σάβ"): short enough for a summary line.
+    public static string Display(this TeachingDays days, CultureInfo? culture = null)
     {
         var chosen = AllDays.Where(d => days.HasFlag(d)).Select(d => Array.IndexOf(AllDays, d)).ToList();
         if (chosen.Count == 0)
@@ -49,7 +57,7 @@ public static class DisplayNames
             return "No days";
         }
 
-        static string Short(int index) => AllDays[index].ToString()[..3];
+        string Short(int index) => Week[index].Short(culture);
         bool consecutive = chosen.Count > 2 && chosen[^1] - chosen[0] == chosen.Count - 1;
         return consecutive ? $"{Short(chosen[0])}–{Short(chosen[^1])}" : string.Join(", ", chosen.Select(Short));
     }
@@ -62,7 +70,12 @@ public static class DisplayNames
 
     public static IEnumerable<DayOfWeek> Days(this TeachingDays days) => Week.Where(d => days.HasFlag(d.ToTeachingDay()));
 
-    public static string Short(this DayOfWeek day) => day.ToString()[..3];
+    // "Tue", "Τρί".
+    public static string Short(this DayOfWeek day, CultureInfo? culture = null) =>
+        Or(culture).DateTimeFormat.GetAbbreviatedDayName(day);
+
+    // "Tuesday", "Τρίτη".
+    public static string Name(this DayOfWeek day, CultureInfo? culture = null) => Or(culture).DateTimeFormat.GetDayName(day);
 
     // Monday 0 … Sunday 6: a day's place in the timetable week (DayOfWeek counts from Sunday).
     public static int WeekIndex(this DayOfWeek day) => ((int)day + 6) % 7;
@@ -70,10 +83,14 @@ public static class DisplayNames
     // "Acting (group A)": how a group is named in messages and notifications.
     public static string Title(this CourseGroup group) => $"{group.Course?.Name} (group {group.Name})";
 
-    // "Tuesday 18:00–19:30".
-    public static string TimeRange(DayOfWeek day, TimeOnly from, TimeOnly to) => $"{day} {from:HH:mm}–{to:HH:mm}";
+    // "Tuesday 18:00–19:30", "Τρίτη 18:00–19:30". Times are 24-hour in both languages.
+    public static string TimeRange(DayOfWeek day, TimeOnly from, TimeOnly to, CultureInfo? culture = null) =>
+        $"{day.Name(culture)} {Time(from)}–{Time(to)}";
 
-    public static string When(this ClassSession session) => TimeRange(session.Day, session.Starts, session.Ends);
+    private static string Time(TimeOnly time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    public static string When(this ClassSession session, CultureInfo? culture = null) =>
+        TimeRange(session.Day, session.Starts, session.Ends, culture);
 
     // Cut to fit a column of this many characters, with "…" when it was cut.
     public static string Truncate(string text, int maxLength) =>
@@ -100,17 +117,34 @@ public static class DisplayNames
 
     public static string Plural(int count, string noun, string plural) => $"{count} {(count == 1 ? noun : plural)}";
 
-    // Euros, the British way: "€1,234.50". One currency for now, like the time zone (SchoolTime).
-    public static string Money(decimal amount) =>
-        (amount < 0 ? "−€" : "€") + Math.Abs(amount).ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+    // Euros: "€1,234.50" the British way, "1.234,50 €" the Greek way (a no-break space before the sign, so it never
+    // ends up alone on the next line). One currency for now, like the time zone (SchoolTime).
+    public static string Money(decimal amount, CultureInfo? culture = null)
+    {
+        CultureInfo c = Or(culture);
+        string sign = amount < 0 ? "−" : "";
+        string number = Math.Abs(amount).ToString("N2", c);
+        return Languages.Of(c) == Languages.Greek ? $"{sign}{number} €" : $"{sign}€{number}";
+    }
 
-    // "Thu 27 Nov", "Thursday 27 November", "November 2026".
-    public static string ShortDate(DateOnly date) => date.ToString("ddd d MMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
-    public static string LongDate(DateOnly date) => date.ToString("dddd d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
-    public static string DayAndDate(DateOnly date) => date.ToString("dddd, d MMMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+    // "Thu 27 Nov", "Thursday 27 November", "Thursday, 27 November", "November 2026"; in Greek "Πέμ 27 Νοε",
+    // "Πέμπτη 27 Νοεμβρίου" (.NET takes the month's genitive after a day), "Νοέμβριος 2026".
+    public static string ShortDate(DateOnly date, CultureInfo? culture = null) => date.ToString("ddd d MMM", Or(culture));
+    public static string LongDate(DateOnly date, CultureInfo? culture = null) => date.ToString("dddd d MMMM", Or(culture));
+    public static string DayAndDate(DateOnly date, CultureInfo? culture = null) => date.ToString("dddd, d MMMM", Or(culture));
     // "8 Dec", as the Members page shows when someone asked or was decided on.
-    public static string DayMonth(DateTime date) => date.ToString("d MMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
-    public static string MonthName(DateOnly month) => month.ToString("MMMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+    public static string DayMonth(DateTime date, CultureInfo? culture = null) => date.ToString("d MMM", Or(culture));
+    // "8 Dec 2026", and with the time, "8 Dec 2026, 14:05" (Members: when someone was removed or turned down).
+    public static string DayMonthYear(DateTime date, CultureInfo? culture = null) => date.ToString("d MMM yyyy", Or(culture));
+    public static string DayMonthYearTime(DateTime date, CultureInfo? culture = null) =>
+        $"{DayMonthYear(date, culture)}, {date.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+    public static string DayMonthYear(DateOnly date, CultureInfo? culture = null) => date.ToString("d MMM yyyy", Or(culture));
+    // "8 Dec, 14:05": a notification, a draft.
+    public static string DayMonthTime(DateTime date, CultureInfo? culture = null) =>
+        $"{DayMonth(date, culture)}, {date.ToString("HH:mm", CultureInfo.InvariantCulture)}";
+    // Times stored in UTC are shown in the school's time zone (SchoolTime), never the server's: a server in a
+    // container runs on UTC, two or three hours behind Athens. Pass them through ToSchoolTime() first.
+    public static string MonthName(DateOnly month, CultureInfo? culture = null) => month.ToString("MMMM yyyy", Or(culture));
 
     // "1 h 30 min", "45 min", "2 h".
     public static string Minutes(int minutes) => (minutes / 60, minutes % 60) switch
@@ -120,7 +154,7 @@ public static class DisplayNames
         (var h, var m) => $"{h} h {m} min",
     };
 
-    // The pages are lang="en", so CSS upper-casing would keep Greek accents ("ΘΕΣΣΑΛΟΝΊΚΗ"). Marking Greek text as
+    // On an English page (lang="en-GB"), CSS upper-casing would keep Greek accents ("ΘΕΣΣΑΛΟΝΊΚΗ"). Marking Greek text as
     // lang="el" lets the browser apply Greek rules ("ΘΕΣΣΑΛΟΝΙΚΗ"). Returns null (no attribute) for anything else.
     public static string? Language(this string? text) =>
         text != null && text.Any(c => c is >= 'Ͱ' and <= 'Ͽ' or >= 'ἀ' and <= '῿') ? "el" : null;

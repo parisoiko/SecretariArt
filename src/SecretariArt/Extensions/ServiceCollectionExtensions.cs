@@ -59,6 +59,8 @@ public static class ServiceCollectionExtensions
             options.LoginPath = "/account/login";
             options.LogoutPath = "/account/logout";
             options.AccessDeniedPath = "/account/access-denied";
+            // Signing in sets this browser's language from the account (Greek milestone, owner Q1 A).
+            options.Events.OnSignedIn = LanguageCookie.FromAccountAsync;
         });
 
         services.AddAuthorization(options =>
@@ -125,6 +127,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<IRegistrationService, RegistrationService>();
         services.AddScoped<FlashMessageService>();
+        // Greek alongside English: the request's language, the switch, the .resx files (Extensions/LocalizationExtensions.cs).
+        services.AddSecretariArtLocalization(configuration);
 
         services.AddHttpContextAccessor();
         // X-Frame-Options comes from SecurityHeaders (DENY), not from anti-forgery (SAMEORIGIN, only on pages with forms).

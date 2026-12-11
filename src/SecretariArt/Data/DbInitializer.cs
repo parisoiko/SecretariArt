@@ -319,7 +319,7 @@ public static class DbInitializer
                 db.Notifications.Add(new Notification
                 {
                     UserId = userId, OrganizationId = organization.Id, Kind = NotificationKind.ClassChanged, CreatedAt = now.AddDays(-3), Url = "/schedule",
-                    Text = $"{organization.Name}: new class: {course} (group {group}) on {day} {starts:HH:mm}–{starts.AddMinutes(g.Course.SessionMinutes):HH:mm} in {room}.",
+                    Text = FormattableString.Invariant($"{organization.Name}: new class: {course} (group {group}) on {day} {starts:HH:mm}–{starts.AddMinutes(g.Course.SessionMinutes):HH:mm} in {room}."),
                 });
             }
         }
@@ -436,7 +436,7 @@ public static class DbInitializer
                     }
                     var charge = new Charge
                     {
-                        OrganizationId = athens.Id, StudentId = student.Id, Kind = ChargeKind.Bundle, Key = $"B:{year1.Id}:{student.Id}:{lastMonth:yyyy-MM}",
+                        OrganizationId = athens.Id, StudentId = student.Id, Kind = ChargeKind.Bundle, Key = FormattableString.Invariant($"B:{year1.Id}:{student.Id}:{lastMonth:yyyy-MM}"),
                         BundleId = year1.Id, Month = lastMonth, Description = $"{year1.Name} (bundle), {DisplayNames.MonthName(lastMonth)}",
                         BaseAmount = 180, DiscountAmount = 180 - fee.Amount, DiscountNote = fee.Note, Amount = fee.Amount,
                         DueOn = lastMonth.AddDays(4), CreatedAt = now.AddDays(-30), ReminderSentAt = now.AddDays(-33),

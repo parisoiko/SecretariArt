@@ -8,9 +8,9 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 
 ## Layout
 - `src/SecretariArt/`: Authorization, Components (App, Routes, Layout, Pages, Pages/Admin, Shared), Data (DbContext,
-  DbInitializer, Migrations), Extensions (registrations, endpoints), Models, Services, ViewModels, wwwroot
-- `src/SecretariArt.Client/`: WebAssembly islands by feature, island parameter types and plain code both sides share
-  (`Text/`, `Forms/FieldError`); no server types (the server references it, not the reverse)
+  DbInitializer, Migrations), Extensions (registrations, endpoints), Models, Resources (`.resx`), Services, ViewModels, wwwroot
+- `src/SecretariArt.Client/`: WebAssembly islands by feature, their words (`Resources/`), island parameter types and
+  plain code both sides share (`Text/`, `Forms/FieldError`); no server types (the server references it, not the reverse)
 - `tests/SecretariArt.Tests/`: service tests on in-memory SQLite (`Services/`; `Client/` for the Rules summary and
   price units), bUnit component tests (`Components/`, islands via `WebAssemblyIslandTest`) and `WebApplicationFactory`
   integration tests that drive the real forms (`Integration/`, shared `SecretariArtFactory`; `RegisterNewUserAsync`
@@ -93,7 +93,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   the link share it), invite codes, organisation requests,
   timetable generation, member changes (`MemberChanges`: remove, make admin, approve or turn down join and organisation
   requests) and every admin action that notifies people (`NotifyingChanges`) (per person),
-  and turning emails off from a link (`TurnOffEmails`, per IP). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
+  and turning emails off from a link (`TurnOffEmails`, per IP) and the language switch (`ChangeLanguage`, per person or IP). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
   (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*` (`Extensions/HostingExtensions.cs`),
   or every visitor shares the proxy's address. Tests raise the limits (`SecretariArtFactory.Limits`).
 - Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from files (the site's, jsdelivr), plus
@@ -165,6 +165,18 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `ValidationMessage`); every field has `aria-describedby="{id}-error {hint id}"`; plain inputs and box groups set
   `aria-invalid` themselves (`Errors.Invalid`, `context.Invalid`); page-level field problems via `form.AddMessage`.
   Test with `AssertErrorsLinked`. `site.js` focuses the first invalid field after a refused save.
+- Languages (Greek milestone, `docs/plans/2026-12-11-greek.md`): en-GB and el-GR, chosen per request by the culture
+  cookie, then Accept-Language, then en-GB (never the query string; `Extensions/LocalizationExtensions.cs`). The switch
+  (`LanguageSwitch`, posts to `/language`) sets the cookie and `ApplicationUser.Language`; signing in copies the
+  account's into the cookie, except a switch pressed signed out in the last 30 min (`.SecretariArt.LanguageChosen`),
+  which wins and is saved. `Localization:Greek` gates it all (on in Development/QA, off in production until step 8).
+  Words live in `Resources/*.resx` + `*.el.resx` (server and client), read with `IStringLocalizer<Area>` by short
+  English keys; counts with `T.Plural` (`Key.One`/`Key.Other`); every key in both languages (`GreekResourcesTests`).
+  Islands get the culture from `<html lang>` via `site.js` (`blazor.web.js` has `autostart="false"`).
+  `DisplayNames` dates, days and money take an optional culture: the page passes its own, code wording for someone
+  else passes theirs; the default is en-GB, never the thread's. Stored or machine text uses
+  `FormattableString.Invariant`. UTC times shown go through `ToSchoolTime()`, never `ToLocalTime()`. Tests run in
+  en-GB (`TestCulture`).
 - Comments explain *why*. UI text is British English ("organisation").
 - Package versions: Microsoft.AspNetCore.* 10.0.13, EF Core 10.0.15; the WebAssembly packages 10.0.15 (10.0.13 of
   `Components.WebAssembly.Server` has a known high-severity vulnerability, GHSA-g27p-qf6j-c96c).
@@ -186,7 +198,8 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 4 payments (prices, check-ins, discounts, charges, books; done) · 5 automatic generation with Google OR-Tools CP-SAT
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
-done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done). Next: see `docs/BACKLOG.md`.
+done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
+(in progress, 8 steps; step 1 done). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

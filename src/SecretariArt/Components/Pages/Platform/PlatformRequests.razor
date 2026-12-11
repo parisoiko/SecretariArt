@@ -55,7 +55,7 @@ else
                         <td data-label="Type">@organization.Type.Display()</td>
                         <td data-label="Requested by">@organization.RequestedBy!.FullName<div class="text-muted small"><EmailText Value="@organization.RequestedBy.Email" /></div></td>
                         <td data-label="Contact"><EmailText Value="@organization.ContactEmail" /><div class="text-muted small">@organization.ContactPhone</div></td>
-                        <td data-label="Sent" class="text-nowrap">@organization.RequestedAt.ToLocalTime().ToString("d MMM yyyy")</td>
+                        <td data-label="Sent" class="text-nowrap">@DisplayNames.DayMonthYear(organization.RequestedAt.ToSchoolTime())</td>
                         <td class="text-end text-nowrap table-actions">
                             <button type="submit" form="approve" name="ApproveId" value="@organization.Id" class="btn btn-sm btn-success"><i class="bi bi-check-lg" aria-hidden="true"></i> Approve</button>
                             <a class="btn btn-sm btn-outline-danger" href="platform/organizations/@organization.Id/reject"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject</a>

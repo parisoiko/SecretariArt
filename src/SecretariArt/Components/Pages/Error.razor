@@ -2,6 +2,7 @@
 @attribute [AllowAnonymous]
 @layout AnyoneLayout
 @using SecretariArt.Extensions
+@inject IStringLocalizer<SharedText> T
 
 @*
     The friendly page for 403, 404, 429 and 500, reached by re-executing the failed request (Program.cs,
@@ -14,7 +15,7 @@
     <i class="bi @info.Icon" aria-hidden="true"></i>
     <h1>@info.Heading</h1>
     <p>@info.Text</p>
-    <a class="btn btn-primary" href="/">Back to home</a>
+    <a class="btn btn-primary" href="/">@T["Error.BackHome"]</a>
 </div>
 
 @code {
@@ -37,22 +38,23 @@
         {
             HttpContext.Response.Headers.RetryAfter = seconds.ToString();
         }
+        // Over a minute, it's always two or more minutes: no "1 minutes".
         string wait = retryAfter switch
         {
-            null or <= 60 => "a minute",
-            < 3600 => $"{(retryAfter + 59) / 60} minutes",
-            _ => "an hour",
+            null or <= 60 => T["Error.Wait.Minute"],
+            < 3600 => T["Error.Wait.Minutes", (retryAfter + 59) / 60],
+            _ => T["Error.Wait.Hour"],
         };
 
+        string wrong = T["Error.Title"], checkAddress = T["Error.CheckAddress"];
         info = StatusCode switch
         {
             // 405: an address that only takes a form post (/account/logout), typed in: there is no page there (QA, B5).
-            404 or 405 => ("Not found", "bi-signpost-split", "We couldn't find that page", "Check the address, or start again from the home page."),
-            403 => ("Something went wrong", "bi-exclamation-triangle", "You don't have access to this page", "Check the address, or start again from the home page."),
-            429 => ("Too many attempts", "bi-hourglass-split", "Too many attempts",
-                    $"To keep accounts safe, there's a limit on how often this can be tried. Please wait {wait} and try again."),
-            500 => ("Something went wrong", "bi-exclamation-triangle", "Something went wrong", "Please try again in a moment."),
-            _ => ("Something went wrong", "bi-exclamation-triangle", "Something went wrong", "Check the address, or start again from the home page."),
+            404 or 405 => (T["Error.NotFound.Title"], "bi-signpost-split", T["Error.NotFound.Heading"], checkAddress),
+            403 => (wrong, "bi-exclamation-triangle", T["Error.NoAccess"], checkAddress),
+            429 => (T["Error.TooMany"], "bi-hourglass-split", T["Error.TooMany"], T["Error.TooMany.Text", wait]),
+            500 => (wrong, "bi-exclamation-triangle", wrong, T["Error.TryAgain"]),
+            _ => (wrong, "bi-exclamation-triangle", wrong, checkAddress),
         };
     }
 }

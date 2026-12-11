@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 
-// The browser side's start-up: the .NET runtime loads in the page, then runs this. There are no services to add:
-// the components here only need what the page gives them.
+// The browser side's start-up: the .NET runtime loads in the page, then runs this. The components need little but
+// what the page gives them: their own words (Resources/), in the page's language. site.js starts Blazor with the
+// culture of <html lang>, so CultureInfo.CurrentUICulture here is the page's, and IStringLocalizer reads it.
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.Services.AddLocalization();
 await builder.Build().RunAsync();

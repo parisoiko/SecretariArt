@@ -225,7 +225,7 @@
     private string RulesSummary() =>
         $"{rules.TeachingDays.Display()}, {rules.DayStarts:HH:mm}–{rules.DayEnds:HH:mm}" +
         (rules.TermStarts is DateOnly from && rules.TermEnds is DateOnly to
-            ? $" · every week from {from:d MMM yyyy} to {to:d MMM yyyy}" : "");
+            ? $" · every week from {DisplayNames.DayMonthYear(from)} to {DisplayNames.DayMonthYear(to)}" : "");
     private string EditUrl(int sessionId) => $"{Root}/{sessionId}/edit";
 
     protected override async Task LoadAsync()

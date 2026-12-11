@@ -87,7 +87,7 @@
                     <span class="avatar avatar-lg" aria-hidden="true">@user.Initials</span>
                     <div class="request-who">
                         <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> <RoleBadge Role="membership.Role" /></p>
-                        <p class="request-meta"><EmailText Value="@user.Email" />@(user.PhoneNumber != null ? $" · {user.PhoneNumber}" : "") · asked @membership.RequestedAt.ToSchoolTime().ToString("d MMM")</p>
+                        <p class="request-meta"><EmailText Value="@user.Email" />@(user.PhoneNumber != null ? $" · {user.PhoneNumber}" : "") · asked @DisplayNames.DayMonth(membership.RequestedAt.ToSchoolTime())</p>
                     </div>
                     <div class="request-actions">
                         @* A page of its own: it names the person and asks for the reason they'll see. *@
@@ -118,7 +118,7 @@
                                 {
                                     <text>They were removed</text>
                                 }
-                                @($" on {removedAt.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}")
+                                @($" on {DisplayNames.DayMonthYear(removedAt.ToSchoolTime())}")
                             </p>
                             <p class="mb-0">Approving doesn't bring back their old places, discounts or groups.</p>
                         </div>
@@ -129,7 +129,7 @@
                     @* They asked again after being turned down: say so, so the admin decides knowingly. Who turned them
                        down is named when it was recorded (DecidedById, kept when they ask again; B6 step 6); for older
                        rejections the wording stays neutral. *@
-                    string on = rejectedAt.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB"));
+                    string on = DisplayNames.DayMonthYear(rejectedAt.ToSchoolTime());
                     <div class="note-amber request-note">
                         <i class="bi bi-clock-history" aria-hidden="true"></i>
                         <div>
@@ -185,7 +185,7 @@
                         }
                     </div>
                     <span class="text-muted"><EmailText Value="@user.Email" /></span>
-                    <span class="text-muted text-nowrap">@membership.DecidedAt?.ToSchoolTime().ToString("d MMM")</span>
+                    <span class="text-muted text-nowrap">@(membership.DecidedAt is DateTime decidedAt ? DisplayNames.DayMonth(decidedAt.ToSchoolTime()) : null)</span>
                     <form action="admin/@OrganizationId/members/@membership.Id/approve" method="post">
                         <AntiforgeryToken />
                         <button class="btn btn-outline-secondary btn-sm" aria-label="Approve @user.FullName after all">Approve after all</button>
@@ -217,7 +217,7 @@
                     <span class="text-muted"><EmailText Value="@user.Email" /></span>
                     <span class="text-muted">
                         @* One expression: Razor drops the whitespace between a value and the markup after it. *@
-                        @($"Removed {membership.RemovedAt?.ToSchoolTime().ToString("d MMM yyyy, HH:mm", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))}{(membership.RemovedBy == null ? "" : " by ")}")@if (membership.RemovedBy != null)
+                        @($"Removed {(membership.RemovedAt is DateTime removed ? DisplayNames.DayMonthYearTime(removed.ToSchoolTime()) : null)}{(membership.RemovedBy == null ? "" : " by ")}")@if (membership.RemovedBy != null)
                         {
                             if (membership.RemovedById == me)
                             {
@@ -298,7 +298,7 @@
     private MadeAdminNote? MadeAdmin(Membership? admin) =>
         admin is { DecidedBy: { } by, DecidedAt: DateTime at }
             ? new MadeAdminNote(admin.DecidedById == me ? null : by.FullName, admin.DecidedById == me ? null : by.FullName.Language(),
-                at.ToSchoolTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.GetCultureInfo("en-GB")))
+                DisplayNames.DayMonthYear(at.ToSchoolTime()))
             : null;
 
     // How many a capped list holds: "3 requests", or "the latest 20 of 26 requests" once it shows only some.

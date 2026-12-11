@@ -48,6 +48,10 @@ public class RateLimitSettings
     // signed), so this only keeps a script from keeping the database busy. Generous, because one-click posts come from
     // the mail provider's servers: many families on one provider share its few addresses.
     public RateLimit TurnOffEmails { get; set; } = new(60, 60);
+
+    // The language switch at the top of every page (Greek milestone), signed in or out. It changes only the person's own
+    // setting, but each post signed in writes to the database: far above anyone clicking it, a cap on a script.
+    public RateLimit ChangeLanguage { get; set; } = new(30, 60);
 }
 
 // A plain class (not a positional record), so configuration can override one value and keep the other.
@@ -72,6 +76,7 @@ public static class RateLimitPolicies
     public const string MemberChanges = "member-changes";
     public const string NotifyingChanges = "notifying-changes";
     public const string TurnOffEmails = "turn-off-emails";
+    public const string ChangeLanguage = "change-language";
 
     // Where the "too many requests" page reads how long to wait.
     public const string RetryAfterItem = "RetryAfterSeconds";
@@ -105,6 +110,7 @@ public static class RateLimitPolicies
             options.AddPolicy(MemberChanges, context => Action(context, s => s.MemberChanges, MemberChanges));
             options.AddPolicy(NotifyingChanges, context => Action(context, s => s.NotifyingChanges, NotifyingChanges));
             options.AddPolicy(TurnOffEmails, context => Action(context, s => s.TurnOffEmails, TurnOffEmails, byAddress: true));
+            options.AddPolicy(ChangeLanguage, context => Action(context, s => s.ChangeLanguage, ChangeLanguage));
 
             options.OnRejected = (context, _) =>
             {

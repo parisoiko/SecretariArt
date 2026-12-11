@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
 @using System.Security.Claims
 @using System.Text.RegularExpressions
+@using SecretariArt.Extensions
+@inject IStringLocalizer<SharedText> T
 
 @*
     The layout of every page for signed-in people: the Blazor version of Views/Shared/_Layout.cshtml. The navigation is
@@ -9,12 +11,12 @@
 @* The page's own address plus #content, not a bare "#content": App.razor's <base href="/"> makes relative links
    resolve from the site's root, so "#content" meant "/#content", which is Home (QA, B1). data-enhance-nav="false"
    keeps Blazor's script out of it, so the browser moves the focus as it does for any in-page link. *@
-<a class="skip-link" href="@SkipTarget" data-enhance-nav="false">Skip to content</a>
-<nav class="navbar navbar-expand-lg app-navbar" aria-label="Main">
+<a class="skip-link" href="@SkipTarget" data-enhance-nav="false">@T["Layout.SkipToContent"]</a>
+<nav class="navbar navbar-expand-lg app-navbar" aria-label="@T["Layout.MainNav"]">
     <div class="container">
-        <a class="navbar-brand" href="/" aria-label="SecretariArt home"><Logo /></a>
+        <a class="navbar-brand" href="/" aria-label="@T["Layout.HomeLink"]"><Logo /></a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
-                aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                aria-controls="mainNav" aria-expanded="false" aria-label="@T["Layout.ToggleNav"]">
             <i class="bi bi-list" aria-hidden="true"></i>
         </button>
         <div class="collapse navbar-collapse" id="mainNav">
@@ -24,17 +26,19 @@
                 @* On an organisation's admin pages: which one is being run, and a quick way to the others. *@
                 <OrgSwitcher OrganizationId="organizationId" Section="@adminSection" />
             }
+            @* Ελληνικά | English, beside the account menu: one click from any page (Greek milestone, Q1 A). *@
+            <LanguageSwitch Class="ms-lg-2" />
             <div class="dropdown ms-lg-2">
                 <button class="btn user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"
-                        aria-label="Account menu for @firstName">
+                        aria-label="@T["Layout.AccountMenu", firstName ?? ""]">
                     <span class="avatar">@initials</span>
                     @firstName
                 </button>
                 <ul class="dropdown-menu dropdown-menu-end">
-                    <li><a class="dropdown-item" href="account/profile"><i class="bi bi-person-gear me-2" aria-hidden="true"></i>My account</a></li>
+                    <li><a class="dropdown-item" href="account/profile"><i class="bi bi-person-gear me-2" aria-hidden="true"></i>@T["Layout.MyAccount"]</a></li>
                     <li><hr class="dropdown-divider" /></li>
-                    <li><a class="dropdown-item" href="join"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>Join an organisation</a></li>
-                    <li><a class="dropdown-item" href="organizations/request"><i class="bi bi-building-add me-2" aria-hidden="true"></i>Register an organisation</a></li>
+                    <li><a class="dropdown-item" href="join"><i class="bi bi-person-plus me-2" aria-hidden="true"></i>@T["Layout.Join"]</a></li>
+                    <li><a class="dropdown-item" href="organizations/request"><i class="bi bi-building-add me-2" aria-hidden="true"></i>@T["Layout.RegisterOrganization"]</a></li>
                     <li><hr class="dropdown-divider" /></li>
                     <li>
                         @* A plain HTML form posting to the sign-out endpoint (Extensions/AccountEndpoints.cs). <AntiforgeryToken />
@@ -42,7 +46,7 @@
                            Blazor intercepts, since no Blazor page answers it. *@
                         <form action="account/logout" method="post" data-enhance="false">
                             <AntiforgeryToken />
-                            <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>Sign out</button>
+                            <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2" aria-hidden="true"></i>@T["Layout.SignOut"]</button>
                         </form>
                     </li>
                 </ul>
@@ -59,20 +63,9 @@
 @code {
     [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
 
-    // This page's address with #content. An error page is rendered for /error/404 while the address bar still shows
-    // what was asked for, so it uses the original address.
-    private string SkipTarget
-    {
-        get
-        {
-            var reExecuted = HttpContext.Features.Get<Microsoft.AspNetCore.Diagnostics.IStatusCodeReExecuteFeature>();
-            string address = reExecuted != null
-                ? reExecuted.OriginalPathBase + reExecuted.OriginalPath + reExecuted.OriginalQueryString
-                : HttpContext.Request.PathBase + HttpContext.Request.Path + HttpContext.Request.QueryString;
-            // On admin pages, past the sidebar too (QA, A6): AdminLayout's content is #admin-content.
-            return address + (adminOrganizationId != null ? "#admin-content" : "#content");
-        }
-    }
+    // This page's address with #content (on an error page, the address that was asked for: PageAddress). On admin
+    // pages, past the sidebar too (QA, A6): AdminLayout's content is #admin-content.
+    private string SkipTarget => PageAddress.Of(HttpContext) + (adminOrganizationId != null ? "#admin-content" : "#content");
 
     // /admin/{organizationId}/{section}…: the organisation's admin pages. Decided by the address, not by a route value
     // alone: a teacher's roster (/schedule/check-ins/{organizationId}/…) has one too.

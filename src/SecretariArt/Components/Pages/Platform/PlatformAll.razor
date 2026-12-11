@@ -45,8 +45,8 @@ else
                                 <div class="text-muted small">@organization.RejectionReason</div>
                             }
                         </td>
-                        <td data-label="Sent" class="text-nowrap">@organization.RequestedAt.ToLocalTime().ToString("d MMM yyyy")</td>
-                        <td data-label="Decided" class="text-nowrap">@organization.ReviewedAt?.ToLocalTime().ToString("d MMM yyyy")</td>
+                        <td data-label="Sent" class="text-nowrap">@DisplayNames.DayMonthYear(organization.RequestedAt.ToSchoolTime())</td>
+                        <td data-label="Decided" class="text-nowrap">@(organization.ReviewedAt is DateTime reviewedAt ? DisplayNames.DayMonthYear(reviewedAt.ToSchoolTime()) : null)</td>
                     </tr>
                 }
             </tbody>

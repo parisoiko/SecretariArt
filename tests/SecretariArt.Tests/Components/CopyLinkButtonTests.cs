@@ -1,5 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using SecretariArt.Client.Members;
 
@@ -10,6 +11,9 @@ namespace SecretariArt.Tests.Components;
 public class CopyLinkButtonTests : BunitContext
 {
     private const string Link = "https://secretariart.example/join/ATHENS26";
+
+    // Its words come from Resources/MembersText (Greek milestone), as in the browser.
+    public CopyLinkButtonTests() => Services.AddLocalization();
 
     private IRenderedComponent<CopyLinkButton> Render(bool interactive = true)
     {
@@ -42,6 +46,22 @@ public class CopyLinkButtonTests : BunitContext
         Assert.Equal("Link copied", Label(cut));
         // Two seconds later it reads as before.
         cut.WaitForAssertion(() => Assert.Equal("Copy invite link", Label(cut)), TimeSpan.FromSeconds(5));
+    }
+
+    // In a Greek page the island starts in el-GR (site.js passes <html lang>), and reads its Greek words.
+    [Fact]
+    public void InGreek_ItSpeaksGreek()
+    {
+        JSInterop.SetupVoid("navigator.clipboard.writeText", Link).SetVoidResult();
+        IRenderedComponent<CopyLinkButton> cut = TestCulture.In(TestCulture.Greek, () =>
+        {
+            IRenderedComponent<CopyLinkButton> rendered = Render();
+            Assert.Equal("Αντιγραφή συνδέσμου πρόσκλησης", Label(rendered));
+            rendered.Find("button").Click();
+            return rendered;
+        });
+
+        Assert.Equal("Ο σύνδεσμος αντιγράφηκε", Label(cut));
     }
 
     [Fact]

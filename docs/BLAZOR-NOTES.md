@@ -43,6 +43,7 @@ had moved (step 16), and MVC was removed in step 17.
 22e. [The final QA run](#22e-the-final-qa-run)
 23. [After milestone 7: a component rendered to a string (the email layout)](#23-after-milestone-7-a-component-rendered-to-a-string-the-email-layout)
 24. [After milestone 7: which form was posted (email settings)](#24-after-milestone-7-which-form-was-posted-email-settings)
+25. [After milestone 7: two languages (Greek step 1)](#25-after-milestone-7-two-languages-greek-step-1)
 
 ---
 
@@ -2309,3 +2310,92 @@ result. Blazor's one page with several named forms needs `_handler` to say the s
 **Try it:** sign in as Dimitra, open **My account**, untick one Email box and save: it stays unticked, and the
 "Always sent" list is unchanged. Then empty her first name and press Save details: "Enter your first name." appears,
 and the Email boxes below are still as she left them.
+
+## 25. After milestone 7: two languages (Greek step 1)
+The Greek milestone (`docs/plans/2026-12-11-greek.md`) puts Greek beside English. Step 1 is the groundwork: how a
+request gets its language, a switch to change it, and the files that hold our words. Only the layout, navigation,
+error pages and flash messages speak Greek so far; later steps translate the pages themselves.
+
+**The concept: a culture per request, and words looked up by key.** .NET describes a language and its formats as a
+`CultureInfo` ("el-GR", "en-GB"). Each request carries two: `CurrentCulture` (how dates and numbers look) and
+`CurrentUICulture` (which words to use). Three pieces work together:
+- **Request localisation middleware** (`app.UseRequestLocalization()`) picks the culture at the start of every
+  request by asking a list of *providers* in order; the first with an answer wins. Everything later in that request,
+  pages and components included, runs in that culture.
+- **`.resx` files** hold the words: `SharedText.resx` (English) and `SharedText.el.resx` (Greek) side by side, each a
+  list of key → text. .NET picks the file that matches `CurrentUICulture` and falls back to the English one.
+- **`IStringLocalizer<T>`** reads them. The `T` is only a name tag: an empty class whose name points at the files.
+  You inject it and index it by key: `T["Layout.SignOut"]` gives "Sign out" or "Αποσύνδεση". `T["Key", x]` fills
+  `{0}` in the text, as `string.Format` does.
+
+**Where it is in our code.**
+- `Extensions/LocalizationExtensions.cs:28` registers it all. The providers, in order (line 43):
+  ```csharp
+  options.RequestCultureProviders = [new CookieRequestCultureProvider(), new LanguageHeaderCultureProvider()];
+  ```
+  First the `.AspNetCore.Culture` cookie (the switch sets it), then the browser's own language list
+  (`Accept-Language`: Greek if Greek comes before English there), then the default, en-GB. ASP.NET Core also has a
+  query-string provider (`?culture=el-GR`); we left it out, so a link someone shares opens in the reader's language.
+  With `Localization:Greek` off (production until step 8) English is the only supported culture.
+- `Program.cs` calls `UseSecretariArtLocalization()` **before** the error pages: a 404 page is the failed request run
+  again, so it needs the culture already set to come out in Greek.
+- The words: `Resources/TextAreas.cs` holds the empty classes (`SharedText`, `AccountText`, …), one pair of `.resx`
+  files per area beside it. Only `SharedText` has words yet. A component asks for them like this
+  (`Components/Layout/MainLayout.razor`):
+  ```razor
+  @inject IStringLocalizer<SharedText> T
+  ...
+  <a class="skip-link" href="@SkipTarget" data-enhance-nav="false">@T["Layout.SkipToContent"]</a>
+  ```
+  Keys are short English names, never the English sentence, so mending the English never loses the Greek.
+- Counts: Greek has the same two forms as English, so a counted phrase is two keys, `Key.One` and `Key.Other`, and
+  `T.Plural("Nav.NotificationsNew", unread)` picks one (`SecretariArt.Client/Text/Plurals.cs`; used in
+  `Components/Layout/MainNav.razor:65` for the bell's label).
+- `<html lang="@CultureInfo.CurrentUICulture.Name">` in `Components/App.razor:8`: screen readers pronounce the page
+  in the right language, and CSS upper-casing drops Greek accents properly.
+
+**The switch.** `Components/Shared/LanguageSwitch.razor` ("Ελληνικά | English", in `MainLayout` and `AuthLayout`) is
+a plain form posting to `/language`, a minimal-API endpoint (`LocalizationExtensions.cs:59`). It's anonymous (the
+Sign in page needs it), keeps antiforgery, goes back only to a local address (`LocalUrls`), and has its own rate limit,
+`ChangeLanguage`. It writes the cookie and, signed in, saves `ApplicationUser.Language`. Signing in copies the
+account's language into the cookie (`OnSignedIn`, `LocalizationExtensions.cs:142`), so every device agrees. One
+exception: if the switch was pressed while signed out in the last 30 minutes (a small marker cookie), that press wins
+and is saved on the account. The form has `data-enhance="false"`: a full page load, so the islands restart in the new
+language.
+
+**The WebAssembly side, and why `autostart="false"`.** An island runs .NET in the browser, which has no request and
+no cookie: it has to be *told* its culture. `Blazor.start()` takes it as `applicationCulture`. Normally
+`blazor.web.js` starts itself as soon as it loads; to pass an option you load it with `autostart="false"` and call
+`Blazor.start(...)` yourself. The usual place is an inline `<script>` in `App.razor`, but our Content Security Policy
+allows no inline scripts, so it's `wwwroot/js/site.js:113`:
+```js
+function startBlazor() {
+    const culture = document.documentElement.lang || 'en-GB';
+    window.Blazor?.start({ webAssembly: { applicationCulture: culture } });
+}
+```
+It reads `<html lang>`, which the server wrote from the request's culture: one source of truth. In the client
+project, `Program.cs` adds `AddLocalization()`, its own `Resources/` hold the islands' words (`CopyLinkButton` reads
+`MembersText`), and the `.csproj` sets `BlazorWebAssemblyLoadAllGlobalizationData`: by default the browser gets
+formatting data for only a few Western European languages, and Greek isn't one.
+
+**Code that words something for someone else.** The thread's culture is the *reader's*. When Eleni's action makes a
+notice for Giorgos, or a worker runs with no request at all, the thread's culture is the wrong one. So
+`DisplayNames`' dates, days and money take an optional culture (`DisplayNames.Money(180m, culture)`: "€180.00" or
+"180,00 €"), and without one they're always en-GB, never the thread's. Text that's stored (a charge's discount note,
+keys, the solver's settings) is built with `FormattableString.Invariant(...)`, so "12.5%" never becomes "12,5%"
+because a Greek page happened to run the code. And `.ToLocalTime()` (the *server's* time zone; a container is on UTC)
+was replaced everywhere by `ToSchoolTime()`.
+
+**What it replaced.** MVC has the same middleware and `IStringLocalizer`; there you'd inject `IViewLocalizer` into a
+view and could let `.cshtml` files have their own `.resx`. The only Blazor-specific part is the WebAssembly start-up.
+Before this step there was nothing to replace: one language, with en-GB pinned by hand in each date format.
+
+**Tests.** `tests/.../Services/GreekResourcesTests.cs`: every English key has a non-empty Greek twin with the same
+`{0}` placeholders, every `.One` has its `.Other`, and every key the code asks for exists. `Integration/LanguageTests.cs`
+covers the order of providers, the switch signed in and out, sign-in and the marker, and error pages in Greek.
+`TestCulture.cs` pins every test to en-GB, so a Greek laptop gives the same results as CI.
+
+**Try it:** run the app, open Sign in and press **Ελληνικά** at the top. The tagline and blurb turn Greek (the form
+itself is step 2). Sign in as Dimitra: the navigation and account menu are Greek. Sign out, switch to English, sign in
+as Eleni: English. Then open `/nowhere` in each language.

@@ -717,3 +717,20 @@ a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inheri
 .remove-effects { margin: 0.35rem 0 0 1.5rem; padding-left: 1rem; font-size: 0.875rem; color: var(--sa-muted); }
 .remove-effects ul { padding-left: 1rem; }
 .flash-links { margin: 0.4rem 0 0 1.75rem; padding-left: 1rem; }
+
+/* "Ελληνικά | English" (Greek milestone): in the header beside the account menu, and at the top of the sign-in pages.
+   Always on violet. The language being read is plain and bold; the other is a button that reads like a link. */
+.language-switch { display: flex; align-items: center; gap: 0.15rem; font-size: 0.875rem; color: var(--sa-nav-text); margin: 0; }
+.language-switch-current { color: #fff; font-weight: 600; padding: 0.25rem 0.35rem; }
+.language-switch-bar { color: rgba(255, 255, 255, 0.45); }
+.language-switch-button { background: none; border: 0; color: var(--sa-nav-text); padding: 0.25rem 0.35rem; min-height: 2rem; border-radius: 0.35rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.language-switch-button:hover { color: #fff; }
+.language-switch-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.app-navbar .language-switch { padding: 0.5rem 0; }
+.auth-screen { position: relative; }
+.auth-language { position: absolute; top: 1rem; right: 1.5rem; z-index: 1; }
+@media (max-width: 860px) {
+    /* Beside the logo there's no room on a phone: a row of its own above it. */
+    .auth-language { position: static; justify-content: flex-end; padding: 1rem 1.5rem 0; }
+    .auth-language + .auth-panel { padding-top: 0.5rem; }
+}

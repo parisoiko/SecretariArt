@@ -290,7 +290,7 @@ public class PaymentFlowTests(SecretariArtFactory factory)
         string html = await PageAsync(refused);
         // Rendered by the island (DiscountFields) from the page's messages: the % box, shown, invalid and linked (B14).
         AssertErrorsLinked(html, new Dictionary<string, string> { ["discount-percent"] = "Enter the percentage as a number" });
-        Assert.DoesNotMatch(@"<div class=""col-4 custom-only""[^>]*hidden", html);
+        Assert.DoesNotMatch(@"<div class=""col-4 custom-only""[^>]*\bhidden\b", html);
         Assert.Equal(before, factory.Query(db => db.StudentDiscounts.Count(d => d.StudentId == stavros)));
     }
 

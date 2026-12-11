@@ -96,5 +96,5 @@
         TermEnds = Input.TermEnds?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
     };
 
-    private string SavedText => saved ? $"Last saved {updatedAt.ToLocalTime():d MMM yyyy, HH:mm}" : "Not saved yet";
+    private string SavedText => saved ? $"Last saved {DisplayNames.DayMonthYearTime(updatedAt.ToSchoolTime())}" : "Not saved yet";
 }

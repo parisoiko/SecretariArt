@@ -112,6 +112,28 @@ public sealed class PaymentServiceTests : IDisposable
 
     // ---- Monthly fees and discounts ----
 
+    // The note is stored and read by everyone: written the same whatever the culture of the request that billed it
+    // (Greek milestone: an admin reading Greek must not save "12,5%" for an English reader).
+    [Fact]
+    public async Task TheDiscountNote_IsStoredTheSameWay_OnAGreekThread()
+    {
+        // Everything on the Greek thread: giving the discount already bills this month's fee.
+        System.Globalization.CultureInfo.CurrentCulture = TestCulture.Greek;
+        try
+        {
+            Assert.True((await _setup.AddDiscountAsync(_org, new DiscountInput("Scholarship", 12.5m))).Succeeded);
+            int scholarship = _db.Discounts.Single().Id;
+            Assert.True((await _setup.GiveDiscountAsync(_org, _student.Id, new StudentDiscountInput(scholarship, null, null, null, null))).Succeeded);
+            await _billing.EnsureChargesAsync(_org);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = TestCulture.English;
+        }
+
+        Assert.Equal("Scholarship 12.5%", Assert.Single(Charges()).DiscountNote);
+    }
+
     [Fact]
     public async Task MonthlyFees_AreMadeOncePerMonth_WithDiscountsTakenInTurn()
     {

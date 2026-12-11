@@ -33,7 +33,7 @@
                     }
                     <span class="notification-text">@notification.Text</span>
                     <span class="notification-meta">
-                        @notification.CreatedAt.ToLocalTime().ToString("d MMM, HH:mm")
+                        @DisplayNames.DayMonthTime(notification.CreatedAt.ToSchoolTime())
                         @if (notification.Url != null)
                         {
                             <a href="@notification.Url">Open</a>

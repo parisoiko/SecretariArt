@@ -125,7 +125,7 @@
                             <span class="avatar avatar-lg" aria-hidden="true">@user.Initials</span>
                             <div class="request-who">
                                 <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> wants to join as a @request.Role.LowerName()</p>
-                                <p class="request-meta"><span lang="@request.Organization!.Name.Language()">@request.Organization.Name</span> · asked @request.RequestedAt.ToSchoolTime().ToString("d MMM", System.Globalization.CultureInfo.GetCultureInfo("en-GB"))@(request.RemovedAt != null ? " · removed before" : "")@(request.LastRejectedAt != null ? " · turned down before" : "")</p>
+                                <p class="request-meta"><span lang="@request.Organization!.Name.Language()">@request.Organization.Name</span> · asked @DisplayNames.DayMonth(request.RequestedAt.ToSchoolTime())@(request.RemovedAt != null ? " · removed before" : "")@(request.LastRejectedAt != null ? " · turned down before" : "")</p>
                             </div>
                             <div class="request-actions">
                                 <a class="btn btn-outline-secondary" href="admin/@request.OrganizationId/members"

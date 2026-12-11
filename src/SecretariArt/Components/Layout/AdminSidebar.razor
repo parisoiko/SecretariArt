@@ -2,6 +2,7 @@
 @using Microsoft.Extensions.DependencyInjection
 @using SecretariArt.Data
 @inherits OwningComponentBase
+@inject IStringLocalizer<SharedText> T
 
 @*
     The administration sections of one organisation: the Blazor version of the AdminSidebar view component. NavLink
@@ -11,22 +12,22 @@
 *@
 @if (organization != null)
 {
-    <nav class="admin-nav" aria-label="Administration">
+    <nav class="admin-nav" aria-label="@T["Admin.Nav"]">
         <div class="admin-nav-org">
-            <p class="eyebrow">Administration</p>
+            <p class="eyebrow">@T["Admin.Nav"]</p>
             <p class="admin-nav-name" lang="@organization.Name.Language()">@organization.Name</p>
         </div>
         @foreach (var group in AdminSections.Groups)
         {
             <div class="admin-nav-group">
-                <p class="admin-nav-label">@group.Group</p>
+                <p class="admin-nav-label">@T[group.Group]</p>
                 @foreach (var link in group.Links)
                 {
                     <NavLink class="admin-nav-link" href="@link.Href(organization.Id)">
-                        @link.Label
+                        @T[link.Label]
                         @if (link.Key == "members" && waiting > 0)
                         {
-                            <span class="count-badge" aria-label="@waiting waiting">@waiting</span>
+                            <span class="count-badge" aria-label="@T["Admin.Waiting", waiting]">@waiting</span>
                         }
                     </NavLink>
                 }

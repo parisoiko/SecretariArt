@@ -61,11 +61,11 @@ public static class ScheduleChecker
         }
         if (ends <= starts || starts < rules.DayStarts || ends > rules.DayEnds)
         {
-            problems.Add($"Classes must fit between {rules.DayStarts:HH:mm} and {rules.DayEnds:HH:mm} (see Rules); this one would end at {ends:HH:mm}.");
+            problems.Add(FormattableString.Invariant($"Classes must fit between {rules.DayStarts:HH:mm} and {rules.DayEnds:HH:mm} (see Rules); this one would end at {ends:HH:mm}."));
         }
         else if ((starts.ToTimeSpan() - rules.DayStarts.ToTimeSpan()).TotalMinutes % rules.SlotMinutes != 0)
         {
-            problems.Add($"Classes start every {rules.SlotMinutes} minutes from {rules.DayStarts:HH:mm} (see Rules).");
+            problems.Add(FormattableString.Invariant($"Classes start every {rules.SlotMinutes} minutes from {rules.DayStarts:HH:mm} (see Rules)."));
         }
 
         // ---- Room ----

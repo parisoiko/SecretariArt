@@ -8,6 +8,7 @@
 @using SecretariArt.ViewModels
 @inject UserManager<ApplicationUser> Users
 @inject IRegistrationService Registration
+@inject Microsoft.Extensions.Options.IOptions<SecretariArt.Extensions.LocalizationSettings> Localization
 @inject NavigationManager Navigation
 
 @*
@@ -117,6 +118,10 @@
             FirstName = Input.FirstName.Trim(),
             LastName = Input.LastName.Trim(),
             PhoneNumber = Input.PhoneNumber.Trim(),
+            // The language this page is in becomes the account's, so its emails follow it from day one (Greek
+            // milestone, owner Q2 A). Set on a taken address's attempt too, where nothing is saved: the same work.
+            // With Greek off nobody has chosen anything: left empty, so the page's language when Greek arrives decides.
+            Language = Localization.Value.Greek ? Languages.Of(System.Globalization.CultureInfo.CurrentUICulture) : null,
         };
 
         // The confirmation email (or "you already have an account") leaves after this page has answered.

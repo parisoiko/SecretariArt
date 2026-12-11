@@ -1,0 +1,46 @@
+@using Microsoft.Extensions.Options
+@using SecretariArt.Extensions
+@inject IOptions<LocalizationSettings> Settings
+@inject IStringLocalizer<SharedText> T
+
+@*
+    "Ελληνικά | English" at the top of every page, signed in or out (Greek milestone, owner Q1 A). The language being
+    read is plain text; the other is a button posting to /language (Extensions/LocalizationExtensions.cs), which sets
+    the browser's cookie, saves the choice on the account when signed in, and comes back to this page. Each name is in
+    its own language (lang), so a screen reader says it right whichever page it's on. data-enhance="false": a full page
+    load, so the WebAssembly islands start again in the new language. Hidden while Localization:Greek is off.
+*@
+@if (Settings.Value.Greek)
+{
+    <form class="language-switch @Class" action="language" method="post" data-enhance="false" aria-label="@T["Layout.Language"]">
+        <AntiforgeryToken />
+        <input type="hidden" name="returnUrl" value="@PageAddress.Of(HttpContext)" />
+        @foreach ((string language, string name, int index) in Choices.Select((c, i) => (c.Language, c.Name, i)))
+        {
+            @if (index > 0)
+            {
+                <span class="language-switch-bar" aria-hidden="true">|</span>
+            }
+            @if (language == current)
+            {
+                <span class="language-switch-current" lang="@language" aria-current="true">@name</span>
+            }
+            else
+            {
+                <button type="submit" class="language-switch-button" name="language" value="@language" lang="@language">@name</button>
+            }
+        }
+    </form>
+}
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+
+    // Extra classes from the layout (where it sits).
+    [Parameter] public string? Class { get; set; }
+
+    // Greek first: the schools are Greek. Fixed words, not looked up: each name is in its own language.
+    private static readonly (string Language, string Name)[] Choices = [(Languages.Greek, "Ελληνικά"), (Languages.English, "English")];
+
+    private string current => Languages.Of(System.Globalization.CultureInfo.CurrentUICulture);
+}

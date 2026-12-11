@@ -38,7 +38,8 @@ public static partial class EmailMime
     public static MimeMessage Build(EmailMessage email, MailboxAddress from, DateTimeOffset date)
     {
         var message = new MimeMessage();
-        string fromName = email.FromName is { } name ? HeaderValue(name) : from.Name;
+        // The configured sender may have no display name ("no-reply@school.example"): MimeKit takes null for none.
+        string? fromName = email.FromName is { } name ? HeaderValue(name) : from.Name;
         message.From.Add(new MailboxAddress(fromName, from.Address));
         message.To.Add(Mailbox(email.To, "recipient"));
         if (email.ReplyTo != null)

@@ -247,7 +247,7 @@ public class ScheduleService(
                     o.Session.Overlaps(entry.Session.Day, entry.Session.Starts, entry.Session.Ends) &&
                     ScheduleChecker.TermsOverlap(rules.GetValueOrDefault(entry.Session.OrganizationId), rules.GetValueOrDefault(o.Session.OrganizationId)));
                 string? clash = other.Session == null ? null
-                    : $"Clashes with {other.Session.Group!.Course!.Name} at {organizations[other.Session.OrganizationId].Name} ({other.Session.Starts:HH:mm}–{other.Session.Ends:HH:mm}).";
+                    : FormattableString.Invariant($"Clashes with {other.Session.Group!.Course!.Name} at {organizations[other.Session.OrganizationId].Name} ({other.Session.Starts:HH:mm}–{other.Session.Ends:HH:mm}).");
                 return new PersonalSession(entry.Session, organizations[entry.Session.OrganizationId], entry.Teaching, clash);
             })
             .OrderBy(p => p.Session.Day.WeekIndex()).ThenBy(p => p.Session.Starts)

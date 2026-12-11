@@ -1070,6 +1070,68 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
       ".". `browser_console_messages` on each: no errors.
     Signing other browsers out within 2 minutes of a password reset can't be tested with one browser profile: skip it.
 
+### Greek alongside English: groundwork and the switch (round 49)
+49. **The language switch** (Greek step 1; design `docs/plans/2026-12-11-greek.md`). Every page now has a small
+    "Ελληνικά | English" switch: in the top right of the signed-out pages, beside the account menu when signed in. The
+    language you're reading is plain text; the other is a button. **Only the frame is translated in this step:** the
+    navigation, the account menu, the admin sidebar and organisation switcher, the signed-out pages' tagline and blurb,
+    the error and "no access" pages, the bell's label, the flash message's close button and "and 3 more", and Members'
+    **Copy invite link** button. Page bodies, forms, messages, emails and dates stay English until later steps: don't
+    file those as findings. Do file English left in the frame, Greek that reads wrong, and anything cut off or
+    overlapping. Use accounts from the ledger (and one fresh `student-n`).
+    - **Signed out.** Sign out and clear the site's cookies if you can (otherwise use a new `student-n` flow below).
+      Open Sign in: the switch shows **English** as current. Press **Ελληνικά**: the same page comes back (same
+      address, query string kept), with the tagline "Η γραμματεία για σχολές τεχνών." and the Greek blurb; the switch
+      now shows Ελληνικά as current and **English** as the button. The Sign in form itself stays English. Open
+      Register and Forgot password: still Greek around them. Press **English**: back to English, on the same page.
+    - **Signed in.** Sign in as `admin-1` (English). Press **Ελληνικά** in the header: Αρχική, Πρόγραμμα, Πληρωμές,
+      Διαχείριση, Ειδοποιήσεις; the account menu: Ο λογαριασμός μου, Ένταξη σε οργανισμό, Καταχώριση οργανισμού,
+      Αποσύνδεση. On A's admin pages the sidebar's groups read **Άτομα**, **Οργάνωση**, **Λειτουργία** (agreed with the
+      owner) and its sections Μέλη, Εγγραφές, Κανόνες, Αίθουσες, Μαθήματα, Πακέτα μαθημάτων, Ρυθμίσεις, Ωρολόγιο
+      πρόγραμμα, Πληρωμές. On Members, **Copy invite link** reads "Αντιγραφή συνδέσμου πρόσκλησης" and, pressed,
+      "Ο σύνδεσμος αντιγράφηκε" (this is a WebAssembly island: it shows the island started in Greek). With unread
+      bell notices, the bell's label (read it with `browser_snapshot`) is "Ειδοποιήσεις, 1 νέα" or "…, 3 νέες".
+    - **The choice follows the account.** Still Greek, sign out: the Sign in page is Greek (the browser remembers).
+      Close the browser (`browser_close`) to drop every cookie and open Sign in again: English (this browser has
+      forgotten; if it's still Greek, the cookies survived the close: note it and use a fresh session). Sign in as `admin-1` without pressing anything: the site turns Greek, because the account kept the
+      choice. A `teacher-n` who never pressed the switch signs in to whatever the browser shows: nothing changes.
+    - **A press on Sign in wins.** Signed in as `admin-1` in Greek, sign out. On Sign in press **English**, then sign
+      in as `admin-1`: the site is **English** (the press won over the account's Greek), and it stays English after
+      `browser_close` and signing in again (the account was updated). The reverse too: English account, press
+      **Ελληνικά** on Sign in, sign in: Greek, and saved. A press more than 30 minutes before signing in no longer
+      wins (skip unless you have the time, and say so).
+    - **A new account.** Signed out, press **Ελληνικά**, then register a fresh `student-n` and confirm it (as under
+      "Identities": the email is still English in this step). `browser_close`, open Sign in (English), sign in as
+      `student-n`: Greek, because the account took the language of the page it registered on. Note it in the ledger.
+    - **A Greek browser, first visit.** If your tools can set a request header (for example `browser_run_code` with
+      `await page.setExtraHTTPHeaders({ 'Accept-Language': 'el-GR,el;q=0.9,en;q=0.8' })`) do it in a fresh browser
+      with no cookies: Sign in opens in Greek with no press. With `en-US,en;q=0.9,el;q=0.5` it opens in English (Greek
+      only when it comes first); with `fr-FR` alone, English. Then press **English** in the "Greek" browser: English
+      wins over the header from then on. If you can't set the header, skip it and say so.
+    - **The address can't choose.** Add `?culture=el-GR` (and `?ui-culture=el-GR`) to any page's address in an
+      English browser: still English.
+    - **Error pages in Greek.** In Greek: open `/nowhere` signed out and signed in: "Δεν βρέθηκε" in the tab, heading
+      "Δεν βρήκαμε αυτή τη σελίδα", "Ελέγξτε τη διεύθυνση…" and **Επιστροφή στην αρχική**; the signed-in one keeps the
+      Greek navigation. As a student, open `/admin/{orgId}/members`: the "no access" page ("Χωρίς πρόσβαση"). Type
+      `/account/logout` into the address bar (a form-only address): the same "not found" page in Greek. With
+      `-RealRateLimits` only: trigger the "too many attempts" page (for example wrong passwords on Sign in): "Πάρα πολλές
+      προσπάθειες" and "Περιμένετε ένα λεπτό…" (or "{n} λεπτά"); otherwise skip and say so. Each again in English: as
+      before.
+    - **Times in Athens time.** Do something that leaves a dated trace now (send a join request, or post a class change
+      that rings someone's bell) and note the Athens time. On that person's **Notifications**, on Members ("asked …"),
+      on Home's "Your requests" ("sent …") and on the platform admin's organisation pages (Sent, Decided): the date
+      and time match Athens time, not two or three hours earlier. (Dates still read in English in this step.)
+    - **Screen readers.** With `browser_evaluate`, read `document.documentElement.lang`: `el-GR` in Greek, `en-GB` in
+      English. The switch's two names carry their own `lang` (`el`, `en`). The skip link reads "Μετάβαση στο
+      περιεχόμενο" in Greek and still jumps to the content.
+    - **Without JavaScript and at phone width.** The switch is a plain form: it works with JavaScript off. At
+      390×844, on Sign in and on a signed-in page with the menu opened: the switch fits, doesn't cover the logo or the
+      form, and the longer Greek menu entries wrap rather than run off. `browser_console_messages` on each: no errors
+      (in particular nothing about Blazor failing to start).
+    **Note for any script, and for you:** on every page the switch's button now comes **before** the page's own form,
+    so "the first submit button" on Sign in is the switch. Press Sign in by its name, inside the page's main content;
+    scripts must click `main button[type=submit]`.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -1197,6 +1259,13 @@ From round 48 (and in every round after it): beside each account, "confirmed" an
 password reset that confirmed it), or "never confirmed" on purpose; each Register with an address already taken, and
 the `.eml` it produced ("You already have…" or "Choose a password"); and every password a reset changed.
 
+## Ledger for Greek alongside English
+Add a "Greek" section with a **Language** column in the Accounts table: per account, the language it's saved with
+(Ελληνικά / English / never chose) and how it got it (registered on a Greek page, the switch signed in, a press on Sign
+in that won), so later rounds know which language each person should see. Note whether you could set
+`Accept-Language` (and to what), whether the app ran with `-RealRateLimits`, and the Athens times you compared on
+Notifications, Members and the platform pages.
+
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
 islands are tested in rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37 (which
@@ -1291,5 +1360,14 @@ Step 9 (email confirmation) is round 48. From then on, in **every** round, a new
 through the `.eml` link, with its password, before it can sign in (see "Identities"), and Register answers "Check your
 email" even for an address that already has an account. Accounts from before step 9 were marked confirmed.
 Step 10 (the milestone's QA run and docs) is done: rounds 44–48 above.
+
+Greek alongside English (`docs/plans/2026-12-11-greek.md`, eight steps) is in progress. Step 1 (groundwork and the
+switch) is round 49. From then on, in **every** round: the switch's button comes before each page's form, so press a
+page's own buttons by name (Sign in's is inside the main content), and in Greek the frame (navigation, sidebar, error
+pages) is Greek while the pages themselves stay English until their step: step 2 the account pages and form messages,
+3 student and teacher pages (with Greek dates and amounts), 4 and 5 the admin pages, 6 bell notices, 7 emails, each in
+the reader's language; step 8 is the QA run in both languages. Each step adds its own round here. Unless a round says
+otherwise, run the older rounds in English (press **English** first): their expected texts are English.
+`qa/start-qa-app.ps1` raises the new `ChangeLanguage` limit (30 presses a minute) like the others.
 
 If you find a link to something unfinished, note it in the report.

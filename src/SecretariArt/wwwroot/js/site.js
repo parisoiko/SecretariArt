@@ -106,7 +106,17 @@ function keepFocus(field) {
     setTimeout(stopKeepingFocus, 30000);
 }
 
+// Blazor's script is loaded with autostart="false" (App.razor), so it starts here, telling the WebAssembly islands the
+// page's language: <html lang> is the request's culture ("el-GR" or "en-GB"), and .NET in the browser then formats
+// dates and numbers and picks the islands' words (Resources/*.el.resx) to match (Greek milestone). blazor.web.js is
+// the last script on the page, so it has run by DOMContentLoaded.
+function startBlazor() {
+    const culture = document.documentElement.lang || 'en-GB';
+    window.Blazor?.start({ webAssembly: { applicationCulture: culture } });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    startBlazor();
     afterPageLoad();
     // A full load: the browser's own autofocus is skipped once something has focus, so the field with a problem wins.
     // An invalid field comes first: when there is one, the refusal is about it.

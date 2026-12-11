@@ -40,7 +40,7 @@ $env:Email__PublicUrl = 'http://localhost:5200'
 # The tester works from one address and creates many accounts: rate limits stay on (same code as production) but high
 # enough never to get in its way. Pass -RealRateLimits to test with the production limits instead.
 if (-not $RealRateLimits) {
-    foreach ($limit in 'Global', 'SignIn', 'Register', 'InviteCodes', 'OrganizationRequests', 'Generation', 'AccountRecovery', 'MemberChanges', 'NotifyingChanges', 'TurnOffEmails') {
+    foreach ($limit in 'Global', 'SignIn', 'Register', 'InviteCodes', 'OrganizationRequests', 'Generation', 'AccountRecovery', 'MemberChanges', 'NotifyingChanges', 'TurnOffEmails', 'ChangeLanguage') {
         Set-Item "env:RateLimits__${limit}__PermitLimit" 100000
     }
 }

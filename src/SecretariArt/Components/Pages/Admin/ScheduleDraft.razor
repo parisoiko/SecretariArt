@@ -33,7 +33,7 @@
         <div class="@(missing > 0 ? "text-danger" : "")"><strong>@missing</strong> <span>couldn't be placed</span></div>
         <div class="@(notes > 0 ? "text-warning-emphasis" : "")"><strong>@notes</strong> <span>with a note</span></div>
         <div class="text-muted small align-self-center">
-            Worked out @draft.Draft.CreatedAt.ToLocalTime().ToString("d MMM, HH:mm") in @((draft.Draft.Milliseconds / 1000.0).ToString("0.#")) s.
+            Worked out @DisplayNames.DayMonthTime(draft.Draft.CreatedAt.ToSchoolTime()) in @((draft.Draft.Milliseconds / 1000.0).ToString("0.#")) s.
             @(draft.Draft.Optimal ? "No noticeably better timetable exists with your rules and the generator's preferences." : "Good, though a better one may exist: generating again can find it.")
         </div>
     </div>

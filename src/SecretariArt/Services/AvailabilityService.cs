@@ -70,7 +70,7 @@ public class AvailabilityService(SecretariArtDbContext db, IMembershipService me
         bool outside = !organizationRules.TeachingDays.HasFlag(input.Day.ToTeachingDay()) ||
                        from < organizationRules.DayStarts || to > organizationRules.DayEnds;
         return ServiceResult.Ok(outside
-            ? $"{message} Note: classes there are only {organizationRules.TeachingDays.Display()}, {organizationRules.DayStarts:HH:mm}–{organizationRules.DayEnds:HH:mm}."
+            ? FormattableString.Invariant($"{message} Note: classes there are only {organizationRules.TeachingDays.Display()}, {organizationRules.DayStarts:HH:mm}–{organizationRules.DayEnds:HH:mm}.")
             : message);
     }
 

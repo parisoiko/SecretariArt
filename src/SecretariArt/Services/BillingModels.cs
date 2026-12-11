@@ -50,14 +50,14 @@ public record Books(
 // (two requests at once, the hourly run) can't bill twice. These formats are stored: don't change them.
 public static class ChargeKeys
 {
-    public static string Bundle(int bundleId, string studentId, DateOnly month) => $"B:{bundleId}:{studentId}:{month:yyyy-MM}";
+    public static string Bundle(int bundleId, string studentId, DateOnly month) => FormattableString.Invariant($"B:{bundleId}:{studentId}:{month:yyyy-MM}");
 
-    public static string Monthly(int courseId, string studentId, DateOnly month) => $"M:{courseId}:{studentId}:{month:yyyy-MM}";
+    public static string Monthly(int courseId, string studentId, DateOnly month) => FormattableString.Invariant($"M:{courseId}:{studentId}:{month:yyyy-MM}");
 
-    public static string PerClass(int courseId, string studentId, DateOnly month) => $"P:{courseId}:{studentId}:{month:yyyy-MM}";
+    public static string PerClass(int courseId, string studentId, DateOnly month) => FormattableString.Invariant($"P:{courseId}:{studentId}:{month:yyyy-MM}");
 
     // B6: the classes a removed student attended, billed at the removal. Its own format, so the month's usual key
     // stays free for classes after a return; named by the first check-in it bills.
     public static string PerClassAtRemoval(int courseId, string studentId, DateOnly month, int firstBookingId) =>
-        $"PR:{courseId}:{studentId}:{month:yyyy-MM}:{firstBookingId}";
+        FormattableString.Invariant($"PR:{courseId}:{studentId}:{month:yyyy-MM}:{firstBookingId}");
 }

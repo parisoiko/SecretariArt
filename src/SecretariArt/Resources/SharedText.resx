@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Layout.SkipToContent" xml:space="preserve">
+    <value>Skip to content</value>
+  </data>
+  <data name="Layout.HomeLink" xml:space="preserve">
+    <value>SecretariArt home</value>
+  </data>
+  <data name="Layout.MainNav" xml:space="preserve">
+    <value>Main</value>
+  </data>
+  <data name="Layout.ToggleNav" xml:space="preserve">
+    <value>Toggle navigation</value>
+  </data>
+  <data name="Layout.AccountMenu" xml:space="preserve">
+    <value>Account menu for {0}</value>
+  </data>
+  <data name="Layout.MyAccount" xml:space="preserve">
+    <value>My account</value>
+  </data>
+  <data name="Layout.Join" xml:space="preserve">
+    <value>Join an organisation</value>
+  </data>
+  <data name="Layout.RegisterOrganization" xml:space="preserve">
+    <value>Register an organisation</value>
+  </data>
+  <data name="Layout.SignOut" xml:space="preserve">
+    <value>Sign out</value>
+  </data>
+  <data name="Layout.Language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="Layout.Tagline" xml:space="preserve">
+    <value>The front office for schools of the arts.</value>
+  </data>
+  <data name="Layout.Blurb" xml:space="preserve">
+    <value>Schedules, classrooms, teachers' availability and students' payments, in one place, for drama schools, conservatoires, dance studios and ateliers.</value>
+  </data>
+  <data name="Nav.Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Nav.Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Nav.Payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Nav.Administration" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Nav.Platform" xml:space="preserve">
+    <value>Platform</value>
+  </data>
+  <data name="Nav.Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Nav.NotificationsNew.One" xml:space="preserve">
+    <value>Notifications, {0} new</value>
+  </data>
+  <data name="Nav.NotificationsNew.Other" xml:space="preserve">
+    <value>Notifications, {0} new</value>
+  </data>
+  <data name="Admin.Nav" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Admin.Group.People" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="Admin.Group.SetUp" xml:space="preserve">
+    <value>Set-up</value>
+  </data>
+  <data name="Admin.Group.Running" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="Admin.Section.Members" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Admin.Section.Enrolments" xml:space="preserve">
+    <value>Enrolments</value>
+  </data>
+  <data name="Admin.Section.Rules" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="Admin.Section.Classrooms" xml:space="preserve">
+    <value>Classrooms</value>
+  </data>
+  <data name="Admin.Section.Courses" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Admin.Section.Bundles" xml:space="preserve">
+    <value>Bundles</value>
+  </data>
+  <data name="Admin.Section.Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Admin.Section.Schedule" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Admin.Section.Payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Admin.Waiting" xml:space="preserve">
+    <value>{0} waiting</value>
+  </data>
+  <data name="Admin.Switcher" xml:space="preserve">
+    <value>Organisation: {0}. Switch organisation</value>
+  </data>
+  <data name="Admin.Running" xml:space="preserve">
+    <value>You're running</value>
+  </data>
+  <data name="Admin.SwitchTo" xml:space="preserve">
+    <value>Switch to</value>
+  </data>
+  <data name="Admin.AllOrganizations" xml:space="preserve">
+    <value>All your organisations</value>
+  </data>
+  <data name="Error.NotFound.Title" xml:space="preserve">
+    <value>Not found</value>
+  </data>
+  <data name="Error.NotFound.Heading" xml:space="preserve">
+    <value>We couldn't find that page</value>
+  </data>
+  <data name="Error.CheckAddress" xml:space="preserve">
+    <value>Check the address, or start again from the home page.</value>
+  </data>
+  <data name="Error.Title" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="Error.NoAccess" xml:space="preserve">
+    <value>You don't have access to this page</value>
+  </data>
+  <data name="Error.TooMany" xml:space="preserve">
+    <value>Too many attempts</value>
+  </data>
+  <data name="Error.TooMany.Text" xml:space="preserve">
+    <value>To keep accounts safe, there's a limit on how often this can be tried. Please wait {0} and try again.</value>
+  </data>
+  <data name="Error.Wait.Minute" xml:space="preserve">
+    <value>a minute</value>
+  </data>
+  <data name="Error.Wait.Minutes" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Error.Wait.Hour" xml:space="preserve">
+    <value>an hour</value>
+  </data>
+  <data name="Error.TryAgain" xml:space="preserve">
+    <value>Please try again in a moment.</value>
+  </data>
+  <data name="Error.BackHome" xml:space="preserve">
+    <value>Back to home</value>
+  </data>
+  <data name="Denied.Title" xml:space="preserve">
+    <value>No access</value>
+  </data>
+  <data name="Denied.Text" xml:space="preserve">
+    <value>It belongs to an organisation or role you're not part of.</value>
+  </data>
+  <data name="Flash.More" xml:space="preserve">
+    <value>and {0} more</value>
+  </data>
+  <data name="Flash.Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+</root>

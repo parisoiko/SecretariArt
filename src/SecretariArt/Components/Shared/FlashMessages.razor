@@ -1,5 +1,6 @@
 @using SecretariArt.Extensions
 @inject FlashMessageService Flash
+@inject IStringLocalizer<SharedText> T
 
 @*
     The messages left by the previous request (Extensions/FlashMessageService.cs), shown once: the Blazor version of
@@ -21,18 +22,18 @@
                 @if (moreLinks > 0)
                 {
                     @* Left out to keep the message's cookie small enough for the browser to keep it. *@
-                    <li>@($"and {moreLinks} more")</li>
+                    <li>@T["Flash.More", moreLinks]</li>
                 }
             </ul>
         }
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["Flash.Close"]"></button>
     </div>
 }
 @if (problem != null)
 {
     <div class="alert alert-warning alert-dismissible fade show flash" role="alert">
         <i class="bi bi-exclamation-triangle me-2" aria-hidden="true"></i>@problem
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@T["Flash.Close"]"></button>
     </div>
 }
 

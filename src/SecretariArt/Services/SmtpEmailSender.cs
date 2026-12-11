@@ -20,11 +20,16 @@ public class SmtpEmailSender(
         SmtpSettings smtp = email.Smtp;
         MimeMessage mime = EmailMime.Build(message, email.FromMailbox(), clock.GetUtcNow());
 
+        // EmailSettingsValidator stops the app at start when Delivery is Smtp and Host is missing; this sender built
+        // some other way (a test) fails like any send that can't reach a server, which callers already handle.
+        string host = smtp.Host ?? throw new EmailNotSentException("Email:Smtp:Host isn't set.");
         using var client = new SmtpClient { Timeout = smtp.TimeoutSeconds * 1000 };
-        await client.ConnectAsync(smtp.Host, smtp.Port, smtp.Security, cancellationToken);
-        if (!string.IsNullOrEmpty(smtp.UserName))
+        await client.ConnectAsync(host, smtp.Port, smtp.Security, cancellationToken);
+        // The validator also makes UserName and Password go together: both (sign in) or neither (a relay that trusts
+        // this machine).
+        if (!string.IsNullOrEmpty(smtp.UserName) && smtp.Password is string password)
         {
-            await client.AuthenticateAsync(smtp.UserName, smtp.Password, cancellationToken);
+            await client.AuthenticateAsync(smtp.UserName, password, cancellationToken);
         }
         try
         {

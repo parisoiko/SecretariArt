@@ -696,7 +696,8 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         {
             decimal cut = Math.Round(amount * discount.EffectivePercent / 100, 2, MidpointRounding.AwayFromZero);
             amount -= cut;
-            notes.Add($"{discount.Label} {discount.EffectivePercent:0.##}%");
+            // Stored (Charge.DiscountNote) and read by everyone: "12.5%", never the culture of whoever opened the page.
+            notes.Add(FormattableString.Invariant($"{discount.Label} {discount.EffectivePercent:0.##}%"));
         }
         return (baseAmount - amount, notes.Count == 0 ? null : string.Join(", ", notes));
     }

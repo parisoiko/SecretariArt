@@ -165,7 +165,7 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
 
         db.Discounts.Add(new Discount { OrganizationId = organizationId, Name = name, Percent = Math.Round(input.Percent, 2) });
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{name} ({input.Percent:0.##}%) added. Give it to students from their page in the books.");
+        return ServiceResult.Ok(FormattableString.Invariant($"{name} ({input.Percent:0.##}%) added. Give it to students from their page in the books."));
     }
 
     public async Task<ServiceResult> DeleteDiscountAsync(int organizationId, int discountId)
@@ -269,7 +269,7 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         await db.SaveChangesAsync();
 
         RepriceResult repriced = await billing.RepriceAsync(organizationId, studentId);
-        string label = named != null ? $"{named.Name} ({named.Percent:0.##}%)" : $"{discount.Percent:0.##}% ({discount.Reason})";
+        string label = named != null ? FormattableString.Invariant($"{named.Name} ({named.Percent:0.##}%)") : FormattableString.Invariant($"{discount.Percent:0.##}% ({discount.Reason})");
         return ServiceResult.Ok($"Discount {label} given, on {scope}." +
             repriced.Describe());
     }

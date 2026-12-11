@@ -214,6 +214,7 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 | `ForwardedHeaders:Enabled`, `:KnownProxies`, `:KnownNetworks` | behind a reverse proxy: trust its `X-Forwarded-For`/`-Proto`, so rate limits see real visitors and HTTPS is detected |
 | `RateLimits:*` | per-action limits (see `Extensions/RateLimiting.cs`) |
 | `Generation:TimeLimitSeconds`, `:MaxConcurrent` | how long one timetable generation may take, and how many may run at once |
+| `Localization:Greek` | Greek alongside English, with a language switch on every page: `false` by default (English only) while the translation is under way; `true` in Development |
 
 `GET /health` answers 200 when the database is reachable, for a load balancer to probe.
 
@@ -262,7 +263,9 @@ plain messages (a refusal shows under the field that can fix it, in our own word
 delivery by SMTP, notifications by email with settings and one-click unsubscribe, grouping, night-time waiting and a
 daily limit, request outcomes and the overdue notice, the school as sender, and email confirmation before sign-in),
 checked by its own QA run. Along the way: removing a member who has left, with several admins per school.
-Ideas for later: online payments, calendar export (iCal), a full membership history, and Greek alongside English.
+In progress: Greek alongside English (a language switch on every page, saved on the account; switched on in
+development only until the translation is finished).
+Ideas for later: online payments, calendar export (iCal) and a full membership history.
 
 ## Licence
 

@@ -201,7 +201,8 @@ public class EmailSettingsPageTests(SecretariArtFactory factory)
 
         string page = WebUtility.HtmlDecode(await visitor.GetStringAsync(TurnOffPage(changed)));
         Assert.Contains("This link doesn't work", page);
-        Assert.DoesNotContain("<button", page);
+        // No turn-off button (the language switch above the page is the only one).
+        Assert.DoesNotContain("<button", page[page.IndexOf("<main")..]);
 
         // A post with it anyway (a crafted one, with a real page's antiforgery token).
         HttpResponseMessage posted = await visitor.SubmitFormAsync(TurnOffPage(token), "/emails/turn-off",

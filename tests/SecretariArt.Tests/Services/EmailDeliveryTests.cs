@@ -34,7 +34,7 @@ public sealed class EmailDeliveryTests : IDisposable
 
         TextPart text = Assert.IsType<TextPart>(message.Body);
         Assert.True(text.IsPlain);
-        Assert.Equal("Line one\nLine two", message.TextBody.ReplaceLineEndings("\n"));
+        Assert.Equal("Line one\nLine two", message.TextBody?.ReplaceLineEndings("\n"));
         Assert.Equal("SecretariArt", Assert.Single(message.From.Mailboxes).Name);
         Assert.Equal("no-reply@secretariart.test", Assert.Single(message.From.Mailboxes).Address);
         Assert.Equal(Now, message.Date);
@@ -165,8 +165,8 @@ public sealed class EmailDeliveryTests : IDisposable
         Assert.Equal("|relay-user|relay-pass", delivery.Credentials);
         MimeMessage received = MimeMessage.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes(delivery.Data)));
         Assert.Equal("Δραματική Σχολή: hello", received.Subject);
-        Assert.Equal("Plain words", received.TextBody.TrimEnd());
-        Assert.Equal("<p>Html words</p>", received.HtmlBody.TrimEnd());
+        Assert.Equal("Plain words", received.TextBody?.TrimEnd());
+        Assert.Equal("<p>Html words</p>", received.HtmlBody?.TrimEnd());
         Assert.Equal("office@athensdrama.test", Assert.Single(received.ReplyTo.Mailboxes).Address);
     }
 

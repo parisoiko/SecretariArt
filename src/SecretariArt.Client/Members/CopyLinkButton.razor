@@ -1,5 +1,6 @@
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
+@inject IStringLocalizer<MembersText> T
 
 @*
     "Copy invite link" on Members: a WebAssembly island (step 20) that calls the browser's clipboard through JavaScript
@@ -7,31 +8,30 @@
     its name, here the browser's own navigator.clipboard.writeText, so there's no script of ours to write.
 *@
 <button type="button" class="btn btn-primary btn-sm invite-copy" @onclick="CopyAsync" disabled="@(!RendererInfo.IsInteractive)">
-    <i class="bi bi-link-45deg" aria-hidden="true"></i> <span>@label</span>
+    <i class="bi bi-link-45deg" aria-hidden="true"></i> <span>@T[copied ? "CopyLink.Done" : "CopyLink.Idle"]</span>
 </button>
 
 @code {
-    private const string Idle = "Copy invite link";
-
     [Parameter, EditorRequired] public string Link { get; set; } = "";
 
-    private string label = Idle;
+    // In the page's language (Resources/MembersText): the words are looked up as it renders.
+    private bool copied;
 
     private async Task CopyAsync()
     {
         try
         {
             await JS.InvokeVoidAsync("navigator.clipboard.writeText", Link);
-            label = "Link copied";
+            copied = true;
         }
         catch (JSException)
         {
             // No clipboard (an older browser, or permission refused): show the link to copy by hand.
-            await JS.InvokeAsync<string?>("prompt", "Copy this invite link:", Link);
+            await JS.InvokeAsync<string?>("prompt", T["CopyLink.Prompt"].Value, Link);
             return;
         }
         StateHasChanged();
         await Task.Delay(2000);
-        label = Idle;
+        copied = false;
     }
 }

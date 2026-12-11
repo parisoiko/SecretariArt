@@ -1,6 +1,7 @@
 namespace SecretariArt.Components.Layout;
 
-// One administration section. Its Key is also its address: /admin/{organizationId}/{Key}.
+// One administration section. Its Key is also its address: /admin/{organizationId}/{Key}. Label is the key of its
+// name in Resources/SharedText (Admin.Section.…), as each group's name is (Admin.Group.…).
 public record AdminSidebarLink(string Key, string Label, int Badge = 0)
 {
     public string Href(int organizationId) => $"/admin/{organizationId}/{Key}";
@@ -13,20 +14,20 @@ public static class AdminSections
 {
     public static readonly IReadOnlyList<(string Group, IReadOnlyList<AdminSidebarLink> Links)> Groups =
     [
-        ("People", [
-            new("members", "Members"),
-            new("enrolments", "Enrolments"),
+        ("Admin.Group.People", [
+            new("members", "Admin.Section.Members"),
+            new("enrolments", "Admin.Section.Enrolments"),
         ]),
-        ("Set-up", [
-            new("rules", "Rules"),
-            new("classrooms", "Classrooms"),
-            new("courses", "Courses"),
-            new("bundles", "Bundles"),
-            new("settings", "Settings"),
+        ("Admin.Group.SetUp", [
+            new("rules", "Admin.Section.Rules"),
+            new("classrooms", "Admin.Section.Classrooms"),
+            new("courses", "Admin.Section.Courses"),
+            new("bundles", "Admin.Section.Bundles"),
+            new("settings", "Admin.Section.Settings"),
         ]),
-        ("Running", [
-            new("schedule", "Schedule"),
-            new("payments", "Payments"),
+        ("Admin.Group.Running", [
+            new("schedule", "Admin.Section.Schedule"),
+            new("payments", "Admin.Section.Payments"),
         ]),
     ];
 

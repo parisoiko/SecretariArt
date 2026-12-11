@@ -3,7 +3,9 @@
     <html>/<body> of the MVC layouts were). Pages set their title with <PageTitle>, which HeadOutlet puts into <head>.
 *@
 <!DOCTYPE html>
-<html lang="en">
+@* The request's language (Extensions/LocalizationExtensions.cs): "en-GB" or "el-GR". Screen readers and CSS
+   upper-casing follow it, and site.js starts the WebAssembly islands in it. *@
+<html lang="@System.Globalization.CultureInfo.CurrentUICulture.Name">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -34,7 +36,9 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
             integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     <script src="@Assets["js/site.js"]"></script>
-    @* Blazor's own script: enhanced navigation and form posts now; interactivity from step 18. *@
-    <script src="@Assets["_framework/blazor.web.js"]"></script>
+    @* Blazor's own script: enhanced navigation and form posts now; interactivity from step 18. autostart="false":
+       site.js starts it, with the page's culture for the WebAssembly islands (Greek milestone; the CSP allows no
+       inline script to do it here). *@
+    <script src="@Assets["_framework/blazor.web.js"]" autostart="false"></script>
 </body>
 </html>

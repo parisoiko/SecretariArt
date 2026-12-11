@@ -40,6 +40,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
         {
             user.Property(u => u.FirstName).HasMaxLength(100);
             user.Property(u => u.LastName).HasMaxLength(100);
+            user.Property(u => u.Language).HasMaxLength(8);
         });
 
         builder.Entity<Organization>(organization =>

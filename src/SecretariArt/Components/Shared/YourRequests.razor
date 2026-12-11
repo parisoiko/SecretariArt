@@ -8,7 +8,7 @@
         {
             <li class="request-card">
                 <span class="request-card-name" lang="@membership.Organization!.Name.Language()" title="@membership.Organization.Name">@membership.Organization.Name</span>
-                <p class="request-card-meta">Join as a @membership.Role.LowerName() · sent @membership.RequestedAt.ToLocalTime().ToString("d MMM")</p>
+                <p class="request-card-meta">Join as a @membership.Role.LowerName() · sent @DisplayNames.DayMonth(membership.RequestedAt.ToSchoolTime())</p>
                 <RequestStatus Rejected="membership.Status == MembershipStatus.Rejected" Reason="@membership.RejectionReason"
                                WaitingText="Waiting for approval" />
             </li>
@@ -17,7 +17,7 @@
         {
             <li class="request-card">
                 <span class="request-card-name" lang="@request.Name.Language()" title="@request.Name">@request.Name</span>
-                <p class="request-card-meta">New organisation · sent @request.RequestedAt.ToLocalTime().ToString("d MMM")</p>
+                <p class="request-card-meta">New organisation · sent @DisplayNames.DayMonth(request.RequestedAt.ToSchoolTime())</p>
                 <RequestStatus Rejected="request.Status == OrganizationStatus.Rejected" Reason="@request.RejectionReason"
                                WaitingText="Under review" />
             </li>

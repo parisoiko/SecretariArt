@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Layout.SkipToContent" xml:space="preserve">
+    <value>Μετάβαση στο περιεχόμενο</value>
+  </data>
+  <data name="Layout.HomeLink" xml:space="preserve">
+    <value>Αρχική σελίδα του SecretariArt</value>
+  </data>
+  <data name="Layout.MainNav" xml:space="preserve">
+    <value>Κύριο μενού</value>
+  </data>
+  <data name="Layout.ToggleNav" xml:space="preserve">
+    <value>Εμφάνιση ή απόκρυψη του μενού</value>
+  </data>
+  <data name="Layout.AccountMenu" xml:space="preserve">
+    <value>Μενού λογαριασμού: {0}</value>
+  </data>
+  <data name="Layout.MyAccount" xml:space="preserve">
+    <value>Ο λογαριασμός μου</value>
+  </data>
+  <data name="Layout.Join" xml:space="preserve">
+    <value>Ένταξη σε οργανισμό</value>
+  </data>
+  <data name="Layout.RegisterOrganization" xml:space="preserve">
+    <value>Καταχώριση οργανισμού</value>
+  </data>
+  <data name="Layout.SignOut" xml:space="preserve">
+    <value>Αποσύνδεση</value>
+  </data>
+  <data name="Layout.Language" xml:space="preserve">
+    <value>Γλώσσα</value>
+  </data>
+  <data name="Layout.Tagline" xml:space="preserve">
+    <value>Η γραμματεία για σχολές τεχνών.</value>
+  </data>
+  <data name="Layout.Blurb" xml:space="preserve">
+    <value>Ωρολόγια προγράμματα, αίθουσες, διαθεσιμότητα εκπαιδευτικών και πληρωμές σπουδαστών, σε ένα σημείο, για δραματικές σχολές, ωδεία, σχολές χορού και εργαστήρια τέχνης.</value>
+  </data>
+  <data name="Nav.Home" xml:space="preserve">
+    <value>Αρχική</value>
+  </data>
+  <data name="Nav.Schedule" xml:space="preserve">
+    <value>Πρόγραμμα</value>
+  </data>
+  <data name="Nav.Payments" xml:space="preserve">
+    <value>Πληρωμές</value>
+  </data>
+  <data name="Nav.Administration" xml:space="preserve">
+    <value>Διαχείριση</value>
+  </data>
+  <data name="Nav.Platform" xml:space="preserve">
+    <value>Πλατφόρμα</value>
+  </data>
+  <data name="Nav.Notifications" xml:space="preserve">
+    <value>Ειδοποιήσεις</value>
+  </data>
+  <data name="Nav.NotificationsNew.One" xml:space="preserve">
+    <value>Ειδοποιήσεις, {0} νέα</value>
+  </data>
+  <data name="Nav.NotificationsNew.Other" xml:space="preserve">
+    <value>Ειδοποιήσεις, {0} νέες</value>
+  </data>
+  <data name="Admin.Nav" xml:space="preserve">
+    <value>Διαχείριση</value>
+  </data>
+  <data name="Admin.Group.People" xml:space="preserve">
+    <value>Άτομα</value>
+  </data>
+  <data name="Admin.Group.SetUp" xml:space="preserve">
+    <value>Οργάνωση</value>
+  </data>
+  <data name="Admin.Group.Running" xml:space="preserve">
+    <value>Λειτουργία</value>
+  </data>
+  <data name="Admin.Section.Members" xml:space="preserve">
+    <value>Μέλη</value>
+  </data>
+  <data name="Admin.Section.Enrolments" xml:space="preserve">
+    <value>Εγγραφές</value>
+  </data>
+  <data name="Admin.Section.Rules" xml:space="preserve">
+    <value>Κανόνες</value>
+  </data>
+  <data name="Admin.Section.Classrooms" xml:space="preserve">
+    <value>Αίθουσες</value>
+  </data>
+  <data name="Admin.Section.Courses" xml:space="preserve">
+    <value>Μαθήματα</value>
+  </data>
+  <data name="Admin.Section.Bundles" xml:space="preserve">
+    <value>Πακέτα μαθημάτων</value>
+  </data>
+  <data name="Admin.Section.Settings" xml:space="preserve">
+    <value>Ρυθμίσεις</value>
+  </data>
+  <data name="Admin.Section.Schedule" xml:space="preserve">
+    <value>Ωρολόγιο πρόγραμμα</value>
+  </data>
+  <data name="Admin.Section.Payments" xml:space="preserve">
+    <value>Πληρωμές</value>
+  </data>
+  <data name="Admin.Waiting" xml:space="preserve">
+    <value>{0} σε αναμονή</value>
+  </data>
+  <data name="Admin.Switcher" xml:space="preserve">
+    <value>Οργανισμός: {0}. Αλλαγή οργανισμού</value>
+  </data>
+  <data name="Admin.Running" xml:space="preserve">
+    <value>Διαχειρίζεστε</value>
+  </data>
+  <data name="Admin.SwitchTo" xml:space="preserve">
+    <value>Μετάβαση σε</value>
+  </data>
+  <data name="Admin.AllOrganizations" xml:space="preserve">
+    <value>Όλοι οι οργανισμοί σας</value>
+  </data>
+  <data name="Error.NotFound.Title" xml:space="preserve">
+    <value>Δεν βρέθηκε</value>
+  </data>
+  <data name="Error.NotFound.Heading" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτή τη σελίδα</value>
+  </data>
+  <data name="Error.CheckAddress" xml:space="preserve">
+    <value>Ελέγξτε τη διεύθυνση ή ξεκινήστε ξανά από την αρχική σελίδα.</value>
+  </data>
+  <data name="Error.Title" xml:space="preserve">
+    <value>Κάτι πήγε στραβά</value>
+  </data>
+  <data name="Error.NoAccess" xml:space="preserve">
+    <value>Δεν έχετε πρόσβαση σε αυτή τη σελίδα</value>
+  </data>
+  <data name="Error.TooMany" xml:space="preserve">
+    <value>Πάρα πολλές προσπάθειες</value>
+  </data>
+  <data name="Error.TooMany.Text" xml:space="preserve">
+    <value>Για την ασφάλεια των λογαριασμών, υπάρχει όριο στο πόσο συχνά μπορεί να γίνει αυτή η ενέργεια. Περιμένετε {0} και δοκιμάστε ξανά.</value>
+  </data>
+  <data name="Error.Wait.Minute" xml:space="preserve">
+    <value>ένα λεπτό</value>
+  </data>
+  <data name="Error.Wait.Minutes" xml:space="preserve">
+    <value>{0} λεπτά</value>
+  </data>
+  <data name="Error.Wait.Hour" xml:space="preserve">
+    <value>μία ώρα</value>
+  </data>
+  <data name="Error.TryAgain" xml:space="preserve">
+    <value>Δοκιμάστε ξανά σε λίγο.</value>
+  </data>
+  <data name="Error.BackHome" xml:space="preserve">
+    <value>Επιστροφή στην αρχική</value>
+  </data>
+  <data name="Denied.Title" xml:space="preserve">
+    <value>Χωρίς πρόσβαση</value>
+  </data>
+  <data name="Denied.Text" xml:space="preserve">
+    <value>Ανήκει σε οργανισμό του οποίου δεν είστε μέλος ή σε ρόλο που δεν έχετε.</value>
+  </data>
+  <data name="Flash.More" xml:space="preserve">
+    <value>και {0} ακόμη</value>
+  </data>
+  <data name="Flash.Close" xml:space="preserve">
+    <value>Κλείσιμο</value>
+  </data>
+</root>

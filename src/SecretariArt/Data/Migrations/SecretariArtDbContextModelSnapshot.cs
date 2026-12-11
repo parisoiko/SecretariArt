@@ -179,6 +179,10 @@ namespace SecretariArt.Data.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Language")
+                        .HasMaxLength(8)
+                        .HasColumnType("nvarchar(8)");
+
                     b.Property<string>("LastName")
                         .IsRequired()
                         .HasMaxLength(100)
