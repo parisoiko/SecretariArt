@@ -178,8 +178,11 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `FormattableString.Invariant`. UTC times shown go through `ToSchoolTime()`, never `ToLocalTime()`. Tests run in
   en-GB (`TestCulture`).
 - Comments explain *why*. UI text is British English ("organisation").
-- Package versions: Microsoft.AspNetCore.* 10.0.13, EF Core 10.0.15; the WebAssembly packages 10.0.15 (10.0.13 of
-  `Components.WebAssembly.Server` has a known high-severity vulnerability, GHSA-g27p-qf6j-c96c).
+- Package versions: Microsoft.AspNetCore.* (WebAssembly ones included) and Microsoft.Extensions.Localization 10.0.16,
+  EF Core 10.0.16 (and the dotnet-ef tool). 10.0.16 because earlier ones carry known vulnerabilities: GHSA-rqwp-67g9-2w53
+  (Microsoft.Extensions.Validation, high, through Components.WebAssembly), GHSA-47j5-f64q-w7xc and GHSA-fq9x-gv3c-8fxr
+  (Identity, moderate and high); before that, GHSA-g27p-qf6j-c96c (Components.WebAssembly.Server 10.0.13). Check with
+  `dotnet list package --vulnerable --include-transitive`.
 
 ## Demo data (Development)
 Password for every demo account: `Demo!2026`. Platform admin `platform@demo.secretariart.app`; Eleni (admin, Athens Drama
