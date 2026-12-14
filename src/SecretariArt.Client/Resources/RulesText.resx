@@ -12,4 +12,154 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Fields.Unsaved" xml:space="preserve">
+    <value>These are suggested defaults; nothing is saved yet. Check them and save.</value>
+  </data>
+  <data name="Fields.When" xml:space="preserve">
+    <value>When teaching happens</value>
+  </data>
+  <data name="Fields.When.Text" xml:space="preserve">
+    <value>No class is placed outside these days and hours.</value>
+  </data>
+  <data name="Fields.Days" xml:space="preserve">
+    <value>Teaching days</value>
+  </data>
+  <data name="Fields.DayStarts" xml:space="preserve">
+    <value>Day starts</value>
+  </data>
+  <data name="Fields.DayEnds" xml:space="preserve">
+    <value>Day ends</value>
+  </data>
+  <data name="Fields.Slot" xml:space="preserve">
+    <value>Classes start on</value>
+  </data>
+  <data name="Fields.Sessions" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="Fields.Sessions.Text" xml:space="preserve">
+    <value>How long classes run and how often a course meets.</value>
+  </data>
+  <data name="Fields.Length" xml:space="preserve">
+    <value>Session length</value>
+  </data>
+  <data name="Fields.Shortest" xml:space="preserve">
+    <value>Shortest session, in minutes</value>
+  </data>
+  <data name="Fields.Longest" xml:space="preserve">
+    <value>Longest session, in minutes</value>
+  </data>
+  <data name="Fields.Min" xml:space="preserve">
+    <value>min</value>
+  </data>
+  <data name="Fields.To" xml:space="preserve">
+    <value>to</value>
+  </data>
+  <data name="Fields.PerWeek" xml:space="preserve">
+    <value>Sessions per course, each week</value>
+  </data>
+  <data name="Fields.Fewest" xml:space="preserve">
+    <value>Fewest sessions a week</value>
+  </data>
+  <data name="Fields.Most" xml:space="preserve">
+    <value>Most sessions a week</value>
+  </data>
+  <data name="Fields.Break" xml:space="preserve">
+    <value>Break between classes in a room</value>
+  </data>
+  <data name="Fields.Break.Help" xml:space="preserve">
+    <value>Time to clear and set up the room.</value>
+  </data>
+  <data name="Fields.Hours" xml:space="preserve">
+    <value>Teaching per teacher, per day</value>
+  </data>
+  <data name="Fields.Optional" xml:space="preserve">
+    <value>· optional</value>
+  </data>
+  <data name="Fields.UpTo" xml:space="preserve">
+    <value>up to</value>
+  </data>
+  <data name="Fields.HoursUnit" xml:space="preserve">
+    <value>hours</value>
+  </data>
+  <data name="Fields.Term" xml:space="preserve">
+    <value>Term</value>
+  </data>
+  <data name="Fields.Term.Text" xml:space="preserve">
+    <value>Leave empty if you teach all year round.</value>
+  </data>
+  <data name="Fields.Term.Starts" xml:space="preserve">
+    <value>Starts</value>
+  </data>
+  <data name="Fields.Term.Ends" xml:space="preserve">
+    <value>Ends</value>
+  </data>
+  <data name="Summary.Title" xml:space="preserve">
+    <value>In short</value>
+  </data>
+  <data name="Summary.Save" xml:space="preserve">
+    <value>Save rules</value>
+  </data>
+  <data name="Summary.Classes" xml:space="preserve">
+    <value>Classes</value>
+  </data>
+  <data name="Summary.Classes.Hours" xml:space="preserve">
+    <value>, {0} to {1}</value>
+  </data>
+  <data name="Summary.Length" xml:space="preserve">
+    <value>Each class lasts</value>
+  </data>
+  <data name="Summary.Range" xml:space="preserve">
+    <value>{0} to {1}</value>
+  </data>
+  <data name="Summary.Length.Starts" xml:space="preserve">
+    <value>and starts on {0}</value>
+  </data>
+  <data name="Summary.Meets" xml:space="preserve">
+    <value>A course meets</value>
+  </data>
+  <data name="Summary.Meets.Times" xml:space="preserve">
+    <value>{0} to {1} times</value>
+  </data>
+  <data name="Summary.Meets.Week" xml:space="preserve">
+    <value>a week</value>
+  </data>
+  <data name="Summary.Break" xml:space="preserve">
+    <value>free in a room between classes</value>
+  </data>
+  <data name="Summary.Teaching" xml:space="preserve">
+    <value>No teacher teaches more than</value>
+  </data>
+  <data name="Summary.Teaching.Day" xml:space="preserve">
+    <value>a day</value>
+  </data>
+  <data name="Summary.Teaching.NoLimit" xml:space="preserve">
+    <value>No daily limit on teaching hours</value>
+  </data>
+  <data name="Summary.Term" xml:space="preserve">
+    <value>Term runs</value>
+  </data>
+  <data name="Summary.Term.None" xml:space="preserve">
+    <value>No term dates: all year round</value>
+  </data>
+  <data name="Summary.NoDays" xml:space="preserve">
+    <value>on no days yet</value>
+  </data>
+  <data name="Duration.Hours" xml:space="preserve">
+    <value>{0} h</value>
+  </data>
+  <data name="Duration.Minutes" xml:space="preserve">
+    <value>{0} min</value>
+  </data>
+  <data name="Slot.15" xml:space="preserve">
+    <value>the quarter hour</value>
+  </data>
+  <data name="Slot.30" xml:space="preserve">
+    <value>the half hour</value>
+  </data>
+  <data name="Slot.60" xml:space="preserve">
+    <value>the hour</value>
+  </data>
+  <data name="Slot.Every" xml:space="preserve">
+    <value>every {0} minutes</value>
+  </data>
 </root>

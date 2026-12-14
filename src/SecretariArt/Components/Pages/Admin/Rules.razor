@@ -7,6 +7,7 @@
 @inject IScheduleService ScheduleService
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     The timetabling rules: one big form, with "In short" beside it. Replaces RulesController and Views/Rules/Edit.cshtml.
@@ -19,9 +20,9 @@
     return;
 }
 
-<PageTitle>Rules · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Rules.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Rules" Intro="The limits every timetable here keeps to. Courses are checked against them now, and the schedule is built within them." />
+<AdminHeading Title="@T["Rules.Title"]" Intro="@T["Rules.Intro"]" />
 
 <EditForm Model="Input" FormName="rules" OnValidSubmit="SaveAsync" method="post" class="rules-layout" novalidate Context="form">
     <DataAnnotationsValidator />
@@ -70,9 +71,7 @@
         int flagged = after.Count(s => s.Value > before.GetValueOrDefault(s.Key));
         if (flagged > 0)
         {
-            result = ServiceResult.Ok($"{result.Message} {DisplayNames.Plural(flagged, "class", "classes")} in the timetable " +
-                                      $"{(flagged == 1 ? "has" : "have")} new problems or notes because of the change: " +
-                                      "see Needs attention on the Schedule tab.");
+            result = ServiceResult.Ok($"{result.Message} {T.Plural("Rules.Flagged", flagged)}");
         }
         Flash.Report(HttpContext, result);
         Navigation.NavigateTo(HereUrl);
@@ -96,5 +95,7 @@
         TermEnds = Input.TermEnds?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "",
     };
 
-    private string SavedText => saved ? $"Last saved {DisplayNames.DayMonthYearTime(updatedAt.ToSchoolTime())}" : "Not saved yet";
+    private string SavedText => saved
+        ? T["Rules.LastSaved", DisplayNames.DayMonthYearTime(updatedAt.ToSchoolTime(), CultureInfo.CurrentCulture)]
+        : T["Rules.NotSaved"];
 }

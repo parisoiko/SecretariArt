@@ -37,15 +37,15 @@ public sealed class PaymentServiceTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock), TestEmail.Settings(), TestText.Account);
+        var memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
         var notifications = TestEmail.Notifications(_db, _clock);
         _billing = new BillingService(_db, notifications, _clock);
         _setup = new PaymentSetupService(_db, memberships, _billing, _clock);
         _bookings = new BookingService(_db, _clock, TestText.Schedule);
-        _enrolments = new EnrolmentService(_db, memberships, _clock, notifications);
-        var rules = new RulesService(_db, _clock);
+        _enrolments = new EnrolmentService(_db, memberships, _clock, notifications, TestText.Admin);
+        var rules = new RulesService(_db, _clock, TestText.Admin);
         _schedule = new ScheduleService(_db, rules, notifications, _clock);
-        _courses = new CourseService(_db, rules, memberships, notifications, _clock);
+        _courses = new CourseService(_db, rules, memberships, notifications, _clock, TestText.Admin);
 
         _admin = AddUser("admin");
         var organization = new Organization

@@ -402,7 +402,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
         Assert.Contains("Giorgos Alexiou", found);
         Assert.DoesNotContain("Maria Vlachou", found);
         Assert.Contains("value=\"GIORGOS\"", found);
-        Assert.Contains("No student matches “nobody”", await admin.GetStringAsync($"{root}/enrolments?search=nobody"));
+        Assert.Contains("No student matches “nobody”", System.Net.WebUtility.HtmlDecode(await admin.GetStringAsync($"{root}/enrolments?search=nobody")));
 
         string name = $"Clowning {Guid.NewGuid().ToString("N")[..6]}";
         await admin.SubmitFormAsync($"{root}/courses/new", $"{root}/courses/new", new()

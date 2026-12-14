@@ -986,3 +986,58 @@ a course renamed since, even only in case; a second run changes nothing; the Eng
 `GreekResourcesStep3Tests` checks the keys built at run time (floors, features, roles on Home), the Greek counts and
 the clash in both languages; `WeekGridTests` runs in Greek; a Books search still finds an automatic fee by its course
 and month.
+
+### Step 4: the school's set-up pages
+
+Members (with remove, make admin and reject), Rules, Classrooms, Courses, Groups, Bundles, Enrolments and Settings
+are now in both languages, with their islands, refusals, confirm questions and answers. Still English: the platform
+admin's reject page heading and its answers, and Generate's "Working it out…" (both step 5).
+
+**One way to read a `.resx` outside a component.** Static code in an island (`RulesSummary`, which writes the
+server's first paint and runs in the browser) can't be given a localizer. The client project now has
+`Text/Words.cs` (`Get`, `Format`), and the server's `ResourceText.Get`/`Format` forward to it: the server references
+the client, so the client is the only place both can share. The islands' words are client `.resx` files
+(`RulesText`, `MembersText`, `CoursesText`), shipped to the browser as satellite assemblies for `en` and `el` only.
+
+**Who reads the answer.** Six admin services (`MembershipService`, `OrganizationService`, `ClassroomService`,
+`CourseService`, `EnrolmentService`, `RulesService`) inject `IStringLocalizer<AdminText>`: refusals and "done"
+messages go to the admin who pressed, in their page's language. Notices to others (the removed person, the other
+admins, a student whose class moved) stay English until step 6; `NoticesToOthers_StayEnglish_WhenTheAdminWorksInGreek`
+holds that line. `TimetableClashes` and `CourseRules` take a culture for the same reason. The Greek clash says no
+more than the English: another school's class is still only "ώρα μαθήματος σε άλλον οργανισμό" and a time.
+
+**Names where each language puts them.** A sentence with a typed name ("{name} removed them on {date}") puts the
+name in different places in Greek, and the name needs its own `lang`. `Components/Shared/NamedText.razor` takes the
+worded sentence with `{0}` left in and puts a `<span lang>` there. Roles in a sentence come from
+`DisplayNames.RolesInSentence`: English nouns ("a teacher and student"), Greek quoted labels («Εκπαιδευτικός» και
+«Σπουδαστής») so Greek never inflects a role (Q6 A). `DisplayNames.Minutes` takes a culture ("1 ώ. 30 λεπ.").
+
+**Confirm questions are worded by the page.** `site.js` shows `data-confirm` as it finds it and has no words of its
+own, so each page builds the whole question with `T[…]`. The emails' sender suffix (" via SecretariArt") became
+`EmailMime.SchoolSenderSuffix` so Settings can show and mark it as English until step 7.
+
+**All admin validation messages in `Messages`.** The admin view models' last English constants are now named
+properties read from `ValidationText`, as step 2 did for the account forms.
+
+**Overnight defaults, for the owner to confirm on QA.** Step 4 ran overnight, so these were chosen by default:
+1. Short durations «ώ.» and «λεπ.» ("1 ώ. 30 λεπ.").
+2. "Αφαιρέθηκε στις {date} από τη διαχείριση ({name})": the pattern avoids a gendered pronoun for the person removed.
+3. «χωρίς ανάθεση διδασκαλίας» for a group with no teacher.
+4. «Το άτομο αυτό» / «το άτομο» for a person in sentences.
+5. «Δικαιώματα διαχείρισης» for Make admin.
+6. A typed name that starts a sentence takes a colon: "{name}: εγκρίθηκε η ένταξη ως «Σπουδαστής»."
+7. «κατειλημμένες θέσεις» for places taken.
+8. «Με λίγα λόγια» for "In short".
+9. Slot choices «στο τέταρτο της ώρας / στη μισή ώρα / στην ακέραιη ώρα».
+10. Greek placeholder examples («Α΄ έτος», «Μαύρο κουτί», «Απογευματινό»).
+11. «Ώρες μαθήματος» to open the rules summary's first line.
+12. «σε άλλον οργανισμό» for another school's class in a clash.
+
+**Testing it.** `GreekAdminSetUpPagesTests` reads 39 states as Eleni in Greek (each page as it opens and as it
+answers a refused save, confirm texts included) with the "no English left" check. Its allow-list is stricter than
+before, and steps 2 and 3's detectors were tightened the same way: whole names of anyone, but first names and
+initials only for the school's own people, never a last name alone. Otherwise the platform admin, named "Platform
+Admin", would let an untranslated "Admin" through; each detector has a self-test that proves it catches one.
+`GreekIslandsTests` renders `RulesFields`, `PeopleTable` and `StudentPicker` in Greek with bUnit;
+`GreekResourcesStep4Tests` checks keys built at run time; the key scan now also reads literal `ResourceText` and
+`Words` keys. 999 tests in all.

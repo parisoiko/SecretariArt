@@ -21,6 +21,7 @@ public sealed class ScheduleServiceTests : IDisposable
     private readonly EnrolmentService _enrolments;
     private readonly ScheduleService _schedule;
     private readonly AvailabilityService _availability;
+    private readonly MembershipService _memberships;
 
     private readonly int _org;
     private readonly int _otherOrg;
@@ -37,12 +38,12 @@ public sealed class ScheduleServiceTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock), TestEmail.Settings(), TestText.Account);
+        var memberships = _memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
         var notifications = TestEmail.Notifications(_db, _clock);
-        _rules = new RulesService(_db, _clock);
-        _classrooms = new ClassroomService(_db);
-        _courses = new CourseService(_db, _rules, memberships, notifications, _clock);
-        _enrolments = new EnrolmentService(_db, memberships, _clock, notifications);
+        _rules = new RulesService(_db, _clock, TestText.Admin);
+        _classrooms = new ClassroomService(_db, TestText.Admin);
+        _courses = new CourseService(_db, _rules, memberships, notifications, _clock, TestText.Admin);
+        _enrolments = new EnrolmentService(_db, memberships, _clock, notifications, TestText.Admin);
         _schedule = new ScheduleService(_db, _rules, notifications, _clock);
         _availability = new AvailabilityService(_db, memberships, _rules, TestText.Schedule);
 
@@ -435,6 +436,94 @@ public sealed class ScheduleServiceTests : IDisposable
         Assert.Contains("That teacher already teaches Acting (group A) on Monday 10:00–12:00", result.Error);
         // Under the Teacher field: the only thing on the group's form that can fix it (the owner's decision, milestone 8).
         Assert.Equal(nameof(GroupInput.TeacherId), result.Field);
+    }
+
+    // Greek step 4: the same refusals, for an admin whose page is Greek. The clash names the same class at the same
+    // time (the group's title and the day the Greek way), under the same field; nothing more than in English.
+    [Fact]
+    public async Task TheClashRefusals_AreWordedInTheAdminsLanguage()
+    {
+        ApplicationUser other = AddMember("other-teacher", _org, MembershipRole.Teacher);
+        int drawing = AddGroup(_org, "Drawing", 60, 1, RoomFeatures.None, "A", other);
+        Course drawingCourse = _db.Courses.Single(c => c.Name == "Drawing");
+        _db.CourseTeachers.Add(new CourseTeacher { CourseId = drawingCourse.Id, TeacherId = _teacher.Id });
+        _db.SaveChanges();
+        await AddAsync(_actingA, _hall, DayOfWeek.Monday, 10);
+        await AddAsync(drawing, _pianoRoom, DayOfWeek.Monday, 11);
+
+        ServiceResult teacher = await TestCulture.In(TestCulture.Greek, () => _courses.UpdateGroupAsync(_org, drawing, new GroupInput("A", 10, _teacher.Id)));
+        ServiceResult student = await TestCulture.In(TestCulture.Greek, () => _enrolments.EnrolAsync(_org, _student.Id, drawing));
+        ServiceResult room = await TestCulture.In(TestCulture.Greek, () => _classrooms.DeleteAsync(_org, _hall));
+
+        Assert.Equal("Το άτομο αυτό διδάσκει ήδη την ώρα που γίνεται αυτό το τμήμα: Acting (τμήμα A), Δευτέρα 10:00–12:00. " +
+                     "Επιλέξτε άλλο άτομο για τη διδασκαλία ή μετακινήστε τις ώρες μαθήματος στην καρτέλα «Ωρολόγιο πρόγραμμα».", teacher.Error);
+        Assert.Equal(nameof(GroupInput.TeacherId), teacher.Field);
+        Assert.Equal("student Test: το τμήμα A του μαθήματος Drawing συγκρούεται με άλλη ώρα μαθήματος (Acting (τμήμα A), Δευτέρα 10:00–12:00). " +
+                     "Επιλέξτε άλλο τμήμα ή μετακινήστε μία από τις ώρες μαθήματος στην καρτέλα «Ωρολόγιο πρόγραμμα».", student.Error);
+        Assert.Equal("Η αίθουσα Hall χρησιμοποιείται από 1 ώρα μαθήματος στο ωρολόγιο πρόγραμμα. Μεταφέρετέ την πρώτα σε άλλη αίθουσα, " +
+                     "στην καρτέλα «Ωρολόγιο πρόγραμμα».", room.Error);
+        // The English, from the same facts, is as it was.
+        ServiceResult english = await _courses.UpdateGroupAsync(_org, drawing, new GroupInput("A", 10, _teacher.Id));
+        Assert.StartsWith("That teacher already teaches Acting (group A) on Monday 10:00–12:00, when this group meets.", english.Error);
+    }
+
+    // Greek step 4: an admin working in Greek gets their answers in Greek, but the notices those actions send to other
+    // people (bell and email) stay English until Greek step 6, whatever the admin's page: a removal, making an admin, a
+    // turned-down request, a group's new teacher.
+    [Fact]
+    public async Task NoticesToOthers_StayEnglish_WhenTheAdminWorksInGreek()
+    {
+        ApplicationUser admin = AddMember("admin", _org, MembershipRole.Admin);
+        AddMember("other-admin", _org, MembershipRole.Admin);
+        ApplicationUser other = AddMember("other-teacher", _org, MembershipRole.Teacher);
+        _db.CourseTeachers.Add(new CourseTeacher { CourseId = _db.Courses.Single(c => c.Name == "Acting").Id, TeacherId = other.Id });
+        ApplicationUser asking = AddUser("asking");
+        var request = new Membership { UserId = asking.Id, OrganizationId = _org, Role = MembershipRole.Student, Status = MembershipStatus.Pending };
+        _db.Memberships.Add(request);
+        _db.SaveChanges();
+        await AddAsync(_actingA, _hall, DayOfWeek.Monday, 10);
+        int before = _db.Notifications.Count();
+
+        ServiceResult teaching = await TestCulture.In(TestCulture.Greek, () => _courses.UpdateGroupAsync(_org, _actingA, new GroupInput("A", 10, other.Id)));
+        ServiceResult madeAdmin = await TestCulture.In(TestCulture.Greek, () => _memberships.MakeAdminAsync(_org, other.Id, admin.Id));
+        ServiceResult rejected = await TestCulture.In(TestCulture.Greek, () => _memberships.RejectAsync(_org, request.Id, "Οι θέσεις γέμισαν.", admin.Id));
+        ServiceResult removed = await TestCulture.In(TestCulture.Greek, () => _memberships.RemoveAsync(_org, _student.Id, [MembershipRole.Student], admin.Id));
+
+        // The admin's answers: Greek.
+        Assert.All(new[] { teaching, madeAdmin, rejected, removed }, r =>
+        {
+            Assert.True(r.Succeeded, r.Error);
+            Assert.Matches(@"\p{IsGreek}", r.Message);
+        });
+        // The notices: English, the school's typed words apart (the reason was typed in Greek).
+        List<Notification> notices = _db.Notifications.AsNoTracking().OrderBy(n => n.Id).Skip(before).ToList();
+        Assert.Contains(notices, n => n.Kind == NotificationKind.TeachingChanged && n.Text == "Athens: you now teach Acting (group A). It's in your Schedule.");
+        Assert.Contains(notices, n => n.Kind == NotificationKind.TeachingChanged && n.Text == "Athens: you no longer teach Acting (group A).");
+        Assert.Contains(notices, n => n.Kind == NotificationKind.MadeAdmin && n.Text.StartsWith("Athens: you're now an admin there."));
+        Assert.Contains(notices, n => n.Kind == NotificationKind.AdminNotice && n.Text == "Athens: admin Test made other-teacher Test an admin.");
+        Assert.Contains(notices, n => n.Kind == NotificationKind.JoinTurnedDown && n.Text.StartsWith("Athens: your request to join as a student was turned down."));
+        Assert.Contains(notices, n => n.Kind == NotificationKind.Removed);
+        Assert.All(notices, n => Assert.DoesNotMatch(@"\p{IsGreek}", n.Text.Replace("Οι θέσεις γέμισαν.", "")));
+    }
+
+    // Another school's class is never named, in either language.
+    [Fact]
+    public async Task ATeachersClassAtAnotherSchool_IsNotNamed_InGreekEither()
+    {
+        AddRole(_teacher, _otherOrg, MembershipRole.Teacher);
+        int patras = AddGroup(_otherOrg, "Secret course", 60, 1, RoomFeatures.None, "A", _teacher);
+        Place(_otherOrg, patras, AddRoom(_otherOrg, "Patras hall", 30), DayOfWeek.Monday, 10, 60);
+        ApplicationUser other = AddMember("another-teacher", _org, MembershipRole.Teacher);
+        int drawing = AddGroup(_org, "Drawing", 60, 1, RoomFeatures.None, "A", other);
+        _db.CourseTeachers.Add(new CourseTeacher { CourseId = _db.Courses.Single(c => c.Name == "Drawing").Id, TeacherId = _teacher.Id });
+        _db.SaveChanges();
+        await AddAsync(drawing, _pianoRoom, DayOfWeek.Monday, 10);
+
+        ServiceResult greek = await TestCulture.In(TestCulture.Greek, () => _courses.UpdateGroupAsync(_org, drawing, new GroupInput("A", 10, _teacher.Id)));
+
+        Assert.Contains("ώρα μαθήματος σε άλλον οργανισμό, Δευτέρα 10:00–11:00", greek.Error);
+        Assert.DoesNotContain("Secret", greek.Error);
+        Assert.DoesNotContain("Patras", greek.Error);
     }
 
     [Fact]

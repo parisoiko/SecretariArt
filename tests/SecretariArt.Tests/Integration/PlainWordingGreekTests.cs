@@ -6,10 +6,76 @@ namespace SecretariArt.Tests.Integration;
 
 // Greek step 2: the account forms (Register, Sign in, the password pages, My account, send the link again, register an
 // organisation, join) posted empty and wrong from a Greek page: none of .NET's or Identity's wording, and every field
-// the model checks says why in Greek, under itself, linked to it (aria-describedby). The admin forms follow in steps 4
-// and 5.
+// the model checks says why in Greek, under itself, linked to it (aria-describedby). Step 4 adds the school's set-up
+// forms (rules, classrooms, courses, groups, bundles, rejecting a join request, settings); the timetable and payment
+// forms follow in step 5.
 public partial class PlainWordingTests
 {
+    [Fact]
+    public async Task EveryRefusedSetUpForm_SpeaksOurGreek()
+    {
+        int athens = factory.Query(db => db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id);
+        int course = factory.Query(db => db.Courses.Where(c => c.OrganizationId == athens).OrderBy(c => c.Id).Select(c => c.Id).First());
+        string admin = $"/admin/{athens}";
+        // Someone of our own asking to join Athens: the admin's reject form (the demo's pending ones may be decided).
+        HttpClient newcomer = factory.CreateBrowser();
+        string email = await newcomer.RegisterNewUserAsync("Plaingreek");
+        await newcomer.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Student) });
+        int membership = factory.Query(db => db.Memberships.Single(m => m.User!.Email == email && m.OrganizationId == athens).Id);
+
+        Func<Task<string>> At(string url) => () => Task.FromResult(url);
+        Form[] forms =
+        [
+            new("Rules", Eleni, At($"{admin}/rules"), "rules", [("Input.Days", Kind.Options), ("Input.DayStarts", Kind.Time), ("Input.DayEnds", Kind.Time),
+                ("Input.SlotMinutes", Kind.Option), ("Input.MinSessionMinutes", Kind.WholeNumber), ("Input.MaxSessionMinutes", Kind.WholeNumber),
+                ("Input.MinSessionsPerWeek", Kind.WholeNumber), ("Input.MaxSessionsPerWeek", Kind.WholeNumber),
+                ("Input.BreakBetweenSessionsMinutes", Kind.WholeNumber), ("Input.MaxTeachingHoursPerDay", Kind.WholeNumber),
+                ("Input.TermStarts", Kind.Date), ("Input.TermEnds", Kind.Date)]),
+            new("Classroom", Eleni, At($"{admin}/classrooms/new"), "classroom", [("Input.Name", Kind.Text), ("Input.Capacity", Kind.WholeNumber),
+                ("Input.Floor", Kind.Option), ("Input.Features", Kind.Options), ("Input.Notes", Kind.Text)]),
+            new("Course", Eleni, At($"{admin}/courses/new"), "course", [("Input.Name", Kind.Text), ("Input.Description", Kind.Text),
+                ("Input.SessionMinutes", Kind.WholeNumber), ("Input.SessionsPerWeek", Kind.WholeNumber)]),
+            new("Group", Eleni, At($"{admin}/courses/{course}/groups/new"), "group", [("Input.Name", Kind.Text), ("Input.Capacity", Kind.WholeNumber),
+                ("Input.TeacherId", Kind.Unchecked)]),
+            new("Bundle", Eleni, At($"{admin}/bundles/new"), "bundle", [("Input.Name", Kind.Text), ("Input.Description", Kind.Text),
+                ("Input.CourseIds", Kind.Options)]),
+            new("Reject a member", Eleni, At($"{admin}/members/{membership}/reject"), "reject", [("Input.Reason", Kind.Text)]),
+            new("Settings", Eleni, At($"{admin}/settings"), "organization-settings", [("Input.OfficeEmail", Kind.Email)]),
+        ];
+
+        HttpClient eleni = GreekVisitor();
+        await eleni.SignInAsync(Eleni);
+        foreach (Form form in forms)
+        {
+            string url = await form.Page();
+            string get = await eleni.GetStringAsync(url);
+            Assert.Contains("<html lang=\"el-GR\"", get);
+            AssertPlain(form.Name + " (the page)", get);
+            foreach (bool empty in new[] { true, false })
+            {
+                // The office email is optional: empty is a save, so only its wrong value is posted.
+                if (empty && form.Name == "Settings")
+                {
+                    continue;
+                }
+                var fields = form.Fields.Select(f => new KeyValuePair<string, string>(f.Field, empty ? "" : Wrong(f.Kind))).ToList();
+                fields.Add(new("_handler", form.Handler!));
+                HttpResponseMessage response = await eleni.SubmitFormPairsAsync(url, url, fields);
+                string page = await response.Content.ReadAsStringAsync();
+                string what = $"{form.Name} ({(empty ? "empty" : "wrong")})";
+                Assert.True(response.StatusCode == HttpStatusCode.OK, $"{what}: {response.StatusCode}");
+                Assert.True(page.Contains("invalid-feedback") || page.Contains("form-alert"), $"{what} wasn't refused.");
+                Assert.Contains("<html lang=\"el-GR\"", page);
+                AssertPlain(what, page);
+                AssertEachFieldSaysWhyInGreek(what, form, page);
+                if (page.Contains("aria-invalid=\"true\""))
+                {
+                    FieldErrorAssertions.AssertErrorsLinked(page);
+                }
+            }
+        }
+    }
+
     [Fact]
     public async Task EveryRefusedAccountForm_SpeaksOurGreek()
     {

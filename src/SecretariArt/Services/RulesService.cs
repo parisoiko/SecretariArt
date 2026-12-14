@@ -1,6 +1,10 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SecretariArt.Client.Text;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -17,7 +21,8 @@ public interface IRulesService
     Task<ServiceResult> SaveAsync(int organizationId, RulesInput input);
 }
 
-public class RulesService(SecretariArtDbContext db, TimeProvider clock) : IRulesService
+// Its answers are worded in the language of the admin saving (Greek step 4).
+public class RulesService(SecretariArtDbContext db, TimeProvider clock, IStringLocalizer<AdminText> T) : IRulesService
 {
     public async Task<OrganizationRules> GetAsync(int organizationId) =>
         await db.OrganizationRules.AsNoTracking().FirstOrDefaultAsync(r => r.OrganizationId == organizationId)
@@ -61,51 +66,50 @@ public class RulesService(SecretariArtDbContext db, TimeProvider clock) : IRules
         var misfits = courses.Where(c => CourseRules.Problems(c.SessionMinutes, c.SessionsPerWeek, rules).Any())
             .Select(c => c.Name).ToList();
         return ServiceResult.Ok(misfits.Count == 0
-            ? "Rules saved."
-            : $"Rules saved. {misfits.Count} course{(misfits.Count == 1 ? " no longer fits" : "s no longer fit")} them: " +
-              $"{string.Join(", ", misfits)}. They're marked on the Courses tab.");
+            ? T["Rules.Saved"]
+            : T.Plural("Rules.Saved.Misfits", misfits.Count, string.Join(", ", misfits)));
     }
 
     // Each refusal names the field it's about, as the form's own checks do (RulesViewModel.Validate): a comparison is
     // put on the field that's second in the form (the day's end, the longest session).
-    private static ServiceResult? Validate(RulesInput input)
+    private ServiceResult? Validate(RulesInput input)
     {
         if (input.TeachingDays == TeachingDays.None)
         {
-            return ServiceResult.Fail("Choose at least one teaching day.", nameof(RulesInput.TeachingDays));
+            return ServiceResult.Fail(T["Rules.Refused.Days"], nameof(RulesInput.TeachingDays));
         }
         if (input.DayEnds <= input.DayStarts)
         {
-            return ServiceResult.Fail("The day must end after it starts.", nameof(RulesInput.DayEnds));
+            return ServiceResult.Fail(T["Rules.Refused.DayEnds"], nameof(RulesInput.DayEnds));
         }
         if (!OrganizationRulesDefaults.SlotChoices.Contains(input.SlotMinutes))
         {
-            return ServiceResult.Fail("Choose one of the start-time steps offered.", nameof(RulesInput.SlotMinutes));
+            return ServiceResult.Fail(T["Rules.Refused.Slot"], nameof(RulesInput.SlotMinutes));
         }
         if (input.MinSessionMinutes > input.MaxSessionMinutes)
         {
-            return ServiceResult.Fail("The shortest session can't be longer than the longest.", nameof(RulesInput.MaxSessionMinutes));
+            return ServiceResult.Fail(T["Rules.Refused.Shortest"], nameof(RulesInput.MaxSessionMinutes));
         }
         if (input.MinSessionMinutes % input.SlotMinutes != 0 || input.MaxSessionMinutes % input.SlotMinutes != 0)
         {
-            return ServiceResult.Fail($"Session lengths must be multiples of the {input.SlotMinutes}-minute step.",
+            return ServiceResult.Fail(T["Rules.Refused.Multiple", input.SlotMinutes],
                 input.MinSessionMinutes % input.SlotMinutes != 0 ? nameof(RulesInput.MinSessionMinutes) : nameof(RulesInput.MaxSessionMinutes));
         }
         if (input.MaxSessionMinutes > (input.DayEnds - input.DayStarts).TotalMinutes)
         {
-            return ServiceResult.Fail("The longest session doesn't fit in the teaching day.", nameof(RulesInput.MaxSessionMinutes));
+            return ServiceResult.Fail(T["Rules.Refused.Fit"], nameof(RulesInput.MaxSessionMinutes));
         }
         if (input.MinSessionsPerWeek > input.MaxSessionsPerWeek)
         {
-            return ServiceResult.Fail("The minimum sessions per week can't be more than the maximum.", nameof(RulesInput.MaxSessionsPerWeek));
+            return ServiceResult.Fail(T["Rules.Refused.PerWeek"], nameof(RulesInput.MaxSessionsPerWeek));
         }
         if (input.TermStarts is DateOnly starts && input.TermEnds is DateOnly ends && ends <= starts)
         {
-            return ServiceResult.Fail("The term must end after it starts.", nameof(RulesInput.TermEnds));
+            return ServiceResult.Fail(T["Rules.Refused.TermEnds"], nameof(RulesInput.TermEnds));
         }
         if (input.TermStarts.HasValue != input.TermEnds.HasValue)
         {
-            return ServiceResult.Fail("Give both term dates, or neither.",
+            return ServiceResult.Fail(T["Rules.Refused.TermBoth"],
                 input.TermStarts.HasValue ? nameof(RulesInput.TermEnds) : nameof(RulesInput.TermStarts));
         }
         return null;
@@ -113,21 +117,25 @@ public class RulesService(SecretariArtDbContext db, TimeProvider clock) : IRules
 }
 
 // Whether a course's length and frequency fit the organisation's rules. Used when saving a course (refused, under the
-// field concerned) and when listing courses after the rules changed (flagged).
+// field concerned) and when listing courses after the rules changed (flagged). Worded in the culture given (the
+// admin's page's); English without one.
 public static class CourseRules
 {
-    public static IEnumerable<string> Problems(int sessionMinutes, int sessionsPerWeek, OrganizationRules rules) =>
-        new[] { LengthProblem(sessionMinutes, rules), FrequencyProblem(sessionsPerWeek, rules) }.OfType<string>();
+    public static IEnumerable<string> Problems(int sessionMinutes, int sessionsPerWeek, OrganizationRules rules, CultureInfo? culture = null) =>
+        new[] { LengthProblem(sessionMinutes, rules, culture), FrequencyProblem(sessionsPerWeek, rules, culture) }.OfType<string>();
 
-    public static string? LengthProblem(int sessionMinutes, OrganizationRules rules) =>
+    public static string? LengthProblem(int sessionMinutes, OrganizationRules rules, CultureInfo? culture = null) =>
         sessionMinutes < rules.MinSessionMinutes || sessionMinutes > rules.MaxSessionMinutes
-            ? $"Sessions must last between {DisplayNames.Minutes(rules.MinSessionMinutes)} and {DisplayNames.Minutes(rules.MaxSessionMinutes)} (see Rules)."
+            ? ResourceText.Format<AdminText>("Course.Problem.Length", Or(culture),
+                DisplayNames.Minutes(rules.MinSessionMinutes, Or(culture)), DisplayNames.Minutes(rules.MaxSessionMinutes, Or(culture)))
             : sessionMinutes % rules.SlotMinutes != 0
-                ? $"Session length must be a multiple of {rules.SlotMinutes} minutes (see Rules)."
+                ? ResourceText.Format<AdminText>("Course.Problem.Step", Or(culture), rules.SlotMinutes)
                 : null;
 
-    public static string? FrequencyProblem(int sessionsPerWeek, OrganizationRules rules) =>
+    public static string? FrequencyProblem(int sessionsPerWeek, OrganizationRules rules, CultureInfo? culture = null) =>
         sessionsPerWeek < rules.MinSessionsPerWeek || sessionsPerWeek > rules.MaxSessionsPerWeek
-            ? $"Enter between {rules.MinSessionsPerWeek} and {rules.MaxSessionsPerWeek} sessions a week (see Rules)."
+            ? ResourceText.Format<AdminText>("Course.Problem.Frequency", Or(culture), rules.MinSessionsPerWeek, rules.MaxSessionsPerWeek)
             : null;
+
+    private static CultureInfo Or(CultureInfo? culture) => culture ?? Languages.EnglishCulture;
 }

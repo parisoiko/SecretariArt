@@ -2,26 +2,27 @@
 @inherits OrganizationPage
 @using SecretariArt.Extensions
 @inject ICourseService CourseService
+@inject IStringLocalizer<AdminText> T
 
 @*
     What the organisation teaches, with anything that needs attention. Replaces CoursesController.Index and
     Views/Courses/Index.cshtml. Each row opens the course (CourseDetails.razor).
 *@
 
-<PageTitle>Courses · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Courses.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Courses" />
+<AdminHeading Title="@T["Courses.Title"]" />
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <p class="text-muted mb-0">What you teach. Each course runs in one or more groups; students are enrolled in a group.</p>
-    <a class="btn btn-primary" href="admin/@OrganizationId/courses/new"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add course</a>
+    <p class="text-muted mb-0">@T["Courses.Intro"]</p>
+    <a class="btn btn-primary" href="admin/@OrganizationId/courses/new"><i class="bi bi-plus-lg" aria-hidden="true"></i> @T["Courses.Add"]</a>
 </div>
 
 @if (courses.Count == 0)
 {
     <div class="empty-state small">
         <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
-        <p>No courses yet. Add one with how long and how often it meets, what its room needs and who can teach it.</p>
+        <p>@T["Courses.Empty"]</p>
     </div>
 }
 else
@@ -35,7 +36,7 @@ else
                 <div class="course-main">
                     <h2 lang="@course.Name.Language()">@course.Name</h2>
                     <div class="text-muted small">
-                        @course.SessionsPerWeek × @DisplayNames.Minutes(course.SessionMinutes) a week
+                        @T["Courses.Meets", course.SessionsPerWeek, DisplayNames.Minutes(course.SessionMinutes, Culture)]
                         @if (course.Teachers.Count > 0)
                         {
                             <span>· @string.Join(", ", course.Teachers.Select(t => t.Teacher!.FullName))</span>
@@ -52,14 +53,14 @@ else
                     }
                 </div>
                 <div class="course-stats">
-                    <div><strong>@course.Groups.Count</strong> <span>group@(course.Groups.Count == 1 ? "" : "s")</span></div>
+                    <div><strong>@course.Groups.Count</strong> <span>@T.Plural("Courses.Stat.Groups", course.Groups.Count)</span></div>
                     @if (course.Pricing == CoursePricing.PerClass)
                     {
-                        <div><strong>@overview.Enrolled</strong> <span>student@(overview.Enrolled == 1 ? "" : "s")</span></div>
+                        <div><strong>@overview.Enrolled</strong> <span>@T.Plural("Courses.Stat.Students", overview.Enrolled)</span></div>
                     }
                     else
                     {
-                        <div><strong>@overview.Enrolled/@overview.Places</strong> <span>places taken</span></div>
+                        <div><strong>@overview.Enrolled/@overview.Places</strong> <span>@T["Courses.Stat.PlacesTaken"]</span></div>
                     }
                 </div>
             </a>
@@ -73,8 +74,11 @@ else
     protected override async Task LoadAsync() => courses = await CourseService.GetAllAsync(OrganizationId);
 
     // Group problems too ("Group A: no teacher yet."), so the list shows everything that needs attention.
-    private static IEnumerable<string> GroupWarnings(CourseOverview overview) =>
+    private IEnumerable<string> GroupWarnings(CourseOverview overview) =>
         overview.Course.Groups.OrderBy(g => g.Name)
             .Where(g => overview.GroupWarnings.ContainsKey(g.Id))
-            .Select(g => $"Group {g.Name}: {char.ToLower(overview.GroupWarnings[g.Id][0])}{overview.GroupWarnings[g.Id][1..]}");
+            .Select(g => T["Courses.GroupWarning", g.Name,
+                $"{char.ToLower(overview.GroupWarnings[g.Id][0], Culture)}{overview.GroupWarnings[g.Id][1..]}"].Value);
+
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
 }

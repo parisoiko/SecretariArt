@@ -7,6 +7,7 @@
 @inject IMembershipService Memberships
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     Removing a person from this organisation (B6 step 3): a tick per role they hold here, all ticked to start with (the
@@ -34,10 +35,9 @@
     return;
 }
 
-<PageTitle>Remove @preview.Person.FullName · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Remove.Title", preview.Person.FullName] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="@($"Remove {preview.Person.FullName}")"
-              Intro="@($"{(self ? "Tick the roles you're giving up here." : "Tick the roles they no longer have here.")} Under each is what goes with it; nothing changes until you press Remove.")" />
+<AdminHeading Title="@T["Remove.Title", preview.Person.FullName]" Intro="@(self ? T["Remove.Intro.Self"] : T["Remove.Intro.Them"])" />
 
 <div class="narrow">
     <div class="form-card remove-person">
@@ -58,7 +58,16 @@
         @if (removable.Count == 0)
         {
             @* Only the Admin role, and nobody else is an admin here. *@
-            <p class="mb-3">@(self ? "You're" : $"{preview.Person.FirstName} is") the only admin here, and the school needs at least one. Make someone else an admin first.</p>
+            <p class="mb-3">
+                @if (self)
+                {
+                    @T["Remove.OnlyAdmin.Self"]
+                }
+                else
+                {
+                    <NamedText Text="@T["Remove.OnlyAdmin.Them", "{0}"]" Name="@preview.Person.FirstName" />
+                }
+            </p>
             @* A post here (a crafted one, or a second click after removing their other role): as when nobody is left,
                the form must be rendered for Blazor to take the post. The service says why nothing happens. *@
             if (HttpMethods.IsPost(HttpContext.Request.Method))
@@ -67,7 +76,7 @@
                     <FormAlert Message="@error" />
                 </EditForm>
             }
-            <a class="btn btn-outline-secondary" href="@MembersUrl">Back to Members</a>
+            <a class="btn btn-outline-secondary" href="@MembersUrl">@T["Remove.BackToMembers"]</a>
         }
         else
         {
@@ -78,10 +87,10 @@
                 <FormAlert Message="@error" />
                 @if (self && removable.Contains(MembershipRole.Admin))
                 {
-                    <p class="alert alert-warning">You're removing yourself. Without the Admin role you lose these pages as soon as you press Remove.</p>
+                    <p class="alert alert-warning">@T["Remove.SelfWarning"]</p>
                 }
                 <fieldset class="mb-3">
-                    <legend class="form-label fw-semibold">@(self ? "Remove yourself as" : "Remove them as")</legend>
+                    <legend class="form-label fw-semibold">@(self ? T["Remove.Legend.Self"] : T["Remove.Legend.Them"])</legend>
                     @foreach (MembershipRole role in removable)
                     {
                         string id = $"role-{role.LowerName()}";
@@ -90,7 +99,7 @@
                                 <input class="form-check-input" type="checkbox" id="@id" name="Input.Roles" value="@role"
                                        checked="@Input.Roles.Contains(role)" aria-invalid="@context.Invalid(() => Input.Roles)"
                                        aria-describedby="@($"roles-error {id}-effects")" />
-                                <label class="form-check-label fw-medium" for="@id">@role</label>
+                                <label class="form-check-label fw-medium" for="@id">@role.Label(Culture)</label>
                             </div>
                             <ul class="remove-effects" id="@id-effects">
                                 @foreach (string effect in Effects(role))
@@ -100,13 +109,11 @@
                                 @if (role == MembershipRole.Teacher && preview.Teacher is { Groups.Count: > 0 } teacher)
                                 {
                                     <li>
-                                        @(self
-                                            ? $"{DisplayNames.Plural(teacher.Groups.Count, "group you teach needs", "groups you teach need")} a new teacher; the classes stay on the timetable:"
-                                            : $"{DisplayNames.Plural(teacher.Groups.Count, "group needs", "groups need")} a new teacher; their classes stay on the timetable:")
+                                        @T.Plural(self ? "Remove.Groups.You" : "Remove.Groups.Them", teacher.Groups.Count)
                                         <ul>
                                             @foreach (TaughtGroup group in teacher.Groups)
                                             {
-                                                <li>@group.Title, @DisplayNames.Plural(group.WeeklyClasses, "class", "classes") a week</li>
+                                                <li>@T.Plural("Remove.GroupLine", group.WeeklyClasses, group.Title)</li>
                                             }
                                         </ul>
                                     </li>
@@ -118,10 +125,10 @@
                 </fieldset>
                 @if (preview.LastAdmin)
                 {
-                    <p class="form-text">@(self ? "You stay an admin here: you're" : "They stay an admin here: they're") the only one.</p>
+                    <p class="form-text">@(self ? T["Remove.StaysAdmin.You"] : T["Remove.StaysAdmin.Them"])</p>
                 }
-                <button type="submit" class="btn btn-danger">Remove</button>
-                <a class="btn btn-link" href="@MembersUrl">Cancel</a>
+                <button type="submit" class="btn btn-danger">@T["Remove.Button"]</button>
+                <a class="btn btn-link" href="@MembersUrl">@T["Cancel"]</a>
             </EditForm>
         }
     </div>
@@ -168,7 +175,7 @@
     // Back to Members, saying only that there's no one to remove, whoever it was.
     private void NoOneHere()
     {
-        Flash.Problem(HttpContext, "There's no one to remove there: they may have been removed already.");
+        Flash.Problem(HttpContext, T["Remove.NoOne"]);
         Navigation.NavigateTo(MembersUrl);
     }
 
@@ -186,50 +193,47 @@
         error = result.Error;
     }
 
-    // Says it to the admin about themselves on their own remove page, or about the person otherwise.
-    private string ToThem(string them, string you) => self ? you : them;
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
 
+    // Each line has two keys: ….You said to the admin about themselves on their own remove page, ….Them about the
+    // person otherwise.
     // What a role takes with it, as plain lines (a teacher's groups are listed after these).
     private IEnumerable<string> Effects(MembershipRole role)
     {
         if (role == MembershipRole.Student && preview!.Student is { } student)
         {
-            yield return student.Enrolments == 0
-                ? ToThem("They aren't in any group.", "You aren't in any group.")
-                : $"{DisplayNames.Plural(student.Enrolments, "place in a group ends", "places in groups end")}.";
+            yield return student.Enrolments == 0 ? T[self ? "Remove.NoGroup.You" : "Remove.NoGroup.Them"] : T.Plural("Remove.Places", student.Enrolments);
             if (student.UpcomingCheckIns > 0)
             {
-                yield return $"{DisplayNames.Plural(student.UpcomingCheckIns, "upcoming check-in is", "upcoming check-ins are")} cancelled{ToThem(", and they're told", "")}.";
+                yield return T.Plural(self ? "Remove.CheckIns.You" : "Remove.CheckIns.Them", student.UpcomingCheckIns);
             }
             if (student.Discounts > 0)
             {
-                yield return $"{DisplayNames.Plural(student.Discounts, "discount goes", "discounts go")}.";
+                yield return T.Plural("Remove.Discounts", student.Discounts);
             }
-            yield return ToThem("No new monthly fees are made for them.", "No new monthly fees are made for you.");
+            yield return T[self ? "Remove.NoFees.You" : "Remove.NoFees.Them"];
             yield return student.Owed > 0
-                ? $"{DisplayNames.Money(student.Owed)} still owed stays in the books, and on {ToThem("their", "your")} own payments page."
-                : ToThem("They owe nothing here.", "You owe nothing here.");
+                ? T[self ? "Remove.Owed.You" : "Remove.Owed.Them", DisplayNames.Money(student.Owed, Culture)]
+                : T[self ? "Remove.OwesNothing.You" : "Remove.OwesNothing.Them"];
         }
         else if (role == MembershipRole.Admin)
         {
-            yield return self
-                ? "You lose these admin pages at once, and go to your Home page."
-                : "They lose the admin pages at once. What they recorded here keeps their name.";
-            yield return "The school's other admins are told.";
+            yield return T[self ? "Remove.Admin.You" : "Remove.Admin.Them"];
+            yield return T["Remove.Admin.Told"];
         }
         else if (role == MembershipRole.Teacher && preview!.Teacher is { } teacher)
         {
             if (teacher.Groups.Count == 0)
             {
-                yield return ToThem("They don't teach any group here.", "You don't teach any group here.");
+                yield return T[self ? "Remove.NoTeaching.You" : "Remove.NoTeaching.Them"];
             }
             if (teacher.Courses > 0)
             {
-                yield return $"{ToThem("They", "You")} come off the teacher list of {DisplayNames.Plural(teacher.Courses, "course")}.";
+                yield return T.Plural(self ? "Remove.Courses.You" : "Remove.Courses.Them", teacher.Courses);
             }
             if (teacher.AvailabilitySlots > 0)
             {
-                yield return $"{DisplayNames.Plural(teacher.AvailabilitySlots, "period", "periods")} of availability {ToThem("they", "you")} posted here {(teacher.AvailabilitySlots == 1 ? "is" : "are")} deleted.";
+                yield return T.Plural(self ? "Remove.Availability.You" : "Remove.Availability.Them", teacher.AvailabilitySlots);
             }
         }
     }
@@ -250,7 +254,7 @@
         var links = new List<FlashLink>();
         if (Input.Roles.Contains(MembershipRole.Student) && before.Student is { Owed: > 0 } student)
         {
-            links.Add(new($"{ToThem("Their", "Your")} payments ({DisplayNames.Money(student.Owed)} owed)",
+            links.Add(new(T[self ? "Remove.Link.Payments.You" : "Remove.Link.Payments.Them", DisplayNames.Money(student.Owed, Culture)],
                 $"/admin/{OrganizationId}/payments/students/{Uri.EscapeDataString(UserId)}"));
         }
         if (Input.Roles.Contains(MembershipRole.Teacher) && before.Teacher is { } teacher)
@@ -258,8 +262,8 @@
             // One link per course: its page is where each of its groups gets a teacher.
             links.AddRange(teacher.Groups.GroupBy(g => g.CourseId).Select(course => new FlashLink(
                 course.Count() == 1
-                    ? $"{course.First().Title}: choose a teacher"
-                    : $"{course.First().CourseName}: choose a teacher for {DisplayNames.Plural(course.Count(), "group")}",
+                    ? T["Remove.Link.ChooseTeacher", course.First().Title]
+                    : T.Plural("Remove.Link.ChooseTeachers", course.Count(), course.First().CourseName),
                 $"/admin/{OrganizationId}/courses/{course.Key}")));
         }
         Done(result, links);

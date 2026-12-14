@@ -6,6 +6,7 @@
 @inject IMembershipService Memberships
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     Rejecting a join request, with the reason the person will see on their Home page. Replaces
@@ -30,9 +31,8 @@
 }
 else
 {
-    string heading = $"Reject {request.User!.FullName}'s request";
-    string details = $"{request.User.FullName} ({request.User.Email}) asked to join as a {request.Role.LowerName()}. " +
-                     $"They'll see your reason and can ask again after {RejectionReasons.RejoinWait.TotalMinutes:0} minutes.";
+    string heading = T["Reject.Title", request.User!.FullName];
+    string details = T[$"Reject.Details.{request.Role}", request.User.FullName, request.User.Email ?? "", (int)RejectionReasons.RejoinWait.TotalMinutes];
     <AdminHeading Title="@heading" Intro="@details" />
     <RejectForm Heading="@heading" Details="@details" CancelUrl="@MembersUrl" ShowHeading="false" OnReject="RejectAsync" />
 }
@@ -53,7 +53,7 @@ else
         request = await Memberships.FindPendingAsync(OrganizationId, MembershipId);
         if (request == null && !HttpMethods.IsPost(HttpContext.Request.Method))
         {
-            Flash.Problem(HttpContext, "We couldn't find that request, or it has already been handled.");
+            Flash.Problem(HttpContext, T["Reject.NotFound"]);
             Navigation.NavigateTo(MembersUrl);
         }
     }

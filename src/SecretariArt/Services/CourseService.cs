@@ -1,6 +1,10 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SecretariArt.Client.Text;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -42,8 +46,12 @@ public interface ICourseService
 
 public class CourseService(
     SecretariArtDbContext db, IRulesService rulesService, IMembershipService memberships, INotificationService notifications,
-    TimeProvider clock) : ICourseService
+    TimeProvider clock, IStringLocalizer<AdminText> T) : ICourseService
 {
+    // Answers and warnings are for the admin on the page, in their request's language (Greek step 4); notices to
+    // teachers and students stay English until Greek step 6.
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
     // ---- Courses ----
 
     public async Task<List<CourseOverview>> GetAllAsync(int organizationId)
@@ -79,7 +87,7 @@ public class CourseService(
         Apply(course, input);
         db.Courses.Add(course);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{course.Name} added. Add a group to it, so students can be enrolled.", course.Id);
+        return ServiceResult.Ok(T["Course.Added", course.Name], course.Id);
     }
 
     public async Task<ServiceResult> UpdateAsync(int organizationId, int courseId, CourseInput input)
@@ -88,7 +96,7 @@ public class CourseService(
             .FirstOrDefaultAsync(c => c.Id == courseId && c.OrganizationId == organizationId);
         if (course == null)
         {
-            return CourseNotFound;
+            return CourseNotFound();
         }
         if (await CheckCourseAsync(organizationId, courseId, input) is ServiceResult problem)
         {
@@ -115,13 +123,9 @@ public class CourseService(
             stale = sessions.Count(s => (int)(s.Ends - s.Starts).TotalMinutes != course.SessionMinutes);
         }
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{course.Name} saved." +
-            (orphaned > 0 ? $" {orphaned} group{(orphaned == 1 ? " has" : "s have")} no teacher now: choose one on the course page." : "") +
-            (stale > 0
-                ? stale == 1
-                    ? $" 1 class in the timetable doesn't last {DisplayNames.Minutes(course.SessionMinutes)} yet: it's flagged on the Schedule tab until you move it."
-                    : $" {stale} classes in the timetable don't last {DisplayNames.Minutes(course.SessionMinutes)} yet: they're flagged on the Schedule tab until you move them."
-                : ""));
+        return ServiceResult.Ok(T["Course.Saved", course.Name] +
+            (orphaned > 0 ? " " + T.Plural("Remove.Teacherless", orphaned) : "") +
+            (stale > 0 ? " " + T.Plural("Course.Stale", stale, DisplayNames.Minutes(course.SessionMinutes, Culture)) : ""));
     }
 
     // Removes the course with its groups and its students' places in them; the confirmation says how many.
@@ -131,7 +135,7 @@ public class CourseService(
             .FirstOrDefaultAsync(c => c.Id == courseId && c.OrganizationId == organizationId);
         if (course == null)
         {
-            return CourseNotFound;
+            return CourseNotFound();
         }
 
         var enrolments = await db.Enrolments.Where(e => e.CourseId == courseId).ToListAsync();
@@ -144,8 +148,8 @@ public class CourseService(
         db.CourseGroups.RemoveRange(course.Groups);
         db.Courses.Remove(course);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{course.Name} deleted" +
-            (enrolments.Count > 0 ? $", with its {DisplayNames.Plural(course.Groups.Count, "group")} and {DisplayNames.Plural(enrolments.Count, "enrolment")}" : "") +
+        return ServiceResult.Ok(T["Course.Deleted", course.Name] +
+            (enrolments.Count > 0 ? T["Course.Deleted.With", T.Plural("Count.Group", course.Groups.Count), T.Plural("Count.Enrolment", enrolments.Count)] : "") +
             OffTheTimetable(sessions.Count));
     }
 
@@ -162,7 +166,7 @@ public class CourseService(
             .FirstOrDefaultAsync(c => c.Id == courseId && c.OrganizationId == organizationId);
         if (course == null)
         {
-            return CourseNotFound;
+            return CourseNotFound();
         }
         if (CheckGroup(course, null, input, enrolled: 0) is ServiceResult problem)
         {
@@ -173,7 +177,7 @@ public class CourseService(
         Apply(group, input);
         db.CourseGroups.Add(group);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"Group {group.Name} added to {course.Name}.");
+        return ServiceResult.Ok(T["Group.Added", group.Name, course.Name]);
     }
 
     public async Task<ServiceResult> UpdateGroupAsync(int organizationId, int groupId, GroupInput input)
@@ -184,7 +188,7 @@ public class CourseService(
             .FirstOrDefaultAsync(g => g.Id == groupId && g.OrganizationId == organizationId);
         if (group == null)
         {
-            return GroupNotFound;
+            return GroupNotFound();
         }
 
         int enrolled = await db.Enrolments.CountAsync(e => e.GroupId == groupId);
@@ -195,7 +199,7 @@ public class CourseService(
         // The other side of "a teacher can't be a student in their own group".
         if (input.TeacherId != null && await db.Enrolments.AnyAsync(e => e.GroupId == groupId && e.StudentId == input.TeacherId))
         {
-            return ServiceResult.Fail("That teacher is enrolled as a student in this group. Remove them from it first, or choose another teacher.",
+            return ServiceResult.Fail(T["Group.TeacherEnrolled"],
                 nameof(GroupInput.TeacherId));
         }
 
@@ -204,9 +208,9 @@ public class CourseService(
         string? previousTeacher = group.TeacherId;
         string? newTeacher = string.IsNullOrEmpty(input.TeacherId) ? null : input.TeacherId;
         bool teacherChanges = newTeacher != previousTeacher;
-        if (teacherChanges && newTeacher != null && await TimetableClashes.ForTeacherAsync(db, newTeacher, group) is string clash)
+        if (teacherChanges && newTeacher != null && await TimetableClashes.ForTeacherAsync(db, newTeacher, group, Culture) is string clash)
         {
-            return ServiceResult.Fail($"That teacher already teaches {clash}, when this group meets. Choose another teacher, or move the classes on the Schedule tab.",
+            return ServiceResult.Fail(T["Group.TeacherClash", clash],
                 nameof(GroupInput.TeacherId));
         }
 
@@ -225,7 +229,7 @@ public class CourseService(
             }
         }
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"Group {group.Name} saved.");
+        return ServiceResult.Ok(T["Group.Saved", group.Name]);
     }
 
     public async Task<ServiceResult> DeleteGroupAsync(int organizationId, int groupId)
@@ -234,7 +238,7 @@ public class CourseService(
             .FirstOrDefaultAsync(g => g.Id == groupId && g.OrganizationId == organizationId);
         if (group == null)
         {
-            return GroupNotFound;
+            return GroupNotFound();
         }
 
         int enrolled = group.Enrolments.Count;
@@ -244,8 +248,8 @@ public class CourseService(
         db.Enrolments.RemoveRange(group.Enrolments);
         db.CourseGroups.Remove(group);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"Group {group.Name} of {group.Course!.Name} deleted" +
-            (enrolled > 0 ? $"; {(enrolled == 1 ? "its 1 student is" : $"its {enrolled} students are")} no longer enrolled in the course" : "") +
+        return ServiceResult.Ok(T["Group.Deleted", group.Name, group.Course!.Name] +
+            (enrolled > 0 ? T.Plural("Group.Deleted.Students", enrolled) : "") +
             OffTheTimetable(sessions.Count));
     }
 
@@ -272,7 +276,7 @@ public class CourseService(
         Apply(bundle, input);
         db.Bundles.Add(bundle);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{bundle.Name} added, with {DisplayNames.Plural(input.CourseIds.Count, "course")}.");
+        return ServiceResult.Ok(T["Bundle.Added", bundle.Name, T.Plural("Count.Course", input.CourseIds.Count)]);
     }
 
     public async Task<ServiceResult> UpdateBundleAsync(int organizationId, int bundleId, BundleInput input)
@@ -281,7 +285,7 @@ public class CourseService(
             .FirstOrDefaultAsync(b => b.Id == bundleId && b.OrganizationId == organizationId);
         if (bundle == null)
         {
-            return BundleNotFound;
+            return BundleNotFound();
         }
         if (await CheckBundleAsync(organizationId, bundleId, input) is ServiceResult problem)
         {
@@ -290,7 +294,7 @@ public class CourseService(
 
         Apply(bundle, input);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{bundle.Name} saved. Students already enrolled through it keep their places.");
+        return ServiceResult.Ok(T["Bundle.Saved", bundle.Name]);
     }
 
     public async Task<ServiceResult> DeleteBundleAsync(int organizationId, int bundleId)
@@ -298,7 +302,7 @@ public class CourseService(
         Bundle? bundle = await db.Bundles.FirstOrDefaultAsync(b => b.Id == bundleId && b.OrganizationId == organizationId);
         if (bundle == null)
         {
-            return BundleNotFound;
+            return BundleNotFound();
         }
 
         // Places taken through the bundle stay (the database sets their BundleId to null); load them so EF does the
@@ -308,7 +312,7 @@ public class CourseService(
         db.StudentDiscounts.RemoveRange(await db.StudentDiscounts.Where(d => d.BundleId == bundleId).ToListAsync());
         db.Bundles.Remove(bundle);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{bundle.Name} deleted. Students enrolled through it keep their courses.");
+        return ServiceResult.Ok(T["Bundle.Deleted", bundle.Name]);
     }
 
     // ---- Checks ----
@@ -320,15 +324,15 @@ public class CourseService(
         // The refusal quotes the stored name ("Solfège"), not what was typed ("solfege").
         if (others.FirstOrDefault(n => TextMatch.SameName(n, input.Name)) is string course)
         {
-            return ServiceResult.Fail($"There's already a course called {course}.", nameof(CourseInput.Name));
+            return ServiceResult.Fail(T["Course.Taken", course], nameof(CourseInput.Name));
         }
 
         OrganizationRules rules = await rulesService.GetAsync(organizationId);
-        if (CourseRules.LengthProblem(input.SessionMinutes, rules) is string length)
+        if (CourseRules.LengthProblem(input.SessionMinutes, rules, Culture) is string length)
         {
             return ServiceResult.Fail(length, nameof(CourseInput.SessionMinutes));
         }
-        if (CourseRules.FrequencyProblem(input.SessionsPerWeek, rules) is string frequency)
+        if (CourseRules.FrequencyProblem(input.SessionsPerWeek, rules, Culture) is string frequency)
         {
             return ServiceResult.Fail(frequency, nameof(CourseInput.SessionsPerWeek));
         }
@@ -337,26 +341,25 @@ public class CourseService(
         var teachers = (await memberships.GetActivePeopleAsync(organizationId, MembershipRole.Teacher)).Select(t => t.Id).ToHashSet();
         if (input.TeacherIds.Any(id => !teachers.Contains(id)))
         {
-            return ServiceResult.Fail("Choose teachers from this organisation's approved teachers.", nameof(CourseInput.TeacherIds));
+            return ServiceResult.Fail(T["Course.TeachersFromHere"], nameof(CourseInput.TeacherIds));
         }
         return null;
     }
 
-    private static ServiceResult? CheckGroup(Course course, int? groupId, GroupInput input, int enrolled)
+    private ServiceResult? CheckGroup(Course course, int? groupId, GroupInput input, int enrolled)
     {
         string name = input.Name.Trim();
         if (course.Groups.FirstOrDefault(g => g.Id != groupId && TextMatch.SameName(g.Name, name)) is CourseGroup same)
         {
-            return ServiceResult.Fail($"{course.Name} already has a group called {same.Name}.", nameof(GroupInput.Name));
+            return ServiceResult.Fail(T["Group.Taken", course.Name, same.Name], nameof(GroupInput.Name));
         }
         if (input.Capacity < enrolled && course.Pricing != CoursePricing.PerClass)
         {
-            return ServiceResult.Fail($"Group {name} already has {DisplayNames.Plural(enrolled, "student")}; its places can't be fewer.",
-                nameof(GroupInput.Capacity));
+            return ServiceResult.Fail(T.Plural("Group.TooFew", enrolled, name), nameof(GroupInput.Capacity));
         }
         if (input.TeacherId != null && course.Teachers.All(t => t.TeacherId != input.TeacherId))
         {
-            return ServiceResult.Fail($"Choose one of {course.Name}'s teachers, or add the teacher to the course first.", nameof(GroupInput.TeacherId));
+            return ServiceResult.Fail(T["Group.CourseTeacher", course.Name], nameof(GroupInput.TeacherId));
         }
         return null;
     }
@@ -366,16 +369,16 @@ public class CourseService(
         var others = await db.Bundles.Where(b => b.OrganizationId == organizationId && b.Id != bundleId).Select(b => b.Name).ToListAsync();
         if (others.FirstOrDefault(n => TextMatch.SameName(n, input.Name)) is string bundle)
         {
-            return ServiceResult.Fail($"There's already a bundle called {bundle}.", nameof(BundleInput.Name));
+            return ServiceResult.Fail(T["Bundle.Taken", bundle], nameof(BundleInput.Name));
         }
         if (input.CourseIds.Count == 0)
         {
-            return ServiceResult.Fail("Choose at least one course for the bundle.", nameof(BundleInput.CourseIds));
+            return ServiceResult.Fail(T["Bundle.ChooseCourse"], nameof(BundleInput.CourseIds));
         }
 
         int found = await db.Courses.CountAsync(c => c.OrganizationId == organizationId && input.CourseIds.Contains(c.Id));
         return found == input.CourseIds.Distinct().Count() ? null
-            : ServiceResult.Fail("Choose courses from this organisation.", nameof(BundleInput.CourseIds));
+            : ServiceResult.Fail(T["Bundle.CoursesHere"], nameof(BundleInput.CourseIds));
     }
 
     // ---- Helpers ----
@@ -394,25 +397,26 @@ public class CourseService(
         new(await rulesService.GetAsync(organizationId),
             await db.Classrooms.AsNoTracking().Where(c => c.OrganizationId == organizationId).ToListAsync());
 
-    private static CourseOverview Overview(Course course, WarningContext context)
+    // The warnings are for the admin's page, in its language.
+    private CourseOverview Overview(Course course, WarningContext context)
     {
         course.Groups = course.Groups.OrderBy(g => g.Name).ToList();
-        var warnings = CourseRules.Problems(course.SessionMinutes, course.SessionsPerWeek, context.Rules).ToList();
+        var warnings = CourseRules.Problems(course.SessionMinutes, course.SessionsPerWeek, context.Rules, Culture).ToList();
 
         var suitable = context.Classrooms.Where(r => r.Features.HasFlag(course.RequiredFeatures)).ToList();
         if (suitable.Count == 0)
         {
             warnings.Add(context.Classrooms.Count == 0
-                ? "There are no classrooms yet."
-                : $"No classroom has everything it needs ({string.Join(", ", course.RequiredFeatures.Split().Select(f => f.Display()))}).");
+                ? T["Course.Warn.NoRooms"]
+                : T["Course.Warn.NoRoom", string.Join(", ", course.RequiredFeatures.Split().Select(f => f.Display(Culture)))]);
         }
         if (course.Teachers.Count == 0)
         {
-            warnings.Add("No teacher is assigned to it yet.");
+            warnings.Add(T["Course.Warn.NoTeacher"]);
         }
         if (course.Groups.Count == 0)
         {
-            warnings.Add("It has no groups yet, so no one can be enrolled.");
+            warnings.Add(T["Course.Warn.NoGroups"]);
         }
 
         int largestRoom = suitable.Count == 0 ? 0 : suitable.Max(r => r.Capacity);
@@ -421,12 +425,12 @@ public class CourseService(
         {
             if (suitable.Count > 0 && group.Capacity > largestRoom)
             {
-                groupWarnings[group.Id] = $"{DisplayNames.Plural(group.Capacity, "place")}, but the largest suitable room holds {largestRoom}.";
+                groupWarnings[group.Id] = T.Plural("Group.Warn.TooBig", group.Capacity, largestRoom);
             }
             // When the course has no teachers at all, the course-level warning already says so.
             else if (group.TeacherId == null && course.Teachers.Count > 0)
             {
-                groupWarnings[group.Id] = "No teacher yet.";
+                groupWarnings[group.Id] = T["Group.Warn.NoTeacher"];
             }
         }
 
@@ -480,13 +484,12 @@ public class CourseService(
         db.ClassSessions.RemoveRange(sessions);
     }
 
-    private static string OffTheTimetable(int classes) => classes == 0 ? "."
-        : $"; {DisplayNames.Plural(classes, "class", "classes")} came off the timetable and the people concerned have been told.";
+    private string OffTheTimetable(int classes) => classes == 0 ? "." : T.Plural("OffTimetable", classes);
 
     private async Task<string> OrganizationNameAsync(int organizationId) =>
         (await db.Organizations.AsNoTracking().FirstAsync(o => o.Id == organizationId)).Name;
 
-    private static readonly ServiceResult CourseNotFound = ServiceResult.Fail("We couldn't find that course.");
-    private static readonly ServiceResult GroupNotFound = ServiceResult.Fail("We couldn't find that group.");
-    private static readonly ServiceResult BundleNotFound = ServiceResult.Fail("We couldn't find that bundle.");
+    private ServiceResult CourseNotFound() => ServiceResult.Fail(T["Course.NotFound"]);
+    private ServiceResult GroupNotFound() => ServiceResult.Fail(T["Group.NotFound"]);
+    private ServiceResult BundleNotFound() => ServiceResult.Fail(T["Bundle.NotFound"]);
 }

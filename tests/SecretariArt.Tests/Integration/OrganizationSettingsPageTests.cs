@@ -50,7 +50,7 @@ public class OrganizationSettingsPageTests(SecretariArtFactory factory)
 
             Assert.Contains($"href=\"/admin/{Athens}/settings\"", await eleni.GetStringAsync($"/admin/{Athens}/members"));
             string form = WebUtility.HtmlDecode(await eleni.GetStringAsync(page));
-            Assert.Contains("Emails to your students and teachers come from <strong>Athens Drama School via SecretariArt</strong>.", form);
+            Assert.Contains("Emails to your students and teachers come from <strong><span>Athens Drama School</span><span lang=\"en\"> via SecretariArt</span></strong>.", form);
 
             HttpResponseMessage saved = await eleni.SubmitFormAsync(page, page, Office("  office@athensdrama.test "));
 
@@ -99,7 +99,7 @@ public class OrganizationSettingsPageTests(SecretariArtFactory factory)
     // address, which the service refuses. Either way: under the field, linked to it, what was typed kept, no alert.
     [Theory]
     [InlineData("office@athensdrama.test, x@example.com", "Enter a valid email address, e.g. name@example.com.")]
-    [InlineData("Office <office@athensdrama.test>", OrganizationService.InvalidOfficeEmail)]
+    [InlineData("Office <office@athensdrama.test>", "Enter one email address, e.g. office@example.com.")]
     public async Task AnOfficeEmailThatIsntOneAddress_IsRefusedUnderTheField(string typed, string message)
     {
         SetOffice(Athens, "office@athensdrama.test");

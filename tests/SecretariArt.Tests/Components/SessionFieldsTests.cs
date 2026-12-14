@@ -65,7 +65,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
         AddMembership(db, _teacher, _org, MembershipRole.Teacher, MembershipStatus.Active);
         AddMembership(db, _otherAdmin, _otherOrg, MembershipRole.Admin, MembershipStatus.Active);
 
-        ServiceResult rules = await new RulesService(db, new MovableClock()).SaveAsync(_org, new RulesInput(
+        ServiceResult rules = await new RulesService(db, new MovableClock(), TestText.Admin).SaveAsync(_org, new RulesInput(
             TeachingDays.Monday | TeachingDays.Tuesday, new TimeOnly(9, 0), new TimeOnly(21, 0), 15, 45, 180, 1, 3, 15, null, null, null));
         Assert.True(rules.Succeeded, rules.Error);
         var room = new Classroom { OrganizationId = _org, Name = RoomName, Capacity = 20 };
@@ -252,7 +252,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
             var clock = new MovableClock();
             var notifications = TestEmail.Notifications(db, clock);
             var memberships = new MembershipService(db, clock, notifications, new BillingService(db, notifications, clock),
-                TestEmail.Settings(), TestText.Account);
+                TestEmail.Settings(), TestText.Account, TestText.Admin);
             ServiceResult removed = await memberships.RemoveAsync(_org, _admin.Id, [MembershipRole.Admin], second.Id);
             Assert.True(removed.Succeeded, removed.Error);
         }

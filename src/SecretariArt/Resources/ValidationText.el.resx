@@ -180,4 +180,94 @@
   <data name="Identity.UserNotInRole" xml:space="preserve">
     <value>Αυτός ο λογαριασμός δεν έχει αυτόν τον ρόλο.</value>
   </data>
+  <data name="GiveReason" xml:space="preserve">
+    <value>Γράψτε μια αιτιολογία, για να ξέρει το άτομο τον λόγο.</value>
+  </data>
+  <data name="ChooseTeachingDay" xml:space="preserve">
+    <value>Επιλέξτε τουλάχιστον μία ημέρα διδασκαλίας.</value>
+  </data>
+  <data name="EnterDayStart" xml:space="preserve">
+    <value>Γράψτε πότε αρχίζει η ημέρα διδασκαλίας.</value>
+  </data>
+  <data name="EnterDayEnd" xml:space="preserve">
+    <value>Γράψτε πότε τελειώνει η ημέρα διδασκαλίας.</value>
+  </data>
+  <data name="ChooseSlotStep" xml:space="preserve">
+    <value>Επιλέξτε το βήμα για τις ώρες έναρξης.</value>
+  </data>
+  <data name="EnterShortestSession" xml:space="preserve">
+    <value>Γράψτε τη μικρότερη διάρκεια ώρας μαθήματος.</value>
+  </data>
+  <data name="EnterLongestSession" xml:space="preserve">
+    <value>Γράψτε τη μεγαλύτερη διάρκεια ώρας μαθήματος.</value>
+  </data>
+  <data name="MinutesBetween" xml:space="preserve">
+    <value>Γράψτε από {1} έως {2} λεπτά.</value>
+  </data>
+  <data name="EnterFewestSessions" xml:space="preserve">
+    <value>Γράψτε τις λιγότερες ώρες μαθήματος την εβδομάδα που μπορεί να έχει ένα μάθημα.</value>
+  </data>
+  <data name="EnterMostSessions" xml:space="preserve">
+    <value>Γράψτε τις περισσότερες ώρες μαθήματος την εβδομάδα που μπορεί να έχει ένα μάθημα.</value>
+  </data>
+  <data name="NumberBetween" xml:space="preserve">
+    <value>Γράψτε από {1} έως {2}.</value>
+  </data>
+  <data name="EnterChangeover" xml:space="preserve">
+    <value>Γράψτε τον χρόνο αλλαγής (0 αν δεν χρειάζεται).</value>
+  </data>
+  <data name="HoursBetweenOrEmpty" xml:space="preserve">
+    <value>Γράψτε από {1} έως {2} ώρες ή αφήστε το κενό.</value>
+  </data>
+  <data name="DayEndsAfterStart" xml:space="preserve">
+    <value>Η ημέρα πρέπει να τελειώνει μετά την έναρξή της.</value>
+  </data>
+  <data name="LongestNotShorter" xml:space="preserve">
+    <value>Η μεγαλύτερη διάρκεια δεν μπορεί να είναι μικρότερη από τη μικρότερη.</value>
+  </data>
+  <data name="MostNotFewer" xml:space="preserve">
+    <value>Το μέγιστο δεν μπορεί να είναι μικρότερο από το ελάχιστο.</value>
+  </data>
+  <data name="BothTermDates" xml:space="preserve">
+    <value>Συμπληρώστε και τις δύο ημερομηνίες της περιόδου ή καμία.</value>
+  </data>
+  <data name="TermEndsAfterStart" xml:space="preserve">
+    <value>Η περίοδος πρέπει να τελειώνει μετά την έναρξή της.</value>
+  </data>
+  <data name="NameClassroom" xml:space="preserve">
+    <value>Δώστε ένα όνομα στην αίθουσα.</value>
+  </data>
+  <data name="EnterRoomCapacity" xml:space="preserve">
+    <value>Γράψτε πόσα άτομα χωράει.</value>
+  </data>
+  <data name="PeopleBetween" xml:space="preserve">
+    <value>Γράψτε από {1} έως {2} άτομα.</value>
+  </data>
+  <data name="ChooseFloor" xml:space="preserve">
+    <value>Επιλέξτε το δάπεδο.</value>
+  </data>
+  <data name="NameCourse" xml:space="preserve">
+    <value>Δώστε ένα όνομα στο μάθημα.</value>
+  </data>
+  <data name="EnterSessionLength" xml:space="preserve">
+    <value>Γράψτε πόσο διαρκεί κάθε ώρα μαθήματος.</value>
+  </data>
+  <data name="EnterSessionsPerWeek" xml:space="preserve">
+    <value>Γράψτε πόσες ώρες μαθήματος την εβδομάδα.</value>
+  </data>
+  <data name="NameGroup" xml:space="preserve">
+    <value>Δώστε ένα όνομα στο τμήμα, π.χ. Α ή Απογευματινό.</value>
+  </data>
+  <data name="EnterPlaces" xml:space="preserve">
+    <value>Γράψτε πόσους σπουδαστές δέχεται.</value>
+  </data>
+  <data name="StudentsBetween" xml:space="preserve">
+    <value>Γράψτε από {1} έως {2} σπουδαστές.</value>
+  </data>
+  <data name="NameBundle" xml:space="preserve">
+    <value>Δώστε ένα όνομα στο πακέτο μαθημάτων, π.χ. Α΄ έτος.</value>
+  </data>
+  <data name="ChooseCourse" xml:space="preserve">
+    <value>Επιλέξτε τουλάχιστον ένα μάθημα.</value>
+  </data>
 </root>

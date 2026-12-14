@@ -118,20 +118,21 @@ public record SetupProgress(bool RulesSaved, bool HasClassrooms, bool HasCourseW
     // The checklist in order, each step with the admin section that does it (its key in AdminSections, and its address).
     public IReadOnlyList<SetupStep> Steps =>
     [
-        new(RulesSaved, "Set your timetabling rules", "rules"),
-        new(HasClassrooms, "Add your classrooms", "classrooms"),
-        new(HasCourseWithGroup, "Add a course with a group", "courses"),
-        new(HasStudents, "Invite and approve students (below)", "members"),
-        new(HasEnrolments, "Enrol students", "enrolments"),
+        new(RulesSaved, "Setup.Rules", "rules"),
+        new(HasClassrooms, "Setup.Classrooms", "classrooms"),
+        new(HasCourseWithGroup, "Setup.Courses", "courses"),
+        new(HasStudents, "Setup.Students", "members"),
+        new(HasEnrolments, "Setup.Enrolments", "enrolments"),
     ];
 }
 
+// Label: the key of its words in Resources/AdminText (Greek step 4).
 public record SetupStep(bool Done, string Label, string Section);
 
 // The reject page, for a join request or an organisation request: the reason is shown to the person turned down.
 public class RejectViewModel
 {
-    [Required(ErrorMessage = "Give a reason, so they know why."), StringLength(RejectionReasons.MaxLength, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.GiveReason)), StringLength(RejectionReasons.MaxLength, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     [Display(Name = "Reason")]
     public string Reason { get; set; } = "";
 

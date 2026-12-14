@@ -186,12 +186,17 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   en-GB (`TestCulture`). Validation messages: `Messages` properties read from `ValidationText`, named in attributes
   with `ErrorMessageResourceType = typeof(Messages)` + `ErrorMessageResourceName` (never a constant `ErrorMessage`:
   Blazor's validator ignores DataAnnotations localisation). Code that can't inject a localizer, or words for
-  someone else, uses `Resources/ResourceText` (`Get`/`Format` with an explicit culture, `AndList`). Account emails
+  someone else, uses `Resources/ResourceText` (`Get`/`Format` with an explicit culture, `AndList`); it forwards to the
+  client's `Text/Words`, which plain C# in islands uses (`RulesSummary`). A typed name inside a worded sentence:
+  `<NamedText Text="@T["Key", "{0}", …]" Name="…" />` (each language places it, with its own `lang`).
+  `data-confirm` questions are worded whole in Razor with `T[…]` (`site.js` has no words). Account emails
   take the account's saved language, else the page's, chosen in `AccountEmailSender` after the response (timing);
   `EmailContent.Language` sets the footer and `lang`; Greek greets "Γεια σας," with no name. Localised text
   HTML-encodes apostrophes (`&#x27;`): decode before searching raw HTML. Store facts, word them when shown (charges,
   clashes). A service answers the person who pressed in the request's language; notices to others stay English until
   step 6 (shown `lang="en"` on Greek pages). Shared components follow the page's language, admin pages included.
+  "No English left" tests (`Greek*PagesTests`) allow only typed text: anyone's full name, first names only for the
+  school's own people (never "Admin" through "Platform Admin"); each detector has a self-test that it still fails.
 - Comments explain *why*. UI text is British English ("organisation").
 - Package versions: Microsoft.AspNetCore.* (WebAssembly ones included) and Microsoft.Extensions.Localization 10.0.16,
   EF Core 10.0.16 (and the dotnet-ef tool). 10.0.16 because earlier ones carry known vulnerabilities: GHSA-rqwp-67g9-2w53
@@ -217,7 +222,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(in progress, 8 steps; steps 1–3 done). Next: see `docs/BACKLOG.md`.
+(in progress, 8 steps; steps 1–4 done). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SecretariArt.Client.Text;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -15,8 +18,9 @@ public interface IClassroomService
     Task<ServiceResult> DeleteAsync(int organizationId, int classroomId);
 }
 
-// Every query filters by organisation, so a classroom id from another organisation is simply "not found".
-public class ClassroomService(SecretariArtDbContext db) : IClassroomService
+// Every query filters by organisation, so a classroom id from another organisation is simply "not found". Its answers
+// are worded in the language of the admin who pressed (Greek step 4).
+public class ClassroomService(SecretariArtDbContext db, IStringLocalizer<AdminText> T) : IClassroomService
 {
     public Task<List<Classroom>> GetAllAsync(int organizationId) =>
         db.Classrooms.AsNoTracking().Where(c => c.OrganizationId == organizationId).OrderBy(c => c.Name).ToListAsync();
@@ -35,7 +39,7 @@ public class ClassroomService(SecretariArtDbContext db) : IClassroomService
         Apply(classroom, input);
         db.Classrooms.Add(classroom);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{classroom.Name} added.");
+        return ServiceResult.Ok(T["Classroom.Added", classroom.Name]);
     }
 
     public async Task<ServiceResult> UpdateAsync(int organizationId, int classroomId, ClassroomInput input)
@@ -43,7 +47,7 @@ public class ClassroomService(SecretariArtDbContext db) : IClassroomService
         Classroom? classroom = await db.Classrooms.FirstOrDefaultAsync(c => c.Id == classroomId && c.OrganizationId == organizationId);
         if (classroom == null)
         {
-            return NotFound;
+            return NotFound();
         }
         if (await TakenNameAsync(organizationId, input.Name, classroomId) is string taken)
         {
@@ -52,7 +56,7 @@ public class ClassroomService(SecretariArtDbContext db) : IClassroomService
 
         Apply(classroom, input);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{classroom.Name} saved.");
+        return ServiceResult.Ok(T["Classroom.Saved", classroom.Name]);
     }
 
     public async Task<ServiceResult> DeleteAsync(int organizationId, int classroomId)
@@ -60,19 +64,19 @@ public class ClassroomService(SecretariArtDbContext db) : IClassroomService
         Classroom? classroom = await db.Classrooms.FirstOrDefaultAsync(c => c.Id == classroomId && c.OrganizationId == organizationId);
         if (classroom == null)
         {
-            return NotFound;
+            return NotFound();
         }
 
         // A room in the timetable can't just vanish: its classes would have nowhere to go.
         int inUse = await db.ClassSessions.CountAsync(s => s.ClassroomId == classroomId);
         if (inUse > 0)
         {
-            return ServiceResult.Fail($"{classroom.Name} is used by {DisplayNames.Plural(inUse, "class", "classes")} in the timetable. Move them to another room on the Schedule tab first.");
+            return ServiceResult.Fail(T.Plural("Classroom.InUse", inUse, classroom.Name));
         }
 
         db.Classrooms.Remove(classroom);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{classroom.Name} deleted.");
+        return ServiceResult.Ok(T["Classroom.Deleted", classroom.Name]);
     }
 
     private static void Apply(Classroom classroom, ClassroomInput input)
@@ -91,8 +95,8 @@ public class ClassroomService(SecretariArtDbContext db) : IClassroomService
         (await db.Classrooms.Where(c => c.OrganizationId == organizationId && c.Id != exceptId).Select(c => c.Name).ToListAsync())
             .FirstOrDefault(n => TextMatch.SameName(n, name));
 
-    private static ServiceResult NameTaken(string name) =>
-        ServiceResult.Fail($"There's already a classroom called {name}.", nameof(ClassroomInput.Name));
+    private ServiceResult NameTaken(string name) =>
+        ServiceResult.Fail(T["Classroom.Taken", name], nameof(ClassroomInput.Name));
 
-    private static readonly ServiceResult NotFound = ServiceResult.Fail("We couldn't find that classroom.");
+    private ServiceResult NotFound() => ServiceResult.Fail(T["Classroom.NotFound"]);
 }

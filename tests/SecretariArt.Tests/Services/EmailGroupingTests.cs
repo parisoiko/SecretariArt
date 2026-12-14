@@ -37,7 +37,7 @@ public sealed class EmailGroupingTests : IDisposable
 
         _notifications = TestEmail.Notifications(_db, _clock);
         _billing = new BillingService(_db, _notifications, _clock);
-        var rules = new RulesService(_db, _clock);
+        var rules = new RulesService(_db, _clock, TestText.Admin);
         _schedule = new ScheduleService(_db, rules, _notifications, _clock);
 
         _admin = AddUser("Eleni");
@@ -310,7 +310,7 @@ public sealed class EmailGroupingTests : IDisposable
     {
         var notifications = new NotificationService(_db, _clock, TestEmail.Outbox(_db, _clock, Settings(groupMinutes: 0)), Settings(0),
             TestEmail.TurnOffTokens());
-        var schedule = new ScheduleService(_db, new RulesService(_db, _clock), notifications, _clock);
+        var schedule = new ScheduleService(_db, new RulesService(_db, _clock, TestText.Admin), notifications, _clock);
         int classId = await ClassAsync(_athens, _actingA, _hall, DayOfWeek.Monday, 10);
 
         Assert.True((await schedule.UpdateAsync(_athens, classId, new SessionInput(_actingA, _hall, DayOfWeek.Tuesday, new TimeOnly(10, 0)))).Succeeded);

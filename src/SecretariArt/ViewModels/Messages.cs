@@ -14,7 +14,7 @@ namespace SecretariArt.ViewModels;
 // AddDataAnnotationsLocalization does this through IStringLocalizer, but only for MVC: Blazor's DataAnnotationsValidator
 // calls the attributes directly, and an ErrorMessage constant would always be English.) A message with {1} and {2}
 // (UpTo, Between) is filled in by the attribute, in the request's language too.
-// Forms not translated yet (the admin pages, steps 4 and 5) still give their own English ErrorMessage.
+// Forms not translated yet (the payment and timetable pages, step 5) still give their own English ErrorMessage.
 public static partial class Messages
 {
     private static string Text(string key) => ResourceText.Get<ValidationText>(key);
@@ -57,6 +57,40 @@ public static partial class Messages
     public static string EnterContactEmail => Text(nameof(EnterContactEmail));
     public static string EnterInviteCode => Text(nameof(EnterInviteCode));
     public static string ChooseJoinRole => Text(nameof(ChooseJoinRole));
+
+    // The administration's set-up forms (Greek step 4): reject a join request, rules, classrooms, courses, groups,
+    // bundles. MinutesBetween, NumberBetween, PeopleBetween, StudentsBetween and HoursBetweenOrEmpty are for [Range]:
+    // the attribute fills in {1} (the fewest) and {2} (the most).
+    public static string GiveReason => Text(nameof(GiveReason));
+    public static string ChooseTeachingDay => Text(nameof(ChooseTeachingDay));
+    public static string EnterDayStart => Text(nameof(EnterDayStart));
+    public static string EnterDayEnd => Text(nameof(EnterDayEnd));
+    public static string ChooseSlotStep => Text(nameof(ChooseSlotStep));
+    public static string EnterShortestSession => Text(nameof(EnterShortestSession));
+    public static string EnterLongestSession => Text(nameof(EnterLongestSession));
+    public static string MinutesBetween => Text(nameof(MinutesBetween));
+    public static string EnterFewestSessions => Text(nameof(EnterFewestSessions));
+    public static string EnterMostSessions => Text(nameof(EnterMostSessions));
+    public static string NumberBetween => Text(nameof(NumberBetween));
+    public static string EnterChangeover => Text(nameof(EnterChangeover));
+    public static string HoursBetweenOrEmpty => Text(nameof(HoursBetweenOrEmpty));
+    public static string DayEndsAfterStart => Text(nameof(DayEndsAfterStart));
+    public static string LongestNotShorter => Text(nameof(LongestNotShorter));
+    public static string MostNotFewer => Text(nameof(MostNotFewer));
+    public static string BothTermDates => Text(nameof(BothTermDates));
+    public static string TermEndsAfterStart => Text(nameof(TermEndsAfterStart));
+    public static string NameClassroom => Text(nameof(NameClassroom));
+    public static string EnterRoomCapacity => Text(nameof(EnterRoomCapacity));
+    public static string PeopleBetween => Text(nameof(PeopleBetween));
+    public static string ChooseFloor => Text(nameof(ChooseFloor));
+    public static string NameCourse => Text(nameof(NameCourse));
+    public static string EnterSessionLength => Text(nameof(EnterSessionLength));
+    public static string EnterSessionsPerWeek => Text(nameof(EnterSessionsPerWeek));
+    public static string NameGroup => Text(nameof(NameGroup));
+    public static string EnterPlaces => Text(nameof(EnterPlaces));
+    public static string StudentsBetween => Text(nameof(StudentsBetween));
+    public static string NameBundle => Text(nameof(NameBundle));
+    public static string ChooseCourse => Text(nameof(ChooseCourse));
 
     // The same for a property: one marked [Choice] is a select whose values happen to be numbers (a group or room id),
     // so a crafted "xyz" there is an option that doesn't exist, not a number typed wrong (QA, W6).

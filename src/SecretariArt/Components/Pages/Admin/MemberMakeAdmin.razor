@@ -7,6 +7,7 @@
 @inject IMembershipService Memberships
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     Making an approved teacher or student an admin here too (B6 step 6, Q1: several admins per school). A page that
@@ -34,10 +35,9 @@
 
 @{ ApplicationUser person = held[0].User!; }
 
-<PageTitle>Make @person.FullName an admin · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["MakeAdmin.Title", person.FullName] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="@($"Make {person.FullName} an admin")"
-              Intro="Admins run this school on SecretariArt. Nothing changes until you press Make admin." />
+<AdminHeading Title="@T["MakeAdmin.Title", person.FullName]" Intro="@T["MakeAdmin.Intro"]" />
 
 <div class="narrow">
     <div class="form-card">
@@ -57,8 +57,8 @@
 
         @if (held.Any(m => m.Role == MembershipRole.Admin))
         {
-            <p class="mb-3"><span lang="@person.FirstName.Language()">@person.FirstName</span> is already an admin here.</p>
-            <a class="btn btn-outline-secondary" href="@MembersUrl">Back to Members</a>
+            <p class="mb-3"><NamedText Text="@T["MakeAdmin.Already", "{0}"]" Name="@person.FirstName" /></p>
+            <a class="btn btn-outline-secondary" href="@MembersUrl">@T["Remove.BackToMembers"]</a>
             @* A second click on Make admin (or another admin was quicker): the form must be rendered for Blazor to
                take the post. The service says they're an admin already. *@
             if (HttpMethods.IsPost(HttpContext.Request.Method))
@@ -68,21 +68,21 @@
         }
         else
         {
-            <p class="fw-semibold mb-1">As an admin, <span lang="@person.FirstName.Language()">@person.FirstName</span> can:</p>
+            <p class="fw-semibold mb-1"><NamedText Text="@T["MakeAdmin.Can", "{0}"]" Name="@person.FirstName" /></p>
             <ul class="mb-3">
-                <li>approve people who ask to join, remove members, and make others admins;</li>
-                <li>set up the rules, classrooms, courses, groups and bundles, and enrol students;</li>
-                <li>make and change the timetable, including generating one;</li>
-                <li>set prices and discounts, add charges, record payments and waive fees.</li>
+                <li>@T["MakeAdmin.Can.Members"]</li>
+                <li>@T["MakeAdmin.Can.SetUp"]</li>
+                <li>@T["MakeAdmin.Can.Timetable"]</li>
+                <li>@T["MakeAdmin.Can.Payments"]</li>
             </ul>
             <p class="mb-3">
-                They stay a @string.Join(" and ", held.Select(m => m.Role.LowerName())) here, as now, and they get a notification
-                saying so.
+                @T[held.Count == 1 ? "MakeAdmin.Stays.One" : "MakeAdmin.Stays.Other",
+                   DisplayNames.RolesInSentence(held.Select(m => m.Role), culture: System.Globalization.CultureInfo.CurrentCulture)]
             </p>
             <form method="post" @formname="make-admin" @onsubmit="MakeAdminAsync">
                 <AntiforgeryToken />
-                <button type="submit" class="btn btn-primary">Make admin</button>
-                <a class="btn btn-link" href="@MembersUrl">Cancel</a>
+                <button type="submit" class="btn btn-primary">@T["MakeAdmin.Button"]</button>
+                <a class="btn btn-link" href="@MembersUrl">@T["Cancel"]</a>
             </form>
         }
     </div>

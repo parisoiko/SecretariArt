@@ -10,6 +10,7 @@
 @inject NavigationManager Navigation
 @inject IOrganizationService OrganizationService
 @inject FlashMessageService Flash
+@inject IStringLocalizer<AdminText> T
 
 @*
     Members: who teaches and studies here, who is waiting, and the invite code. Replaces AdministrationController.Members
@@ -22,20 +23,20 @@
     return;
 }
 
-<PageTitle>Members · @model.Organization.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Members.Title"] · @model.Organization.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Members" Intro="Everyone who teaches or studies here, and people asking to join.">
+<AdminHeading Title="@T["Members.Title"]" Intro="@T["Members.Intro"]">
     <div class="invite-bar">
-        <span class="invite-bar-label">Invite code</span>
+        <span class="invite-bar-label">@T["Members.InviteCode"]</span>
         <span class="invite-bar-code">@model.Organization.InviteCode</span>
         @* Copies with the browser's clipboard, through JavaScript interop (a WebAssembly island, step 20). *@
         <CopyLinkButton @rendermode="InteractiveWebAssembly" @key="RenderKey" Link="@model.InviteLink" />
         @* A form without a model: @formname names it, @onsubmit runs on the post. It is rendered inside the heading's
            aside, through a section, and still posts to this page. *@
         <form method="post" @formname="invite-code" @onsubmit="NewInviteCodeAsync"
-              data-confirm="Make a new code? The current code and link will stop working.">
+              data-confirm="@T["Members.NewCode.Confirm"]">
             <AntiforgeryToken />
-            <button class="btn btn-outline-secondary btn-sm invite-new" aria-label="Make a new invite code" title="Make a new invite code">
+            <button class="btn btn-outline-secondary btn-sm invite-new" aria-label="@T["Members.NewCode.Label"]" title="@T["Members.NewCode.Label"]">
                 <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
             </button>
         </form>
@@ -47,7 +48,7 @@
     {
         var steps = model.Setup.Steps;
         <section class="setup-card" aria-labelledby="setup-title">
-            <h2 class="section-title" id="setup-title">Getting started <span class="text-muted small">@steps.Count(s => s.Done) of @steps.Count done</span></h2>
+            <h2 class="section-title" id="setup-title">@T["Setup.Title"] <span class="text-muted small">@T["Setup.Progress", steps.Count(s => s.Done), steps.Count]</span></h2>
             <ol class="setup-steps">
                 @foreach (var step in steps)
                 {
@@ -55,11 +56,11 @@
                         <i class="bi @(step.Done ? "bi-check-circle-fill" : "bi-circle")" aria-hidden="true"></i>
                         @if (step.Done)
                         {
-                            <span>@step.Label <span class="visually-hidden">(done)</span></span>
+                            <span>@T[step.Label] <span class="visually-hidden">@T["Setup.Done"]</span></span>
                         }
                         else
                         {
-                            <a href="admin/@OrganizationId/@step.Section">@step.Label</a>
+                            <a href="admin/@OrganizationId/@step.Section">@T[step.Label]</a>
                         }
                     </li>
                 }
@@ -69,7 +70,7 @@
 
     <section class="panel" aria-labelledby="waiting">
         <div class="panel-head">
-            <h2 id="waiting">Waiting for approval</h2>
+            <h2 id="waiting">@T["Members.Waiting"]</h2>
             @if (model.Pending.Count > 0)
             {
                 <span class="count-badge">@model.Pending.Count</span>
@@ -77,7 +78,7 @@
         </div>
         @if (model.Pending.Count == 0)
         {
-            <p class="panel-body text-muted mb-0">No one is waiting. People who use your invite code or link appear here for you to approve.</p>
+            <p class="panel-body text-muted mb-0">@T["Members.NoneWaiting"]</p>
         }
         @foreach (var membership in model.Pending)
         {
@@ -87,14 +88,14 @@
                     <span class="avatar avatar-lg" aria-hidden="true">@user.Initials</span>
                     <div class="request-who">
                         <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> <RoleBadge Role="membership.Role" /></p>
-                        <p class="request-meta"><EmailText Value="@user.Email" />@(user.PhoneNumber != null ? $" · {user.PhoneNumber}" : "") · asked @DisplayNames.DayMonth(membership.RequestedAt.ToSchoolTime())</p>
+                        <p class="request-meta"><EmailText Value="@user.Email" />@(user.PhoneNumber != null ? $" · {user.PhoneNumber}" : "") · @T["Members.Asked", DisplayNames.DayMonth(membership.RequestedAt.ToSchoolTime(), Culture)]</p>
                     </div>
                     <div class="request-actions">
                         @* A page of its own: it names the person and asks for the reason they'll see. *@
-                        <a class="btn btn-outline-secondary" href="admin/@OrganizationId/members/@membership.Id/reject" aria-label="Reject @user.FullName">Reject</a>
+                        <a class="btn btn-outline-secondary" href="admin/@OrganizationId/members/@membership.Id/reject" aria-label="@T["Members.RejectLabel", user.FullName]">@T["Members.Reject"]</a>
                         <form action="admin/@OrganizationId/members/@membership.Id/approve" method="post">
                             <AntiforgeryToken />
-                            <button class="btn btn-primary" aria-label="Approve @user.FullName">Approve</button>
+                            <button class="btn btn-primary" aria-label="@T["Members.ApproveLabel", user.FullName]">@T["Members.Approve"]</button>
                         </form>
                     </div>
                 </div>
@@ -105,22 +106,22 @@
                     <div class="note-amber request-note">
                         <i class="bi bi-person-dash" aria-hidden="true"></i>
                         <div>
+                            @{ string removedOn = DisplayNames.DayMonthYear(removedAt.ToSchoolTime(), Culture); }
                             <p class="mb-0 fw-semibold">
                                 @if (membership.RemovedById == me)
                                 {
-                                    <text>You removed them</text>
+                                    @T["Members.RemovedByYou", removedOn]
                                 }
                                 else if (membership.RemovedBy != null)
                                 {
-                                    <span lang="@membership.RemovedBy.FullName.Language()">@membership.RemovedBy.FullName</span><text> removed them</text>
+                                    <NamedText Text="@T["Members.RemovedBy", "{0}", removedOn]" Name="@membership.RemovedBy.FullName" />
                                 }
                                 else
                                 {
-                                    <text>They were removed</text>
+                                    @T["Members.RemovedOn", removedOn]
                                 }
-                                @($" on {DisplayNames.DayMonthYear(removedAt.ToSchoolTime())}")
                             </p>
-                            <p class="mb-0">Approving doesn't bring back their old places, discounts or groups.</p>
+                            <p class="mb-0">@T["Members.RemovedNote"]</p>
                         </div>
                     </div>
                 }
@@ -129,27 +130,27 @@
                     @* They asked again after being turned down: say so, so the admin decides knowingly. Who turned them
                        down is named when it was recorded (DecidedById, kept when they ask again; B6 step 6); for older
                        rejections the wording stays neutral. *@
-                    string on = DisplayNames.DayMonthYear(rejectedAt.ToSchoolTime());
+                    string on = DisplayNames.DayMonthYear(rejectedAt.ToSchoolTime(), Culture);
                     <div class="note-amber request-note">
                         <i class="bi bi-clock-history" aria-hidden="true"></i>
                         <div>
                             <p class="mb-0 fw-semibold">
                                 @if (membership.DecidedById == null || membership.DecidedBy == null)
                                 {
-                                    @($"Their last request was turned down on {on}")
+                                    @T["Members.TurnedDownOn", on]
                                 }
                                 else if (membership.DecidedById == me)
                                 {
-                                    @($"You turned down their last request on {on}")
+                                    @T["Members.TurnedDownByYou", on]
                                 }
                                 else
                                 {
-                                    <span lang="@membership.DecidedBy.FullName.Language()">@membership.DecidedBy.FullName</span>@($" turned down their last request on {on}")
+                                    <NamedText Text="@T["Members.TurnedDownBy", "{0}", on]" Name="@membership.DecidedBy.FullName" />
                                 }
                             </p>
                             @if (membership.RejectionReason is string reason)
                             {
-                                <p class="mb-0">Reason: “@reason”</p>
+                                <p class="mb-0">@T["Members.Reason", reason]</p>
                             }
                         </div>
                     </div>
@@ -169,8 +170,8 @@
         <details class="panel turned-down">
             <summary class="panel-head">
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                <span class="fw-semibold">Turned down recently</span>
-                <span class="text-muted small">@Counted(model.RejectedTotal, model.Rejected.Count, "request") · approve one if it was a mistake</span>
+                <span class="fw-semibold">@T["Members.TurnedDown"]</span>
+                <span class="text-muted small">@Counted(model.RejectedTotal, model.Rejected.Count, "Members.TurnedDown") · @T["Members.TurnedDown.Hint"]</span>
             </summary>
             @foreach (var membership in model.Rejected)
             {
@@ -181,14 +182,14 @@
                         <RoleBadge Role="membership.Role" />
                         @if (membership.RejectionReason != null)
                         {
-                            <div class="text-muted small">Reason: “@membership.RejectionReason”</div>
+                            <div class="text-muted small">@T["Members.Reason", membership.RejectionReason]</div>
                         }
                     </div>
                     <span class="text-muted"><EmailText Value="@user.Email" /></span>
-                    <span class="text-muted text-nowrap">@(membership.DecidedAt is DateTime decidedAt ? DisplayNames.DayMonth(decidedAt.ToSchoolTime()) : null)</span>
+                    <span class="text-muted text-nowrap">@(membership.DecidedAt is DateTime decidedAt ? DisplayNames.DayMonth(decidedAt.ToSchoolTime(), Culture) : null)</span>
                     <form action="admin/@OrganizationId/members/@membership.Id/approve" method="post">
                         <AntiforgeryToken />
-                        <button class="btn btn-outline-secondary btn-sm" aria-label="Approve @user.FullName after all">Approve after all</button>
+                        <button class="btn btn-outline-secondary btn-sm" aria-label="@T["Members.ApproveAfterAllLabel", user.FullName]">@T["Members.ApproveAfterAll"]</button>
                     </form>
                 </div>
             }
@@ -203,8 +204,8 @@
         <details class="panel turned-down">
             <summary class="panel-head">
                 <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                <span class="fw-semibold">Removed</span>
-                <span class="text-muted small">@Counted(model.RemovedTotal, model.Removed.Count, "removal") · they can ask to join again with the invite code</span>
+                <span class="fw-semibold">@T["Members.Removed"]</span>
+                <span class="text-muted small">@Counted(model.RemovedTotal, model.Removed.Count, "Members.Removed") · @T["Members.Removed.Hint"]</span>
             </summary>
             @foreach (var membership in model.Removed)
             {
@@ -216,17 +217,18 @@
                     </div>
                     <span class="text-muted"><EmailText Value="@user.Email" /></span>
                     <span class="text-muted">
-                        @* One expression: Razor drops the whitespace between a value and the markup after it. *@
-                        @($"Removed {(membership.RemovedAt is DateTime removed ? DisplayNames.DayMonthYearTime(removed.ToSchoolTime()) : null)}{(membership.RemovedBy == null ? "" : " by ")}")@if (membership.RemovedBy != null)
+                        @{ string when = membership.RemovedAt is DateTime removed ? DisplayNames.DayMonthYearTime(removed.ToSchoolTime(), Culture) : ""; }
+                        @if (membership.RemovedBy == null)
                         {
-                            if (membership.RemovedById == me)
-                            {
-                                <text>you</text>
-                            }
-                            else
-                            {
-                                <span lang="@membership.RemovedBy.FullName.Language()">@membership.RemovedBy.FullName</span>
-                            }
+                            @T["Members.Removed.When", when]
+                        }
+                        else if (membership.RemovedById == me)
+                        {
+                            @T["Members.Removed.WhenByYou", when]
+                        }
+                        else
+                        {
+                            <NamedText Text="@T["Members.Removed.WhenBy", "{0}", when]" Name="@membership.RemovedBy.FullName" />
                         }
                     </span>
                 </div>
@@ -298,18 +300,21 @@
     private MadeAdminNote? MadeAdmin(Membership? admin) =>
         admin is { DecidedBy: { } by, DecidedAt: DateTime at }
             ? new MadeAdminNote(admin.DecidedById == me ? null : by.FullName, admin.DecidedById == me ? null : by.FullName.Language(),
-                DisplayNames.DayMonthYear(at.ToSchoolTime()))
+                DisplayNames.DayMonthYear(at.ToSchoolTime(), Culture))
             : null;
 
-    // How many a capped list holds: "3 requests", or "the latest 20 of 26 requests" once it shows only some.
-    private static string Counted(int total, int shown, string noun) =>
-        total > shown ? $"the latest {shown} of {DisplayNames.Plural(total, noun)}" : DisplayNames.Plural(total, noun);
+    // How many a capped list holds: "3 requests", or "the latest 20 of 26 requests" once it shows only some. key: the
+    // list's words (Members.TurnedDown, Members.Removed), with .Count and .Latest under it.
+    private string Counted(int total, int shown, string key) =>
+        total > shown ? T[$"{key}.Latest", shown, total] : T.Plural($"{key}.Count", total);
+
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
 
     // The "new invite code" form: the old code and link stop working at once.
     private async Task NewInviteCodeAsync()
     {
         string code = await OrganizationService.RegenerateInviteCodeAsync(OrganizationId);
-        Flash.Success(HttpContext, $"New invite code: {code}. The old code and link no longer work.");
+        Flash.Success(HttpContext, T["Members.NewCode.Done", code]);
         Navigation.NavigateTo($"admin/{OrganizationId}/members");
     }
 }

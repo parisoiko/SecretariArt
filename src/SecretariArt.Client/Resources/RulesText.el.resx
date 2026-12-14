@@ -12,4 +12,154 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Fields.Unsaved" xml:space="preserve">
+    <value>Αυτές είναι προτεινόμενες ρυθμίσεις· δεν έχει αποθηκευτεί τίποτα ακόμη. Ελέγξτε τις και αποθηκεύστε.</value>
+  </data>
+  <data name="Fields.When" xml:space="preserve">
+    <value>Πότε γίνεται η διδασκαλία</value>
+  </data>
+  <data name="Fields.When.Text" xml:space="preserve">
+    <value>Καμία ώρα μαθήματος δεν μπαίνει έξω από αυτές τις ημέρες και ώρες.</value>
+  </data>
+  <data name="Fields.Days" xml:space="preserve">
+    <value>Ημέρες διδασκαλίας</value>
+  </data>
+  <data name="Fields.DayStarts" xml:space="preserve">
+    <value>Η ημέρα αρχίζει</value>
+  </data>
+  <data name="Fields.DayEnds" xml:space="preserve">
+    <value>Η ημέρα τελειώνει</value>
+  </data>
+  <data name="Fields.Slot" xml:space="preserve">
+    <value>Οι ώρες μαθήματος αρχίζουν</value>
+  </data>
+  <data name="Fields.Sessions" xml:space="preserve">
+    <value>Ώρες μαθήματος</value>
+  </data>
+  <data name="Fields.Sessions.Text" xml:space="preserve">
+    <value>Πόσο διαρκούν οι ώρες μαθήματος και πόσο συχνά γίνεται ένα μάθημα.</value>
+  </data>
+  <data name="Fields.Length" xml:space="preserve">
+    <value>Διάρκεια ώρας μαθήματος</value>
+  </data>
+  <data name="Fields.Shortest" xml:space="preserve">
+    <value>Μικρότερη διάρκεια, σε λεπτά</value>
+  </data>
+  <data name="Fields.Longest" xml:space="preserve">
+    <value>Μεγαλύτερη διάρκεια, σε λεπτά</value>
+  </data>
+  <data name="Fields.Min" xml:space="preserve">
+    <value>λεπ.</value>
+  </data>
+  <data name="Fields.To" xml:space="preserve">
+    <value>έως</value>
+  </data>
+  <data name="Fields.PerWeek" xml:space="preserve">
+    <value>Ώρες μαθήματος κάθε μαθήματος, την εβδομάδα</value>
+  </data>
+  <data name="Fields.Fewest" xml:space="preserve">
+    <value>Λιγότερες ώρες μαθήματος την εβδομάδα</value>
+  </data>
+  <data name="Fields.Most" xml:space="preserve">
+    <value>Περισσότερες ώρες μαθήματος την εβδομάδα</value>
+  </data>
+  <data name="Fields.Break" xml:space="preserve">
+    <value>Διάλειμμα ανάμεσα σε ώρες μαθήματος στην ίδια αίθουσα</value>
+  </data>
+  <data name="Fields.Break.Help" xml:space="preserve">
+    <value>Χρόνος για να αδειάσει και να ετοιμαστεί η αίθουσα.</value>
+  </data>
+  <data name="Fields.Hours" xml:space="preserve">
+    <value>Διδασκαλία ανά εκπαιδευτικό, την ημέρα</value>
+  </data>
+  <data name="Fields.Optional" xml:space="preserve">
+    <value>· προαιρετικό</value>
+  </data>
+  <data name="Fields.UpTo" xml:space="preserve">
+    <value>έως</value>
+  </data>
+  <data name="Fields.HoursUnit" xml:space="preserve">
+    <value>ώρες</value>
+  </data>
+  <data name="Fields.Term" xml:space="preserve">
+    <value>Περίοδος</value>
+  </data>
+  <data name="Fields.Term.Text" xml:space="preserve">
+    <value>Αφήστε το κενό αν διδάσκετε όλο τον χρόνο.</value>
+  </data>
+  <data name="Fields.Term.Starts" xml:space="preserve">
+    <value>Αρχίζει</value>
+  </data>
+  <data name="Fields.Term.Ends" xml:space="preserve">
+    <value>Τελειώνει</value>
+  </data>
+  <data name="Summary.Title" xml:space="preserve">
+    <value>Με λίγα λόγια</value>
+  </data>
+  <data name="Summary.Save" xml:space="preserve">
+    <value>Αποθήκευση κανόνων</value>
+  </data>
+  <data name="Summary.Classes" xml:space="preserve">
+    <value>Ώρες μαθήματος</value>
+  </data>
+  <data name="Summary.Classes.Hours" xml:space="preserve">
+    <value>, {0} έως {1}</value>
+  </data>
+  <data name="Summary.Length" xml:space="preserve">
+    <value>Κάθε ώρα μαθήματος διαρκεί</value>
+  </data>
+  <data name="Summary.Range" xml:space="preserve">
+    <value>{0} έως {1}</value>
+  </data>
+  <data name="Summary.Length.Starts" xml:space="preserve">
+    <value>και αρχίζει {0}</value>
+  </data>
+  <data name="Summary.Meets" xml:space="preserve">
+    <value>Κάθε μάθημα γίνεται</value>
+  </data>
+  <data name="Summary.Meets.Times" xml:space="preserve">
+    <value>{0} έως {1} φορές</value>
+  </data>
+  <data name="Summary.Meets.Week" xml:space="preserve">
+    <value>την εβδομάδα</value>
+  </data>
+  <data name="Summary.Break" xml:space="preserve">
+    <value>ελεύθερα σε μια αίθουσα ανάμεσα σε ώρες μαθήματος</value>
+  </data>
+  <data name="Summary.Teaching" xml:space="preserve">
+    <value>Κανείς δεν διδάσκει πάνω από</value>
+  </data>
+  <data name="Summary.Teaching.Day" xml:space="preserve">
+    <value>την ημέρα</value>
+  </data>
+  <data name="Summary.Teaching.NoLimit" xml:space="preserve">
+    <value>Χωρίς ημερήσιο όριο ωρών διδασκαλίας</value>
+  </data>
+  <data name="Summary.Term" xml:space="preserve">
+    <value>Η περίοδος διαρκεί</value>
+  </data>
+  <data name="Summary.Term.None" xml:space="preserve">
+    <value>Χωρίς ημερομηνίες περιόδου: όλο τον χρόνο</value>
+  </data>
+  <data name="Summary.NoDays" xml:space="preserve">
+    <value>σε καμία ημέρα ακόμη</value>
+  </data>
+  <data name="Duration.Hours" xml:space="preserve">
+    <value>{0} ώ.</value>
+  </data>
+  <data name="Duration.Minutes" xml:space="preserve">
+    <value>{0} λεπ.</value>
+  </data>
+  <data name="Slot.15" xml:space="preserve">
+    <value>στο τέταρτο της ώρας</value>
+  </data>
+  <data name="Slot.30" xml:space="preserve">
+    <value>στη μισή ώρα</value>
+  </data>
+  <data name="Slot.60" xml:space="preserve">
+    <value>στην ακέραιη ώρα</value>
+  </data>
+  <data name="Slot.Every" xml:space="preserve">
+    <value>κάθε {0} λεπτά</value>
+  </data>
 </root>

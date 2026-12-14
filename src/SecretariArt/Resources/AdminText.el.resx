@@ -12,4 +12,1264 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Members.Title" xml:space="preserve">
+    <value>Μέλη</value>
+  </data>
+  <data name="Members.Intro" xml:space="preserve">
+    <value>Όσοι διδάσκουν ή σπουδάζουν εδώ, και όσοι ζητούν ένταξη.</value>
+  </data>
+  <data name="Members.InviteCode" xml:space="preserve">
+    <value>Κωδικός πρόσκλησης</value>
+  </data>
+  <data name="Members.NewCode.Confirm" xml:space="preserve">
+    <value>Να δημιουργηθεί νέος κωδικός; Ο τωρινός κωδικός και ο σύνδεσμος θα πάψουν να ισχύουν.</value>
+  </data>
+  <data name="Members.NewCode.Label" xml:space="preserve">
+    <value>Νέος κωδικός πρόσκλησης</value>
+  </data>
+  <data name="Members.NewCode.Done" xml:space="preserve">
+    <value>Νέος κωδικός πρόσκλησης: {0}. Ο παλιός κωδικός και ο σύνδεσμος δεν ισχύουν πλέον.</value>
+  </data>
+  <data name="Setup.Title" xml:space="preserve">
+    <value>Τα πρώτα βήματα</value>
+  </data>
+  <data name="Setup.Progress" xml:space="preserve">
+    <value>{0} από {1} έγιναν</value>
+  </data>
+  <data name="Setup.Done" xml:space="preserve">
+    <value>(έγινε)</value>
+  </data>
+  <data name="Setup.Rules" xml:space="preserve">
+    <value>Ορίστε τους κανόνες του ωρολογίου προγράμματος</value>
+  </data>
+  <data name="Setup.Classrooms" xml:space="preserve">
+    <value>Προσθέστε τις αίθουσές σας</value>
+  </data>
+  <data name="Setup.Courses" xml:space="preserve">
+    <value>Προσθέστε ένα μάθημα με τμήμα</value>
+  </data>
+  <data name="Setup.Students" xml:space="preserve">
+    <value>Προσκαλέστε και εγκρίνετε σπουδαστές (παρακάτω)</value>
+  </data>
+  <data name="Setup.Enrolments" xml:space="preserve">
+    <value>Κάντε εγγραφές σε μαθήματα</value>
+  </data>
+  <data name="Members.Waiting" xml:space="preserve">
+    <value>Σε αναμονή έγκρισης</value>
+  </data>
+  <data name="Members.NoneWaiting" xml:space="preserve">
+    <value>Κανείς δεν περιμένει. Όσοι χρησιμοποιούν τον κωδικό ή τον σύνδεσμο πρόσκλησης εμφανίζονται εδώ για να τους εγκρίνετε.</value>
+  </data>
+  <data name="Members.Asked" xml:space="preserve">
+    <value>αίτημα στις {0}</value>
+  </data>
+  <data name="Members.Reject" xml:space="preserve">
+    <value>Απόρριψη</value>
+  </data>
+  <data name="Members.RejectLabel" xml:space="preserve">
+    <value>Απόρριψη: {0}</value>
+  </data>
+  <data name="Members.Approve" xml:space="preserve">
+    <value>Έγκριση</value>
+  </data>
+  <data name="Members.ApproveLabel" xml:space="preserve">
+    <value>Έγκριση: {0}</value>
+  </data>
+  <data name="Members.RemovedByYou" xml:space="preserve">
+    <value>Αφαιρέθηκε από εσάς στις {0}</value>
+  </data>
+  <data name="Members.RemovedBy" xml:space="preserve">
+    <value>Αφαιρέθηκε στις {1} από τη διαχείριση ({0})</value>
+  </data>
+  <data name="Members.RemovedOn" xml:space="preserve">
+    <value>Αφαιρέθηκε στις {0}</value>
+  </data>
+  <data name="Members.RemovedNote" xml:space="preserve">
+    <value>Η έγκριση δεν επαναφέρει τις παλιές θέσεις, εκπτώσεις ή τμήματα.</value>
+  </data>
+  <data name="Members.TurnedDownOn" xml:space="preserve">
+    <value>Το προηγούμενο αίτημα απορρίφθηκε στις {0}</value>
+  </data>
+  <data name="Members.TurnedDownByYou" xml:space="preserve">
+    <value>Απορρίψατε το προηγούμενο αίτημα στις {0}</value>
+  </data>
+  <data name="Members.TurnedDownBy" xml:space="preserve">
+    <value>Το προηγούμενο αίτημα απορρίφθηκε στις {1} από τη διαχείριση ({0})</value>
+  </data>
+  <data name="Members.Reason" xml:space="preserve">
+    <value>Αιτιολογία: «{0}»</value>
+  </data>
+  <data name="Members.TurnedDown" xml:space="preserve">
+    <value>Πρόσφατες απορρίψεις</value>
+  </data>
+  <data name="Members.TurnedDown.Count.One" xml:space="preserve">
+    <value>{0} αίτημα</value>
+  </data>
+  <data name="Members.TurnedDown.Count.Other" xml:space="preserve">
+    <value>{0} αιτήματα</value>
+  </data>
+  <data name="Members.TurnedDown.Latest" xml:space="preserve">
+    <value>τα τελευταία {0} από {1} αιτήματα</value>
+  </data>
+  <data name="Members.TurnedDown.Hint" xml:space="preserve">
+    <value>εγκρίνετε όποιο απορρίφθηκε κατά λάθος</value>
+  </data>
+  <data name="Members.ApproveAfterAll" xml:space="preserve">
+    <value>Έγκριση τελικά</value>
+  </data>
+  <data name="Members.ApproveAfterAllLabel" xml:space="preserve">
+    <value>Έγκριση τελικά: {0}</value>
+  </data>
+  <data name="Members.Removed" xml:space="preserve">
+    <value>Μέλη που αφαιρέθηκαν</value>
+  </data>
+  <data name="Members.Removed.Count.One" xml:space="preserve">
+    <value>{0} αφαίρεση</value>
+  </data>
+  <data name="Members.Removed.Count.Other" xml:space="preserve">
+    <value>{0} αφαιρέσεις</value>
+  </data>
+  <data name="Members.Removed.Latest" xml:space="preserve">
+    <value>οι τελευταίες {0} από {1} αφαιρέσεις</value>
+  </data>
+  <data name="Members.Removed.Hint" xml:space="preserve">
+    <value>μπορούν να ζητήσουν ξανά ένταξη με τον κωδικό πρόσκλησης</value>
+  </data>
+  <data name="Members.Removed.When" xml:space="preserve">
+    <value>Αφαιρέθηκε στις {0}</value>
+  </data>
+  <data name="Members.Removed.WhenByYou" xml:space="preserve">
+    <value>Αφαιρέθηκε στις {0} από εσάς</value>
+  </data>
+  <data name="Members.Removed.WhenBy" xml:space="preserve">
+    <value>Αφαιρέθηκε στις {1} από τη διαχείριση ({0})</value>
+  </data>
+  <data name="Remove.Title" xml:space="preserve">
+    <value>Αφαίρεση: {0}</value>
+  </data>
+  <data name="Remove.Intro.Self" xml:space="preserve">
+    <value>Επιλέξτε τους ρόλους που αφήνετε εδώ. Κάτω από τον καθένα φαίνεται τι φεύγει μαζί του· τίποτα δεν αλλάζει μέχρι να πατήσετε «Αφαίρεση».</value>
+  </data>
+  <data name="Remove.Intro.Them" xml:space="preserve">
+    <value>Επιλέξτε τους ρόλους που δεν θα έχει πλέον εδώ αυτό το άτομο. Κάτω από τον καθένα φαίνεται τι φεύγει μαζί του· τίποτα δεν αλλάζει μέχρι να πατήσετε «Αφαίρεση».</value>
+  </data>
+  <data name="Remove.OnlyAdmin.Self" xml:space="preserve">
+    <value>Κανένα άλλο μέλος δεν έχει δικαιώματα διαχείρισης εδώ, και η σχολή χρειάζεται τουλάχιστον ένα. Δώστε πρώτα δικαιώματα διαχείρισης σε κάποιο άλλο μέλος.</value>
+  </data>
+  <data name="Remove.OnlyAdmin.Them" xml:space="preserve">
+    <value>{0}: κανένα άλλο μέλος δεν έχει δικαιώματα διαχείρισης εδώ, και η σχολή χρειάζεται τουλάχιστον ένα. Δώστε πρώτα δικαιώματα διαχείρισης σε κάποιο άλλο μέλος.</value>
+  </data>
+  <data name="Remove.BackToMembers" xml:space="preserve">
+    <value>Πίσω στα μέλη</value>
+  </data>
+  <data name="Remove.SelfWarning" xml:space="preserve">
+    <value>Αφαιρείτε τον εαυτό σας. Χωρίς τον ρόλο «Διαχειριστής» χάνετε την πρόσβαση σε αυτές τις σελίδες μόλις πατήσετε «Αφαίρεση».</value>
+  </data>
+  <data name="Remove.Legend.Self" xml:space="preserve">
+    <value>Ρόλοι σας προς αφαίρεση</value>
+  </data>
+  <data name="Remove.Legend.Them" xml:space="preserve">
+    <value>Ρόλοι προς αφαίρεση</value>
+  </data>
+  <data name="Remove.Groups.You.One" xml:space="preserve">
+    <value>{0} τμήμα που διδάσκετε μένει χωρίς ανάθεση διδασκαλίας· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
+  </data>
+  <data name="Remove.Groups.You.Other" xml:space="preserve">
+    <value>{0} τμήματα που διδάσκετε μένουν χωρίς ανάθεση διδασκαλίας· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
+  </data>
+  <data name="Remove.Groups.Them.One" xml:space="preserve">
+    <value>{0} τμήμα μένει χωρίς ανάθεση διδασκαλίας· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
+  </data>
+  <data name="Remove.Groups.Them.Other" xml:space="preserve">
+    <value>{0} τμήματα μένουν χωρίς ανάθεση διδασκαλίας· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
+  </data>
+  <data name="Remove.GroupLine.One" xml:space="preserve">
+    <value>{1}, {0} ώρα μαθήματος την εβδομάδα</value>
+  </data>
+  <data name="Remove.GroupLine.Other" xml:space="preserve">
+    <value>{1}, {0} ώρες μαθήματος την εβδομάδα</value>
+  </data>
+  <data name="Remove.NoGroup.Them" xml:space="preserve">
+    <value>Δεν είναι σε κανένα τμήμα.</value>
+  </data>
+  <data name="Remove.NoGroup.You" xml:space="preserve">
+    <value>Δεν είστε σε κανένα τμήμα.</value>
+  </data>
+  <data name="Remove.Places.One" xml:space="preserve">
+    <value>Τελειώνει {0} θέση σε τμήμα.</value>
+  </data>
+  <data name="Remove.Places.Other" xml:space="preserve">
+    <value>Τελειώνουν {0} θέσεις σε τμήματα.</value>
+  </data>
+  <data name="Remove.CheckIns.Them.One" xml:space="preserve">
+    <value>Ακυρώνεται {0} επόμενη δήλωση παρουσίας, και το άτομο ενημερώνεται.</value>
+  </data>
+  <data name="Remove.CheckIns.Them.Other" xml:space="preserve">
+    <value>Ακυρώνονται {0} επόμενες δηλώσεις παρουσίας, και το άτομο ενημερώνεται.</value>
+  </data>
+  <data name="Remove.CheckIns.You.One" xml:space="preserve">
+    <value>Ακυρώνεται {0} επόμενη δήλωση παρουσίας σας.</value>
+  </data>
+  <data name="Remove.CheckIns.You.Other" xml:space="preserve">
+    <value>Ακυρώνονται {0} επόμενες δηλώσεις παρουσίας σας.</value>
+  </data>
+  <data name="Remove.Discounts.One" xml:space="preserve">
+    <value>Καταργείται {0} έκπτωση.</value>
+  </data>
+  <data name="Remove.Discounts.Other" xml:space="preserve">
+    <value>Καταργούνται {0} εκπτώσεις.</value>
+  </data>
+  <data name="Remove.NoFees.Them" xml:space="preserve">
+    <value>Δεν δημιουργούνται πλέον νέα μηνιαία δίδακτρα για αυτό το άτομο.</value>
+  </data>
+  <data name="Remove.NoFees.You" xml:space="preserve">
+    <value>Δεν δημιουργούνται πλέον νέα μηνιαία δίδακτρα για εσάς.</value>
+  </data>
+  <data name="Remove.Owed.Them" xml:space="preserve">
+    <value>Το ποσό {0} που οφείλεται μένει στα Οικονομικά και στη σελίδα πληρωμών του ατόμου.</value>
+  </data>
+  <data name="Remove.Owed.You" xml:space="preserve">
+    <value>Το ποσό {0} που οφείλετε μένει στα Οικονομικά και στη σελίδα «Οι πληρωμές μου».</value>
+  </data>
+  <data name="Remove.OwesNothing.Them" xml:space="preserve">
+    <value>Δεν οφείλει τίποτα εδώ.</value>
+  </data>
+  <data name="Remove.OwesNothing.You" xml:space="preserve">
+    <value>Δεν οφείλετε τίποτα εδώ.</value>
+  </data>
+  <data name="Remove.Admin.You" xml:space="preserve">
+    <value>Χάνετε αμέσως την πρόσβαση στις σελίδες διαχείρισης και μεταφέρεστε στην αρχική σας σελίδα.</value>
+  </data>
+  <data name="Remove.Admin.Them" xml:space="preserve">
+    <value>Χάνει αμέσως την πρόσβαση στις σελίδες διαχείρισης. Όσα έχει καταχωρίσει εδώ κρατούν το όνομα του ατόμου.</value>
+  </data>
+  <data name="Remove.Admin.Told" xml:space="preserve">
+    <value>Ενημερώνονται τα υπόλοιπα μέλη της διαχείρισης.</value>
+  </data>
+  <data name="Remove.NoTeaching.Them" xml:space="preserve">
+    <value>Δεν διδάσκει σε κανένα τμήμα εδώ.</value>
+  </data>
+  <data name="Remove.NoTeaching.You" xml:space="preserve">
+    <value>Δεν διδάσκετε σε κανένα τμήμα εδώ.</value>
+  </data>
+  <data name="Remove.Courses.Them.One" xml:space="preserve">
+    <value>Αφαιρείται από τη λίστα εκπαιδευτικών {0} μαθήματος.</value>
+  </data>
+  <data name="Remove.Courses.Them.Other" xml:space="preserve">
+    <value>Αφαιρείται από τη λίστα εκπαιδευτικών {0} μαθημάτων.</value>
+  </data>
+  <data name="Remove.Courses.You.One" xml:space="preserve">
+    <value>Αφαιρείστε από τη λίστα εκπαιδευτικών {0} μαθήματος.</value>
+  </data>
+  <data name="Remove.Courses.You.Other" xml:space="preserve">
+    <value>Αφαιρείστε από τη λίστα εκπαιδευτικών {0} μαθημάτων.</value>
+  </data>
+  <data name="Remove.Availability.Them.One" xml:space="preserve">
+    <value>Διαγράφεται {0} διάστημα διαθεσιμότητας που είχε δηλωθεί εδώ.</value>
+  </data>
+  <data name="Remove.Availability.Them.Other" xml:space="preserve">
+    <value>Διαγράφονται {0} διαστήματα διαθεσιμότητας που είχαν δηλωθεί εδώ.</value>
+  </data>
+  <data name="Remove.Availability.You.One" xml:space="preserve">
+    <value>Διαγράφεται {0} διάστημα διαθεσιμότητας που είχατε δηλώσει εδώ.</value>
+  </data>
+  <data name="Remove.Availability.You.Other" xml:space="preserve">
+    <value>Διαγράφονται {0} διαστήματα διαθεσιμότητας που είχατε δηλώσει εδώ.</value>
+  </data>
+  <data name="Remove.StaysAdmin.You" xml:space="preserve">
+    <value>Τα δικαιώματα διαχείρισής σας μένουν, γιατί κανένα άλλο μέλος δεν τα έχει.</value>
+  </data>
+  <data name="Remove.StaysAdmin.Them" xml:space="preserve">
+    <value>Τα δικαιώματα διαχείρισης μένουν, γιατί κανένα άλλο μέλος δεν τα έχει.</value>
+  </data>
+  <data name="Remove.Button" xml:space="preserve">
+    <value>Αφαίρεση</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Ακύρωση</value>
+  </data>
+  <data name="Remove.NoOne" xml:space="preserve">
+    <value>Δεν υπάρχει κανείς για αφαίρεση εκεί: ίσως έχει ήδη αφαιρεθεί.</value>
+  </data>
+  <data name="Remove.Link.Payments.Them" xml:space="preserve">
+    <value>Πληρωμές ({0} οφειλή)</value>
+  </data>
+  <data name="Remove.Link.Payments.You" xml:space="preserve">
+    <value>Οι πληρωμές σας ({0} οφειλή)</value>
+  </data>
+  <data name="Remove.Link.ChooseTeacher" xml:space="preserve">
+    <value>{0}: επιλογή εκπαιδευτικού</value>
+  </data>
+  <data name="Remove.Link.ChooseTeachers.One" xml:space="preserve">
+    <value>{1}: επιλογή εκπαιδευτικού για {0} τμήμα</value>
+  </data>
+  <data name="Remove.Link.ChooseTeachers.Other" xml:space="preserve">
+    <value>{1}: επιλογή εκπαιδευτικού για {0} τμήματα</value>
+  </data>
+  <data name="MakeAdmin.Title" xml:space="preserve">
+    <value>Δικαιώματα διαχείρισης: {0}</value>
+  </data>
+  <data name="MakeAdmin.Intro" xml:space="preserve">
+    <value>Όσοι έχουν δικαιώματα διαχείρισης οργανώνουν τη σχολή στο SecretariArt. Τίποτα δεν αλλάζει μέχρι να πατήσετε «Δικαιώματα διαχείρισης».</value>
+  </data>
+  <data name="MakeAdmin.Already" xml:space="preserve">
+    <value>{0}: έχει ήδη δικαιώματα διαχείρισης εδώ.</value>
+  </data>
+  <data name="MakeAdmin.Can" xml:space="preserve">
+    <value>{0}: με δικαιώματα διαχείρισης θα μπορεί να</value>
+  </data>
+  <data name="MakeAdmin.Can.Members" xml:space="preserve">
+    <value>εγκρίνει όσους ζητούν ένταξη, αφαιρεί μέλη και δίνει δικαιώματα διαχείρισης σε άλλα μέλη·</value>
+  </data>
+  <data name="MakeAdmin.Can.SetUp" xml:space="preserve">
+    <value>ορίζει κανόνες, αίθουσες, μαθήματα, τμήματα και πακέτα μαθημάτων, και κάνει εγγραφές σε μαθήματα·</value>
+  </data>
+  <data name="MakeAdmin.Can.Timetable" xml:space="preserve">
+    <value>φτιάχνει και αλλάζει το ωρολόγιο πρόγραμμα, και με αυτόματη δημιουργία·</value>
+  </data>
+  <data name="MakeAdmin.Can.Payments" xml:space="preserve">
+    <value>ορίζει τιμές και εκπτώσεις, προσθέτει χρεώσεις, καταχωρίζει πληρωμές και δίνει απαλλαγή από δίδακτρα.</value>
+  </data>
+  <data name="MakeAdmin.Stays.One" xml:space="preserve">
+    <value>Ο ρόλος {0} μένει όπως είναι, και το άτομο λαμβάνει ειδοποίηση γι' αυτό.</value>
+  </data>
+  <data name="MakeAdmin.Stays.Other" xml:space="preserve">
+    <value>Οι ρόλοι {0} μένουν όπως είναι, και το άτομο λαμβάνει ειδοποίηση γι' αυτό.</value>
+  </data>
+  <data name="MakeAdmin.Button" xml:space="preserve">
+    <value>Δικαιώματα διαχείρισης</value>
+  </data>
+  <data name="Reject.Title" xml:space="preserve">
+    <value>Απόρριψη αιτήματος: {0}</value>
+  </data>
+  <data name="Reject.Details.Student" xml:space="preserve">
+    <value>{0} ({1}): αίτημα ένταξης ως «Σπουδαστής». Η αιτιολογία σας θα φανεί στο άτομο, που μπορεί να ζητήσει ξανά μετά από {2} λεπτά.</value>
+  </data>
+  <data name="Reject.Details.Teacher" xml:space="preserve">
+    <value>{0} ({1}): αίτημα ένταξης ως «Εκπαιδευτικός». Η αιτιολογία σας θα φανεί στο άτομο, που μπορεί να ζητήσει ξανά μετά από {2} λεπτά.</value>
+  </data>
+  <data name="Reject.Details.Admin" xml:space="preserve">
+    <value>{0} ({1}): αίτημα ένταξης ως «Διαχειριστής». Η αιτιολογία σας θα φανεί στο άτομο, που μπορεί να ζητήσει ξανά μετά από {2} λεπτά.</value>
+  </data>
+  <data name="Reject.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτό το αίτημα ή έχει ήδη διεκπεραιωθεί.</value>
+  </data>
+  <data name="RejectForm.Reason" xml:space="preserve">
+    <value>Αιτιολογία (θα τη δει το άτομο)</value>
+  </data>
+  <data name="RejectForm.Placeholder" xml:space="preserve">
+    <value>π.χ. Τα τμήματα της χρονιάς είναι πλήρη· ζητήστε ξανά τον Σεπτέμβριο.</value>
+  </data>
+  <data name="RejectForm.Button" xml:space="preserve">
+    <value>Απόρριψη αιτήματος</value>
+  </data>
+  <data name="Decision.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτό το αίτημα.</value>
+  </data>
+  <data name="Decision.AlreadyHandled" xml:space="preserve">
+    <value>Αυτό το αίτημα έχει ήδη διεκπεραιωθεί.</value>
+  </data>
+  <data name="Approve.Done.Student" xml:space="preserve">
+    <value>{0}: εγκρίθηκε η ένταξη ως «Σπουδαστής».</value>
+  </data>
+  <data name="Approve.Done.Teacher" xml:space="preserve">
+    <value>{0}: εγκρίθηκε η ένταξη ως «Εκπαιδευτικός».</value>
+  </data>
+  <data name="Approve.Done.Admin" xml:space="preserve">
+    <value>{0}: εγκρίθηκε η ένταξη ως «Διαχειριστής».</value>
+  </data>
+  <data name="Reject.GiveReason" xml:space="preserve">
+    <value>Γράψτε μια αιτιολογία, για να ξέρει το άτομο τον λόγο.</value>
+  </data>
+  <data name="Reject.Done.Student" xml:space="preserve">
+    <value>{0}: το αίτημα ένταξης ως «Σπουδαστής» απορρίφθηκε. Αν αλλάξετε γνώμη, θα το βρείτε στις «Πρόσφατες απορρίψεις».</value>
+  </data>
+  <data name="Reject.Done.Teacher" xml:space="preserve">
+    <value>{0}: το αίτημα ένταξης ως «Εκπαιδευτικός» απορρίφθηκε. Αν αλλάξετε γνώμη, θα το βρείτε στις «Πρόσφατες απορρίψεις».</value>
+  </data>
+  <data name="Reject.Done.Admin" xml:space="preserve">
+    <value>{0}: το αίτημα ένταξης ως «Διαχειριστής» απορρίφθηκε. Αν αλλάξετε γνώμη, θα το βρείτε στις «Πρόσφατες απορρίψεις».</value>
+  </data>
+  <data name="Remove.NoLongerAdmin" xml:space="preserve">
+    <value>Δεν έχετε πλέον δικαιώματα διαχείρισης εδώ.</value>
+  </data>
+  <data name="Remove.Race" xml:space="preserve">
+    <value>Κάτι άλλαξε την ίδια στιγμή· δοκιμάστε ξανά.</value>
+  </data>
+  <data name="Remove.Teacherless.One" xml:space="preserve">
+    <value>{0} τμήμα έμεινε χωρίς ανάθεση διδασκαλίας: επιλέξτε εκπαιδευτικό στη σελίδα του μαθήματος.</value>
+  </data>
+  <data name="Remove.Teacherless.Other" xml:space="preserve">
+    <value>{0} τμήματα έμειναν χωρίς ανάθεση διδασκαλίας: επιλέξτε εκπαιδευτικό στη σελίδα του μαθήματος.</value>
+  </data>
+  <data name="Remove.Teacherless.Others.One" xml:space="preserve">
+    <value>{0} τμήμα έμεινε χωρίς ανάθεση διδασκαλίας: την ανάθεση θα κάνει η υπόλοιπη διαχείριση.</value>
+  </data>
+  <data name="Remove.Teacherless.Others.Other" xml:space="preserve">
+    <value>{0} τμήματα έμειναν χωρίς ανάθεση διδασκαλίας: την ανάθεση θα κάνει η υπόλοιπη διαχείριση.</value>
+  </data>
+  <data name="Remove.Done.Self.One" xml:space="preserve">
+    <value>Δεν έχετε πλέον τον ρόλο {0} στη σχολή {1}.</value>
+  </data>
+  <data name="Remove.Done.Self.Other" xml:space="preserve">
+    <value>Δεν έχετε πλέον τους ρόλους {0} στη σχολή {1}.</value>
+  </data>
+  <data name="Remove.Done.Them.One" xml:space="preserve">
+    <value>{0}: αφαιρέθηκε ο ρόλος {1}.</value>
+  </data>
+  <data name="Remove.Done.Them.Other" xml:space="preserve">
+    <value>{0}: αφαιρέθηκαν οι ρόλοι {1}.</value>
+  </data>
+  <data name="Remove.LastAdmin.Self" xml:space="preserve">
+    <value>Κανένα άλλο μέλος δεν έχει δικαιώματα διαχείρισης εδώ, και η σχολή χρειάζεται τουλάχιστον ένα: δώστε πρώτα δικαιώματα διαχείρισης σε κάποιο άλλο μέλος.</value>
+  </data>
+  <data name="Remove.LastAdmin.Them" xml:space="preserve">
+    <value>{0}: κανένα άλλο μέλος δεν έχει δικαιώματα διαχείρισης εδώ, και η σχολή χρειάζεται τουλάχιστον ένα: δώστε πρώτα δικαιώματα διαχείρισης σε κάποιο άλλο μέλος.</value>
+  </data>
+  <data name="Remove.TickRoles" xml:space="preserve">
+    <value>Επιλέξτε τους ρόλους προς αφαίρεση.</value>
+  </data>
+  <data name="Person.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτό το άτομο εδώ.</value>
+  </data>
+  <data name="Remove.NotRole" xml:space="preserve">
+    <value>{0}: δεν έχει τον ρόλο {1} εδώ.</value>
+  </data>
+  <data name="Remove.Already.One" xml:space="preserve">
+    <value>{0}: ο ρόλος {1} έχει ήδη αφαιρεθεί.</value>
+  </data>
+  <data name="Remove.Already.Other" xml:space="preserve">
+    <value>{0}: οι ρόλοι {1} έχουν ήδη αφαιρεθεί.</value>
+  </data>
+  <data name="MakeAdmin.NotMember" xml:space="preserve">
+    <value>{0}: δεν έχει εγκεκριμένο ρόλο «Εκπαιδευτικός» ή «Σπουδαστής» εδώ.</value>
+  </data>
+  <data name="MakeAdmin.Done.One" xml:space="preserve">
+    <value>{0}: έχει πλέον δικαιώματα διαχείρισης εδώ και κρατά τον ρόλο {1}.</value>
+  </data>
+  <data name="MakeAdmin.Done.Other" xml:space="preserve">
+    <value>{0}: έχει πλέον δικαιώματα διαχείρισης εδώ και κρατά τους ρόλους {1}.</value>
+  </data>
+  <data name="Role.InSentence.Student" xml:space="preserve">
+    <value>«Σπουδαστής»</value>
+  </data>
+  <data name="Role.InSentence.Teacher" xml:space="preserve">
+    <value>«Εκπαιδευτικός»</value>
+  </data>
+  <data name="Role.InSentence.Admin" xml:space="preserve">
+    <value>«Διαχειριστής»</value>
+  </data>
+  <data name="Rules.Title" xml:space="preserve">
+    <value>Κανόνες</value>
+  </data>
+  <data name="Rules.Intro" xml:space="preserve">
+    <value>Τα όρια που τηρεί κάθε ωρολόγιο πρόγραμμα εδώ. Τα μαθήματα ελέγχονται με βάση αυτά, και το πρόγραμμα φτιάχνεται μέσα σε αυτά.</value>
+  </data>
+  <data name="Rules.Flagged.One" xml:space="preserve">
+    <value>{0} ώρα μαθήματος στο ωρολόγιο πρόγραμμα έχει νέα προβλήματα ή σημειώσεις λόγω της αλλαγής: δείτε το «Χρειάζεται προσοχή» στην καρτέλα «Ωρολόγιο πρόγραμμα».</value>
+  </data>
+  <data name="Rules.Flagged.Other" xml:space="preserve">
+    <value>{0} ώρες μαθήματος στο ωρολόγιο πρόγραμμα έχουν νέα προβλήματα ή σημειώσεις λόγω της αλλαγής: δείτε το «Χρειάζεται προσοχή» στην καρτέλα «Ωρολόγιο πρόγραμμα».</value>
+  </data>
+  <data name="Rules.LastSaved" xml:space="preserve">
+    <value>Τελευταία αποθήκευση: {0}</value>
+  </data>
+  <data name="Rules.NotSaved" xml:space="preserve">
+    <value>Δεν έχει αποθηκευτεί ακόμη</value>
+  </data>
+  <data name="Rules.Saved" xml:space="preserve">
+    <value>Οι κανόνες αποθηκεύτηκαν.</value>
+  </data>
+  <data name="Rules.Saved.Misfits.One" xml:space="preserve">
+    <value>Οι κανόνες αποθηκεύτηκαν. {0} μάθημα δεν ταιριάζει πλέον σε αυτούς: {1}. Επισημαίνεται στην καρτέλα «Μαθήματα».</value>
+  </data>
+  <data name="Rules.Saved.Misfits.Other" xml:space="preserve">
+    <value>Οι κανόνες αποθηκεύτηκαν. {0} μαθήματα δεν ταιριάζουν πλέον σε αυτούς: {1}. Επισημαίνονται στην καρτέλα «Μαθήματα».</value>
+  </data>
+  <data name="Rules.Refused.Days" xml:space="preserve">
+    <value>Επιλέξτε τουλάχιστον μία ημέρα διδασκαλίας.</value>
+  </data>
+  <data name="Rules.Refused.DayEnds" xml:space="preserve">
+    <value>Η ημέρα πρέπει να τελειώνει μετά την έναρξή της.</value>
+  </data>
+  <data name="Rules.Refused.Slot" xml:space="preserve">
+    <value>Επιλέξτε ένα από τα βήματα ώρας έναρξης που προσφέρονται.</value>
+  </data>
+  <data name="Rules.Refused.Shortest" xml:space="preserve">
+    <value>Η μικρότερη διάρκεια δεν μπορεί να είναι μεγαλύτερη από τη μεγαλύτερη.</value>
+  </data>
+  <data name="Rules.Refused.Multiple" xml:space="preserve">
+    <value>Οι διάρκειες πρέπει να είναι πολλαπλάσια του βήματος των {0} λεπτών.</value>
+  </data>
+  <data name="Rules.Refused.Fit" xml:space="preserve">
+    <value>Η μεγαλύτερη διάρκεια δεν χωρά στην ημέρα διδασκαλίας.</value>
+  </data>
+  <data name="Rules.Refused.PerWeek" xml:space="preserve">
+    <value>Οι ελάχιστες ώρες μαθήματος την εβδομάδα δεν μπορεί να είναι περισσότερες από τις μέγιστες.</value>
+  </data>
+  <data name="Rules.Refused.TermEnds" xml:space="preserve">
+    <value>Η περίοδος πρέπει να τελειώνει μετά την έναρξή της.</value>
+  </data>
+  <data name="Rules.Refused.TermBoth" xml:space="preserve">
+    <value>Συμπληρώστε και τις δύο ημερομηνίες της περιόδου ή καμία.</value>
+  </data>
+  <data name="Course.Problem.Length" xml:space="preserve">
+    <value>Οι ώρες μαθήματος πρέπει να διαρκούν από {0} έως {1} (δείτε τους κανόνες).</value>
+  </data>
+  <data name="Course.Problem.Step" xml:space="preserve">
+    <value>Η διάρκεια πρέπει να είναι πολλαπλάσιο των {0} λεπτών (δείτε τους κανόνες).</value>
+  </data>
+  <data name="Course.Problem.Frequency" xml:space="preserve">
+    <value>Γράψτε από {0} έως {1} ώρες μαθήματος την εβδομάδα (δείτε τους κανόνες).</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Επεξεργασία</value>
+  </data>
+  <data name="EditLabel" xml:space="preserve">
+    <value>Επεξεργασία: {0}</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Διαγραφή</value>
+  </data>
+  <data name="DeleteLabel" xml:space="preserve">
+    <value>Διαγραφή: {0}</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Αποθήκευση</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>Ενέργειες</value>
+  </data>
+  <data name="Classrooms.Title" xml:space="preserve">
+    <value>Αίθουσες</value>
+  </data>
+  <data name="Classrooms.Intro" xml:space="preserve">
+    <value>Οι αίθουσες όπου μπορούν να γίνουν οι ώρες μαθήματος. Κάθε μάθημα λέει τι χρειάζεται· το πρόγραμμα χρησιμοποιεί μόνο αίθουσες που το έχουν.</value>
+  </data>
+  <data name="Classrooms.Add" xml:space="preserve">
+    <value>Προσθήκη αίθουσας</value>
+  </data>
+  <data name="Classrooms.Empty" xml:space="preserve">
+    <value>Δεν υπάρχουν αίθουσες ακόμη. Προσθέστε τις αίθουσες όπου διδάσκετε, με το πόσα άτομα χωρούν και τι έχουν (πιάνο, καθρέφτες, ελαστικό δάπεδο…).</value>
+  </data>
+  <data name="Classrooms.Col.Classroom" xml:space="preserve">
+    <value>Αίθουσα</value>
+  </data>
+  <data name="Classrooms.Col.Capacity" xml:space="preserve">
+    <value>Χωρητικότητα</value>
+  </data>
+  <data name="Classrooms.Col.Floor" xml:space="preserve">
+    <value>Δάπεδο</value>
+  </data>
+  <data name="Classrooms.Col.Features" xml:space="preserve">
+    <value>Εξοπλισμός</value>
+  </data>
+  <data name="Classrooms.StepFree" xml:space="preserve">
+    <value>Χωρίς σκαλοπάτια</value>
+  </data>
+  <data name="Classrooms.StepFreeAccess" xml:space="preserve">
+    <value>Πρόσβαση χωρίς σκαλοπάτια</value>
+  </data>
+  <data name="Classrooms.DeleteConfirm" xml:space="preserve">
+    <value>Να διαγραφεί η αίθουσα {0};</value>
+  </data>
+  <data name="Classroom.AddHeading" xml:space="preserve">
+    <value>Νέα αίθουσα</value>
+  </data>
+  <data name="Classroom.Name" xml:space="preserve">
+    <value>Όνομα</value>
+  </data>
+  <data name="Classroom.Name.Placeholder" xml:space="preserve">
+    <value>π.χ. Studio 2, Μαύρο κουτί, Αίθουσα 104</value>
+  </data>
+  <data name="Classroom.Capacity" xml:space="preserve">
+    <value>Χωρητικότητα (άτομα)</value>
+  </data>
+  <data name="Classroom.Notes" xml:space="preserve">
+    <value>Σημειώσεις (προαιρετικά)</value>
+  </data>
+  <data name="Classroom.Notes.Placeholder" xml:space="preserve">
+    <value>π.χ. Δεύτερος όροφος, χωρίς ανελκυστήρα· το κλειδί στην υποδοχή</value>
+  </data>
+  <data name="Classroom.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτή την αίθουσα.</value>
+  </data>
+  <data name="Classroom.Added" xml:space="preserve">
+    <value>Η αίθουσα {0} προστέθηκε.</value>
+  </data>
+  <data name="Classroom.Saved" xml:space="preserve">
+    <value>Η αίθουσα {0} αποθηκεύτηκε.</value>
+  </data>
+  <data name="Classroom.Deleted" xml:space="preserve">
+    <value>Η αίθουσα {0} διαγράφηκε.</value>
+  </data>
+  <data name="Classroom.InUse.One" xml:space="preserve">
+    <value>Η αίθουσα {1} χρησιμοποιείται από {0} ώρα μαθήματος στο ωρολόγιο πρόγραμμα. Μεταφέρετέ την πρώτα σε άλλη αίθουσα, στην καρτέλα «Ωρολόγιο πρόγραμμα».</value>
+  </data>
+  <data name="Classroom.InUse.Other" xml:space="preserve">
+    <value>Η αίθουσα {1} χρησιμοποιείται από {0} ώρες μαθήματος στο ωρολόγιο πρόγραμμα. Μεταφέρετέ τες πρώτα σε άλλη αίθουσα, στην καρτέλα «Ωρολόγιο πρόγραμμα».</value>
+  </data>
+  <data name="Classroom.Taken" xml:space="preserve">
+    <value>Υπάρχει ήδη αίθουσα με το όνομα {0}.</value>
+  </data>
+  <data name="Course.Added" xml:space="preserve">
+    <value>Το μάθημα {0} προστέθηκε. Προσθέστε του ένα τμήμα, για να γίνουν εγγραφές.</value>
+  </data>
+  <data name="Course.Saved" xml:space="preserve">
+    <value>Το μάθημα {0} αποθηκεύτηκε.</value>
+  </data>
+  <data name="Course.Stale.One" xml:space="preserve">
+    <value>{0} ώρα μαθήματος στο ωρολόγιο πρόγραμμα δεν διαρκεί ακόμη {1}: επισημαίνεται στην καρτέλα «Ωρολόγιο πρόγραμμα» μέχρι να τη μετακινήσετε.</value>
+  </data>
+  <data name="Course.Stale.Other" xml:space="preserve">
+    <value>{0} ώρες μαθήματος στο ωρολόγιο πρόγραμμα δεν διαρκούν ακόμη {1}: επισημαίνονται στην καρτέλα «Ωρολόγιο πρόγραμμα» μέχρι να τις μετακινήσετε.</value>
+  </data>
+  <data name="Course.Deleted" xml:space="preserve">
+    <value>Το μάθημα {0} διαγράφηκε</value>
+  </data>
+  <data name="Course.Deleted.With" xml:space="preserve">
+    <value>, μαζί με {0} και {1}</value>
+  </data>
+  <data name="Count.Group.One" xml:space="preserve">
+    <value>{0} τμήμα</value>
+  </data>
+  <data name="Count.Group.Other" xml:space="preserve">
+    <value>{0} τμήματα</value>
+  </data>
+  <data name="Count.Enrolment.One" xml:space="preserve">
+    <value>{0} εγγραφή</value>
+  </data>
+  <data name="Count.Enrolment.Other" xml:space="preserve">
+    <value>{0} εγγραφές</value>
+  </data>
+  <data name="Count.Course.One" xml:space="preserve">
+    <value>{0} μάθημα</value>
+  </data>
+  <data name="Count.Course.Other" xml:space="preserve">
+    <value>{0} μαθήματα</value>
+  </data>
+  <data name="OffTimetable.One" xml:space="preserve">
+    <value>· {0} ώρα μαθήματος βγήκε από το ωρολόγιο πρόγραμμα, και όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="OffTimetable.Other" xml:space="preserve">
+    <value>· {0} ώρες μαθήματος βγήκαν από το ωρολόγιο πρόγραμμα, και όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="Group.Added" xml:space="preserve">
+    <value>Το τμήμα {0} προστέθηκε στο μάθημα {1}.</value>
+  </data>
+  <data name="Group.TeacherEnrolled" xml:space="preserve">
+    <value>Το άτομο αυτό είναι εγγεγραμμένο στο τμήμα ως «Σπουδαστής». Αφαιρέστε πρώτα την εγγραφή ή επιλέξτε άλλο άτομο για τη διδασκαλία.</value>
+  </data>
+  <data name="Group.TeacherClash" xml:space="preserve">
+    <value>Το άτομο αυτό διδάσκει ήδη την ώρα που γίνεται αυτό το τμήμα: {0}. Επιλέξτε άλλο άτομο για τη διδασκαλία ή μετακινήστε τις ώρες μαθήματος στην καρτέλα «Ωρολόγιο πρόγραμμα».</value>
+  </data>
+  <data name="Clash.Class" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Clash.Elsewhere" xml:space="preserve">
+    <value>ώρα μαθήματος σε άλλον οργανισμό, {0}</value>
+  </data>
+  <data name="Group.Saved" xml:space="preserve">
+    <value>Το τμήμα {0} αποθηκεύτηκε.</value>
+  </data>
+  <data name="Group.Deleted" xml:space="preserve">
+    <value>Το τμήμα {0} του μαθήματος {1} διαγράφηκε</value>
+  </data>
+  <data name="Group.Deleted.Students.One" xml:space="preserve">
+    <value>· {0} άτομο δεν είναι πλέον εγγεγραμμένο στο μάθημα</value>
+  </data>
+  <data name="Group.Deleted.Students.Other" xml:space="preserve">
+    <value>· {0} άτομα δεν είναι πλέον εγγεγραμμένα στο μάθημα</value>
+  </data>
+  <data name="Bundle.Added" xml:space="preserve">
+    <value>Το πακέτο μαθημάτων {0} προστέθηκε, με {1}.</value>
+  </data>
+  <data name="Bundle.Saved" xml:space="preserve">
+    <value>Το πακέτο μαθημάτων {0} αποθηκεύτηκε. Όσοι έχουν ήδη εγγραφεί μέσω αυτού κρατούν τις θέσεις τους.</value>
+  </data>
+  <data name="Bundle.Deleted" xml:space="preserve">
+    <value>Το πακέτο μαθημάτων {0} διαγράφηκε. Όσοι είχαν εγγραφεί μέσω αυτού κρατούν τα μαθήματά τους.</value>
+  </data>
+  <data name="Course.Taken" xml:space="preserve">
+    <value>Υπάρχει ήδη μάθημα με το όνομα {0}.</value>
+  </data>
+  <data name="Course.TeachersFromHere" xml:space="preserve">
+    <value>Επιλέξτε από τους εγκεκριμένους εκπαιδευτικούς αυτού του οργανισμού.</value>
+  </data>
+  <data name="Group.Taken" xml:space="preserve">
+    <value>Το μάθημα {0} έχει ήδη τμήμα με το όνομα {1}.</value>
+  </data>
+  <data name="Group.TooFew.One" xml:space="preserve">
+    <value>Το τμήμα {1} έχει ήδη {0} εγγραφή· οι θέσεις του δεν μπορεί να είναι λιγότερες.</value>
+  </data>
+  <data name="Group.TooFew.Other" xml:space="preserve">
+    <value>Το τμήμα {1} έχει ήδη {0} εγγραφές· οι θέσεις του δεν μπορεί να είναι λιγότερες.</value>
+  </data>
+  <data name="Group.CourseTeacher" xml:space="preserve">
+    <value>Επιλέξτε ένα από τα άτομα που διδάσκουν το μάθημα {0} ή προσθέστε πρώτα το άτομο στους εκπαιδευτικούς του μαθήματος.</value>
+  </data>
+  <data name="Bundle.Taken" xml:space="preserve">
+    <value>Υπάρχει ήδη πακέτο μαθημάτων με το όνομα {0}.</value>
+  </data>
+  <data name="Bundle.ChooseCourse" xml:space="preserve">
+    <value>Επιλέξτε τουλάχιστον ένα μάθημα για το πακέτο.</value>
+  </data>
+  <data name="Bundle.CoursesHere" xml:space="preserve">
+    <value>Επιλέξτε μαθήματα αυτού του οργανισμού.</value>
+  </data>
+  <data name="Course.Warn.NoRooms" xml:space="preserve">
+    <value>Δεν υπάρχουν αίθουσες ακόμη.</value>
+  </data>
+  <data name="Course.Warn.NoRoom" xml:space="preserve">
+    <value>Καμία αίθουσα δεν έχει όλα όσα χρειάζεται ({0}).</value>
+  </data>
+  <data name="Course.Warn.NoTeacher" xml:space="preserve">
+    <value>Δεν έχει ανατεθεί ακόμη σε κανέναν για διδασκαλία.</value>
+  </data>
+  <data name="Course.Warn.NoGroups" xml:space="preserve">
+    <value>Δεν έχει ακόμη τμήματα, οπότε δεν μπορούν να γίνουν εγγραφές.</value>
+  </data>
+  <data name="Group.Warn.TooBig.One" xml:space="preserve">
+    <value>{0} θέση, αλλά η μεγαλύτερη κατάλληλη αίθουσα χωράει {1}.</value>
+  </data>
+  <data name="Group.Warn.TooBig.Other" xml:space="preserve">
+    <value>{0} θέσεις, αλλά η μεγαλύτερη κατάλληλη αίθουσα χωράει {1}.</value>
+  </data>
+  <data name="Group.Warn.NoTeacher" xml:space="preserve">
+    <value>Χωρίς ανάθεση διδασκαλίας ακόμη.</value>
+  </data>
+  <data name="Course.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτό το μάθημα.</value>
+  </data>
+  <data name="Group.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτό το τμήμα.</value>
+  </data>
+  <data name="Bundle.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτό το πακέτο μαθημάτων.</value>
+  </data>
+  <data name="Enrol.Already" xml:space="preserve">
+    <value>{0}: είναι ήδη στο τμήμα {1} του μαθήματος {2}.</value>
+  </data>
+  <data name="Enrol.Clash" xml:space="preserve">
+    <value>{0}: το τμήμα {1} του μαθήματος {2} συγκρούεται με άλλη ώρα μαθήματος ({3}). Επιλέξτε άλλο τμήμα ή μετακινήστε μία από τις ώρες μαθήματος στην καρτέλα «Ωρολόγιο πρόγραμμα».</value>
+  </data>
+  <data name="Enrol.Moved" xml:space="preserve">
+    <value>{0}: μεταφέρθηκε από το τμήμα {1} στο τμήμα {2} του μαθήματος {3}.</value>
+  </data>
+  <data name="Enrol.Done" xml:space="preserve">
+    <value>{0}: εγγραφή στο μάθημα {1}, τμήμα {2}.</value>
+  </data>
+  <data name="Enrol.TickStudents" xml:space="preserve">
+    <value>Επιλέξτε ποιους θα προσθέσετε.</value>
+  </data>
+  <data name="Enrol.AllClash" xml:space="preserve">
+    <value>Δεν έγινε καμία προσθήκη: οι ώρες μαθήματος του τμήματος {0} συγκρούονται με το πρόγραμμα των εξής: {1}.</value>
+  </data>
+  <data name="Enrol.NoRoom.One" xml:space="preserve">
+    <value>Το τμήμα {1} έχει {0} ελεύθερη θέση· επιλέξατε {2}. Αυξήστε τις θέσεις του ή επιλέξτε λιγότερα άτομα.</value>
+  </data>
+  <data name="Enrol.NoRoom.Other" xml:space="preserve">
+    <value>Το τμήμα {1} έχει {0} ελεύθερες θέσεις· επιλέξατε {2}. Αυξήστε τις θέσεις του ή επιλέξτε λιγότερα άτομα.</value>
+  </data>
+  <data name="Count.NewStudent.One" xml:space="preserve">
+    <value>{0} νέο άτομο</value>
+  </data>
+  <data name="Count.NewStudent.Other" xml:space="preserve">
+    <value>{0} νέα άτομα</value>
+  </data>
+  <data name="Count.Place.One" xml:space="preserve">
+    <value>{0} θέση</value>
+  </data>
+  <data name="Count.Place.Other" xml:space="preserve">
+    <value>{0} θέσεις</value>
+  </data>
+  <data name="Enrol.Added.One" xml:space="preserve">
+    <value>Προστέθηκε {0} άτομο στο μάθημα {1}, τμήμα {2}.</value>
+  </data>
+  <data name="Enrol.Added.Other" xml:space="preserve">
+    <value>Προστέθηκαν {0} άτομα στο μάθημα {1}, τμήμα {2}.</value>
+  </data>
+  <data name="Enrol.Skipped.One" xml:space="preserve">
+    <value>{0} άτομο παρακολουθούσε ήδη το μάθημα και έμεινε στο τμήμα του.</value>
+  </data>
+  <data name="Enrol.Skipped.Other" xml:space="preserve">
+    <value>{0} άτομα παρακολουθούσαν ήδη το μάθημα και έμειναν στο τμήμα τους.</value>
+  </data>
+  <data name="Enrol.NotAddedClash" xml:space="preserve">
+    <value>Δεν προστέθηκαν λόγω σύγκρουσης στο πρόγραμμα: {0}.</value>
+  </data>
+  <data name="Enrol.Bundle.None" xml:space="preserve">
+    <value>{0}: δεν έγινε καμία εγγραφή από το πακέτο μαθημάτων {1}.</value>
+  </data>
+  <data name="Enrol.Bundle.Done" xml:space="preserve">
+    <value>{0}: εγγραφή μέσω του πακέτου μαθημάτων {1} στα εξής: {2}.</value>
+  </data>
+  <data name="Enrol.Bundle.Already" xml:space="preserve">
+    <value>Ήδη εγγεγραμμένα μαθήματα: {0}.</value>
+  </data>
+  <data name="Enrol.Bundle.NoRoom" xml:space="preserve">
+    <value>Χωρίς τμήμα με ελεύθερες θέσεις: {0}.</value>
+  </data>
+  <data name="Enrol.Bundle.Clashes" xml:space="preserve">
+    <value>Κάθε τμήμα με ελεύθερες θέσεις συγκρούεται με το πρόγραμμα του ατόμου: {0}.</value>
+  </data>
+  <data name="Enrolment.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτή την εγγραφή.</value>
+  </data>
+  <data name="Unenrol.Done" xml:space="preserve">
+    <value>{0}: η εγγραφή έληξε ({1}).</value>
+  </data>
+  <data name="Enrol.Full" xml:space="preserve">
+    <value>Το τμήμα {0} του μαθήματος {1} είναι πλήρες ({2}). Επιλέξτε άλλο τμήμα ή αυξήστε τις θέσεις του.</value>
+  </data>
+  <data name="Enrol.Teaches" xml:space="preserve">
+    <value>{0}: διδάσκει στο τμήμα {1} του μαθήματος {2}, οπότε δεν γίνεται εγγραφή σε αυτό.</value>
+  </data>
+  <data name="Enrol.Teaches.AnotherGroup" xml:space="preserve">
+    <value>Επιλέξτε άλλο τμήμα.</value>
+  </data>
+  <data name="Enrol.Teaches.OnlyGroup" xml:space="preserve">
+    <value>Προσθέστε άλλο τμήμα στο μάθημα ή αναθέστε αυτό σε άλλο άτομο για διδασκαλία.</value>
+  </data>
+  <data name="Enrol.NotAStudent" xml:space="preserve">
+    <value>Εγγραφές γίνονται μόνο για εγκεκριμένους σπουδαστές αυτού του οργανισμού.</value>
+  </data>
+  <data name="Courses.Title" xml:space="preserve">
+    <value>Μαθήματα</value>
+  </data>
+  <data name="Courses.Intro" xml:space="preserve">
+    <value>Όσα διδάσκετε. Κάθε μάθημα γίνεται σε ένα ή περισσότερα τμήματα· οι εγγραφές γίνονται σε τμήμα.</value>
+  </data>
+  <data name="Courses.Add" xml:space="preserve">
+    <value>Προσθήκη μαθήματος</value>
+  </data>
+  <data name="Courses.Empty" xml:space="preserve">
+    <value>Δεν υπάρχουν μαθήματα ακόμη. Προσθέστε ένα, με το πόσο διαρκεί και πόσο συχνά γίνεται, τι χρειάζεται η αίθουσά του και ποιοι μπορούν να το διδάξουν.</value>
+  </data>
+  <data name="Courses.Meets" xml:space="preserve">
+    <value>{0} × {1} την εβδομάδα</value>
+  </data>
+  <data name="Courses.GroupWarning" xml:space="preserve">
+    <value>Τμήμα {0}: {1}</value>
+  </data>
+  <data name="Courses.Stat.Groups.One" xml:space="preserve">
+    <value>τμήμα</value>
+  </data>
+  <data name="Courses.Stat.Groups.Other" xml:space="preserve">
+    <value>τμήματα</value>
+  </data>
+  <data name="Courses.Stat.Students.One" xml:space="preserve">
+    <value>άτομο</value>
+  </data>
+  <data name="Courses.Stat.Students.Other" xml:space="preserve">
+    <value>άτομα</value>
+  </data>
+  <data name="Courses.Stat.PlacesTaken" xml:space="preserve">
+    <value>κατειλημμένες θέσεις</value>
+  </data>
+  <data name="Course.AddHeading" xml:space="preserve">
+    <value>Νέο μάθημα</value>
+  </data>
+  <data name="Course.Name.Placeholder" xml:space="preserve">
+    <value>π.χ. Υποκριτική Ι, Μπαλέτο για αρχάριους, Σχέδιο με μοντέλο</value>
+  </data>
+  <data name="Course.Description" xml:space="preserve">
+    <value>Περιγραφή (προαιρετικά)</value>
+  </data>
+  <data name="Course.Length" xml:space="preserve">
+    <value>Διάρκεια ώρας μαθήματος (λεπτά)</value>
+  </data>
+  <data name="Course.PerWeek" xml:space="preserve">
+    <value>Ώρες μαθήματος την εβδομάδα</value>
+  </data>
+  <data name="Course.RulesHint" xml:space="preserve">
+    <value>Οι κανόνες σας επιτρέπουν ώρες μαθήματος {0}–{1}, σε βήματα των {2} λεπτών, {3}–{4} φορές την εβδομάδα.</value>
+  </data>
+  <data name="Course.ChangeRules" xml:space="preserve">
+    <value>Αλλαγή κανόνων</value>
+  </data>
+  <data name="Course.RoomNeeds" xml:space="preserve">
+    <value>Η αίθουσα χρειάζεται</value>
+  </data>
+  <data name="Course.Teachers" xml:space="preserve">
+    <value>Ποιοι μπορούν να το διδάξουν</value>
+  </data>
+  <data name="Course.NoTeachers.Before" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη εγκεκριμένοι εκπαιδευτικοί. Μοιραστείτε τον κωδικό πρόσκλησης στην καρτέλα</value>
+  </data>
+  <data name="Course.NoTeachers.After" xml:space="preserve">
+    <value>· μπορείτε να προσθέσετε εκπαιδευτικούς στο μάθημα αργότερα.</value>
+  </data>
+  <data name="Course.AllCourses" xml:space="preserve">
+    <value>Όλα τα μαθήματα</value>
+  </data>
+  <data name="Course.Meets" xml:space="preserve">
+    <value>Συχνότητα</value>
+  </data>
+  <data name="Course.RoomNeedsShort" xml:space="preserve">
+    <value>Η αίθουσα χρειάζεται</value>
+  </data>
+  <data name="Course.AnyRoom" xml:space="preserve">
+    <value>Οποιαδήποτε αίθουσα</value>
+  </data>
+  <data name="Course.TeachersShort" xml:space="preserve">
+    <value>Εκπαιδευτικοί</value>
+  </data>
+  <data name="Course.NoneYet" xml:space="preserve">
+    <value>Κανείς ακόμη</value>
+  </data>
+  <data name="Course.InBundles" xml:space="preserve">
+    <value>Σε πακέτα μαθημάτων</value>
+  </data>
+  <data name="Course.Groups" xml:space="preserve">
+    <value>Τμήματα</value>
+  </data>
+  <data name="Course.AddGroup" xml:space="preserve">
+    <value>Προσθήκη τμήματος</value>
+  </data>
+  <data name="Course.NoGroups" xml:space="preserve">
+    <value>Δεν υπάρχουν τμήματα ακόμη. Τμήμα είναι μια ομάδα αυτού του μαθήματος (π.χ. Α, Β, Απογευματινό) με δικές της θέσεις και δική της ανάθεση διδασκαλίας.</value>
+  </data>
+  <data name="Group.Heading" xml:space="preserve">
+    <value>Τμήμα {0}</value>
+  </data>
+  <data name="Group.NoTeacherYet" xml:space="preserve">
+    <value>Χωρίς ανάθεση διδασκαλίας ακόμη</value>
+  </data>
+  <data name="Group.PerClass" xml:space="preserve">
+    <value>{0} · {1} ανά ώρα μαθήματος</value>
+  </data>
+  <data name="Group.PlacesTaken" xml:space="preserve">
+    <value>Κατειλημμένες {0} από {1}</value>
+  </data>
+  <data name="Count.Student.One" xml:space="preserve">
+    <value>{0} άτομο</value>
+  </data>
+  <data name="Count.Student.Other" xml:space="preserve">
+    <value>{0} άτομα</value>
+  </data>
+  <data name="Count.FreePlace.One" xml:space="preserve">
+    <value>{0} ελεύθερη θέση</value>
+  </data>
+  <data name="Count.FreePlace.Other" xml:space="preserve">
+    <value>{0} ελεύθερες θέσεις</value>
+  </data>
+  <data name="Group.EditLabel" xml:space="preserve">
+    <value>Επεξεργασία τμήματος {0}</value>
+  </data>
+  <data name="Group.DeleteLabel" xml:space="preserve">
+    <value>Διαγραφή τμήματος {0}</value>
+  </data>
+  <data name="Course.ViaBundle" xml:space="preserve">
+    <value>μέσω πακέτου {0}</value>
+  </data>
+  <data name="Enrolment.RemoveConfirm" xml:space="preserve">
+    <value>Να αφαιρεθεί η εγγραφή ({0}) από το μάθημα {1};</value>
+  </data>
+  <data name="Enrolment.RemoveLabel" xml:space="preserve">
+    <value>Αφαίρεση εγγραφής: {0}</value>
+  </data>
+  <data name="Group.AddStudents" xml:space="preserve">
+    <value>Προσθήκη σπουδαστών</value>
+  </data>
+  <data name="Group.AddStudents.Free" xml:space="preserve">
+    <value>Προσθήκη σπουδαστών ({0})</value>
+  </data>
+  <data name="Group.AddTo" xml:space="preserve">
+    <value>Προσθήκη στο τμήμα {0}</value>
+  </data>
+  <data name="Group.NoStudents" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη εγκεκριμένοι σπουδαστές: μοιραστείτε τον κωδικό πρόσκλησης στην καρτέλα «Μέλη».</value>
+  </data>
+  <data name="Course.DeleteConfirm" xml:space="preserve">
+    <value>Να διαγραφεί το μάθημα {0}{1};{2} Η διαγραφή δεν αναιρείται.</value>
+  </data>
+  <data name="Group.DeleteConfirm" xml:space="preserve">
+    <value>Να διαγραφεί το τμήμα {0} του μαθήματος {1};{2}{3}</value>
+  </data>
+  <data name="Group.Unenrolled.One" xml:space="preserve">
+    <value>{0} άτομο δεν θα είναι πλέον εγγεγραμμένο σε αυτό.</value>
+  </data>
+  <data name="Group.Unenrolled.Other" xml:space="preserve">
+    <value>{0} άτομα δεν θα είναι πλέον εγγεγραμμένα σε αυτό.</value>
+  </data>
+  <data name="Confirm.OffTimetable.One" xml:space="preserve">
+    <value>{0} εβδομαδιαία ώρα μαθήματος θα βγει από το ωρολόγιο πρόγραμμα, και όσοι αφορά θα ενημερωθούν.</value>
+  </data>
+  <data name="Confirm.OffTimetable.Other" xml:space="preserve">
+    <value>{0} εβδομαδιαίες ώρες μαθήματος θα βγουν από το ωρολόγιο πρόγραμμα, και όσοι αφορά θα ενημερωθούν.</value>
+  </data>
+  <data name="Group.Name" xml:space="preserve">
+    <value>Όνομα τμήματος</value>
+  </data>
+  <data name="Group.Name.Placeholder" xml:space="preserve">
+    <value>π.χ. Α, Β, Απογευματινό</value>
+  </data>
+  <data name="Group.Places" xml:space="preserve">
+    <value>Θέσεις</value>
+  </data>
+  <data name="Group.AlreadyEnrolled.One" xml:space="preserve">
+    <value>{0} εγγραφή ήδη.</value>
+  </data>
+  <data name="Group.AlreadyEnrolled.Other" xml:space="preserve">
+    <value>{0} εγγραφές ήδη.</value>
+  </data>
+  <data name="Group.Teacher" xml:space="preserve">
+    <value>Εκπαιδευτικός</value>
+  </data>
+  <data name="Group.NotDecided" xml:space="preserve">
+    <value>Δεν έχει αποφασιστεί ακόμη</value>
+  </data>
+  <data name="Group.NoCourseTeachers" xml:space="preserve">
+    <value>Το μάθημα δεν έχει ακόμη εκπαιδευτικούς.</value>
+  </data>
+  <data name="Group.TeacherHelp.Before" xml:space="preserve">
+    <value>Επιλέξτε ανάμεσα σε όσους διδάσκουν το μάθημα·</value>
+  </data>
+  <data name="Group.TeacherHelp.Link" xml:space="preserve">
+    <value>προσθέστε εκπαιδευτικούς στο μάθημα</value>
+  </data>
+  <data name="Group.TeacherHelp.After" xml:space="preserve">
+    <value>για να εμφανιστούν κι άλλοι εδώ.</value>
+  </data>
+  <data name="Group.EditHeading" xml:space="preserve">
+    <value>Επεξεργασία του τμήματος {0} του μαθήματος {1}</value>
+  </data>
+  <data name="Group.AddHeading" xml:space="preserve">
+    <value>Νέο τμήμα στο μάθημα {0}</value>
+  </data>
+  <data name="Bundles.Title" xml:space="preserve">
+    <value>Πακέτα μαθημάτων</value>
+  </data>
+  <data name="Bundles.Intro" xml:space="preserve">
+    <value>Σύνολα μαθημάτων που παρακολουθούνται μαζί, όπως ένα έτος σπουδών. Με μια εγγραφή σε πακέτο γίνονται μονομιάς οι εγγραφές σε όλα τα μαθήματά του.</value>
+  </data>
+  <data name="Bundles.Add" xml:space="preserve">
+    <value>Προσθήκη πακέτου μαθημάτων</value>
+  </data>
+  <data name="Bundles.Empty" xml:space="preserve">
+    <value>Δεν υπάρχουν πακέτα μαθημάτων ακόμη. Φτιάξτε ένα (π.χ. «Α΄ έτος») από μαθήματα που έχετε ήδη προσθέσει.</value>
+  </data>
+  <data name="Bundles.Summary" xml:space="preserve">
+    <value>{0} · {1} την εβδομάδα</value>
+  </data>
+  <data name="Bundles.NoGroups" xml:space="preserve">
+    <value>χωρίς τμήματα</value>
+  </data>
+  <data name="Bundles.DeleteConfirm" xml:space="preserve">
+    <value>Να διαγραφεί το πακέτο μαθημάτων {0}; Όσοι έχουν εγγραφεί μέσω αυτού κρατούν τα μαθήματά τους.</value>
+  </data>
+  <data name="Bundle.AddHeading" xml:space="preserve">
+    <value>Νέο πακέτο μαθημάτων</value>
+  </data>
+  <data name="Bundle.NoCourses.Before" xml:space="preserve">
+    <value>Ένα πακέτο αποτελείται από μαθήματα, και δεν υπάρχει κανένα ακόμη.</value>
+  </data>
+  <data name="Bundle.NoCourses.Link" xml:space="preserve">
+    <value>Προσθέστε ένα μάθημα</value>
+  </data>
+  <data name="Bundle.NoCourses.After" xml:space="preserve">
+    <value>πρώτα.</value>
+  </data>
+  <data name="Bundle.Name.Placeholder" xml:space="preserve">
+    <value>π.χ. Α΄ έτος, Προπαρασκευαστικό, Εντατικό καλοκαιριού</value>
+  </data>
+  <data name="Bundle.Courses" xml:space="preserve">
+    <value>Μαθήματα</value>
+  </data>
+  <data name="Enrolments.Title" xml:space="preserve">
+    <value>Εγγραφές</value>
+  </data>
+  <data name="Enrolments.Intro" xml:space="preserve">
+    <value>Όλοι οι εγκεκριμένοι σπουδαστές και τα μαθήματα που παρακολουθούν. Ανοίξτε ένα όνομα για εγγραφή σε μάθημα ή σε ολόκληρο πακέτο μαθημάτων.</value>
+  </data>
+  <data name="Enrolments.Search.Placeholder" xml:space="preserve">
+    <value>Όνομα ή email</value>
+  </data>
+  <data name="Enrolments.Search.Label" xml:space="preserve">
+    <value>Αναζήτηση σπουδαστών</value>
+  </data>
+  <data name="Enrolments.Search.Button" xml:space="preserve">
+    <value>Αναζήτηση</value>
+  </data>
+  <data name="Enrolments.NoCourses" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη μαθήματα για εγγραφές.</value>
+  </data>
+  <data name="Enrolments.AddCourse" xml:space="preserve">
+    <value>Προσθέστε ένα μάθημα</value>
+  </data>
+  <data name="Enrolments.First" xml:space="preserve">
+    <value>πρώτα.</value>
+  </data>
+  <data name="Enrolments.NoStudents.Before" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη εγκεκριμένοι σπουδαστές. Μοιραστείτε τον κωδικό πρόσκλησης στην καρτέλα</value>
+  </data>
+  <data name="Enrolments.NoStudents.After" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="Enrolments.NoMatch" xml:space="preserve">
+    <value>Κανένα αποτέλεσμα για «{0}».</value>
+  </data>
+  <data name="Enrolments.ShowEveryone" xml:space="preserve">
+    <value>Εμφάνιση όλων</value>
+  </data>
+  <data name="Enrolments.Col.Student" xml:space="preserve">
+    <value>Σπουδαστής</value>
+  </data>
+  <data name="Enrolments.Col.Courses" xml:space="preserve">
+    <value>Μαθήματα</value>
+  </data>
+  <data name="Enrolments.NotEnrolled" xml:space="preserve">
+    <value>Χωρίς εγγραφές ακόμη</value>
+  </data>
+  <data name="Enrolments.Enrol" xml:space="preserve">
+    <value>Εγγραφή</value>
+  </data>
+  <data name="Enrolments.EnrolLabel" xml:space="preserve">
+    <value>Εγγραφή: {0}</value>
+  </data>
+  <data name="Student.AllStudents" xml:space="preserve">
+    <value>Όλοι οι σπουδαστές</value>
+  </data>
+  <data name="Student.Courses" xml:space="preserve">
+    <value>Μαθήματα</value>
+  </data>
+  <data name="Student.NotEnrolled" xml:space="preserve">
+    <value>Δεν υπάρχουν εγγραφές ακόμη.</value>
+  </data>
+  <data name="Student.Col.Course" xml:space="preserve">
+    <value>Μάθημα</value>
+  </data>
+  <data name="Student.Col.Group" xml:space="preserve">
+    <value>Τμήμα</value>
+  </data>
+  <data name="Student.Col.Teacher" xml:space="preserve">
+    <value>Εκπαιδευτικός</value>
+  </data>
+  <data name="Student.RemoveConfirm" xml:space="preserve">
+    <value>Να αφαιρεθεί η εγγραφή ({0}) από το μάθημα {1};</value>
+  </data>
+  <data name="Student.RemoveLabel" xml:space="preserve">
+    <value>Αφαίρεση από το μάθημα {0}</value>
+  </data>
+  <data name="Student.Remove" xml:space="preserve">
+    <value>Αφαίρεση</value>
+  </data>
+  <data name="Student.Weekly" xml:space="preserve">
+    <value>{0} ωρών μαθήματος την εβδομάδα.</value>
+  </data>
+  <data name="Student.EnrolCourse" xml:space="preserve">
+    <value>Εγγραφή σε μάθημα</value>
+  </data>
+  <data name="Student.NoGroups.Before" xml:space="preserve">
+    <value>Κανένα μάθημα δεν έχει ακόμη τμήμα. Προσθέστε τμήματα στην καρτέλα</value>
+  </data>
+  <data name="Student.NoGroups.After" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="Student.CourseAndGroup" xml:space="preserve">
+    <value>Μάθημα και τμήμα</value>
+  </data>
+  <data name="Student.Choose" xml:space="preserve">
+    <value>Επιλέξτε…</value>
+  </data>
+  <data name="Student.MovesHint" xml:space="preserve">
+    <value>Αν επιλέξετε άλλο τμήμα ενός μαθήματος που ήδη παρακολουθεί, γίνεται μεταφορά εκεί.</value>
+  </data>
+  <data name="Student.EnrolButton" xml:space="preserve">
+    <value>Εγγραφή</value>
+  </data>
+  <data name="Student.EnrolBundle" xml:space="preserve">
+    <value>Εγγραφή σε πακέτο μαθημάτων</value>
+  </data>
+  <data name="Student.NoBundles.Before" xml:space="preserve">
+    <value>Δεν υπάρχουν πακέτα μαθημάτων ακόμη. Φτιάξτε ένα στην καρτέλα</value>
+  </data>
+  <data name="Student.NoBundles.After" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="Student.Bundle" xml:space="preserve">
+    <value>Πακέτο μαθημάτων</value>
+  </data>
+  <data name="Student.BundleOption" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Student.KeepInGroup" xml:space="preserve">
+    <value>Προτίμηση τμήματος</value>
+  </data>
+  <data name="Student.Whichever" xml:space="preserve">
+    <value>Όποιο έχει θέση</value>
+  </data>
+  <data name="Student.BundleHint" xml:space="preserve">
+    <value>Τα μαθήματα που ήδη παρακολουθεί μένουν όπως είναι. Όπου το επιλεγμένο τμήμα είναι πλήρες, η εγγραφή γίνεται στο τμήμα με τις περισσότερες ελεύθερες θέσεις.</value>
+  </data>
+  <data name="Student.EnrolBundleButton" xml:space="preserve">
+    <value>Εγγραφή στο πακέτο</value>
+  </data>
+  <data name="Student.GroupOption.Teaches" xml:space="preserve">
+    <value>Τμήμα {0} · το διδάσκει</value>
+  </data>
+  <data name="Student.GroupOption" xml:space="preserve">
+    <value>Τμήμα {0} · {1}{2}</value>
+  </data>
+  <data name="Student.Free.One" xml:space="preserve">
+    <value>{0} ελεύθερη</value>
+  </data>
+  <data name="Student.Free.Other" xml:space="preserve">
+    <value>{0} ελεύθερες</value>
+  </data>
+  <data name="Student.Full" xml:space="preserve">
+    <value>πλήρες</value>
+  </data>
+  <data name="Student.GroupOption.Current" xml:space="preserve">
+    <value> · τωρινό</value>
+  </data>
+  <data name="Student.GroupOption.Move" xml:space="preserve">
+    <value> · μεταφορά εδώ</value>
+  </data>
+  <data name="Student.ChooseGroup" xml:space="preserve">
+    <value>Επιλέξτε μάθημα και τμήμα.</value>
+  </data>
+  <data name="Student.ChooseBundle" xml:space="preserve">
+    <value>Επιλέξτε πακέτο μαθημάτων.</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Ρυθμίσεις</value>
+  </data>
+  <data name="Settings.Intro" xml:space="preserve">
+    <value>Πώς εμφανίζεται ο οργανισμός σας στα email που στέλνει γι' αυτόν το SecretariArt.</value>
+  </data>
+  <data name="Settings.Emails" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Settings.From" xml:space="preserve">
+    <value>Τα email προς τους σπουδαστές και τους εκπαιδευτικούς σας έχουν αποστολέα</value>
+  </data>
+  <data name="Settings.OfficeEmail" xml:space="preserve">
+    <value>Email γραμματείας (προαιρετικό)</value>
+  </data>
+  <data name="Settings.Placeholder" xml:space="preserve">
+    <value>π.χ. office@example.com</value>
+  </data>
+  <data name="Settings.Help" xml:space="preserve">
+    <value>Όταν κάποιος απαντά σε ένα από τα email του οργανισμού σας, η απάντηση έρχεται εδώ. Αν το αφήσετε κενό, τα email λένε ότι οι απαντήσεις δεν διαβάζονται. Χρησιμοποιήστε μια κοινή διεύθυνση της γραμματείας, όχι προσωπική: φαίνεται στο κάτω μέρος κάθε email. Τα email που περιμένουν ήδη να σταλούν κρατούν την παλιά διεύθυνση για λίγο ακόμη.</value>
+  </data>
+  <data name="Settings.Save" xml:space="preserve">
+    <value>Αποθήκευση ρυθμίσεων</value>
+  </data>
+  <data name="Settings.UpTo" xml:space="preserve">
+    <value>Χρησιμοποιήστε έως {0} χαρακτήρες.</value>
+  </data>
+  <data name="Settings.InvalidOfficeEmail" xml:space="preserve">
+    <value>Γράψτε μία διεύθυνση email, π.χ. office@example.com.</value>
+  </data>
+  <data name="Settings.OrganizationNotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτόν τον οργανισμό.</value>
+  </data>
+  <data name="Settings.Saved.NoReplies" xml:space="preserve">
+    <value>Οι ρυθμίσεις αποθηκεύτηκαν. Τα email σας λένε πλέον ότι οι απαντήσεις δεν διαβάζονται.</value>
+  </data>
+  <data name="Settings.Saved.Replies" xml:space="preserve">
+    <value>Οι ρυθμίσεις αποθηκεύτηκαν. Οι απαντήσεις στα email σας πηγαίνουν πλέον στη διεύθυνση {0}.</value>
+  </data>
 </root>

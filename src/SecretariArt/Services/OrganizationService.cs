@@ -28,7 +28,7 @@ public interface IOrganizationService
 
 public partial class OrganizationService(
     SecretariArtDbContext db, IInviteCodeGenerator codes, TimeProvider clock, INotificationService notifications,
-    IEmailOutbox outbox, IStringLocalizer<AccountText> text) : IOrganizationService
+    IEmailOutbox outbox, IStringLocalizer<AccountText> text, IStringLocalizer<AdminText> T) : IOrganizationService
 {
     // Enough for a real person; stops one account from flooding the platform admins with requests.
     public const int MaxPendingRequestsPerUser = 3;
@@ -217,17 +217,17 @@ public partial class OrganizationService(
         string? address = string.IsNullOrWhiteSpace(officeEmail) ? null : officeEmail.Trim();
         if (address is { Length: > Organization.OfficeEmailMaxLength })
         {
-            return ServiceResult.Fail($"Use up to {Organization.OfficeEmailMaxLength} characters.", nameof(Organization.OfficeEmail));
+            return ServiceResult.Fail(T["Settings.UpTo", Organization.OfficeEmailMaxLength], nameof(Organization.OfficeEmail));
         }
         if (address != null && (!EmailMime.IsOneAddress(address) || !new EmailAddressAttribute().IsValid(address)))
         {
-            return ServiceResult.Fail(InvalidOfficeEmail, nameof(Organization.OfficeEmail));
+            return ServiceResult.Fail(T[InvalidOfficeEmail], nameof(Organization.OfficeEmail));
         }
 
         Organization? organization = await db.Organizations.FirstOrDefaultAsync(o => o.Id == organizationId);
         if (organization == null)
         {
-            return ServiceResult.Fail("We couldn't find that organisation.");
+            return ServiceResult.Fail(T["Settings.OrganizationNotFound"]);
         }
         string? old = organization.OfficeEmail;
         organization.OfficeEmail = address;
@@ -237,9 +237,7 @@ public partial class OrganizationService(
             await AnnounceOfficeEmailAsync(organization, old, address, changedById);
         }
         await db.SaveChangesAsync();
-        return ServiceResult.Ok(address == null
-            ? "Settings saved. Your emails now say that replies aren't read."
-            : $"Settings saved. Replies to your emails now go to {address}.");
+        return ServiceResult.Ok(address == null ? T["Settings.Saved.NoReplies"] : T["Settings.Saved.Replies", address]);
     }
 
     [System.Text.RegularExpressions.GeneratedRegex(@"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]")]
@@ -303,7 +301,8 @@ public partial class OrganizationService(
     };
 
     // One address only (no names, no lists): what a Reply-To header can carry.
-    public const string InvalidOfficeEmail = "Enter one email address, e.g. office@example.com.";
+    // The key of the refusal (AdminText), worded in the admin's language.
+    public const string InvalidOfficeEmail = "Settings.InvalidOfficeEmail";
 
     private async Task<string> NewUniqueCodeAsync()
     {

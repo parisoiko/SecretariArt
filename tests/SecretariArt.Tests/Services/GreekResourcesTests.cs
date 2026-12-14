@@ -78,16 +78,23 @@ public partial class GreekResourcesTests
             .Select(k => $"{k}: no .One"));
     }
 
-    [GeneratedRegex(@"IStringLocalizer<(\w+)>")]
+    // An injected localizer and the name it goes by: "@inject IStringLocalizer<AdminText> T", or a constructor's
+    // "IStringLocalizer<AccountText> text" (a service may have two, one per area: Greek step 4).
+    [GeneratedRegex(@"IStringLocalizer<(\w+)>\s+(\w+)")]
     private static partial Regex Injected();
 
     // A key-shaped string literal: "Nav.Home", "Admin.Section.Members", "Error.TooMany.Text".
     [GeneratedRegex(@"""([A-Z][A-Za-z]*(?:\.[A-Z][A-Za-z]*)+)""")]
     private static partial Regex KeyLiteral();
 
-    // What a localizer call asks for: T["…"], T["…", n], T[cond ? "…" : "…"], T.Plural("…", n).
-    [GeneratedRegex(@"\bT(?:\[|\.Plural\()([^\]\)]*)")]
-    private static partial Regex LocalizerCall();
+    // A key read without a localizer, by its area's type: ResourceText.Get<AdminText>("Clash.Class", …) (the server's
+    // files), Words.Format<RulesText>("Summary.Classes", …) (the files of the project the code is in), .Plural too.
+    [GeneratedRegex(@"\b(ResourceText|Words)\.(?:Get|Format|Plural)<(?:\w+\.)*(\w+)>\(\s*(""[^""]*"")")]
+    private static partial Regex DirectCall();
+
+    // What a localizer call asks for: T["…"], T["…", n], T[cond ? "…" : "…"], T.Plural("…", n); name is the localizer's.
+    private static Regex LocalizerCall(string name) =>
+        new($@"\b{Regex.Escape(name)}(?:\[|\.Plural\()([^\]\)]*)");
 
     // Code that names its area some other way than @inject (AdminSections: the sidebar's labels are SharedText keys).
     private static readonly Dictionary<string, string> AreaOf = new()
@@ -97,8 +104,8 @@ public partial class GreekResourcesTests
 
     // Every key the code asks for exists in its area's .resx: a typo ("Nav.Hmoe") would otherwise show the key itself
     // on the page, in both languages, and no test would notice. Each .razor or .cs file that injects an
-    // IStringLocalizer<Area> (or is listed above) is read for key-shaped literals; a counted key (T.Plural) is found as
-    // its .One form.
+    // IStringLocalizer<Area> (or is listed above) is read for key-shaped literals in that localizer's calls, by the name
+    // it was injected as; a counted key (T.Plural) is found as its .One form.
     [Fact]
     public void EveryKeyTheCodeAsksFor_IsInItsResourceFile()
     {
@@ -114,32 +121,40 @@ public partial class GreekResourcesTests
             foreach (string file in files)
             {
                 string code = File.ReadAllText(file);
-                string? area = Injected().Match(code) is { Success: true } m ? m.Groups[1].Value
-                    : AreaOf.GetValueOrDefault(Path.GetRelativePath(root, file));
-                if (area == null)
+                // AdminSections holds nothing but keys; elsewhere, what goes into each localizer's […] or .Plural(…).
+                var asked = new List<(string Root, string Area, IEnumerable<string> Texts)>();
+                if (AreaOf.GetValueOrDefault(Path.GetRelativePath(root, file)) is string listed)
                 {
-                    continue;
+                    asked.Add((root, listed, [code]));
                 }
-                string resx = Path.Combine(root, "Resources", area + ".resx");
-                Assert.True(File.Exists(resx), $"{file} asks for {area}, which has no {resx}.");
-                HashSet<string> keys = Read(resx).Keys.ToHashSet();
-                // AdminSections holds nothing but keys; elsewhere, what goes into a T[…] or T.Plural(…).
-                IEnumerable<string> asked = AreaOf.ContainsKey(Path.GetRelativePath(root, file))
-                    ? [code]
-                    : LocalizerCall().Matches(code).Select(c => c.Groups[1].Value);
-                foreach (string key in asked.SelectMany(a => KeyLiteral().Matches(a)).Select(k => k.Groups[1].Value).Distinct())
+                foreach ((string area, string name) in Injected().Matches(code).Select(m => (m.Groups[1].Value, m.Groups[2].Value)).Distinct())
                 {
-                    checkedKeys++;
-                    if (!keys.Contains(key) && !keys.Contains(key + SecretariArt.Client.Text.Plurals.One))
+                    asked.Add((root, area, LocalizerCall(name).Matches(code).Select(c => c.Groups[1].Value).ToList()));
+                }
+                foreach (Match call in DirectCall().Matches(code))
+                {
+                    string where = call.Groups[1].Value == "ResourceText" ? Path.Combine(Repository(), "src", "SecretariArt") : root;
+                    asked.Add((where, call.Groups[2].Value, [call.Groups[3].Value]));
+                }
+                foreach ((string areaRoot, string area, IEnumerable<string> texts) in asked)
+                {
+                    string resx = Path.Combine(areaRoot, "Resources", area + ".resx");
+                    Assert.True(File.Exists(resx), $"{file} asks for {area}, which has no {resx}.");
+                    HashSet<string> keys = Read(resx).Keys.ToHashSet();
+                    foreach (string key in texts.SelectMany(a => KeyLiteral().Matches(a)).Select(k => k.Groups[1].Value).Distinct())
                     {
-                        problems.Add($"{Path.GetFileName(file)}: \"{key}\" isn't in {area}.resx");
+                        checkedKeys++;
+                        if (!keys.Contains(key) && !keys.Contains(key + SecretariArt.Client.Text.Plurals.One))
+                        {
+                            problems.Add($"{Path.GetFileName(file)}: \"{key}\" isn't in {area}.resx");
+                        }
                     }
                 }
             }
         }
 
         Assert.Empty(problems);
-        Assert.True(checkedKeys > 40, $"Only {checkedKeys} keys found: is the scan still finding the code?");
+        Assert.True(checkedKeys > 400, $"Only {checkedKeys} keys found: is the scan still finding the code?");
     }
 
     // A Greek file no English file stands behind would never be used.

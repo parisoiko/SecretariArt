@@ -105,6 +105,17 @@ public static class DisplayNames
     public static string WithArticle(string noun) =>
         (noun.Length > 0 && "aeiou".Contains(char.ToLowerInvariant(noun[0])) ? "an " : "a ") + noun;
 
+    // Roles in a sentence, worded for the person reading it (Greek step 4): English as lower-case nouns ("teacher and
+    // student", with article "a teacher and student"), Greek as quoted labels («Εκπαιδευτικός» και «Σπουδαστής»), as
+    // the owner chose for sentences about a person (Q6 A); Greek needs no article. In the enum's order.
+    public static string RolesInSentence(IEnumerable<MembershipRole> roles, bool article = false, CultureInfo? culture = null)
+    {
+        CultureInfo c = Or(culture);
+        var words = roles.Distinct().Order().Select(r => Resources.ResourceText.Get<Resources.AdminText>($"Role.InSentence.{r}", c)).ToList();
+        string list = Resources.ResourceText.AndList(words, c);
+        return article && Languages.Of(c) == Languages.English ? WithArticle(list) : list;
+    }
+
     // "1 course", "3 courses".
     public static string Plural(int count, string noun) => $"{count} {noun}{(count == 1 ? "" : "s")}";
 
@@ -139,13 +150,18 @@ public static class DisplayNames
     // container runs on UTC, two or three hours behind Athens. Pass them through ToSchoolTime() first.
     public static string MonthName(DateOnly month, CultureInfo? culture = null) => month.ToString("MMMM yyyy", Or(culture));
 
-    // "1 h 30 min", "45 min", "2 h".
-    public static string Minutes(int minutes) => (minutes / 60, minutes % 60) switch
+    // "1 h 30 min", "45 min", "2 h"; in Greek "1 ώ. 30 λεπ." (SharedText, Duration.*). English without a culture.
+    public static string Minutes(int minutes, CultureInfo? culture = null)
     {
-        (0, var m) => $"{m} min",
-        (var h, 0) => $"{h} h",
-        (var h, var m) => $"{h} h {m} min",
-    };
+        string Hours(int h) => Resources.ResourceText.Format<Resources.SharedText>("Duration.Hours", Or(culture), h);
+        string Mins(int m) => Resources.ResourceText.Format<Resources.SharedText>("Duration.Minutes", Or(culture), m);
+        return (minutes / 60, minutes % 60) switch
+        {
+            (0, var m) => Mins(m),
+            (var h, 0) => Hours(h),
+            (var h, var m) => $"{Hours(h)} {Mins(m)}",
+        };
+    }
 
     // On an English page (lang="en-GB"), CSS upper-casing would keep Greek accents ("ΘΕΣΣΑΛΟΝΊΚΗ"). Marking Greek text as
     // lang="el" lets the browser apply Greek rules ("ΘΕΣΣΑΛΟΝΙΚΗ"). Returns null (no attribute) for anything else.

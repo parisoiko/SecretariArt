@@ -5,6 +5,7 @@
 @inject IClassroomService ClassroomService
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     Adding a classroom and editing one: the same form, so one component with two addresses. On "new" the route has no
@@ -19,7 +20,7 @@
 
 <PageTitle>@heading · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Classrooms" />
+<AdminHeading Title="@T["Classrooms.Title"]" />
 
 <div class="narrow">
     <h2 class="section-title">@heading</h2>
@@ -31,28 +32,28 @@
 
         <div class="row g-3 mb-3">
             <div class="col-sm-8">
-                <label for="name" class="form-label">Name</label>
-                <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Studio 2, Black box, Room 104" autofocus />
+                <label for="name" class="form-label">@T["Classroom.Name"]</label>
+                <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="@T["Classroom.Name.Placeholder"]" autofocus />
                 <FieldMessage For="() => Input.Name" Id="name-error" />
             </div>
             <div class="col-sm-4">
-                <label for="capacity" class="form-label">Capacity (people)</label>
+                <label for="capacity" class="form-label">@T["Classroom.Capacity"]</label>
                 <InputNumber id="capacity" aria-describedby="capacity-error" @bind-Value="Input.Capacity" min="1" class="form-control" />
                 <FieldMessage For="() => Input.Capacity" Id="capacity-error" />
             </div>
         </div>
         <div class="mb-3">
-            <label for="floor" class="form-label">Floor</label>
+            <label for="floor" class="form-label">@T["Classrooms.Col.Floor"]</label>
             <InputSelect id="floor" aria-describedby="floor-error" @bind-Value="Input.Floor" class="form-select">
                 @foreach (var floor in Enum.GetValues<FloorType>())
                 {
-                    <option value="@floor">@floor.Display()</option>
+                    <option value="@floor">@floor.Display(Culture)</option>
                 }
             </InputSelect>
             <FieldMessage For="() => Input.Floor" Id="floor-error" />
         </div>
         <fieldset class="mb-3">
-            <legend class="form-label">Features</legend>
+            <legend class="form-label">@T["Classrooms.Col.Features"]</legend>
             @*
                 A list of ticked values. Blazor has no input component for "several checkboxes, one list", so these are
                 plain inputs named after the property (Input.Features); the browser sends one value per ticked box and
@@ -63,23 +64,23 @@
                 {
                     <label class="check-chip">
                         <input type="checkbox" name="Input.Features" value="@feature" checked="@Input.Features.Contains(feature)" />
-                        <span>@feature.Display()</span>
+                        <span>@feature.Display(Culture)</span>
                     </label>
                 }
             </div>
         </fieldset>
         <div class="form-check mb-3">
             <InputCheckbox id="step-free" @bind-Value="Input.StepFreeAccess" class="form-check-input" />
-            <label for="step-free" class="form-check-label">Step-free access</label>
+            <label for="step-free" class="form-check-label">@T["Classrooms.StepFreeAccess"]</label>
         </div>
         <div class="mb-4">
-            <label for="notes" class="form-label">Notes (optional)</label>
-            <InputTextArea id="notes" aria-describedby="notes-error" @bind-Value="Input.Notes" class="form-control" rows="2" maxlength="500" placeholder="e.g. Second floor, no lift; key at reception" />
+            <label for="notes" class="form-label">@T["Classroom.Notes"]</label>
+            <InputTextArea id="notes" aria-describedby="notes-error" @bind-Value="Input.Notes" class="form-control" rows="2" maxlength="500" placeholder="@T["Classroom.Notes.Placeholder"]" />
             <FieldMessage For="() => Input.Notes" Id="notes-error" />
         </div>
 
-        <button type="submit" class="btn btn-primary">@(ClassroomId == null ? "Add classroom" : "Save")</button>
-        <a class="btn btn-link" href="@ListUrl">Cancel</a>
+        <button type="submit" class="btn btn-primary">@(ClassroomId == null ? T["Classrooms.Add"] : T["Save"])</button>
+        <a class="btn btn-link" href="@ListUrl">@T["Cancel"]</a>
     </EditForm>
 </div>
 
@@ -94,6 +95,8 @@
     [SupplyParameterFromForm] private ClassroomViewModel? Input { get; set; }
 
     private string heading = "";
+
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
     private string? error;
 
     private string ListUrl => $"admin/{OrganizationId}/classrooms";
@@ -103,7 +106,7 @@
         if (ClassroomId is not int id)
         {
             Input ??= new ClassroomViewModel();
-            heading = "Add a classroom";
+            heading = T["Classroom.AddHeading"];
             return;
         }
 
@@ -115,7 +118,7 @@
             return;
         }
         Input ??= ClassroomViewModel.From(classroom);
-        heading = $"Edit {classroom.Name}";
+        heading = T["EditLabel", classroom.Name];
     }
 
     private async Task SaveAsync(EditContext form)

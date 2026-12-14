@@ -1,4 +1,5 @@
 @using SecretariArt.ViewModels
+@inject IStringLocalizer<AdminText> T
 
 @*
     "Reject … and say why": the reason the person will see. The page that uses it says what is being rejected and does
@@ -23,13 +24,13 @@
         <DataAnnotationsValidator />
         <FormAlert Message="@error" />
         <div class="mb-4">
-            <label for="reason" class="form-label">Reason (the person will see this)</label>
+            <label for="reason" class="form-label">@T["RejectForm.Reason"]</label>
             <InputTextArea id="reason" aria-describedby="reason-error" @bind-Value="Input!.Reason" class="form-control" rows="3" maxlength="@RejectionReasons.MaxLength"
-                           placeholder="e.g. Our classes for this year are full; please ask again in September." autofocus />
+                           placeholder="@T["RejectForm.Placeholder"]" autofocus />
             <FieldMessage For="() => Input!.Reason" Id="reason-error" />
         </div>
-        <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject request</button>
-        <a class="btn btn-link" href="@CancelUrl">Cancel</a>
+        <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["RejectForm.Button"]</button>
+        <a class="btn btn-link" href="@CancelUrl">@T["Cancel"]</a>
     </EditForm>
 </div>
 

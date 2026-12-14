@@ -42,7 +42,7 @@ public sealed class TimetableGeneratorTests : IDisposable
         _db.Database.EnsureCreated();
 
         var notifications = TestEmail.Notifications(_db, _clock);
-        _rules = new RulesService(_db, _clock);
+        _rules = new RulesService(_db, _clock, TestText.Admin);
         _schedule = new ScheduleService(_db, _rules, notifications, _clock);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Generation:TimeLimitSeconds"] = "10" }).Build();
         _slots = new GenerationSlots(configuration);

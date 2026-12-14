@@ -1,4 +1,5 @@
 @using SecretariArt.Client.Text
+@inject IStringLocalizer<MembersText> T
 
 @*
     The People table on Members, with its filters: by role (the segmented buttons) and by name, email or phone (the
@@ -11,45 +12,45 @@
 *@
 
 <div class="panel-head flex-wrap">
-    <h2 id="people">People</h2>
+    <h2 id="people">@T["People.Title"]</h2>
     @* The filters work only in the browser, once .NET runs there: until then (or with JavaScript off) they would be
        dead controls, so the first paint is the plain full list without them (owner's decision, 22d). *@
     @if (RendererInfo.IsInteractive)
     {
-        <div class="segmented" role="group" aria-label="Show">
-            @foreach (var (role, label) in Filters)
+        <div class="segmented" role="group" aria-label="@T["People.Show"]">
+            @foreach (string role in Filters)
             {
                 <button type="button" aria-pressed="@(role == this.role ? "true" : "false")" @onclick="() => this.role = role">
-                    @label @(role == "" ? People.Count : People.Count(p => p.Roles.Contains(role)))
+                    @T[role == "" ? "People.Filter.All" : $"People.Filter.{role}"] @(role == "" ? People.Count : People.Count(p => p.Roles.Contains(role)))
                 </button>
             }
         </div>
         <div class="flex-grow-1"></div>
         <label class="search-box">
             <i class="bi bi-search" aria-hidden="true"></i>
-            <span class="visually-hidden">Search people</span>
+            <span class="visually-hidden">@T["People.Search"]</span>
             @* @bind:event="oninput": the list narrows with each keystroke. *@
-            <input type="search" placeholder="Search by name, email or phone" @bind="term" @bind:event="oninput" />
+            <input type="search" placeholder="@T["People.SearchPlaceholder"]" @bind="term" @bind:event="oninput" />
         </label>
     }
 </div>
 <div class="table-responsive">
     <table class="table align-middle mb-0 table-stack people-table" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
-        <thead><tr><th scope="col">Name</th><th scope="col">Role</th><th scope="col">Contact</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+        <thead><tr><th scope="col">@T["People.Name"]</th><th scope="col">@T["People.Role"]</th><th scope="col">@T["People.Contact"]</th><th scope="col"><span class="visually-hidden">@T["People.Actions"]</span></th></tr></thead>
         <tbody>
             @foreach (PersonRow person in Shown)
             {
                 <tr>
-                    <td data-label="Name">
+                    <td data-label="@T["People.Name"]">
                         <span class="person">
                             <span class="avatar" aria-hidden="true">@person.Initials</span>
-                            <span class="fw-medium" lang="@person.Lang">@person.Name@(person.IsMe ? " (you)" : "")</span>
+                            <span class="fw-medium" lang="@person.Lang">@person.Name@(person.IsMe ? " " + T["People.You"] : "")</span>
                         </span>
                     </td>
-                    <td data-label="Role">
+                    <td data-label="@T["People.Role"]">
                         @foreach (string personRole in person.Roles)
                         {
-                            <span class="role-badge role-@personRole.ToLowerInvariant()">@personRole</span>
+                            <span class="role-badge role-@personRole.ToLowerInvariant()">@T[$"Role.{personRole}"]</span>
                         }
                         @if (person.MadeAdmin is { } made)
                         {
@@ -57,16 +58,18 @@
                             <div class="text-muted small">
                                 @if (made.By == null)
                                 {
-                                    @($"Made admin by you on {made.On}")
+                                    @T["People.MadeAdminByYou", made.On]
                                 }
                                 else
                                 {
-                                    @("Made admin by ")<span lang="@made.ByLang">@made.By</span>@($" on {made.On}")
+                                    @* The name goes where each language puts it, marked with its own language. *@
+                                    string[] around = T["People.MadeAdminBy", "{0}", made.On].Value.Split("{0}", 2);
+                                    @(around[0])<span lang="@made.ByLang">@made.By</span>@(around.Length > 1 ? around[1] : "")
                                 }
                             </div>
                         }
                     </td>
-                    <td data-label="Contact">
+                    <td data-label="@T["People.Contact"]">
                         @{ IReadOnlyList<string> parts = EmailBreaks.BreakPoints(person.Email); }
                         @for (int i = 0; i < parts.Count; i++)
                         {
@@ -85,11 +88,11 @@
                         <span class="d-inline-flex gap-1">
                             @if (person.MakeAdminUrl != null)
                             {
-                                <a class="btn btn-sm btn-outline-secondary" href="@person.MakeAdminUrl">Make admin<span class="visually-hidden" lang="@person.Lang">@(" " + person.Name)</span>…</a>
+                                <a class="btn btn-sm btn-outline-secondary" href="@person.MakeAdminUrl">@T["People.MakeAdmin"]<span class="visually-hidden" lang="@person.Lang">@(" " + person.Name)</span>…</a>
                             }
                             @if (person.RemoveUrl != null)
                             {
-                                <a class="btn btn-sm btn-outline-danger" href="@person.RemoveUrl">Remove<span class="visually-hidden" lang="@person.Lang">@(" " + person.Name)</span>…</a>
+                                <a class="btn btn-sm btn-outline-danger" href="@person.RemoveUrl">@T["People.Remove"]<span class="visually-hidden" lang="@person.Lang">@(" " + person.Name)</span>…</a>
                             }
                         </span>
                     </td>
@@ -100,12 +103,12 @@
 </div>
 @if (!Shown.Any())
 {
-    <p class="panel-body text-muted mb-0" role="status">No one matches.</p>
+    <p class="panel-body text-muted mb-0" role="status">@T["People.NoMatch"]</p>
 }
 
 @code {
-    private static readonly (string Role, string Label)[] Filters =
-        [("", "All"), ("Admin", "Admins"), ("Teacher", "Teachers"), ("Student", "Students")];
+    // "" for everyone, then each role as PersonRow.Roles names it; labels from Resources/MembersText (People.Filter.…).
+    private static readonly string[] Filters = ["", "Admin", "Teacher", "Student"];
 
     [Parameter, EditorRequired] public List<PersonRow> People { get; set; } = [];
 

@@ -1,6 +1,10 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SecretariArt.Client.Text;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -18,8 +22,13 @@ public interface IEnrolmentService
 }
 
 public class EnrolmentService(
-    SecretariArtDbContext db, IMembershipService memberships, TimeProvider clock, INotificationService notifications) : IEnrolmentService
+    SecretariArtDbContext db, IMembershipService memberships, TimeProvider clock, INotificationService notifications,
+    IStringLocalizer<AdminText> T) : IEnrolmentService
 {
+    // Answers to the admin who pressed, in their request's language (Greek step 4); notices to students stay English
+    // until Greek step 6.
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
     public async Task<List<StudentEnrolments>> GetStudentsAsync(int organizationId)
     {
         List<ApplicationUser> students = await memberships.GetActivePeopleAsync(organizationId, MembershipRole.Student);
@@ -47,18 +56,18 @@ public class EnrolmentService(
         CourseGroup? group = await GroupWithPlacesAsync(organizationId, groupId);
         if (group == null)
         {
-            return GroupNotFound;
+            return GroupNotFound();
         }
         if (await StudentNameAsync(organizationId, studentId) is not string name)
         {
-            return NotAStudent;
+            return NotAStudent();
         }
 
         Enrolment? current = await db.Enrolments.Include(e => e.Group)
             .FirstOrDefaultAsync(e => e.StudentId == studentId && e.CourseId == group.CourseId);
         if (current?.GroupId == groupId)
         {
-            return ServiceResult.Fail($"{name} is already in group {group.Name} of {group.Course!.Name}.");
+            return ServiceResult.Fail(T["Enrol.Already", name, group.Name, group.Course!.Name]);
         }
         if (group.TeacherId == studentId)
         {
@@ -68,9 +77,9 @@ public class EnrolmentService(
         {
             return Full(group);
         }
-        if (await TimetableClashes.ForStudentAsync(db, organizationId, studentId, group) is string clash)
+        if (await TimetableClashes.ForStudentAsync(db, organizationId, studentId, group, culture: Culture) is string clash)
         {
-            return ServiceResult.Fail($"Group {group.Name} of {group.Course!.Name} meets at the same time as {name}'s {clash}. Choose another group, or move one of the classes on the Schedule tab.");
+            return ServiceResult.Fail(T["Enrol.Clash", name, group.Name, group.Course!.Name, clash]);
         }
 
         if (current != null)
@@ -79,12 +88,12 @@ public class EnrolmentService(
             await CancelCheckInsAsync(db, notifications, clock, current, $"you moved to group {group.Name}");
             current.GroupId = groupId;
             await db.SaveChangesAsync();
-            return ServiceResult.Ok($"{name} moved from group {from} to group {group.Name} of {group.Course!.Name}.");
+            return ServiceResult.Ok(T["Enrol.Moved", name, from, group.Name, group.Course!.Name]);
         }
 
         db.Enrolments.Add(NewEnrolment(organizationId, studentId, group, bundleId: null));
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{name} enrolled in {group.Course!.Name}, group {group.Name}.");
+        return ServiceResult.Ok(T["Enrol.Done", name, group.Course!.Name, group.Name]);
     }
 
     // From a group's page: add several students at once. Those already taking the course (in any group) are
@@ -94,18 +103,18 @@ public class EnrolmentService(
         CourseGroup? group = await GroupWithPlacesAsync(organizationId, groupId);
         if (group == null)
         {
-            return GroupNotFound;
+            return GroupNotFound();
         }
         if (studentIds.Count == 0)
         {
-            return ServiceResult.Fail("Tick the students to add.");
+            return ServiceResult.Fail(T["Enrol.TickStudents"]);
         }
 
         var students = (await memberships.GetActivePeopleAsync(organizationId, MembershipRole.Student))
             .Where(s => studentIds.Contains(s.Id)).ToList();
         if (students.Count != studentIds.Distinct().Count())
         {
-            return NotAStudent;
+            return NotAStudent();
         }
         if (students.FirstOrDefault(s => s.Id == group.TeacherId) is ApplicationUser teacher)
         {
@@ -131,14 +140,13 @@ public class EnrolmentService(
         }
         if (toAdd.Count == 0 && clashing.Count > 0)
         {
-            return ServiceResult.Fail($"Not added: group {group.Name}'s classes clash with the timetable of {string.Join(", ", clashing)}.");
+            return ServiceResult.Fail(T["Enrol.AllClash", group.Name, string.Join(", ", clashing)]);
         }
 
         int free = group.Capacity - group.Enrolments.Count;
         if (!group.PlacesPerClass && toAdd.Count > free)
         {
-            return ServiceResult.Fail($"Group {group.Name} has {DisplayNames.Plural(free, "free place")}; " +
-                                      $"you chose {DisplayNames.Plural(toAdd.Count, "new student")}. Raise its places or choose fewer.");
+            return ServiceResult.Fail(T.Plural("Enrol.NoRoom", free, group.Name, T.Plural("Count.NewStudent", toAdd.Count)));
         }
 
         foreach (ApplicationUser student in toAdd)
@@ -148,9 +156,9 @@ public class EnrolmentService(
         await db.SaveChangesAsync();
 
         int skipped = students.Count - newcomers.Count;
-        return ServiceResult.Ok($"{DisplayNames.Plural(toAdd.Count, "student")} added to {group.Course!.Name}, group {group.Name}." +
-            (skipped > 0 ? $" {DisplayNames.Plural(skipped, "student")} already took the course and stayed in their group." : "") +
-            (clashing.Count > 0 ? $" Not added because of a timetable clash: {string.Join(", ", clashing)}." : ""));
+        return ServiceResult.Ok(T.Plural("Enrol.Added", toAdd.Count, group.Course!.Name, group.Name) +
+            (skipped > 0 ? " " + T.Plural("Enrol.Skipped", skipped) : "") +
+            (clashing.Count > 0 ? " " + T["Enrol.NotAddedClash", string.Join(", ", clashing)] : ""));
     }
 
     // Enrols the student in every course of the bundle they don't already take. For each course it uses the group
@@ -163,11 +171,11 @@ public class EnrolmentService(
             .FirstOrDefaultAsync(b => b.Id == bundleId && b.OrganizationId == organizationId);
         if (bundle == null)
         {
-            return ServiceResult.Fail("We couldn't find that bundle.");
+            return ServiceResult.Fail(T["Bundle.NotFound"]);
         }
         if (await StudentNameAsync(organizationId, studentId) is not string name)
         {
-            return NotAStudent;
+            return NotAStudent();
         }
 
         var taking = (await db.Enrolments.Where(e => e.StudentId == studentId).Select(e => e.CourseId).ToListAsync()).ToHashSet();
@@ -222,11 +230,11 @@ public class EnrolmentService(
 
         if (enrolled.Count == 0)
         {
-            return ServiceResult.Fail($"{name} wasn't enrolled in anything from {bundle.Name}." + Details(already, noRoom, clashes));
+            return ServiceResult.Fail(T["Enrol.Bundle.None", name, bundle.Name] + Details(already, noRoom, clashes));
         }
 
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{name} enrolled through {bundle.Name} in {string.Join(", ", enrolled)}." + Details(already, noRoom, clashes));
+        return ServiceResult.Ok(T["Enrol.Bundle.Done", name, bundle.Name, string.Join(", ", enrolled)] + Details(already, noRoom, clashes));
     }
 
     public async Task<ServiceResult> UnenrolAsync(int organizationId, int enrolmentId)
@@ -235,12 +243,12 @@ public class EnrolmentService(
             .FirstOrDefaultAsync(e => e.Id == enrolmentId && e.OrganizationId == organizationId);
         if (enrolment == null)
         {
-            return ServiceResult.Fail("We couldn't find that enrolment.");
+            return ServiceResult.Fail(T["Enrolment.NotFound"]);
         }
 
         await EndAsync(db, notifications, clock, enrolment);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{enrolment.Student!.FullName} is no longer enrolled in {enrolment.Group!.Title()}.");
+        return ServiceResult.Ok(T["Unenrol.Done", enrolment.Student!.FullName, enrolment.Group!.Title(Culture)]);
     }
 
     // Ends a place in a group: its upcoming check-ins are cancelled (the student is told) and the enrolment goes.
@@ -262,10 +270,10 @@ public class EnrolmentService(
         return await BookingService.CancelUpcomingAsync(db, notifications, clock, sessionIds, why, enrolment.StudentId);
     }
 
-    private static string Details(List<string> already, List<string> noRoom, List<string> clashes) =>
-        (already.Count > 0 ? $" Already taking: {string.Join(", ", already)}." : "") +
-        (noRoom.Count > 0 ? $" No group with free places: {string.Join(", ", noRoom)}." : "") +
-        (clashes.Count > 0 ? $" Every group with room clashes with their timetable: {string.Join(", ", clashes)}." : "");
+    private string Details(List<string> already, List<string> noRoom, List<string> clashes) =>
+        (already.Count > 0 ? " " + T["Enrol.Bundle.Already", string.Join(", ", already)] : "") +
+        (noRoom.Count > 0 ? " " + T["Enrol.Bundle.NoRoom", string.Join(", ", noRoom)] : "") +
+        (clashes.Count > 0 ? " " + T["Enrol.Bundle.Clashes", string.Join(", ", clashes)] : "");
 
     private Enrolment NewEnrolment(int organizationId, string studentId, CourseGroup group, int? bundleId) => new()
     {
@@ -294,17 +302,15 @@ public class EnrolmentService(
     private static List<Enrolment> Sorted(IEnumerable<Enrolment> enrolments) =>
         enrolments.OrderBy(e => e.Course!.Name).ToList();
 
-    private static ServiceResult Full(CourseGroup group) =>
-        ServiceResult.Fail($"Group {group.Name} of {group.Course!.Name} is full ({DisplayNames.Plural(group.Capacity, "place")}). Choose another group or raise its places.");
+    private ServiceResult Full(CourseGroup group) =>
+        ServiceResult.Fail(T["Enrol.Full", group.Name, group.Course!.Name, T.Plural("Count.Place", group.Capacity)]);
 
     // Someone who teaches a group can't also be one of its students (a clash by definition once it's scheduled).
     // "Choose another group" only when the course has one; otherwise say what would make it possible.
-    private static ServiceResult TeachesGroup(string name, CourseGroup group) =>
-        ServiceResult.Fail($"{name} teaches group {group.Name} of {group.Course!.Name}, so can't also be a student in it. " +
-                           (group.Course.Groups.Count > 1
-                               ? "Choose another group."
-                               : "Add another group to the course, or give this one a different teacher."));
+    private ServiceResult TeachesGroup(string name, CourseGroup group) =>
+        ServiceResult.Fail(T["Enrol.Teaches", name, group.Name, group.Course!.Name] + " " +
+                           (group.Course.Groups.Count > 1 ? T["Enrol.Teaches.AnotherGroup"] : T["Enrol.Teaches.OnlyGroup"]));
 
-    private static readonly ServiceResult GroupNotFound = ServiceResult.Fail("We couldn't find that group.");
-    private static readonly ServiceResult NotAStudent = ServiceResult.Fail("Only approved students of this organisation can be enrolled.");
+    private ServiceResult GroupNotFound() => ServiceResult.Fail(T["Group.NotFound"]);
+    private ServiceResult NotAStudent() => ServiceResult.Fail(T["Enrol.NotAStudent"]);
 }

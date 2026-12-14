@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
@@ -51,8 +52,12 @@ public interface IMembershipService
 
 public class MembershipService(
     SecretariArtDbContext db, TimeProvider clock, INotificationService notifications, IBillingService billing,
-    IOptions<EmailSettings> emailSettings, IStringLocalizer<AccountText> text) : IMembershipService
+    IOptions<EmailSettings> emailSettings, IStringLocalizer<AccountText> text, IStringLocalizer<AdminText> T) : IMembershipService
 {
+    // Answers to the admin who pressed are worded in their request's language (Greek step 4); notices to the person
+    // and to other admins stay English until Greek step 6.
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
     public Task<Organization?> FindByInviteCodeAsync(string code)
     {
         string normalized = InviteCodeGenerator.Normalize(code);
@@ -160,14 +165,14 @@ public class MembershipService(
         Membership? membership = await FindForDecisionAsync(organizationId, membershipId);
         if (membership == null)
         {
-            return ServiceResult.Fail("We couldn't find that request.");
+            return ServiceResult.Fail(T["Decision.NotFound"]);
         }
 
         // A rejection can be undone by approving after all, so a mistaken Reject isn't final. A removal can't (B6): a
         // removed person asks again through the invite code, so nobody comes back by a crafted approve.
         if (membership.Status is not (MembershipStatus.Pending or MembershipStatus.Rejected))
         {
-            return AlreadyHandled;
+            return AlreadyHandled();
         }
 
         DateTime now = Now;
@@ -183,7 +188,7 @@ public class MembershipService(
         if (claimed == 0)
         {
             await transaction.RollbackAsync();
-            return AlreadyHandled;
+            return AlreadyHandled();
         }
         db.AsStored(db.Memberships.Local.FirstOrDefault(m => m.Id == membership.Id), m =>
         {
@@ -197,7 +202,7 @@ public class MembershipService(
             $"{school}: your request to join as {DisplayNames.WithArticle(role)} was approved. You're now {DisplayNames.WithArticle(role)} there.", "/");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        return ServiceResult.Ok($"{membership.User!.FullName} is now a {role} here.");
+        return ServiceResult.Ok(T[$"Approve.Done.{membership.Role}", membership.User!.FullName]);
     }
 
     public async Task<ServiceResult> RejectAsync(int organizationId, int membershipId, string reason, string decidedById)
@@ -205,17 +210,17 @@ public class MembershipService(
         Membership? membership = await FindForDecisionAsync(organizationId, membershipId);
         if (membership == null)
         {
-            return ServiceResult.Fail("We couldn't find that request.");
+            return ServiceResult.Fail(T["Decision.NotFound"]);
         }
 
         if (membership.Status != MembershipStatus.Pending)
         {
-            return AlreadyHandled;
+            return AlreadyHandled();
         }
 
         if (string.IsNullOrWhiteSpace(reason))
         {
-            return ServiceResult.Fail("Give a reason, so the person knows why.", RejectionReasons.Field);
+            return ServiceResult.Fail(T["Reject.GiveReason"], RejectionReasons.Field);
         }
 
         DateTime now = Now;
@@ -233,7 +238,7 @@ public class MembershipService(
         if (claimed == 0)
         {
             await transaction.RollbackAsync();
-            return AlreadyHandled;
+            return AlreadyHandled();
         }
         db.AsStored(db.Memberships.Local.FirstOrDefault(m => m.Id == membership.Id), m =>
         {
@@ -250,12 +255,10 @@ public class MembershipService(
                                   $"The reason given: “{reasonGiven}”", TextLimits.Long), "/");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        return ServiceResult.Ok(
-            $"{membership.User!.FullName}'s request to join as a {membership.Role.LowerName()} was rejected. " +
-            "You'll find it under Turned down recently if you change your mind.");
+        return ServiceResult.Ok(T[$"Reject.Done.{membership.Role}", membership.User!.FullName]);
     }
 
-    private static readonly ServiceResult AlreadyHandled = ServiceResult.Fail("This request has already been handled.");
+    private ServiceResult AlreadyHandled() => ServiceResult.Fail(T["Decision.AlreadyHandled"]);
 
     private Task<string> SchoolNameAsync(int organizationId) =>
         db.Organizations.AsNoTracking().Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
@@ -318,7 +321,7 @@ public class MembershipService(
                 .ToDictionaryAsync(g => g.GroupId, g => g.Count);
             teacher = new TeacherRemoval(
                 groups.OrderBy(g => g.Course!.Name).ThenBy(g => g.Name)
-                    .Select(g => new TaughtGroup(g.Id, g.CourseId, g.Course!.Name, g.Title(), classes.GetValueOrDefault(g.Id))).ToList(),
+                    .Select(g => new TaughtGroup(g.Id, g.CourseId, g.Course!.Name, g.Title(Culture), classes.GetValueOrDefault(g.Id))).ToList(),
                 await db.CourseTeachers.CountAsync(t => t.Course!.OrganizationId == organizationId && t.TeacherId == userId),
                 await db.TeacherAvailability.CountAsync(a => a.OrganizationId == organizationId && a.TeacherId == userId));
         }
@@ -382,7 +385,7 @@ public class MembershipService(
             if (!self && !await Admins(organizationId).AnyAsync(m => m.UserId == byUserId))
             {
                 await transaction.RollbackAsync();
-                return ServiceResult.Fail("You're no longer an admin here.");
+                return ServiceResult.Fail(T["Remove.NoLongerAdmin"]);
             }
             if (!await OtherAdminRemainsAsync(organizationId, userId))
             {
@@ -408,9 +411,9 @@ public class MembershipService(
                 .Where(m => ids.Contains(m.Id) && m.Status != MembershipStatus.Active).ToListAsync();
             if (gone.Count > 0)
             {
-                return AlreadyRemoved(name, Roles(gone));
+                return AlreadyRemoved(name, gone.Select(m => m.Role).ToList());
             }
-            return admin ? LastAdmin(name, self) : ServiceResult.Fail("Something changed at the same moment; try again.");
+            return admin ? LastAdmin(name, self) : ServiceResult.Fail(T["Remove.Race"]);
         }
         // The claim went straight to the database: rows this context already tracks would still say Active.
         foreach (var entry in db.ChangeTracker.Entries<Membership>().Where(e => ids.Contains(e.Entity.Id)).ToList())
@@ -451,18 +454,19 @@ public class MembershipService(
         {
             await transaction.RollbackAsync();
             db.ChangeTracker.Clear();
-            return ServiceResult.Fail("Something changed at the same moment; try again.");
+            return ServiceResult.Fail(T["Remove.Race"]);
         }
 
         // Someone who has just given up their own admin role can't open the course pages: the other admins choose.
         string teacherless = groups.Count == 0 ? ""
-            : $" {DisplayNames.Plural(groups.Count, "group has", "groups have")} no teacher now: " +
-              (self && admin ? "the other admins will choose a new one." : "choose one on the course page.");
+            : " " + T.Plural(self && admin ? "Remove.Teacherless.Others" : "Remove.Teacherless", groups.Count);
         // Someone removing themselves reads this wherever they land (Home, once they're no longer an admin), so it
         // names the school.
-        return ServiceResult.Ok(self
-            ? $"You're no longer {DisplayNames.WithArticle(what)} at {school}.{teacherless}"
-            : $"{name} is no longer {DisplayNames.WithArticle(what)} here.{teacherless}");
+        string removed = DisplayNames.RolesInSentence(removing.Select(m => m.Role), article: true, Culture);
+        bool one = removing.Count == 1;
+        return ServiceResult.Ok((self
+            ? T[one ? "Remove.Done.Self.One" : "Remove.Done.Self.Other", removed, school]
+            : T[one ? "Remove.Done.Them.One" : "Remove.Done.Them.Other", name, removed]) + teacherless);
     }
 
     // The no-op update takes a write lock on every active admin row of this school, held until the transaction ends.
@@ -531,9 +535,8 @@ public class MembershipService(
     }
 
     // The last admin stays one: refused for the whole form (it's about the school, not about a tick).
-    private static ServiceResult LastAdmin(string name, bool self) =>
-        ServiceResult.Fail((self ? "You're" : $"{name} is") +
-                           " the only admin here, and the school needs at least one: make someone else an admin first.");
+    private ServiceResult LastAdmin(string name, bool self) =>
+        ServiceResult.Fail(self ? T["Remove.LastAdmin.Self"] : T["Remove.LastAdmin.Them", name]);
 
     // Whether the student still owes this school anything (after the removal billed what they attended). In memory:
     // SQLite (the tests) can't sum decimals.
@@ -548,14 +551,14 @@ public class MembershipService(
     {
         if (roles.Count == 0)
         {
-            return (null, ServiceResult.Fail("Tick the roles to remove.", RolesField));
+            return (null, ServiceResult.Fail(T["Remove.TickRoles"], RolesField));
         }
 
         var memberships = await db.Memberships.AsNoTracking().Include(m => m.User)
             .Where(m => m.OrganizationId == organizationId && m.UserId == userId).ToListAsync();
         if (memberships.Count == 0)
         {
-            return (null, ServiceResult.Fail("We couldn't find that person here."));
+            return (null, ServiceResult.Fail(T["Person.NotFound"]));
         }
 
         string name = memberships[0].User!.FullName;
@@ -567,20 +570,21 @@ public class MembershipService(
             {
                 case MembershipStatus.Removed:
                     // A second click on Remove, or another admin was quicker.
-                    return (null, AlreadyRemoved(name, role.LowerName()));
+                    return (null, AlreadyRemoved(name, [role]));
                 case MembershipStatus.Active:
                     removing.Add(membership);
                     break;
                 default:
-                    return (null, ServiceResult.Fail($"{name} isn't {DisplayNames.WithArticle(role.LowerName())} here.", RolesField));
+                    return (null, ServiceResult.Fail(T["Remove.NotRole", name, DisplayNames.RolesInSentence([role], article: true, Culture)], RolesField));
             }
         }
 
         return (removing, null);
     }
 
-    private static ServiceResult AlreadyRemoved(string name, string what) =>
-        ServiceResult.Fail($"{name} was already removed as {DisplayNames.WithArticle(what)}.");
+    private ServiceResult AlreadyRemoved(string name, IReadOnlyCollection<MembershipRole> roles) =>
+        ServiceResult.Fail(T[roles.Distinct().Count() == 1 ? "Remove.Already.One" : "Remove.Already.Other",
+            name, DisplayNames.RolesInSentence(roles, article: true, Culture)]);
 
     // Their places end (as Unenrol does) and their discounts here go: a returning student's are decided again.
     // Charges, payments and past check-ins stay. Returns how many upcoming check-ins were cancelled: the student hears
@@ -654,7 +658,7 @@ public class MembershipService(
         if (memberships.Count == 0)
         {
             // Someone of another organisation (a changed address) gets the same answer as nobody at all.
-            return ServiceResult.Fail("We couldn't find that person here.");
+            return ServiceResult.Fail(T["Person.NotFound"]);
         }
 
         string name = memberships[0].User!.FullName;
@@ -668,7 +672,7 @@ public class MembershipService(
         if (kept.Count == 0)
         {
             // Waiting for approval, turned down or removed: only an approved teacher or student can be made an admin.
-            return ServiceResult.Fail($"{name} isn't a teacher or student here.");
+            return ServiceResult.Fail(T["MakeAdmin.NotMember", name]);
         }
 
         string school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
@@ -727,10 +731,11 @@ public class MembershipService(
             return AlreadyAdmin(name);
         }
 
-        return ServiceResult.Ok($"{name} is now an admin here, and stays a {string.Join(" and ", kept.Select(r => r.LowerName()))}.");
+        return ServiceResult.Ok(T[kept.Count == 1 ? "MakeAdmin.Done.One" : "MakeAdmin.Done.Other", name,
+            DisplayNames.RolesInSentence(kept, culture: Culture)]);
     }
 
-    private static ServiceResult AlreadyAdmin(string name) => ServiceResult.Fail($"{name} is already an admin here.");
+    private ServiceResult AlreadyAdmin(string name) => ServiceResult.Fail(T["MakeAdmin.Already", name]);
 
     // Filtering by organisation too means an admin can never decide on another organisation's requests.
     // Read only: the decision itself is a conditional update (ApproveAsync, RejectAsync).

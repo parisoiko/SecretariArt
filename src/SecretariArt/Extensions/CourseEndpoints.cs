@@ -1,5 +1,7 @@
+using Microsoft.Extensions.Localization;
 using SecretariArt.Authorization;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 using SecretariArt.Services;
 
 namespace SecretariArt.Extensions;
@@ -13,12 +15,12 @@ public static class CourseEndpoints
     public static void MapCourseEndpoints(this WebApplication app) =>
         app.MapPost("/admin/{organizationId:int}/courses/groups/{groupId:int}/students",
                 async (int organizationId, int groupId, HttpRequest request,
-                       ICourseService courses, IEnrolmentService enrolments, FlashMessageService flash) =>
+                       ICourseService courses, IEnrolmentService enrolments, FlashMessageService flash, IStringLocalizer<AdminText> T) =>
                 {
                     CourseGroup? group = await courses.FindGroupAsync(organizationId, groupId);
                     if (group == null)
                     {
-                        flash.Problem(request.HttpContext, "We couldn't find that group.");
+                        flash.Problem(request.HttpContext, T["Group.NotFound"]);
                         return Results.LocalRedirect($"/admin/{organizationId}/courses");
                     }
 

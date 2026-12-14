@@ -21,4 +21,67 @@
   <data name="CopyLink.Prompt" xml:space="preserve">
     <value>Copy this invite link:</value>
   </data>
+  <data name="People.Title" xml:space="preserve">
+    <value>People</value>
+  </data>
+  <data name="People.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="People.Filter.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="People.Filter.Admin" xml:space="preserve">
+    <value>Admins</value>
+  </data>
+  <data name="People.Filter.Teacher" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="People.Filter.Student" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="People.Search" xml:space="preserve">
+    <value>Search people</value>
+  </data>
+  <data name="People.SearchPlaceholder" xml:space="preserve">
+    <value>Search by name, email or phone</value>
+  </data>
+  <data name="People.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="People.Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="People.Contact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="People.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="People.You" xml:space="preserve">
+    <value>(you)</value>
+  </data>
+  <data name="People.MadeAdminByYou" xml:space="preserve">
+    <value>Made admin by you on {0}</value>
+  </data>
+  <data name="People.MadeAdminBy" xml:space="preserve">
+    <value>Made admin by {0} on {1}</value>
+  </data>
+  <data name="People.MakeAdmin" xml:space="preserve">
+    <value>Make admin</value>
+  </data>
+  <data name="People.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="People.NoMatch" xml:space="preserve">
+    <value>No one matches.</value>
+  </data>
+  <data name="Role.Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Role.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Role.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
 </root>

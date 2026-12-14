@@ -56,7 +56,12 @@ public class GreekStudentTeacherPagesTests(GreekStudentTeacherPagesTests.App fac
             .. db.Discounts.Select(d => d.Name), .. db.StudentDiscounts.Select(d => d.Reason), .. db.Charges.Select(c => c.DiscountNote),
             // Only what an admin typed: an automatic charge's words are ours, and must be Greek.
             .. db.Charges.Where(c => c.Kind == ChargeKind.Other).Select(c => c.Description), .. db.Charges.Select(c => c.CancelReason),
-            .. db.Users.AsEnumerable().SelectMany(u => new[] { u.FirstName, u.LastName, u.FullName, u.Initials }),
+            // People by their whole name; first names and initials only for someone who belongs to a school (step 4
+            // review): never a last name alone, which could open a word of ours ("Platform Admin", "Anna Tester").
+            .. db.Users.AsEnumerable().Select(u => u.FullName),
+            // (or who reads their own Home here, signed in: Sofia, waiting for her organisation, and the platform admin).
+            .. db.Users.Where(u => db.Memberships.Any(m => m.UserId == u.Id) || u.Email == Sofia || u.Email == Platform)
+                .AsEnumerable().SelectMany(u => new[] { u.FirstName, u.Initials }),
         ];
         return words.Where(w => !string.IsNullOrWhiteSpace(w)).Select(w => w!).Distinct().ToArray();
     });
@@ -199,6 +204,7 @@ public class GreekStudentTeacherPagesTests(GreekStudentTeacherPagesTests.App fac
     {
         string[] typed = Typed();
         Assert.DoesNotContain("Admin", typed);
+        Assert.Equal(["Admin"], GreekAccountPagesTests.EnglishWords("<label>Admin</label>", typed));
         Assert.Equal(["Admin"], GreekAccountPagesTests.EnglishWords("<p>Eleni Papadopoulou <span class=\"role-badge\">Admin</span></p>", typed));
         Assert.Equal(["bundle", "December"],
             GreekAccountPagesTests.EnglishWords("<strong>Year 1 – Acting (bundle), December 2026</strong>", typed));

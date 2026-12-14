@@ -5,6 +5,7 @@
 @inject ICourseService Courses
 @inject NavigationManager Navigation
 @inject FlashMessageService Flash
+@inject IStringLocalizer<AdminText> T
 
 @*
     Adding a bundle and editing one, as ClassroomEdit does for rooms. Replaces BundlesController.Create and Edit
@@ -18,7 +19,7 @@
 
 <PageTitle>@heading · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Bundles" />
+<AdminHeading Title="@T["Bundles.Title"]" />
 
 <div class="narrow">
     <h2 class="section-title">@heading</h2>
@@ -26,8 +27,8 @@
     {
         <div class="empty-state small">
             <i class="bi bi-journal-bookmark" aria-hidden="true"></i>
-            <p>A bundle is made of courses, and there are none yet.
-               <a href="admin/@OrganizationId/courses/new">Add a course</a> first.</p>
+            <p>@T["Bundle.NoCourses.Before"]
+               <a href="admin/@OrganizationId/courses/new">@T["Bundle.NoCourses.Link"]</a> @T["Bundle.NoCourses.After"]</p>
         </div>
     }
     else
@@ -37,17 +38,17 @@
             <FormAlert Message="@error" />
 
             <div class="mb-3">
-                <label for="name" class="form-label">Name</label>
-                <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Year 1, Foundation, Summer intensive" autofocus />
+                <label for="name" class="form-label">@T["Classroom.Name"]</label>
+                <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="@T["Bundle.Name.Placeholder"]" autofocus />
                 <FieldMessage For="() => Input.Name" Id="name-error" />
             </div>
             <div class="mb-3">
-                <label for="description" class="form-label">Description (optional)</label>
+                <label for="description" class="form-label">@T["Course.Description"]</label>
                 <InputTextArea id="description" aria-describedby="description-error" @bind-Value="Input.Description" class="form-control" rows="2" maxlength="500" />
                 <FieldMessage For="() => Input.Description" Id="description-error" />
             </div>
             <fieldset class="mb-4">
-                <legend class="form-label">Courses</legend>
+                <legend class="form-label">@T["Bundle.Courses"]</legend>
                 @* Plain checkboxes named Input.CourseIds, one value per ticked course (see ClassroomEdit's features). A group of
                    boxes has no single field to carry the message, so each box names it and says it's invalid itself. *@
                 <div class="check-grid">
@@ -63,8 +64,8 @@
                 <FieldMessage For="() => Input.CourseIds" Id="courses-error" />
             </fieldset>
 
-            <button type="submit" class="btn btn-primary">@(BundleId == null ? "Add bundle" : "Save")</button>
-            <a class="btn btn-link" href="@ListUrl">Cancel</a>
+            <button type="submit" class="btn btn-primary">@(BundleId == null ? T["Bundles.Add"] : T["Save"])</button>
+            <a class="btn btn-link" href="@ListUrl">@T["Cancel"]</a>
         </EditForm>
     }
 </div>
@@ -91,7 +92,7 @@
         if (BundleId is not int id)
         {
             Input ??= new BundleViewModel();
-            heading = "Add a bundle";
+            heading = T["Bundle.AddHeading"];
             return;
         }
 
@@ -105,7 +106,7 @@
         {
             Name = bundle.Name, Description = bundle.Description, CourseIds = bundle.Courses.Select(l => l.CourseId).ToList(),
         };
-        heading = $"Edit {bundle.Name}";
+        heading = T["EditLabel", bundle.Name];
     }
 
     private async Task SaveAsync(EditContext form)

@@ -1,6 +1,4 @@
-using System.Collections.Concurrent;
 using System.Globalization;
-using System.Resources;
 
 namespace SecretariArt.Resources;
 
@@ -14,15 +12,13 @@ namespace SecretariArt.Resources;
 // that isn't there comes back as itself, as IStringLocalizer's does; GreekResourcesTests checks every key used here.
 public static class ResourceText
 {
-    private static readonly ConcurrentDictionary<Type, ResourceManager> Managers = new();
-
-    public static string Get<TArea>(string key, CultureInfo? culture = null) =>
-        Managers.GetOrAdd(typeof(TArea), area => new ResourceManager(area.FullName!, area.Assembly))
-            .GetString(key, culture ?? CultureInfo.CurrentUICulture) ?? key;
+    // The same reading as the islands' (SecretariArt.Client/Text/Words): a ResourceManager per area, found by the
+    // area type's name in its own assembly, so one copy of the code serves both projects' files.
+    public static string Get<TArea>(string key, CultureInfo? culture = null) => SecretariArt.Client.Text.Words.Get<TArea>(key, culture);
 
     // "{0}" filled in, numbers written the culture's way.
     public static string Format<TArea>(string key, CultureInfo? culture, params object?[] args) =>
-        string.Format(culture ?? CultureInfo.CurrentCulture, Get<TArea>(key, culture), args);
+        SecretariArt.Client.Text.Words.Format<TArea>(key, culture, args);
 
     // "1 class", "4 classes" / "1 ώρα μαθήματος", "4 ώρες μαθήματος": Key.One or Key.Other with the count as {0}, as
     // T.Plural does for an injected localizer.

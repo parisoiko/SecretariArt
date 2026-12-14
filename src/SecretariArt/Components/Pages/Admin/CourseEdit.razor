@@ -7,6 +7,7 @@
 @inject IMembershipService Memberships
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     Adding a course and editing one (as ClassroomEdit, step 10). Replaces CoursesController.Create and Edit (GET and
@@ -20,7 +21,7 @@
 
 <PageTitle>@heading · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Courses" />
+<AdminHeading Title="@T["Courses.Title"]" />
 
 <div class="narrow">
     <h2 class="section-title">@heading</h2>
@@ -30,53 +31,52 @@
         <FormAlert Message="@error" />
 
         <div class="mb-3">
-            <label for="name" class="form-label">Name</label>
-            <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="e.g. Acting I, Ballet for beginners, Life drawing" autofocus />
+            <label for="name" class="form-label">@T["Classroom.Name"]</label>
+            <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="@T["Course.Name.Placeholder"]" autofocus />
             <FieldMessage For="() => Input.Name" Id="name-error" />
         </div>
         <div class="mb-3">
-            <label for="description" class="form-label">Description (optional)</label>
+            <label for="description" class="form-label">@T["Course.Description"]</label>
             <InputTextArea id="description" aria-describedby="description-error" @bind-Value="Input.Description" class="form-control" rows="2" maxlength="500" />
             <FieldMessage For="() => Input.Description" Id="description-error" />
         </div>
         <div class="row g-3 mb-1">
             <div class="col-sm-6">
-                <label for="minutes" class="form-label">Session length (minutes)</label>
+                <label for="minutes" class="form-label">@T["Course.Length"]</label>
                 <InputNumber id="minutes" aria-describedby="minutes-error" @bind-Value="Input.SessionMinutes" step="@rules.SlotMinutes" class="form-control" />
                 <FieldMessage For="() => Input.SessionMinutes" Id="minutes-error" />
             </div>
             <div class="col-sm-6">
-                <label for="per-week" class="form-label">Sessions per week</label>
+                <label for="per-week" class="form-label">@T["Course.PerWeek"]</label>
                 <InputNumber id="per-week" aria-describedby="per-week-error" @bind-Value="Input.SessionsPerWeek" class="form-control" />
                 <FieldMessage For="() => Input.SessionsPerWeek" Id="per-week-error" />
             </div>
         </div>
         <p class="form-text mb-3">
-            Your rules allow sessions of @DisplayNames.Minutes(rules.MinSessionMinutes)–@DisplayNames.Minutes(rules.MaxSessionMinutes)
-            in steps of @rules.SlotMinutes minutes, @rules.MinSessionsPerWeek–@rules.MaxSessionsPerWeek times a week.
-            <a href="admin/@OrganizationId/rules">Change the rules</a>
+            @T["Course.RulesHint", DisplayNames.Minutes(rules.MinSessionMinutes, Culture), DisplayNames.Minutes(rules.MaxSessionMinutes, Culture),
+               rules.SlotMinutes, rules.MinSessionsPerWeek, rules.MaxSessionsPerWeek]
+            <a href="admin/@OrganizationId/rules">@T["Course.ChangeRules"]</a>
         </p>
         <fieldset class="mb-3">
-            <legend class="form-label">The room needs</legend>
+            <legend class="form-label">@T["Course.RoomNeeds"]</legend>
             @* Plain checkboxes, one value per ticked box (see ClassroomEdit). *@
             <div class="check-grid">
                 @foreach (var feature in DisplayNames.AllFeatures)
                 {
                     <label class="check-chip">
                         <input type="checkbox" name="Input.RequiredFeatures" value="@feature" checked="@Input.RequiredFeatures.Contains(feature)" />
-                        <span>@feature.Display()</span>
+                        <span>@feature.Display(Culture)</span>
                     </label>
                 }
             </div>
         </fieldset>
         <fieldset class="mb-4">
-            <legend class="form-label">Teachers who can teach it</legend>
+            <legend class="form-label">@T["Course.Teachers"]</legend>
             @if (teachers.Count == 0)
             {
                 <p class="text-muted small mb-0">
-                    No approved teachers yet. Share your invite code on the
-                    <a href="admin/@OrganizationId/members">Members</a>
-                    tab; you can add teachers to the course later.
+                    @T["Course.NoTeachers.Before"]
+                    <a href="admin/@OrganizationId/members">@T["Members.Title"]</a>@T["Course.NoTeachers.After"]
                 </p>
             }
             else
@@ -96,8 +96,8 @@
             <FieldMessage For="() => Input.TeacherIds" Id="teachers-error" />
         </fieldset>
 
-        <button type="submit" class="btn btn-primary">@(CourseId == null ? "Add course" : "Save")</button>
-        <a class="btn btn-link" href="@(CourseId == null ? $"admin/{OrganizationId}/courses" : $"admin/{OrganizationId}/courses/{CourseId}")">Cancel</a>
+        <button type="submit" class="btn btn-primary">@(CourseId == null ? T["Courses.Add"] : T["Save"])</button>
+        <a class="btn btn-link" href="@(CourseId == null ? $"admin/{OrganizationId}/courses" : $"admin/{OrganizationId}/courses/{CourseId}")">@T["Cancel"]</a>
     </EditForm>
 </div>
 
@@ -113,6 +113,8 @@
     private OrganizationRules rules = new();
     private List<ApplicationUser> teachers = [];
     private string heading = "";
+
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
     private string? error;
 
     protected override async Task LoadAsync()
@@ -122,7 +124,7 @@
         if (CourseId is not int id)
         {
             Input ??= new CourseViewModel();
-            heading = "Add a course";
+            heading = T["Course.AddHeading"];
             return;
         }
 
@@ -133,7 +135,7 @@
             return;
         }
         Input ??= CourseViewModel.From(course);
-        heading = $"Edit {course.Name}";
+        heading = T["EditLabel", course.Name];
     }
 
     private async Task SaveAsync(EditContext form)

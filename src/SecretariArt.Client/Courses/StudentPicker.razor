@@ -1,4 +1,5 @@
 @using SecretariArt.Client.Text
+@inject IStringLocalizer<CoursesText> T
 
 @*
     "Add students" on a course's page: a tick box per student who could join the group, with a name filter. A
@@ -10,7 +11,7 @@
    the group's form and add whoever is ticked. *@
 @if (RendererInfo.IsInteractive)
 {
-    <input type="search" class="form-control form-control-sm mb-2" placeholder="Filter by name" aria-label="Filter students by name"
+    <input type="search" class="form-control form-control-sm mb-2" placeholder="@T["Picker.Filter"]" aria-label="@T["Picker.FilterLabel"]"
            data-no-submit @bind="term" @bind:event="oninput" />
 }
 <div class="check-grid students" data-live="@(RendererInfo.IsInteractive ? "on" : null)">

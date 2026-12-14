@@ -21,4 +21,67 @@
   <data name="CopyLink.Prompt" xml:space="preserve">
     <value>Αντιγράψτε αυτόν τον σύνδεσμο πρόσκλησης:</value>
   </data>
+  <data name="People.Title" xml:space="preserve">
+    <value>Άτομα</value>
+  </data>
+  <data name="People.Show" xml:space="preserve">
+    <value>Εμφάνιση</value>
+  </data>
+  <data name="People.Filter.All" xml:space="preserve">
+    <value>Όλοι</value>
+  </data>
+  <data name="People.Filter.Admin" xml:space="preserve">
+    <value>Διαχειριστές</value>
+  </data>
+  <data name="People.Filter.Teacher" xml:space="preserve">
+    <value>Εκπαιδευτικοί</value>
+  </data>
+  <data name="People.Filter.Student" xml:space="preserve">
+    <value>Σπουδαστές</value>
+  </data>
+  <data name="People.Search" xml:space="preserve">
+    <value>Αναζήτηση ατόμων</value>
+  </data>
+  <data name="People.SearchPlaceholder" xml:space="preserve">
+    <value>Αναζήτηση με όνομα, email ή τηλέφωνο</value>
+  </data>
+  <data name="People.Name" xml:space="preserve">
+    <value>Όνομα</value>
+  </data>
+  <data name="People.Role" xml:space="preserve">
+    <value>Ρόλος</value>
+  </data>
+  <data name="People.Contact" xml:space="preserve">
+    <value>Επικοινωνία</value>
+  </data>
+  <data name="People.Actions" xml:space="preserve">
+    <value>Ενέργειες</value>
+  </data>
+  <data name="People.You" xml:space="preserve">
+    <value>(εσείς)</value>
+  </data>
+  <data name="People.MadeAdminByYou" xml:space="preserve">
+    <value>Ορίστηκε «Διαχειριστής» στις {0} από εσάς</value>
+  </data>
+  <data name="People.MadeAdminBy" xml:space="preserve">
+    <value>Ορίστηκε «Διαχειριστής» στις {1} από τη διαχείριση ({0})</value>
+  </data>
+  <data name="People.MakeAdmin" xml:space="preserve">
+    <value>Δικαιώματα διαχείρισης</value>
+  </data>
+  <data name="People.Remove" xml:space="preserve">
+    <value>Αφαίρεση</value>
+  </data>
+  <data name="People.NoMatch" xml:space="preserve">
+    <value>Κανένα αποτέλεσμα.</value>
+  </data>
+  <data name="Role.Admin" xml:space="preserve">
+    <value>Διαχειριστής</value>
+  </data>
+  <data name="Role.Teacher" xml:space="preserve">
+    <value>Εκπαιδευτικός</value>
+  </data>
+  <data name="Role.Student" xml:space="preserve">
+    <value>Σπουδαστής</value>
+  </data>
 </root>

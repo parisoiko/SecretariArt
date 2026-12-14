@@ -69,7 +69,7 @@ public sealed class AdminRemovalTests : IDisposable
     {
         var notifications = TestEmail.Notifications(db, _clock);
         return new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock),
-            TestEmail.Settings(), TestText.Account);
+            TestEmail.Settings(), TestText.Account, TestText.Admin);
     }
 
     private ApplicationUser AddUser(string name)

@@ -7,6 +7,7 @@
 @inject IMembershipService Memberships
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     Adding a group to a course and editing one. The two addresses carry different ids: "new" names the course, "edit"
@@ -21,7 +22,7 @@
 
 <PageTitle>@heading · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Courses" />
+<AdminHeading Title="@T["Courses.Title"]" />
 
 <div class="narrow">
     <h2 class="section-title">@heading</h2>
@@ -32,24 +33,24 @@
 
         <div class="row g-3 mb-3">
             <div class="col-sm-6">
-                <label for="name" class="form-label">Group name</label>
-                <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="e.g. A, B, Evening" autofocus />
+                <label for="name" class="form-label">@T["Group.Name"]</label>
+                <InputText id="name" aria-describedby="name-error" @bind-Value="Input.Name" class="form-control" placeholder="@T["Group.Name.Placeholder"]" autofocus />
                 <FieldMessage For="() => Input.Name" Id="name-error" />
             </div>
             <div class="col-sm-6">
-                <label for="capacity" class="form-label">Places</label>
+                <label for="capacity" class="form-label">@T["Group.Places"]</label>
                 <InputNumber id="capacity" aria-describedby="@(enrolled > 0 ? "capacity-error capacity-help" : "capacity-error")" @bind-Value="Input.Capacity" min="@Math.Max(1, enrolled)" class="form-control" />
                 <FieldMessage For="() => Input.Capacity" Id="capacity-error" />
                 @if (enrolled > 0)
                 {
-                    <div class="form-text" id="capacity-help">@enrolled already enrolled.</div>
+                    <div class="form-text" id="capacity-help">@T.Plural("Group.AlreadyEnrolled", enrolled)</div>
                 }
             </div>
         </div>
         <div class="mb-4">
-            <label for="teacher" class="form-label">Teacher</label>
+            <label for="teacher" class="form-label">@T["Group.Teacher"]</label>
             <InputSelect id="teacher" aria-describedby="teacher-error teacher-help" @bind-Value="Input.TeacherId" class="form-select">
-                <option value="">Not decided yet</option>
+                <option value="">@T["Group.NotDecided"]</option>
                 @foreach (var teacher in courseTeachers)
                 {
                     <option value="@teacher.Id">@teacher.FullName</option>
@@ -59,16 +60,16 @@
             <div class="form-text" id="teacher-help">
                 @if (courseTeachers.Count == 0)
                 {
-                    <text>The course has no teachers yet. </text>
+                    @T["Group.NoCourseTeachers"]@(" ")
                 }
-                Choose from the course's teachers;
-                <a href="admin/@OrganizationId/courses/@course.Id/edit">add teachers to the course</a>
-                to see more here.
+                @T["Group.TeacherHelp.Before"]
+                <a href="admin/@OrganizationId/courses/@course.Id/edit">@T["Group.TeacherHelp.Link"]</a>
+                @T["Group.TeacherHelp.After"]
             </div>
         </div>
 
-        <button type="submit" class="btn btn-primary">@(GroupId == null ? "Add group" : "Save")</button>
-        <a class="btn btn-link" href="@CourseUrl">Cancel</a>
+        <button type="submit" class="btn btn-primary">@(GroupId == null ? T["Course.AddGroup"] : T["Save"])</button>
+        <a class="btn btn-link" href="@CourseUrl">@T["Cancel"]</a>
     </EditForm>
 </div>
 
@@ -102,7 +103,7 @@
             course = group.Course!;
             enrolled = group.Enrolments.Count;
             Input ??= new GroupViewModel { Name = group.Name, Capacity = group.Capacity, TeacherId = group.TeacherId };
-            heading = $"Edit group {group.Name} of {course.Name}";
+            heading = T["Group.EditHeading", group.Name, course.Name];
         }
         else
         {
@@ -117,7 +118,7 @@
             // the course's teacher assigned them to groups by accident when several groups were added in a row (QA, M3).
             var taken = course.Groups.Select(g => g.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
             Input ??= new GroupViewModel { Name = Enumerable.Range('A', 26).Select(c => ((char)c).ToString()).FirstOrDefault(n => !taken.Contains(n)) ?? "" };
-            heading = $"Add a group to {course.Name}";
+            heading = T["Group.AddHeading", course.Name];
         }
 
         // Only the course's own teachers can take a group.

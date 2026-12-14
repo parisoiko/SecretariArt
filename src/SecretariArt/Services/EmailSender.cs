@@ -117,8 +117,11 @@ public static partial class EmailMime
             }
             name = name[..cut].TrimEnd(' ', ',', '-', '.', ':', ';') + "…";
         }
-        return $"{name} via SecretariArt";
+        return name + SchoolSenderSuffix;
     }
+
+    // What follows the school's name in its sender (the Settings page marks it as English).
+    public const string SchoolSenderSuffix = " via SecretariArt";
 
     // The most of a school's name its emails' sender shows, the "…" included.
     public const int SchoolSenderMaxLength = 40;

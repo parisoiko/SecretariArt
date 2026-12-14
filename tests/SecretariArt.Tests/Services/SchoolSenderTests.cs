@@ -32,7 +32,7 @@ public sealed class SchoolSenderTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
         _notifications = TestEmail.Notifications(_db, _clock);
-        _organizations = new OrganizationService(_db, new InviteCodeGenerator(), _clock, _notifications, TestEmail.Outbox(_db, _clock), TestText.Account);
+        _organizations = new OrganizationService(_db, new InviteCodeGenerator(), _clock, _notifications, TestEmail.Outbox(_db, _clock), TestText.Account, TestText.Admin);
 
         _eleni = AddUser("Eleni");
         _dimitra = AddUser("Dimitra");
@@ -213,7 +213,7 @@ public sealed class SchoolSenderTests : IDisposable
     [Fact]
     public async Task ARemovalEmail_InItsOwnWords_AlsoComesFromTheSchool()
     {
-        var memberships = new MembershipService(_db, _clock, _notifications, new BillingService(_db, _notifications, _clock), TestEmail.Settings(), TestText.Account);
+        var memberships = new MembershipService(_db, _clock, _notifications, new BillingService(_db, _notifications, _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
         Assert.True((await memberships.RemoveAsync(_athens, _giorgos.Id, [MembershipRole.Student], _eleni.Id)).Succeeded);
         await Worker().SendDueAsync();
 
@@ -286,7 +286,7 @@ public sealed class SchoolSenderTests : IDisposable
         ServiceResult refused = await _organizations.SaveOfficeEmailAsync(_athens, typed, _eleni.Id);
 
         Assert.False(refused.Succeeded);
-        Assert.Equal((OrganizationService.InvalidOfficeEmail, nameof(Organization.OfficeEmail)), (refused.Error, refused.Field));
+        Assert.Equal(("Enter one email address, e.g. office@example.com.", nameof(Organization.OfficeEmail)), (refused.Error, refused.Field));
         Assert.Equal(Office, Stored(_athens));
     }
 

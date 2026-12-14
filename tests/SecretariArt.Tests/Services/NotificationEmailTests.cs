@@ -37,10 +37,10 @@ public sealed class NotificationEmailTests : IDisposable
 
         _notifications = TestEmail.Notifications(_db, _clock);
         _billing = new BillingService(_db, _notifications, _clock);
-        _memberships = new MembershipService(_db, _clock, _notifications, _billing, TestEmail.Settings(), TestText.Account);
-        var rules = new RulesService(_db, _clock);
+        _memberships = new MembershipService(_db, _clock, _notifications, _billing, TestEmail.Settings(), TestText.Account, TestText.Admin);
+        var rules = new RulesService(_db, _clock, TestText.Admin);
         _schedule = new ScheduleService(_db, rules, _notifications, _clock);
-        _courses = new CourseService(_db, rules, _memberships, _notifications, _clock);
+        _courses = new CourseService(_db, rules, _memberships, _notifications, _clock, TestText.Admin);
 
         _admin = AddUser("Eleni");
         _athens = AddOrganization("Athens Drama School");

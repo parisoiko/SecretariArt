@@ -6,42 +6,42 @@ namespace SecretariArt.ViewModels;
 
 public class RulesViewModel : IValidatableObject
 {
-    [Required(ErrorMessage = "Choose at least one teaching day."), MinLength(1, ErrorMessage = "Choose at least one teaching day."), Display(Name = "Teaching days")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseTeachingDay)), MinLength(1, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseTeachingDay)), Display(Name = "Teaching days")]
     // With no day ticked the form sends no Days, and the binding then sets null: keep an empty list, so MinLength
     // reports it.
     public List<TeachingDays> Days { get; set => field = value ?? []; } = [];
 
-    [Required(ErrorMessage = "Enter when the teaching day starts."), Display(Name = "Day starts")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterDayStart)), Display(Name = "Day starts")]
     public TimeOnly? DayStarts { get; set; }
 
-    [Required(ErrorMessage = "Enter when the teaching day ends."), Display(Name = "Day ends")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterDayEnd)), Display(Name = "Day ends")]
     public TimeOnly? DayEnds { get; set; }
 
-    [Required(ErrorMessage = "Choose the start-time step."), Display(Name = "Sessions start every")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseSlotStep)), Display(Name = "Sessions start every")]
     [Choice]
     public int? SlotMinutes { get; set; }
 
-    [Required(ErrorMessage = "Enter the shortest session length."), Range(5, 600, ErrorMessage = "Enter between 5 and 600 minutes.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterShortestSession)), Range(5, 600, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.MinutesBetween))]
     [Display(Name = "Shortest session (minutes)")]
     public int? MinSessionMinutes { get; set; }
 
-    [Required(ErrorMessage = "Enter the longest session length."), Range(5, 600, ErrorMessage = "Enter between 5 and 600 minutes.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterLongestSession)), Range(5, 600, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.MinutesBetween))]
     [Display(Name = "Longest session (minutes)")]
     public int? MaxSessionMinutes { get; set; }
 
-    [Required(ErrorMessage = "Enter the fewest sessions a course can have per week."), Range(1, 14, ErrorMessage = "Enter between 1 and 14.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterFewestSessions)), Range(1, 14, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.NumberBetween))]
     [Display(Name = "Fewest sessions per week")]
     public int? MinSessionsPerWeek { get; set; }
 
-    [Required(ErrorMessage = "Enter the most sessions a course can have per week."), Range(1, 14, ErrorMessage = "Enter between 1 and 14.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterMostSessions)), Range(1, 14, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.NumberBetween))]
     [Display(Name = "Most sessions per week")]
     public int? MaxSessionsPerWeek { get; set; }
 
-    [Required(ErrorMessage = "Enter the changeover time (0 for none)."), Range(0, 120, ErrorMessage = "Enter between 0 and 120 minutes.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterChangeover)), Range(0, 120, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.MinutesBetween))]
     [Display(Name = "Changeover between sessions in a room (minutes)")]
     public int? BreakBetweenSessionsMinutes { get; set; }
 
-    [Range(1, 16, ErrorMessage = "Enter between 1 and 16 hours, or leave it empty.")]
+    [Range(1, 16, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.HoursBetweenOrEmpty))]
     [Display(Name = "Most teaching hours per teacher per day (optional)")]
     public int? MaxTeachingHoursPerDay { get; set; }
 
@@ -77,38 +77,38 @@ public class RulesViewModel : IValidatableObject
     {
         if (DayStarts.HasValue && DayEnds.HasValue && DayEnds <= DayStarts)
         {
-            yield return new("The day must end after it starts.", [nameof(DayEnds)]);
+            yield return new(Messages.DayEndsAfterStart, [nameof(DayEnds)]);
         }
         if (MinSessionMinutes > MaxSessionMinutes)
         {
-            yield return new("The longest session can't be shorter than the shortest.", [nameof(MaxSessionMinutes)]);
+            yield return new(Messages.LongestNotShorter, [nameof(MaxSessionMinutes)]);
         }
         if (MinSessionsPerWeek > MaxSessionsPerWeek)
         {
-            yield return new("The most can't be fewer than the fewest.", [nameof(MaxSessionsPerWeek)]);
+            yield return new(Messages.MostNotFewer, [nameof(MaxSessionsPerWeek)]);
         }
         if (TermStarts.HasValue != TermEnds.HasValue)
         {
-            yield return new("Give both term dates, or neither.", [TermStarts.HasValue ? nameof(TermEnds) : nameof(TermStarts)]);
+            yield return new(Messages.BothTermDates, [TermStarts.HasValue ? nameof(TermEnds) : nameof(TermStarts)]);
         }
         else if (TermEnds <= TermStarts)
         {
-            yield return new("The term must end after it starts.", [nameof(TermEnds)]);
+            yield return new(Messages.TermEndsAfterStart, [nameof(TermEnds)]);
         }
     }
 }
 
 public class ClassroomViewModel
 {
-    [Required(ErrorMessage = "Give the classroom a name."), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.NameClassroom)), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     [Display(Name = "Name")]
     public string Name { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter how many people it holds."), Range(1, 1000, ErrorMessage = "Enter between 1 and 1000 people.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterRoomCapacity)), Range(1, 1000, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.PeopleBetween))]
     [Display(Name = "Capacity (people)")]
     public int? Capacity { get; set; }
 
-    [Required(ErrorMessage = "Choose the floor."), Display(Name = "Floor")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseFloor)), Display(Name = "Floor")]
     public FloorType? Floor { get; set; } = FloorType.Standard;
 
     [Display(Name = "Features")]
@@ -136,18 +136,18 @@ public class ClassroomViewModel
 
 public class CourseViewModel
 {
-    [Required(ErrorMessage = "Give the course a name."), StringLength(150, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.NameCourse)), StringLength(150, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     [Display(Name = "Name")]
     public string Name { get; set; } = "";
 
     [StringLength(500, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), Display(Name = "Description (optional)")]
     public string? Description { get; set; }
 
-    [Required(ErrorMessage = "Enter how long each session lasts."), Range(5, 600, ErrorMessage = "Enter between 5 and 600 minutes.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterSessionLength)), Range(5, 600, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.MinutesBetween))]
     [Display(Name = "Session length (minutes)")]
     public int? SessionMinutes { get; set; }
 
-    [Required(ErrorMessage = "Enter how many sessions a week."), Range(1, 14, ErrorMessage = "Enter between 1 and 14.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterSessionsPerWeek)), Range(1, 14, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.NumberBetween))]
     [Display(Name = "Sessions per week")]
     public int? SessionsPerWeek { get; set; }
 
@@ -171,11 +171,11 @@ public class CourseViewModel
 
 public class GroupViewModel
 {
-    [Required(ErrorMessage = "Give the group a name, e.g. A or Evening."), StringLength(50, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.NameGroup)), StringLength(50, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     [Display(Name = "Group name")]
     public string Name { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter how many students it takes."), Range(1, 500, ErrorMessage = "Enter between 1 and 500 students.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterPlaces)), Range(1, 500, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.StudentsBetween))]
     [Display(Name = "Places")]
     public int? Capacity { get; set; }
 
@@ -187,14 +187,14 @@ public class GroupViewModel
 
 public class BundleViewModel
 {
-    [Required(ErrorMessage = "Give the bundle a name, e.g. Year 1."), StringLength(150, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.NameBundle)), StringLength(150, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     [Display(Name = "Name")]
     public string Name { get; set; } = "";
 
     [StringLength(500, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), Display(Name = "Description (optional)")]
     public string? Description { get; set; }
 
-    [Required(ErrorMessage = "Choose at least one course."), MinLength(1, ErrorMessage = "Choose at least one course."), Display(Name = "Courses")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseCourse)), MinLength(1, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseCourse)), Display(Name = "Courses")]
     // Never null, as ClassroomViewModel.Features: MinLength then says "choose at least one".
     public List<int> CourseIds { get; set => field = value ?? []; } = [];
 

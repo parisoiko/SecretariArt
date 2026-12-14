@@ -180,4 +180,94 @@
   <data name="Identity.UserNotInRole" xml:space="preserve">
     <value>This account doesn't have that role.</value>
   </data>
+  <data name="GiveReason" xml:space="preserve">
+    <value>Give a reason, so they know why.</value>
+  </data>
+  <data name="ChooseTeachingDay" xml:space="preserve">
+    <value>Choose at least one teaching day.</value>
+  </data>
+  <data name="EnterDayStart" xml:space="preserve">
+    <value>Enter when the teaching day starts.</value>
+  </data>
+  <data name="EnterDayEnd" xml:space="preserve">
+    <value>Enter when the teaching day ends.</value>
+  </data>
+  <data name="ChooseSlotStep" xml:space="preserve">
+    <value>Choose the start-time step.</value>
+  </data>
+  <data name="EnterShortestSession" xml:space="preserve">
+    <value>Enter the shortest session length.</value>
+  </data>
+  <data name="EnterLongestSession" xml:space="preserve">
+    <value>Enter the longest session length.</value>
+  </data>
+  <data name="MinutesBetween" xml:space="preserve">
+    <value>Enter between {1} and {2} minutes.</value>
+  </data>
+  <data name="EnterFewestSessions" xml:space="preserve">
+    <value>Enter the fewest sessions a course can have per week.</value>
+  </data>
+  <data name="EnterMostSessions" xml:space="preserve">
+    <value>Enter the most sessions a course can have per week.</value>
+  </data>
+  <data name="NumberBetween" xml:space="preserve">
+    <value>Enter between {1} and {2}.</value>
+  </data>
+  <data name="EnterChangeover" xml:space="preserve">
+    <value>Enter the changeover time (0 for none).</value>
+  </data>
+  <data name="HoursBetweenOrEmpty" xml:space="preserve">
+    <value>Enter between {1} and {2} hours, or leave it empty.</value>
+  </data>
+  <data name="DayEndsAfterStart" xml:space="preserve">
+    <value>The day must end after it starts.</value>
+  </data>
+  <data name="LongestNotShorter" xml:space="preserve">
+    <value>The longest session can't be shorter than the shortest.</value>
+  </data>
+  <data name="MostNotFewer" xml:space="preserve">
+    <value>The most can't be fewer than the fewest.</value>
+  </data>
+  <data name="BothTermDates" xml:space="preserve">
+    <value>Give both term dates, or neither.</value>
+  </data>
+  <data name="TermEndsAfterStart" xml:space="preserve">
+    <value>The term must end after it starts.</value>
+  </data>
+  <data name="NameClassroom" xml:space="preserve">
+    <value>Give the classroom a name.</value>
+  </data>
+  <data name="EnterRoomCapacity" xml:space="preserve">
+    <value>Enter how many people it holds.</value>
+  </data>
+  <data name="PeopleBetween" xml:space="preserve">
+    <value>Enter between {1} and {2} people.</value>
+  </data>
+  <data name="ChooseFloor" xml:space="preserve">
+    <value>Choose the floor.</value>
+  </data>
+  <data name="NameCourse" xml:space="preserve">
+    <value>Give the course a name.</value>
+  </data>
+  <data name="EnterSessionLength" xml:space="preserve">
+    <value>Enter how long each session lasts.</value>
+  </data>
+  <data name="EnterSessionsPerWeek" xml:space="preserve">
+    <value>Enter how many sessions a week.</value>
+  </data>
+  <data name="NameGroup" xml:space="preserve">
+    <value>Give the group a name, e.g. A or Evening.</value>
+  </data>
+  <data name="EnterPlaces" xml:space="preserve">
+    <value>Enter how many students it takes.</value>
+  </data>
+  <data name="StudentsBetween" xml:space="preserve">
+    <value>Enter between {1} and {2} students.</value>
+  </data>
+  <data name="NameBundle" xml:space="preserve">
+    <value>Give the bundle a name, e.g. Year 1.</value>
+  </data>
+  <data name="ChooseCourse" xml:space="preserve">
+    <value>Choose at least one course.</value>
+  </data>
 </root>

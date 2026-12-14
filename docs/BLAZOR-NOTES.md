@@ -45,6 +45,8 @@ had moved (step 16), and MVC was removed in step 17.
 24. [After milestone 7: which form was posted (email settings)](#24-after-milestone-7-which-form-was-posted-email-settings)
 25. [After milestone 7: two languages (Greek step 1)](#25-after-milestone-7-two-languages-greek-step-1)
 26. [After milestone 7: messages in the reader's language (Greek step 2)](#26-after-milestone-7-messages-in-the-readers-language-greek-step-2)
+27. [After milestone 7: store the facts, word them when shown (Greek step 3)](#27-after-milestone-7-store-the-facts-word-them-when-shown-greek-step-3)
+28. [After milestone 7: islands in two languages, and names inside sentences (Greek step 4)](#28-after-milestone-7-islands-in-two-languages-and-names-inside-sentences-greek-step-4)
 
 ---
 
@@ -2542,3 +2544,73 @@ migration on SQLite, including a course renamed since (even only in case) left a
 **Try it:** run the app, sign in as Giorgos, press **Ελληνικά** and open Πληρωμές: the bundle fee reads in Greek.
 Sign in as Eleni (English) and open Giorgos in the books: the same fee in English. Then, as Dimitra in Greek, open
 Πρόγραμμα: her Tuesday 18:00 clash is in Greek.
+
+## 28. After milestone 7: islands in two languages, and names inside sentences (Greek step 4)
+Step 4 translates the school's set-up: Members (with its remove, make-admin and reject pages), Rules, Classrooms,
+Courses, Groups, Bundles, Enrolments and Settings. The pages are section 25 again. Two things are new: the
+WebAssembly islands on these pages (`RulesFields` with its summary, `PeopleTable`, `StudentPicker`) now speak Greek,
+and some sentences have a person's name in the middle.
+
+**The concept, part 1: an island runs twice, so it must find its words twice.** Section 19 showed an island is
+rendered on the server first (prerendering) and then again in the browser, from the same state. Its words follow the
+same path:
+- **Where the words live.** The island's `.resx` files sit in the *client* project (`SecretariArt.Client/Resources/
+  RulesText.resx`, `.el.resx`). At build time each language's file becomes a small extra DLL, a *satellite
+  assembly* (`el/SecretariArt.Client.resources.dll`). The server loads it from disk for the first paint; the browser
+  downloads it with the island. `SecretariArt.Client.csproj:19` keeps only ours:
+  ```xml
+  <SatelliteResourceLanguages>en;el</SatelliteResourceLanguages>
+  ```
+  Without it, the framework's own satellites in dozens of languages would ship to every browser.
+- **The same culture both times.** On the server, the request's culture (section 25). In the browser, the one
+  `site.js` started .NET with, read from `<html lang>`, which the server wrote. One source, so the first paint and
+  the live island never disagree ("Δευ–Τετ" doesn't flash to "Mon–Wed" as .NET starts).
+- **How a component reads them:** as on the server, `@inject IStringLocalizer<RulesText> T` then `@T["Fields.Days"]`
+  (`RulesFields.razor`). The client's `Program.cs` calls `AddLocalization()`, so the browser can supply it.
+
+**Part 2: plain C# in an island has no localizer.** `RulesSummary` ("In short") is a static class, not a component:
+the same code writes the server's first paint and runs in the browser on each keystroke. A static class can't
+`@inject`. So the client project has `Text/Words.cs:15`, which reads a `.resx` by key, in the culture you pass or the
+current one:
+```csharp
+Words.Format<RulesText>("Summary.Classes.Hours", c, Time(rules.DayStarts), Time(rules.DayEnds))
+```
+(`Rules/RulesSummary.cs:23`). This is the server's `ResourceText` (section 26) moved down a floor: the server project
+references the client, not the reverse, so the code now lives in the client and `Resources/ResourceText.cs:17` just
+forwards to it. One copy, used by both. Days come from the culture itself: `RulesSummary.ShortDay` asks
+`DateTimeFormat.GetAbbreviatedDayName`, so Greek gives "Δευ" with no key at all.
+
+**Part 3: a name inside a sentence.** English says "Eleni removed them on 8 Dec 2026"; the Greek we chose says
+"Αφαιρέθηκε στις 8 Δεκ 2026 από τη διαχείριση (Eleni)". The name moves. And the name must carry its own `lang`
+(a name typed in Greek on an English page, or the reverse), so it needs its own `<span>`. You can't simply write
+`@T["…", name]`: that gives one string, with nowhere to put the span. So `Components/Shared/NamedText.razor` takes
+the worded sentence with `{0}` left in it, and puts the name there:
+```razor
+<NamedText Text="@T["Members.RemovedBy", "{0}", removedOn]" Name="@membership.RemovedBy.FullName" />
+```
+(`Components/Pages/Admin/Members.razor:117`). Passing `"{0}"` as the first argument looks odd: it fills `{0}` with
+itself, so only the date is filled in, and `NamedText` splits the result there. `PeopleTable` is an island, so it
+can't use a server component; it does the same split inline (`SecretariArt.Client/Members/PeopleTable.razor:66`).
+
+**Smaller things worth knowing.**
+- **Confirm dialogs.** `data-confirm` is read by `site.js`, which has no `.resx`. So Razor words the whole question
+  and puts it in the attribute: `data-confirm="@T["Classrooms.DeleteConfirm", classroom.Name]"`
+  (`Classrooms.razor:71`). The script only shows it.
+- **Services answer in the presser's language.** Six admin services inject `IStringLocalizer<AdminText>` for their
+  refusals and "done" messages. Notices they send to *other* people stay English until step 6.
+- **Counts with more than a number.** `T.Plural(key, n, more…)` fills `{0}` with the count and `{1}`, `{2}`… with the
+  rest (`Text/Plurals.cs`).
+
+**What it replaced.** MVC had no islands: everything was rendered once on the server, so a view's `IViewLocalizer`
+was enough. Satellite assemblies were there too, but only on the server. The "Rules summary" was JavaScript before
+section 19; translating it then would have meant a second copy of every word in a `.js` file. Now it's one `.resx`.
+
+**Tests.** `tests/.../Components/GreekIslandsTests.cs` renders each island in Greek with bUnit (the test base,
+`WebAssemblyIslandTest`, now calls `AddLocalization()`): the summary follows a ticked day, the filters still filter,
+and a server message stays under its field. `Integration/GreekAdminSetUpPagesTests.cs` reads 39 page states as Eleni
+in Greek, confirm texts included. Its allow-list lets through only what was typed: whole names, and first names only
+for the school's own people, so the platform admin (called "Platform Admin") can't hide an untranslated "Admin".
+
+**Try it:** run the app, sign in as Eleni, press **Ελληνικά** and open Κανόνες. Untick a day: "Με λίγα λόγια" changes
+at once, in Greek. Open Μέλη and type in the search box. Then Αίθουσες, press **Διαγραφή** on a room and read
+the question (then cancel).

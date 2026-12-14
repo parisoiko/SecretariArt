@@ -1269,6 +1269,53 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
       και με απαλλαγή") wrap, buttons fit, nothing runs off or needs side-scrolling. `browser_console_messages` on
       each: no errors.
 
+### Greek alongside English: the school's set-up as an admin (round 52)
+52. **The admin set-up pages, in Greek** (Greek step 4). As `admin-1` in Greek. Now translated: Μέλη (with its
+    remove, make-admin and turn-down pages), Κανόνες, Αίθουσες, Μαθήματα (a course's page, its groups and the group
+    form), Πακέτα μαθημάτων, Εγγραφές (and a student's page there) and Ρυθμίσεις, with their islands, confirm
+    questions, refusals and answers. Still English, **not** findings: the platform admin's turn-down page heading and
+    its answers, Generate's "Working it out…", the schedule and payment admin pages (all step 5), bell notices (step 6)
+    and emails (step 7). Notices your actions send **to other people** (the person removed, other admins, a student
+    whose class changed) stay English too. On Ρυθμίσεις, " via SecretariArt" after the school's name is English on
+    purpose (marked `lang="en"`). Names that schools and people typed stay as typed. **For the owner to judge**
+    (wording, not bugs): «ώ.» and «λεπ.» ("1 ώ. 30 λεπ."); "Αφαιρέθηκε στις {date} από τη διαχείριση ({name})";
+    «χωρίς ανάθεση διδασκαλίας»; «Το άτομο αυτό» / «το άτομο»; «Δικαιώματα διαχείρισης»; "{name}: …" when a name
+    starts a sentence; «κατειλημμένες θέσεις»; «Με λίγα λόγια»; «στο τέταρτο της ώρας / στη μισή ώρα / στην ακέραιη
+    ώρα»; the Greek placeholder examples («Α΄ έτος», «Μαύρο κουτί», «Απογευματινό»); «Ώρες μαθήματος» in the summary;
+    «σε άλλον οργανισμό».
+    - **Every page, as it opens.** Each page above in Greek: headings, intros, table headings, buttons, empty states,
+      hidden labels (read them with `browser_snapshot`: "Επεξεργασία: {name}", "Διαγραφή: {name}") and placeholders.
+      Note any word in Latin letters that nobody typed. Dates and counts read the Greek way.
+    - **The islands, live.** Wait for `data-live="on"` before each. Μέλη: the filters (Όλοι, Διαχειριστές,
+      Εκπαιδευτικοί, Σπουδαστές) narrow the table, each with its count; type in "Αναζήτηση με όνομα, email ή
+      τηλέφωνο" (a Greek name, a Latin name, part of an email): the list narrows; type nonsense: "Κανένα αποτέλεσμα.".
+      A person made admin by someone else: "Ορίστηκε «Διαχειριστής» στις {date} από τη διαχείριση ({name})"; by you:
+      the "by you" line in Greek. Κανόνες: untick and tick days (the boxes read Δευ…Κυρ), change times, lengths and the
+      teaching limit: "Με λίγα λόγια" follows at once, all Greek ("Ώρες μαθήματος Δευ–Παρ, …", "1 ώ. 30 λεπ.", "Χωρίς
+      ημερήσιο όριο ωρών διδασκαλίας", "Χωρίς ημερομηνίες περιόδου: όλο τον χρόνο"); reload: the first paint says the
+      same as the live summary did (no flash of English). A course's page, "Add students": "Φιλτράρισμα με όνομα"
+      narrows the boxes. Then press **English** and check each island speaks English again.
+    - **Confirm dialogs.** Press each and read the question (then cancel, so nothing changes): a new invite code
+      ("Να δημιουργηθεί νέος κωδικός; …"), delete a room ("Να διαγραφεί η αίθουσα {name};"), a bundle, a course and a
+      group (each names what goes, and how many classes leave the timetable), and remove an enrolment from a course's
+      page and from a student's page ("Να αφαιρεθεί η εγγραφή ({student}) από το μάθημα {course};"). Use
+      `browser_handle_dialog` to read and dismiss.
+    - **Refused saves, under the field.** In Greek, each form empty, then wrong: a room or course or bundle or group
+      with a name already used ("Υπάρχει ήδη αίθουσα με το όνομα {name}.", under the name field, the stored name
+      quoted); Κανόνες with the day ending before it starts ("Η ημέρα πρέπει να τελειώνει μετά την έναρξή της." under
+      **Η ημέρα τελειώνει**); turning down a request with no reason ("Γράψτε μια αιτιολογία, …" under the reason); Ρυθμίσεις
+      with an office email that isn't one. Each message sits under its own field, not in an alert, the field is
+      marked and focused (`browser_snapshot`: `aria-invalid`, `aria-describedby`). A clash when enrolling a student
+      or giving a group a teacher: the alert in Greek; a clash with another school's class says only "ώρα μαθήματος σε
+      άλλον οργανισμό" and a time, nothing more about the other school.
+    - **Members' actions, in Greek.** Approve a waiting request ("{name}: εγκρίθηκε η ένταξη ως «Σπουδαστής»."),
+      turn one down (with a reason), make someone admin (the heading "Δικαιώματα διαχείρισης: {name}", what they will
+      be able to do, and "{name}: έχει ήδη δικαιώματα διαχείρισης εδώ." for an admin), remove a teacher of a group
+      (the preview: their groups and "χωρίς ανάθεση διδασκαλίας"), then the Removed list: "Αφαιρέθηκε στις {date}
+      από τη διαχείριση ({name})". The notice and email the removed person gets stay English (step 6/7).
+    - **At 390×844.** In Greek, every page above: the longer Greek words and the islands' filters wrap, the table
+      stacks with Greek labels, buttons fit, nothing needs side-scrolling. `browser_console_messages`: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -1408,6 +1455,9 @@ From round 51: which accounts played Giorgos, Dimitra, Petros and Elena; the cla
 classes and their times); each fee you compared in both languages (the student, the month, the Greek and English
 words, and whether it was billed before step 3); any older fee that stayed English (and its course's rename); and
 the step 3 wording choices you noted for the owner.
+From round 52: which admin you used and the school; each confirm question you read (page, the Greek words); each
+refused save (form, field, the Greek message, under the field or not); the members you approved, turned down, made
+admin or removed (they change the ledger's Accounts table); and the step 4 wording choices you noted for the owner.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1506,10 +1556,11 @@ Step 10 (the milestone's QA run and docs) is done: rounds 44–48 above.
 
 Greek alongside English (`docs/plans/2026-12-11-greek.md`, eight steps) is in progress. Step 1 (groundwork and the
 switch) is round 49; step 2 (account pages, form messages and account emails) is round 50; step 3 (student and
-teacher pages, fees worded in the reader's language) is round 51. Since step 3, a fee's words follow the reader: in
+teacher pages, fees worded in the reader's language) is round 51; step 4 (the school's set-up admin pages and their
+islands) is round 52. Since step 3, a fee's words follow the reader: in
 Greek the same fee reads "… (πακέτο μαθημάτων), Δεκέμβριος 2026", so older rounds that quote fees expect English
-(press **English**). In Greek, admin pages mix Greek shared parts (week grid, class list, role badges) into English
-pages until step 5: not a finding. Since step 2, an account
+(press **English**). In Greek, the schedule and payment admin pages still mix Greek shared parts (week grid, class
+list, role badges) into English pages until step 5: not a finding. Since step 2, an account
 email follows the **account's** saved language, whatever page asked for it: a `student-n` saved as Greek gets Greek
 confirmation and reset emails in every later round (read them for their links, not their English words). From step 1
 on, in **every** round: the switch's button comes before each page's form, so press a

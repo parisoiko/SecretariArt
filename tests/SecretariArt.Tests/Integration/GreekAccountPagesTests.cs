@@ -21,7 +21,7 @@ public partial class GreekAccountPagesTests(SecretariArtFactory factory)
     // the language switch's "English", and what people typed (a newcomer's name and initials, the demo schools' names).
     private static readonly string[] Allowed =
     [
-        "SecretariArt", "Email", "email", "English", "Anna", "Tester", "AT", "Athens Drama School", "Patras Dance Studio",
+        "SecretariArt", "Email", "email", "English", "Anna Tester", "Anna", "AT", "Athens Drama School", "Patras Dance Studio",
     ];
 
     private HttpClient Greek(bool followRedirects = true)

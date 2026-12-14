@@ -1,0 +1,28 @@
+@*
+    A worded sentence with a person's name in it, the name marked with its own language (lang="el" for a name typed in
+    Greek, so CSS upper-casing and screen readers treat it right): <NamedText Text="@T["Members.RemovedBy", date]" Name="@name" />.
+    Text is the sentence as the page's language words it, with {0} where the name goes ("{0} removed them on 8 Dec
+    2026", "Αφαιρέθηκε στις 8 Δεκ 2026 από τη διαχείριση ({0})"): the two languages put the name in different places, so
+    the page can't split the sentence itself (Greek step 4). The other placeholders are filled in before it gets here.
+*@
+@{
+    int at = Text.IndexOf(Placeholder, StringComparison.Ordinal);
+}
+@if (at < 0)
+{
+    @Text
+}
+else
+{
+    @* One expression per piece: Razor drops the whitespace between a value and the markup after it. *@
+    @(Text[..at])<span lang="@Name.Language()">@Name</span>@(Text[(at + Placeholder.Length)..])
+}
+
+@code {
+    private const string Placeholder = "{0}";
+
+    // The sentence, already worded, with {0} left for the name.
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Name { get; set; } = "";
+}

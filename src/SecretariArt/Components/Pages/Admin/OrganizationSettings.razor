@@ -5,6 +5,7 @@
 @inject IOrganizationService Organizations
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     The organisation's own settings (email notifications step 8): for now, the office email that replies to the
@@ -17,26 +18,32 @@
     return;
 }
 
-<PageTitle>Settings · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Settings.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Settings" Intro="How your organisation appears in the emails SecretariArt sends for it." />
+<AdminHeading Title="@T["Settings.Title"]" Intro="@T["Settings.Intro"]" />
 
 <div class="narrow">
     <EditForm Model="Input" FormName="organization-settings" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate Context="form">
         <DataAnnotationsValidator />
         <FormAlert Message="@error" />
-        <h2 class="section-title">Emails</h2>
-        <p>Emails to your students and teachers come from <strong>@EmailMime.SchoolSender(Organization!.Name)</strong>.</p>
+        <h2 class="section-title">@T["Settings.Emails"]</h2>
+        @* The sender exactly as the emails say it. Its " via SecretariArt" is English until the emails are worded per
+           person (Greek step 7): marked so, as the bell's notices are; the school's name, as typed, keeps its own. *@
+        @{
+            string sender = EmailMime.SchoolSender(Organization!.Name);
+            string school = sender[..^EmailMime.SchoolSenderSuffix.Length];
+        }
+        <p>@T["Settings.From"] <strong><span lang="@school.Language()">@school</span><span lang="en">@EmailMime.SchoolSenderSuffix</span></strong>.</p>
 
         <div class="mb-4">
-            <label for="office-email" class="form-label">Office email (optional)</label>
+            <label for="office-email" class="form-label">@T["Settings.OfficeEmail"]</label>
             <InputText id="office-email" type="email" @bind-Value="Input.OfficeEmail" class="form-control" autocomplete="email"
-                       maxlength="@Organization.OfficeEmailMaxLength" placeholder="e.g. office@example.com" aria-describedby="office-email-error office-email-help" />
+                       maxlength="@Organization.OfficeEmailMaxLength" placeholder="@T["Settings.Placeholder"]" aria-describedby="office-email-error office-email-help" />
             <FieldMessage For="() => Input.OfficeEmail" Id="office-email-error" />
-            <div class="form-text" id="office-email-help">When someone replies to one of your organisation's emails, the reply goes here. Leave it empty and the emails say that replies aren't read. Use a shared office address, not a personal one: it shows at the foot of every email. Emails already waiting to go out keep the old address for a short while.</div>
+            <div class="form-text" id="office-email-help">@T["Settings.Help"]</div>
         </div>
 
-        <button type="submit" class="btn btn-primary">Save settings</button>
+        <button type="submit" class="btn btn-primary">@T["Settings.Save"]</button>
     </EditForm>
 </div>
 

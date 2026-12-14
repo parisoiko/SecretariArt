@@ -12,4 +12,1264 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Members.Title" xml:space="preserve">
+    <value>Members</value>
+  </data>
+  <data name="Members.Intro" xml:space="preserve">
+    <value>Everyone who teaches or studies here, and people asking to join.</value>
+  </data>
+  <data name="Members.InviteCode" xml:space="preserve">
+    <value>Invite code</value>
+  </data>
+  <data name="Members.NewCode.Confirm" xml:space="preserve">
+    <value>Make a new code? The current code and link will stop working.</value>
+  </data>
+  <data name="Members.NewCode.Label" xml:space="preserve">
+    <value>Make a new invite code</value>
+  </data>
+  <data name="Members.NewCode.Done" xml:space="preserve">
+    <value>New invite code: {0}. The old code and link no longer work.</value>
+  </data>
+  <data name="Setup.Title" xml:space="preserve">
+    <value>Getting started</value>
+  </data>
+  <data name="Setup.Progress" xml:space="preserve">
+    <value>{0} of {1} done</value>
+  </data>
+  <data name="Setup.Done" xml:space="preserve">
+    <value>(done)</value>
+  </data>
+  <data name="Setup.Rules" xml:space="preserve">
+    <value>Set your timetabling rules</value>
+  </data>
+  <data name="Setup.Classrooms" xml:space="preserve">
+    <value>Add your classrooms</value>
+  </data>
+  <data name="Setup.Courses" xml:space="preserve">
+    <value>Add a course with a group</value>
+  </data>
+  <data name="Setup.Students" xml:space="preserve">
+    <value>Invite and approve students (below)</value>
+  </data>
+  <data name="Setup.Enrolments" xml:space="preserve">
+    <value>Enrol students</value>
+  </data>
+  <data name="Members.Waiting" xml:space="preserve">
+    <value>Waiting for approval</value>
+  </data>
+  <data name="Members.NoneWaiting" xml:space="preserve">
+    <value>No one is waiting. People who use your invite code or link appear here for you to approve.</value>
+  </data>
+  <data name="Members.Asked" xml:space="preserve">
+    <value>asked {0}</value>
+  </data>
+  <data name="Members.Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="Members.RejectLabel" xml:space="preserve">
+    <value>Reject {0}</value>
+  </data>
+  <data name="Members.Approve" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="Members.ApproveLabel" xml:space="preserve">
+    <value>Approve {0}</value>
+  </data>
+  <data name="Members.RemovedByYou" xml:space="preserve">
+    <value>You removed them on {0}</value>
+  </data>
+  <data name="Members.RemovedBy" xml:space="preserve">
+    <value>{0} removed them on {1}</value>
+  </data>
+  <data name="Members.RemovedOn" xml:space="preserve">
+    <value>They were removed on {0}</value>
+  </data>
+  <data name="Members.RemovedNote" xml:space="preserve">
+    <value>Approving doesn't bring back their old places, discounts or groups.</value>
+  </data>
+  <data name="Members.TurnedDownOn" xml:space="preserve">
+    <value>Their last request was turned down on {0}</value>
+  </data>
+  <data name="Members.TurnedDownByYou" xml:space="preserve">
+    <value>You turned down their last request on {0}</value>
+  </data>
+  <data name="Members.TurnedDownBy" xml:space="preserve">
+    <value>{0} turned down their last request on {1}</value>
+  </data>
+  <data name="Members.Reason" xml:space="preserve">
+    <value>Reason: “{0}”</value>
+  </data>
+  <data name="Members.TurnedDown" xml:space="preserve">
+    <value>Turned down recently</value>
+  </data>
+  <data name="Members.TurnedDown.Count.One" xml:space="preserve">
+    <value>{0} request</value>
+  </data>
+  <data name="Members.TurnedDown.Count.Other" xml:space="preserve">
+    <value>{0} requests</value>
+  </data>
+  <data name="Members.TurnedDown.Latest" xml:space="preserve">
+    <value>the latest {0} of {1} requests</value>
+  </data>
+  <data name="Members.TurnedDown.Hint" xml:space="preserve">
+    <value>approve one if it was a mistake</value>
+  </data>
+  <data name="Members.ApproveAfterAll" xml:space="preserve">
+    <value>Approve after all</value>
+  </data>
+  <data name="Members.ApproveAfterAllLabel" xml:space="preserve">
+    <value>Approve {0} after all</value>
+  </data>
+  <data name="Members.Removed" xml:space="preserve">
+    <value>Removed</value>
+  </data>
+  <data name="Members.Removed.Count.One" xml:space="preserve">
+    <value>{0} removal</value>
+  </data>
+  <data name="Members.Removed.Count.Other" xml:space="preserve">
+    <value>{0} removals</value>
+  </data>
+  <data name="Members.Removed.Latest" xml:space="preserve">
+    <value>the latest {0} of {1} removals</value>
+  </data>
+  <data name="Members.Removed.Hint" xml:space="preserve">
+    <value>they can ask to join again with the invite code</value>
+  </data>
+  <data name="Members.Removed.When" xml:space="preserve">
+    <value>Removed {0}</value>
+  </data>
+  <data name="Members.Removed.WhenByYou" xml:space="preserve">
+    <value>Removed {0} by you</value>
+  </data>
+  <data name="Members.Removed.WhenBy" xml:space="preserve">
+    <value>Removed {1} by {0}</value>
+  </data>
+  <data name="Remove.Title" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Remove.Intro.Self" xml:space="preserve">
+    <value>Tick the roles you're giving up here. Under each is what goes with it; nothing changes until you press Remove.</value>
+  </data>
+  <data name="Remove.Intro.Them" xml:space="preserve">
+    <value>Tick the roles they no longer have here. Under each is what goes with it; nothing changes until you press Remove.</value>
+  </data>
+  <data name="Remove.OnlyAdmin.Self" xml:space="preserve">
+    <value>You're the only admin here, and the school needs at least one. Make someone else an admin first.</value>
+  </data>
+  <data name="Remove.OnlyAdmin.Them" xml:space="preserve">
+    <value>{0} is the only admin here, and the school needs at least one. Make someone else an admin first.</value>
+  </data>
+  <data name="Remove.BackToMembers" xml:space="preserve">
+    <value>Back to Members</value>
+  </data>
+  <data name="Remove.SelfWarning" xml:space="preserve">
+    <value>You're removing yourself. Without the Admin role you lose these pages as soon as you press Remove.</value>
+  </data>
+  <data name="Remove.Legend.Self" xml:space="preserve">
+    <value>Remove yourself as</value>
+  </data>
+  <data name="Remove.Legend.Them" xml:space="preserve">
+    <value>Remove them as</value>
+  </data>
+  <data name="Remove.Groups.You.One" xml:space="preserve">
+    <value>{0} group you teach needs a new teacher; the classes stay on the timetable:</value>
+  </data>
+  <data name="Remove.Groups.You.Other" xml:space="preserve">
+    <value>{0} groups you teach need a new teacher; the classes stay on the timetable:</value>
+  </data>
+  <data name="Remove.Groups.Them.One" xml:space="preserve">
+    <value>{0} group needs a new teacher; their classes stay on the timetable:</value>
+  </data>
+  <data name="Remove.Groups.Them.Other" xml:space="preserve">
+    <value>{0} groups need a new teacher; their classes stay on the timetable:</value>
+  </data>
+  <data name="Remove.GroupLine.One" xml:space="preserve">
+    <value>{1}, {0} class a week</value>
+  </data>
+  <data name="Remove.GroupLine.Other" xml:space="preserve">
+    <value>{1}, {0} classes a week</value>
+  </data>
+  <data name="Remove.NoGroup.Them" xml:space="preserve">
+    <value>They aren't in any group.</value>
+  </data>
+  <data name="Remove.NoGroup.You" xml:space="preserve">
+    <value>You aren't in any group.</value>
+  </data>
+  <data name="Remove.Places.One" xml:space="preserve">
+    <value>{0} place in a group ends.</value>
+  </data>
+  <data name="Remove.Places.Other" xml:space="preserve">
+    <value>{0} places in groups end.</value>
+  </data>
+  <data name="Remove.CheckIns.Them.One" xml:space="preserve">
+    <value>{0} upcoming check-in is cancelled, and they're told.</value>
+  </data>
+  <data name="Remove.CheckIns.Them.Other" xml:space="preserve">
+    <value>{0} upcoming check-ins are cancelled, and they're told.</value>
+  </data>
+  <data name="Remove.CheckIns.You.One" xml:space="preserve">
+    <value>{0} upcoming check-in is cancelled.</value>
+  </data>
+  <data name="Remove.CheckIns.You.Other" xml:space="preserve">
+    <value>{0} upcoming check-ins are cancelled.</value>
+  </data>
+  <data name="Remove.Discounts.One" xml:space="preserve">
+    <value>{0} discount goes.</value>
+  </data>
+  <data name="Remove.Discounts.Other" xml:space="preserve">
+    <value>{0} discounts go.</value>
+  </data>
+  <data name="Remove.NoFees.Them" xml:space="preserve">
+    <value>No new monthly fees are made for them.</value>
+  </data>
+  <data name="Remove.NoFees.You" xml:space="preserve">
+    <value>No new monthly fees are made for you.</value>
+  </data>
+  <data name="Remove.Owed.Them" xml:space="preserve">
+    <value>{0} still owed stays in the books, and on their own payments page.</value>
+  </data>
+  <data name="Remove.Owed.You" xml:space="preserve">
+    <value>{0} still owed stays in the books, and on your own payments page.</value>
+  </data>
+  <data name="Remove.OwesNothing.Them" xml:space="preserve">
+    <value>They owe nothing here.</value>
+  </data>
+  <data name="Remove.OwesNothing.You" xml:space="preserve">
+    <value>You owe nothing here.</value>
+  </data>
+  <data name="Remove.Admin.You" xml:space="preserve">
+    <value>You lose these admin pages at once, and go to your Home page.</value>
+  </data>
+  <data name="Remove.Admin.Them" xml:space="preserve">
+    <value>They lose the admin pages at once. What they recorded here keeps their name.</value>
+  </data>
+  <data name="Remove.Admin.Told" xml:space="preserve">
+    <value>The school's other admins are told.</value>
+  </data>
+  <data name="Remove.NoTeaching.Them" xml:space="preserve">
+    <value>They don't teach any group here.</value>
+  </data>
+  <data name="Remove.NoTeaching.You" xml:space="preserve">
+    <value>You don't teach any group here.</value>
+  </data>
+  <data name="Remove.Courses.Them.One" xml:space="preserve">
+    <value>They come off the teacher list of {0} course.</value>
+  </data>
+  <data name="Remove.Courses.Them.Other" xml:space="preserve">
+    <value>They come off the teacher list of {0} courses.</value>
+  </data>
+  <data name="Remove.Courses.You.One" xml:space="preserve">
+    <value>You come off the teacher list of {0} course.</value>
+  </data>
+  <data name="Remove.Courses.You.Other" xml:space="preserve">
+    <value>You come off the teacher list of {0} courses.</value>
+  </data>
+  <data name="Remove.Availability.Them.One" xml:space="preserve">
+    <value>{0} period of availability they posted here is deleted.</value>
+  </data>
+  <data name="Remove.Availability.Them.Other" xml:space="preserve">
+    <value>{0} periods of availability they posted here are deleted.</value>
+  </data>
+  <data name="Remove.Availability.You.One" xml:space="preserve">
+    <value>{0} period of availability you posted here is deleted.</value>
+  </data>
+  <data name="Remove.Availability.You.Other" xml:space="preserve">
+    <value>{0} periods of availability you posted here are deleted.</value>
+  </data>
+  <data name="Remove.StaysAdmin.You" xml:space="preserve">
+    <value>You stay an admin here: you're the only one.</value>
+  </data>
+  <data name="Remove.StaysAdmin.Them" xml:space="preserve">
+    <value>They stay an admin here: they're the only one.</value>
+  </data>
+  <data name="Remove.Button" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Remove.NoOne" xml:space="preserve">
+    <value>There's no one to remove there: they may have been removed already.</value>
+  </data>
+  <data name="Remove.Link.Payments.Them" xml:space="preserve">
+    <value>Their payments ({0} owed)</value>
+  </data>
+  <data name="Remove.Link.Payments.You" xml:space="preserve">
+    <value>Your payments ({0} owed)</value>
+  </data>
+  <data name="Remove.Link.ChooseTeacher" xml:space="preserve">
+    <value>{0}: choose a teacher</value>
+  </data>
+  <data name="Remove.Link.ChooseTeachers.One" xml:space="preserve">
+    <value>{1}: choose a teacher for {0} group</value>
+  </data>
+  <data name="Remove.Link.ChooseTeachers.Other" xml:space="preserve">
+    <value>{1}: choose a teacher for {0} groups</value>
+  </data>
+  <data name="MakeAdmin.Title" xml:space="preserve">
+    <value>Make {0} an admin</value>
+  </data>
+  <data name="MakeAdmin.Intro" xml:space="preserve">
+    <value>Admins run this school on SecretariArt. Nothing changes until you press Make admin.</value>
+  </data>
+  <data name="MakeAdmin.Already" xml:space="preserve">
+    <value>{0} is already an admin here.</value>
+  </data>
+  <data name="MakeAdmin.Can" xml:space="preserve">
+    <value>As an admin, {0} can:</value>
+  </data>
+  <data name="MakeAdmin.Can.Members" xml:space="preserve">
+    <value>approve people who ask to join, remove members, and make others admins;</value>
+  </data>
+  <data name="MakeAdmin.Can.SetUp" xml:space="preserve">
+    <value>set up the rules, classrooms, courses, groups and bundles, and enrol students;</value>
+  </data>
+  <data name="MakeAdmin.Can.Timetable" xml:space="preserve">
+    <value>make and change the timetable, including generating one;</value>
+  </data>
+  <data name="MakeAdmin.Can.Payments" xml:space="preserve">
+    <value>set prices and discounts, add charges, record payments and waive fees.</value>
+  </data>
+  <data name="MakeAdmin.Stays.One" xml:space="preserve">
+    <value>They stay a {0} here, as now, and they get a notification saying so.</value>
+  </data>
+  <data name="MakeAdmin.Stays.Other" xml:space="preserve">
+    <value>They stay a {0} here, as now, and they get a notification saying so.</value>
+  </data>
+  <data name="MakeAdmin.Button" xml:space="preserve">
+    <value>Make admin</value>
+  </data>
+  <data name="Reject.Title" xml:space="preserve">
+    <value>Reject {0}'s request</value>
+  </data>
+  <data name="Reject.Details.Student" xml:space="preserve">
+    <value>{0} ({1}) asked to join as a student. They'll see your reason and can ask again after {2} minutes.</value>
+  </data>
+  <data name="Reject.Details.Teacher" xml:space="preserve">
+    <value>{0} ({1}) asked to join as a teacher. They'll see your reason and can ask again after {2} minutes.</value>
+  </data>
+  <data name="Reject.Details.Admin" xml:space="preserve">
+    <value>{0} ({1}) asked to join as an admin. They'll see your reason and can ask again after {2} minutes.</value>
+  </data>
+  <data name="Reject.NotFound" xml:space="preserve">
+    <value>We couldn't find that request, or it has already been handled.</value>
+  </data>
+  <data name="RejectForm.Reason" xml:space="preserve">
+    <value>Reason (the person will see this)</value>
+  </data>
+  <data name="RejectForm.Placeholder" xml:space="preserve">
+    <value>e.g. Our classes for this year are full; please ask again in September.</value>
+  </data>
+  <data name="RejectForm.Button" xml:space="preserve">
+    <value>Reject request</value>
+  </data>
+  <data name="Decision.NotFound" xml:space="preserve">
+    <value>We couldn't find that request.</value>
+  </data>
+  <data name="Decision.AlreadyHandled" xml:space="preserve">
+    <value>This request has already been handled.</value>
+  </data>
+  <data name="Approve.Done.Student" xml:space="preserve">
+    <value>{0} is now a student here.</value>
+  </data>
+  <data name="Approve.Done.Teacher" xml:space="preserve">
+    <value>{0} is now a teacher here.</value>
+  </data>
+  <data name="Approve.Done.Admin" xml:space="preserve">
+    <value>{0} is now an admin here.</value>
+  </data>
+  <data name="Reject.GiveReason" xml:space="preserve">
+    <value>Give a reason, so the person knows why.</value>
+  </data>
+  <data name="Reject.Done.Student" xml:space="preserve">
+    <value>{0}'s request to join as a student was rejected. You'll find it under Turned down recently if you change your mind.</value>
+  </data>
+  <data name="Reject.Done.Teacher" xml:space="preserve">
+    <value>{0}'s request to join as a teacher was rejected. You'll find it under Turned down recently if you change your mind.</value>
+  </data>
+  <data name="Reject.Done.Admin" xml:space="preserve">
+    <value>{0}'s request to join as an admin was rejected. You'll find it under Turned down recently if you change your mind.</value>
+  </data>
+  <data name="Remove.NoLongerAdmin" xml:space="preserve">
+    <value>You're no longer an admin here.</value>
+  </data>
+  <data name="Remove.Race" xml:space="preserve">
+    <value>Something changed at the same moment; try again.</value>
+  </data>
+  <data name="Remove.Teacherless.One" xml:space="preserve">
+    <value>{0} group has no teacher now: choose one on the course page.</value>
+  </data>
+  <data name="Remove.Teacherless.Other" xml:space="preserve">
+    <value>{0} groups have no teacher now: choose one on the course page.</value>
+  </data>
+  <data name="Remove.Teacherless.Others.One" xml:space="preserve">
+    <value>{0} group has no teacher now: the other admins will choose a new one.</value>
+  </data>
+  <data name="Remove.Teacherless.Others.Other" xml:space="preserve">
+    <value>{0} groups have no teacher now: the other admins will choose a new one.</value>
+  </data>
+  <data name="Remove.Done.Self.One" xml:space="preserve">
+    <value>You're no longer {0} at {1}.</value>
+  </data>
+  <data name="Remove.Done.Self.Other" xml:space="preserve">
+    <value>You're no longer {0} at {1}.</value>
+  </data>
+  <data name="Remove.Done.Them.One" xml:space="preserve">
+    <value>{0} is no longer {1} here.</value>
+  </data>
+  <data name="Remove.Done.Them.Other" xml:space="preserve">
+    <value>{0} is no longer {1} here.</value>
+  </data>
+  <data name="Remove.LastAdmin.Self" xml:space="preserve">
+    <value>You're the only admin here, and the school needs at least one: make someone else an admin first.</value>
+  </data>
+  <data name="Remove.LastAdmin.Them" xml:space="preserve">
+    <value>{0} is the only admin here, and the school needs at least one: make someone else an admin first.</value>
+  </data>
+  <data name="Remove.TickRoles" xml:space="preserve">
+    <value>Tick the roles to remove.</value>
+  </data>
+  <data name="Person.NotFound" xml:space="preserve">
+    <value>We couldn't find that person here.</value>
+  </data>
+  <data name="Remove.NotRole" xml:space="preserve">
+    <value>{0} isn't {1} here.</value>
+  </data>
+  <data name="Remove.Already.One" xml:space="preserve">
+    <value>{0} was already removed as {1}.</value>
+  </data>
+  <data name="Remove.Already.Other" xml:space="preserve">
+    <value>{0} was already removed as {1}.</value>
+  </data>
+  <data name="MakeAdmin.NotMember" xml:space="preserve">
+    <value>{0} isn't a teacher or student here.</value>
+  </data>
+  <data name="MakeAdmin.Done.One" xml:space="preserve">
+    <value>{0} is now an admin here, and stays a {1}.</value>
+  </data>
+  <data name="MakeAdmin.Done.Other" xml:space="preserve">
+    <value>{0} is now an admin here, and stays a {1}.</value>
+  </data>
+  <data name="Role.InSentence.Student" xml:space="preserve">
+    <value>student</value>
+  </data>
+  <data name="Role.InSentence.Teacher" xml:space="preserve">
+    <value>teacher</value>
+  </data>
+  <data name="Role.InSentence.Admin" xml:space="preserve">
+    <value>admin</value>
+  </data>
+  <data name="Rules.Title" xml:space="preserve">
+    <value>Rules</value>
+  </data>
+  <data name="Rules.Intro" xml:space="preserve">
+    <value>The limits every timetable here keeps to. Courses are checked against them now, and the schedule is built within them.</value>
+  </data>
+  <data name="Rules.Flagged.One" xml:space="preserve">
+    <value>{0} class in the timetable has new problems or notes because of the change: see Needs attention on the Schedule tab.</value>
+  </data>
+  <data name="Rules.Flagged.Other" xml:space="preserve">
+    <value>{0} classes in the timetable have new problems or notes because of the change: see Needs attention on the Schedule tab.</value>
+  </data>
+  <data name="Rules.LastSaved" xml:space="preserve">
+    <value>Last saved {0}</value>
+  </data>
+  <data name="Rules.NotSaved" xml:space="preserve">
+    <value>Not saved yet</value>
+  </data>
+  <data name="Rules.Saved" xml:space="preserve">
+    <value>Rules saved.</value>
+  </data>
+  <data name="Rules.Saved.Misfits.One" xml:space="preserve">
+    <value>Rules saved. {0} course no longer fits them: {1}. They're marked on the Courses tab.</value>
+  </data>
+  <data name="Rules.Saved.Misfits.Other" xml:space="preserve">
+    <value>Rules saved. {0} courses no longer fit them: {1}. They're marked on the Courses tab.</value>
+  </data>
+  <data name="Rules.Refused.Days" xml:space="preserve">
+    <value>Choose at least one teaching day.</value>
+  </data>
+  <data name="Rules.Refused.DayEnds" xml:space="preserve">
+    <value>The day must end after it starts.</value>
+  </data>
+  <data name="Rules.Refused.Slot" xml:space="preserve">
+    <value>Choose one of the start-time steps offered.</value>
+  </data>
+  <data name="Rules.Refused.Shortest" xml:space="preserve">
+    <value>The shortest session can't be longer than the longest.</value>
+  </data>
+  <data name="Rules.Refused.Multiple" xml:space="preserve">
+    <value>Session lengths must be multiples of the {0}-minute step.</value>
+  </data>
+  <data name="Rules.Refused.Fit" xml:space="preserve">
+    <value>The longest session doesn't fit in the teaching day.</value>
+  </data>
+  <data name="Rules.Refused.PerWeek" xml:space="preserve">
+    <value>The minimum sessions per week can't be more than the maximum.</value>
+  </data>
+  <data name="Rules.Refused.TermEnds" xml:space="preserve">
+    <value>The term must end after it starts.</value>
+  </data>
+  <data name="Rules.Refused.TermBoth" xml:space="preserve">
+    <value>Give both term dates, or neither.</value>
+  </data>
+  <data name="Course.Problem.Length" xml:space="preserve">
+    <value>Sessions must last between {0} and {1} (see Rules).</value>
+  </data>
+  <data name="Course.Problem.Step" xml:space="preserve">
+    <value>Session length must be a multiple of {0} minutes (see Rules).</value>
+  </data>
+  <data name="Course.Problem.Frequency" xml:space="preserve">
+    <value>Enter between {0} and {1} sessions a week (see Rules).</value>
+  </data>
+  <data name="Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="EditLabel" xml:space="preserve">
+    <value>Edit {0}</value>
+  </data>
+  <data name="Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="DeleteLabel" xml:space="preserve">
+    <value>Delete {0}</value>
+  </data>
+  <data name="Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Classrooms.Title" xml:space="preserve">
+    <value>Classrooms</value>
+  </data>
+  <data name="Classrooms.Intro" xml:space="preserve">
+    <value>The rooms sessions can take place in. Courses say what they need; the schedule only uses rooms that have it.</value>
+  </data>
+  <data name="Classrooms.Add" xml:space="preserve">
+    <value>Add classroom</value>
+  </data>
+  <data name="Classrooms.Empty" xml:space="preserve">
+    <value>No classrooms yet. Add the rooms you teach in, with how many people they hold and what they have (a piano, mirrors, a sprung floor…).</value>
+  </data>
+  <data name="Classrooms.Col.Classroom" xml:space="preserve">
+    <value>Classroom</value>
+  </data>
+  <data name="Classrooms.Col.Capacity" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="Classrooms.Col.Floor" xml:space="preserve">
+    <value>Floor</value>
+  </data>
+  <data name="Classrooms.Col.Features" xml:space="preserve">
+    <value>Features</value>
+  </data>
+  <data name="Classrooms.StepFree" xml:space="preserve">
+    <value>Step-free</value>
+  </data>
+  <data name="Classrooms.StepFreeAccess" xml:space="preserve">
+    <value>Step-free access</value>
+  </data>
+  <data name="Classrooms.DeleteConfirm" xml:space="preserve">
+    <value>Delete {0}?</value>
+  </data>
+  <data name="Classroom.AddHeading" xml:space="preserve">
+    <value>Add a classroom</value>
+  </data>
+  <data name="Classroom.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Classroom.Name.Placeholder" xml:space="preserve">
+    <value>e.g. Studio 2, Black box, Room 104</value>
+  </data>
+  <data name="Classroom.Capacity" xml:space="preserve">
+    <value>Capacity (people)</value>
+  </data>
+  <data name="Classroom.Notes" xml:space="preserve">
+    <value>Notes (optional)</value>
+  </data>
+  <data name="Classroom.Notes.Placeholder" xml:space="preserve">
+    <value>e.g. Second floor, no lift; key at reception</value>
+  </data>
+  <data name="Classroom.NotFound" xml:space="preserve">
+    <value>We couldn't find that classroom.</value>
+  </data>
+  <data name="Classroom.Added" xml:space="preserve">
+    <value>{0} added.</value>
+  </data>
+  <data name="Classroom.Saved" xml:space="preserve">
+    <value>{0} saved.</value>
+  </data>
+  <data name="Classroom.Deleted" xml:space="preserve">
+    <value>{0} deleted.</value>
+  </data>
+  <data name="Classroom.InUse.One" xml:space="preserve">
+    <value>{1} is used by {0} class in the timetable. Move them to another room on the Schedule tab first.</value>
+  </data>
+  <data name="Classroom.InUse.Other" xml:space="preserve">
+    <value>{1} is used by {0} classes in the timetable. Move them to another room on the Schedule tab first.</value>
+  </data>
+  <data name="Classroom.Taken" xml:space="preserve">
+    <value>There's already a classroom called {0}.</value>
+  </data>
+  <data name="Course.Added" xml:space="preserve">
+    <value>{0} added. Add a group to it, so students can be enrolled.</value>
+  </data>
+  <data name="Course.Saved" xml:space="preserve">
+    <value>{0} saved.</value>
+  </data>
+  <data name="Course.Stale.One" xml:space="preserve">
+    <value>{0} class in the timetable doesn't last {1} yet: it's flagged on the Schedule tab until you move it.</value>
+  </data>
+  <data name="Course.Stale.Other" xml:space="preserve">
+    <value>{0} classes in the timetable don't last {1} yet: they're flagged on the Schedule tab until you move them.</value>
+  </data>
+  <data name="Course.Deleted" xml:space="preserve">
+    <value>{0} deleted</value>
+  </data>
+  <data name="Course.Deleted.With" xml:space="preserve">
+    <value>, with its {0} and {1}</value>
+  </data>
+  <data name="Count.Group.One" xml:space="preserve">
+    <value>{0} group</value>
+  </data>
+  <data name="Count.Group.Other" xml:space="preserve">
+    <value>{0} groups</value>
+  </data>
+  <data name="Count.Enrolment.One" xml:space="preserve">
+    <value>{0} enrolment</value>
+  </data>
+  <data name="Count.Enrolment.Other" xml:space="preserve">
+    <value>{0} enrolments</value>
+  </data>
+  <data name="Count.Course.One" xml:space="preserve">
+    <value>{0} course</value>
+  </data>
+  <data name="Count.Course.Other" xml:space="preserve">
+    <value>{0} courses</value>
+  </data>
+  <data name="OffTimetable.One" xml:space="preserve">
+    <value>; {0} class came off the timetable and the people concerned have been told.</value>
+  </data>
+  <data name="OffTimetable.Other" xml:space="preserve">
+    <value>; {0} classes came off the timetable and the people concerned have been told.</value>
+  </data>
+  <data name="Group.Added" xml:space="preserve">
+    <value>Group {0} added to {1}.</value>
+  </data>
+  <data name="Group.TeacherEnrolled" xml:space="preserve">
+    <value>That teacher is enrolled as a student in this group. Remove them from it first, or choose another teacher.</value>
+  </data>
+  <data name="Group.TeacherClash" xml:space="preserve">
+    <value>That teacher already teaches {0}, when this group meets. Choose another teacher, or move the classes on the Schedule tab.</value>
+  </data>
+  <data name="Clash.Class" xml:space="preserve">
+    <value>{0} on {1}</value>
+  </data>
+  <data name="Clash.Elsewhere" xml:space="preserve">
+    <value>a class at another organisation on {0}</value>
+  </data>
+  <data name="Group.Saved" xml:space="preserve">
+    <value>Group {0} saved.</value>
+  </data>
+  <data name="Group.Deleted" xml:space="preserve">
+    <value>Group {0} of {1} deleted</value>
+  </data>
+  <data name="Group.Deleted.Students.One" xml:space="preserve">
+    <value>; its {0} student is no longer enrolled in the course</value>
+  </data>
+  <data name="Group.Deleted.Students.Other" xml:space="preserve">
+    <value>; its {0} students are no longer enrolled in the course</value>
+  </data>
+  <data name="Bundle.Added" xml:space="preserve">
+    <value>{0} added, with {1}.</value>
+  </data>
+  <data name="Bundle.Saved" xml:space="preserve">
+    <value>{0} saved. Students already enrolled through it keep their places.</value>
+  </data>
+  <data name="Bundle.Deleted" xml:space="preserve">
+    <value>{0} deleted. Students enrolled through it keep their courses.</value>
+  </data>
+  <data name="Course.Taken" xml:space="preserve">
+    <value>There's already a course called {0}.</value>
+  </data>
+  <data name="Course.TeachersFromHere" xml:space="preserve">
+    <value>Choose teachers from this organisation's approved teachers.</value>
+  </data>
+  <data name="Group.Taken" xml:space="preserve">
+    <value>{0} already has a group called {1}.</value>
+  </data>
+  <data name="Group.TooFew.One" xml:space="preserve">
+    <value>Group {1} already has {0} student; its places can't be fewer.</value>
+  </data>
+  <data name="Group.TooFew.Other" xml:space="preserve">
+    <value>Group {1} already has {0} students; its places can't be fewer.</value>
+  </data>
+  <data name="Group.CourseTeacher" xml:space="preserve">
+    <value>Choose one of {0}'s teachers, or add the teacher to the course first.</value>
+  </data>
+  <data name="Bundle.Taken" xml:space="preserve">
+    <value>There's already a bundle called {0}.</value>
+  </data>
+  <data name="Bundle.ChooseCourse" xml:space="preserve">
+    <value>Choose at least one course for the bundle.</value>
+  </data>
+  <data name="Bundle.CoursesHere" xml:space="preserve">
+    <value>Choose courses from this organisation.</value>
+  </data>
+  <data name="Course.Warn.NoRooms" xml:space="preserve">
+    <value>There are no classrooms yet.</value>
+  </data>
+  <data name="Course.Warn.NoRoom" xml:space="preserve">
+    <value>No classroom has everything it needs ({0}).</value>
+  </data>
+  <data name="Course.Warn.NoTeacher" xml:space="preserve">
+    <value>No teacher is assigned to it yet.</value>
+  </data>
+  <data name="Course.Warn.NoGroups" xml:space="preserve">
+    <value>It has no groups yet, so no one can be enrolled.</value>
+  </data>
+  <data name="Group.Warn.TooBig.One" xml:space="preserve">
+    <value>{0} place, but the largest suitable room holds {1}.</value>
+  </data>
+  <data name="Group.Warn.TooBig.Other" xml:space="preserve">
+    <value>{0} places, but the largest suitable room holds {1}.</value>
+  </data>
+  <data name="Group.Warn.NoTeacher" xml:space="preserve">
+    <value>No teacher yet.</value>
+  </data>
+  <data name="Course.NotFound" xml:space="preserve">
+    <value>We couldn't find that course.</value>
+  </data>
+  <data name="Group.NotFound" xml:space="preserve">
+    <value>We couldn't find that group.</value>
+  </data>
+  <data name="Bundle.NotFound" xml:space="preserve">
+    <value>We couldn't find that bundle.</value>
+  </data>
+  <data name="Enrol.Already" xml:space="preserve">
+    <value>{0} is already in group {1} of {2}.</value>
+  </data>
+  <data name="Enrol.Clash" xml:space="preserve">
+    <value>Group {1} of {2} meets at the same time as {0}'s {3}. Choose another group, or move one of the classes on the Schedule tab.</value>
+  </data>
+  <data name="Enrol.Moved" xml:space="preserve">
+    <value>{0} moved from group {1} to group {2} of {3}.</value>
+  </data>
+  <data name="Enrol.Done" xml:space="preserve">
+    <value>{0} enrolled in {1}, group {2}.</value>
+  </data>
+  <data name="Enrol.TickStudents" xml:space="preserve">
+    <value>Tick the students to add.</value>
+  </data>
+  <data name="Enrol.AllClash" xml:space="preserve">
+    <value>Not added: group {0}'s classes clash with the timetable of {1}.</value>
+  </data>
+  <data name="Enrol.NoRoom.One" xml:space="preserve">
+    <value>Group {1} has {0} free place; you chose {2}. Raise its places or choose fewer.</value>
+  </data>
+  <data name="Enrol.NoRoom.Other" xml:space="preserve">
+    <value>Group {1} has {0} free places; you chose {2}. Raise its places or choose fewer.</value>
+  </data>
+  <data name="Count.NewStudent.One" xml:space="preserve">
+    <value>{0} new student</value>
+  </data>
+  <data name="Count.NewStudent.Other" xml:space="preserve">
+    <value>{0} new students</value>
+  </data>
+  <data name="Count.Place.One" xml:space="preserve">
+    <value>{0} place</value>
+  </data>
+  <data name="Count.Place.Other" xml:space="preserve">
+    <value>{0} places</value>
+  </data>
+  <data name="Enrol.Added.One" xml:space="preserve">
+    <value>{0} student added to {1}, group {2}.</value>
+  </data>
+  <data name="Enrol.Added.Other" xml:space="preserve">
+    <value>{0} students added to {1}, group {2}.</value>
+  </data>
+  <data name="Enrol.Skipped.One" xml:space="preserve">
+    <value>{0} student already took the course and stayed in their group.</value>
+  </data>
+  <data name="Enrol.Skipped.Other" xml:space="preserve">
+    <value>{0} students already took the course and stayed in their group.</value>
+  </data>
+  <data name="Enrol.NotAddedClash" xml:space="preserve">
+    <value>Not added because of a timetable clash: {0}.</value>
+  </data>
+  <data name="Enrol.Bundle.None" xml:space="preserve">
+    <value>{0} wasn't enrolled in anything from {1}.</value>
+  </data>
+  <data name="Enrol.Bundle.Done" xml:space="preserve">
+    <value>{0} enrolled through {1} in {2}.</value>
+  </data>
+  <data name="Enrol.Bundle.Already" xml:space="preserve">
+    <value>Already taking: {0}.</value>
+  </data>
+  <data name="Enrol.Bundle.NoRoom" xml:space="preserve">
+    <value>No group with free places: {0}.</value>
+  </data>
+  <data name="Enrol.Bundle.Clashes" xml:space="preserve">
+    <value>Every group with room clashes with their timetable: {0}.</value>
+  </data>
+  <data name="Enrolment.NotFound" xml:space="preserve">
+    <value>We couldn't find that enrolment.</value>
+  </data>
+  <data name="Unenrol.Done" xml:space="preserve">
+    <value>{0} is no longer enrolled in {1}.</value>
+  </data>
+  <data name="Enrol.Full" xml:space="preserve">
+    <value>Group {0} of {1} is full ({2}). Choose another group or raise its places.</value>
+  </data>
+  <data name="Enrol.Teaches" xml:space="preserve">
+    <value>{0} teaches group {1} of {2}, so can't also be a student in it.</value>
+  </data>
+  <data name="Enrol.Teaches.AnotherGroup" xml:space="preserve">
+    <value>Choose another group.</value>
+  </data>
+  <data name="Enrol.Teaches.OnlyGroup" xml:space="preserve">
+    <value>Add another group to the course, or give this one a different teacher.</value>
+  </data>
+  <data name="Enrol.NotAStudent" xml:space="preserve">
+    <value>Only approved students of this organisation can be enrolled.</value>
+  </data>
+  <data name="Courses.Title" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Courses.Intro" xml:space="preserve">
+    <value>What you teach. Each course runs in one or more groups; students are enrolled in a group.</value>
+  </data>
+  <data name="Courses.Add" xml:space="preserve">
+    <value>Add course</value>
+  </data>
+  <data name="Courses.Empty" xml:space="preserve">
+    <value>No courses yet. Add one with how long and how often it meets, what its room needs and who can teach it.</value>
+  </data>
+  <data name="Courses.Meets" xml:space="preserve">
+    <value>{0} × {1} a week</value>
+  </data>
+  <data name="Courses.GroupWarning" xml:space="preserve">
+    <value>Group {0}: {1}</value>
+  </data>
+  <data name="Courses.Stat.Groups.One" xml:space="preserve">
+    <value>group</value>
+  </data>
+  <data name="Courses.Stat.Groups.Other" xml:space="preserve">
+    <value>groups</value>
+  </data>
+  <data name="Courses.Stat.Students.One" xml:space="preserve">
+    <value>student</value>
+  </data>
+  <data name="Courses.Stat.Students.Other" xml:space="preserve">
+    <value>students</value>
+  </data>
+  <data name="Courses.Stat.PlacesTaken" xml:space="preserve">
+    <value>places taken</value>
+  </data>
+  <data name="Course.AddHeading" xml:space="preserve">
+    <value>Add a course</value>
+  </data>
+  <data name="Course.Name.Placeholder" xml:space="preserve">
+    <value>e.g. Acting I, Ballet for beginners, Life drawing</value>
+  </data>
+  <data name="Course.Description" xml:space="preserve">
+    <value>Description (optional)</value>
+  </data>
+  <data name="Course.Length" xml:space="preserve">
+    <value>Session length (minutes)</value>
+  </data>
+  <data name="Course.PerWeek" xml:space="preserve">
+    <value>Sessions per week</value>
+  </data>
+  <data name="Course.RulesHint" xml:space="preserve">
+    <value>Your rules allow sessions of {0}–{1} in steps of {2} minutes, {3}–{4} times a week.</value>
+  </data>
+  <data name="Course.ChangeRules" xml:space="preserve">
+    <value>Change the rules</value>
+  </data>
+  <data name="Course.RoomNeeds" xml:space="preserve">
+    <value>The room needs</value>
+  </data>
+  <data name="Course.Teachers" xml:space="preserve">
+    <value>Teachers who can teach it</value>
+  </data>
+  <data name="Course.NoTeachers.Before" xml:space="preserve">
+    <value>No approved teachers yet. Share your invite code on the</value>
+  </data>
+  <data name="Course.NoTeachers.After" xml:space="preserve">
+    <value> tab; you can add teachers to the course later.</value>
+  </data>
+  <data name="Course.AllCourses" xml:space="preserve">
+    <value>All courses</value>
+  </data>
+  <data name="Course.Meets" xml:space="preserve">
+    <value>Meets</value>
+  </data>
+  <data name="Course.RoomNeedsShort" xml:space="preserve">
+    <value>Room needs</value>
+  </data>
+  <data name="Course.AnyRoom" xml:space="preserve">
+    <value>Any room</value>
+  </data>
+  <data name="Course.TeachersShort" xml:space="preserve">
+    <value>Teachers</value>
+  </data>
+  <data name="Course.NoneYet" xml:space="preserve">
+    <value>None yet</value>
+  </data>
+  <data name="Course.InBundles" xml:space="preserve">
+    <value>In bundles</value>
+  </data>
+  <data name="Course.Groups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="Course.AddGroup" xml:space="preserve">
+    <value>Add group</value>
+  </data>
+  <data name="Course.NoGroups" xml:space="preserve">
+    <value>No groups yet. A group is one class of this course (e.g. A, B, Evening) with its own places and teacher.</value>
+  </data>
+  <data name="Group.Heading" xml:space="preserve">
+    <value>Group {0}</value>
+  </data>
+  <data name="Group.NoTeacherYet" xml:space="preserve">
+    <value>No teacher yet</value>
+  </data>
+  <data name="Group.PerClass" xml:space="preserve">
+    <value>{0} · {1} per class</value>
+  </data>
+  <data name="Group.PlacesTaken" xml:space="preserve">
+    <value>{0} of {1} taken</value>
+  </data>
+  <data name="Count.Student.One" xml:space="preserve">
+    <value>{0} student</value>
+  </data>
+  <data name="Count.Student.Other" xml:space="preserve">
+    <value>{0} students</value>
+  </data>
+  <data name="Count.FreePlace.One" xml:space="preserve">
+    <value>{0} free place</value>
+  </data>
+  <data name="Count.FreePlace.Other" xml:space="preserve">
+    <value>{0} free places</value>
+  </data>
+  <data name="Group.EditLabel" xml:space="preserve">
+    <value>Edit group {0}</value>
+  </data>
+  <data name="Group.DeleteLabel" xml:space="preserve">
+    <value>Delete group {0}</value>
+  </data>
+  <data name="Course.ViaBundle" xml:space="preserve">
+    <value>via {0}</value>
+  </data>
+  <data name="Enrolment.RemoveConfirm" xml:space="preserve">
+    <value>Remove {0} from {1}?</value>
+  </data>
+  <data name="Enrolment.RemoveLabel" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Group.AddStudents" xml:space="preserve">
+    <value>Add students</value>
+  </data>
+  <data name="Group.AddStudents.Free" xml:space="preserve">
+    <value>Add students ({0})</value>
+  </data>
+  <data name="Group.AddTo" xml:space="preserve">
+    <value>Add to group {0}</value>
+  </data>
+  <data name="Group.NoStudents" xml:space="preserve">
+    <value>No approved students yet: share your invite code on the Members tab.</value>
+  </data>
+  <data name="Course.DeleteConfirm" xml:space="preserve">
+    <value>Delete {0}{1}?{2} This can't be undone.</value>
+  </data>
+  <data name="Group.DeleteConfirm" xml:space="preserve">
+    <value>Delete group {0} of {1}?{2}{3}</value>
+  </data>
+  <data name="Group.Unenrolled.One" xml:space="preserve">
+    <value>{0} student will no longer be enrolled in it.</value>
+  </data>
+  <data name="Group.Unenrolled.Other" xml:space="preserve">
+    <value>{0} students will no longer be enrolled in it.</value>
+  </data>
+  <data name="Confirm.OffTimetable.One" xml:space="preserve">
+    <value>{0} weekly class will come off the timetable, and the people in them will be told.</value>
+  </data>
+  <data name="Confirm.OffTimetable.Other" xml:space="preserve">
+    <value>{0} weekly classes will come off the timetable, and the people in them will be told.</value>
+  </data>
+  <data name="Group.Name" xml:space="preserve">
+    <value>Group name</value>
+  </data>
+  <data name="Group.Name.Placeholder" xml:space="preserve">
+    <value>e.g. A, B, Evening</value>
+  </data>
+  <data name="Group.Places" xml:space="preserve">
+    <value>Places</value>
+  </data>
+  <data name="Group.AlreadyEnrolled.One" xml:space="preserve">
+    <value>{0} already enrolled.</value>
+  </data>
+  <data name="Group.AlreadyEnrolled.Other" xml:space="preserve">
+    <value>{0} already enrolled.</value>
+  </data>
+  <data name="Group.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Group.NotDecided" xml:space="preserve">
+    <value>Not decided yet</value>
+  </data>
+  <data name="Group.NoCourseTeachers" xml:space="preserve">
+    <value>The course has no teachers yet.</value>
+  </data>
+  <data name="Group.TeacherHelp.Before" xml:space="preserve">
+    <value>Choose from the course's teachers;</value>
+  </data>
+  <data name="Group.TeacherHelp.Link" xml:space="preserve">
+    <value>add teachers to the course</value>
+  </data>
+  <data name="Group.TeacherHelp.After" xml:space="preserve">
+    <value>to see more here.</value>
+  </data>
+  <data name="Group.EditHeading" xml:space="preserve">
+    <value>Edit group {0} of {1}</value>
+  </data>
+  <data name="Group.AddHeading" xml:space="preserve">
+    <value>Add a group to {0}</value>
+  </data>
+  <data name="Bundles.Title" xml:space="preserve">
+    <value>Bundles</value>
+  </data>
+  <data name="Bundles.Intro" xml:space="preserve">
+    <value>Sets of courses taken together, such as a year of a programme. Enrol a student in a bundle to give them all its courses at once.</value>
+  </data>
+  <data name="Bundles.Add" xml:space="preserve">
+    <value>Add bundle</value>
+  </data>
+  <data name="Bundles.Empty" xml:space="preserve">
+    <value>No bundles yet. Make one (e.g. "Year 1") from courses you've already added.</value>
+  </data>
+  <data name="Bundles.Summary" xml:space="preserve">
+    <value>{0} · {1} a week</value>
+  </data>
+  <data name="Bundles.NoGroups" xml:space="preserve">
+    <value>no groups</value>
+  </data>
+  <data name="Bundles.DeleteConfirm" xml:space="preserve">
+    <value>Delete the bundle {0}? Students enrolled through it keep their courses.</value>
+  </data>
+  <data name="Bundle.AddHeading" xml:space="preserve">
+    <value>Add a bundle</value>
+  </data>
+  <data name="Bundle.NoCourses.Before" xml:space="preserve">
+    <value>A bundle is made of courses, and there are none yet.</value>
+  </data>
+  <data name="Bundle.NoCourses.Link" xml:space="preserve">
+    <value>Add a course</value>
+  </data>
+  <data name="Bundle.NoCourses.After" xml:space="preserve">
+    <value>first.</value>
+  </data>
+  <data name="Bundle.Name.Placeholder" xml:space="preserve">
+    <value>e.g. Year 1, Foundation, Summer intensive</value>
+  </data>
+  <data name="Bundle.Courses" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Enrolments.Title" xml:space="preserve">
+    <value>Enrolments</value>
+  </data>
+  <data name="Enrolments.Intro" xml:space="preserve">
+    <value>Every approved student and the courses they take. Open a student to enrol them in a course or a whole bundle.</value>
+  </data>
+  <data name="Enrolments.Search.Placeholder" xml:space="preserve">
+    <value>Name or email</value>
+  </data>
+  <data name="Enrolments.Search.Label" xml:space="preserve">
+    <value>Search students</value>
+  </data>
+  <data name="Enrolments.Search.Button" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Enrolments.NoCourses" xml:space="preserve">
+    <value>There are no courses to enrol in yet.</value>
+  </data>
+  <data name="Enrolments.AddCourse" xml:space="preserve">
+    <value>Add a course</value>
+  </data>
+  <data name="Enrolments.First" xml:space="preserve">
+    <value>first.</value>
+  </data>
+  <data name="Enrolments.NoStudents.Before" xml:space="preserve">
+    <value>No approved students yet. Share your invite code on the</value>
+  </data>
+  <data name="Enrolments.NoStudents.After" xml:space="preserve">
+    <value> tab.</value>
+  </data>
+  <data name="Enrolments.NoMatch" xml:space="preserve">
+    <value>No student matches “{0}”.</value>
+  </data>
+  <data name="Enrolments.ShowEveryone" xml:space="preserve">
+    <value>Show everyone</value>
+  </data>
+  <data name="Enrolments.Col.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Enrolments.Col.Courses" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Enrolments.NotEnrolled" xml:space="preserve">
+    <value>Not enrolled yet</value>
+  </data>
+  <data name="Enrolments.Enrol" xml:space="preserve">
+    <value>Enrol</value>
+  </data>
+  <data name="Enrolments.EnrolLabel" xml:space="preserve">
+    <value>Enrol {0}</value>
+  </data>
+  <data name="Student.AllStudents" xml:space="preserve">
+    <value>All students</value>
+  </data>
+  <data name="Student.Courses" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Student.NotEnrolled" xml:space="preserve">
+    <value>Not enrolled in anything yet.</value>
+  </data>
+  <data name="Student.Col.Course" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Student.Col.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Student.Col.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Student.RemoveConfirm" xml:space="preserve">
+    <value>Remove {0} from {1}?</value>
+  </data>
+  <data name="Student.RemoveLabel" xml:space="preserve">
+    <value>Remove from {0}</value>
+  </data>
+  <data name="Student.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Student.Weekly" xml:space="preserve">
+    <value>{0} of classes a week.</value>
+  </data>
+  <data name="Student.EnrolCourse" xml:space="preserve">
+    <value>Enrol in a course</value>
+  </data>
+  <data name="Student.NoGroups.Before" xml:space="preserve">
+    <value>No course has a group yet. Add groups on the</value>
+  </data>
+  <data name="Student.NoGroups.After" xml:space="preserve">
+    <value> tab.</value>
+  </data>
+  <data name="Student.CourseAndGroup" xml:space="preserve">
+    <value>Course and group</value>
+  </data>
+  <data name="Student.Choose" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="Student.MovesHint" xml:space="preserve">
+    <value>Choosing another group of a course they already take moves them there.</value>
+  </data>
+  <data name="Student.EnrolButton" xml:space="preserve">
+    <value>Enrol</value>
+  </data>
+  <data name="Student.EnrolBundle" xml:space="preserve">
+    <value>Enrol in a bundle</value>
+  </data>
+  <data name="Student.NoBundles.Before" xml:space="preserve">
+    <value>No bundles yet. Make one on the</value>
+  </data>
+  <data name="Student.NoBundles.After" xml:space="preserve">
+    <value> tab.</value>
+  </data>
+  <data name="Student.Bundle" xml:space="preserve">
+    <value>Bundle</value>
+  </data>
+  <data name="Student.BundleOption" xml:space="preserve">
+    <value>{0} ({1})</value>
+  </data>
+  <data name="Student.KeepInGroup" xml:space="preserve">
+    <value>Keep them in group</value>
+  </data>
+  <data name="Student.Whichever" xml:space="preserve">
+    <value>Whichever has room</value>
+  </data>
+  <data name="Student.BundleHint" xml:space="preserve">
+    <value>Courses they already take are left as they are. Where the chosen group is full, they go to the group with the most free places.</value>
+  </data>
+  <data name="Student.EnrolBundleButton" xml:space="preserve">
+    <value>Enrol in bundle</value>
+  </data>
+  <data name="Student.GroupOption.Teaches" xml:space="preserve">
+    <value>Group {0} · they teach it</value>
+  </data>
+  <data name="Student.GroupOption" xml:space="preserve">
+    <value>Group {0} · {1}{2}</value>
+  </data>
+  <data name="Student.Free.One" xml:space="preserve">
+    <value>{0} free</value>
+  </data>
+  <data name="Student.Free.Other" xml:space="preserve">
+    <value>{0} free</value>
+  </data>
+  <data name="Student.Full" xml:space="preserve">
+    <value>full</value>
+  </data>
+  <data name="Student.GroupOption.Current" xml:space="preserve">
+    <value> · current</value>
+  </data>
+  <data name="Student.GroupOption.Move" xml:space="preserve">
+    <value> · move here</value>
+  </data>
+  <data name="Student.ChooseGroup" xml:space="preserve">
+    <value>Choose a course and group.</value>
+  </data>
+  <data name="Student.ChooseBundle" xml:space="preserve">
+    <value>Choose a bundle.</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="Settings.Intro" xml:space="preserve">
+    <value>How your organisation appears in the emails SecretariArt sends for it.</value>
+  </data>
+  <data name="Settings.Emails" xml:space="preserve">
+    <value>Emails</value>
+  </data>
+  <data name="Settings.From" xml:space="preserve">
+    <value>Emails to your students and teachers come from</value>
+  </data>
+  <data name="Settings.OfficeEmail" xml:space="preserve">
+    <value>Office email (optional)</value>
+  </data>
+  <data name="Settings.Placeholder" xml:space="preserve">
+    <value>e.g. office@example.com</value>
+  </data>
+  <data name="Settings.Help" xml:space="preserve">
+    <value>When someone replies to one of your organisation's emails, the reply goes here. Leave it empty and the emails say that replies aren't read. Use a shared office address, not a personal one: it shows at the foot of every email. Emails already waiting to go out keep the old address for a short while.</value>
+  </data>
+  <data name="Settings.Save" xml:space="preserve">
+    <value>Save settings</value>
+  </data>
+  <data name="Settings.UpTo" xml:space="preserve">
+    <value>Use up to {0} characters.</value>
+  </data>
+  <data name="Settings.InvalidOfficeEmail" xml:space="preserve">
+    <value>Enter one email address, e.g. office@example.com.</value>
+  </data>
+  <data name="Settings.OrganizationNotFound" xml:space="preserve">
+    <value>We couldn't find that organisation.</value>
+  </data>
+  <data name="Settings.Saved.NoReplies" xml:space="preserve">
+    <value>Settings saved. Your emails now say that replies aren't read.</value>
+  </data>
+  <data name="Settings.Saved.Replies" xml:space="preserve">
+    <value>Settings saved. Replies to your emails now go to {0}.</value>
+  </data>
 </root>

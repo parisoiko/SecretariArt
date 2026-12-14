@@ -1,12 +1,13 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 15 Dec 2026 (Greek step 3 done).
+records them. Updated 15 Dec 2026 (Greek step 4 done).
 
 ## Now
 - **Greek alongside English** (in progress; glossary agreed 11 Dec; step 1, groundwork and the switch, done 11 Dec;
-  step 2, account pages and form messages, done 14 Dec; step 3, student and teacher pages, done 15 Dec; each for the
-  owner to read in Greek on QA before it's committed; step 4 next). Owner's decision in step 2 (14 Dec): an email to an existing account (already registered, password
+  step 2, account pages and form messages, done 14 Dec; step 3, student and teacher pages, done 15 Dec; step 4, the
+  school's set-up admin pages, done 15 Dec; each for the owner to read in Greek on QA before it's committed; step 5
+  next, which also takes the platform admin's reject page and "Working it out…"). Owner's decision in step 2 (14 Dec): an email to an existing account (already registered, password
   reset, the link sent again) is in the account's saved language, otherwise the page's; still to confirm on QA:
   "κωδικός πρόσβασης", "Διατήρηση της σύνδεσης", roles as quoted labels («Σπουδαστής»), "δικαιώματα διαχείρισης" and
   the organisation types' Greek names. Step 3 ran overnight; its defaults, for the owner to confirm: Home greets in
@@ -14,7 +15,13 @@ records them. Updated 15 Dec 2026 (Greek step 3 done).
   changes from "ανά μάθημα"; step 5's price pages follow); fees billed before step 3 are converted so they read in
   Greek too (unlike the plan's default 8), except those whose course was renamed since; a list of Greek words
   outside the glossary (listed in `docs/NOTES.md` section 10, "Step 3"); and the week grid, roster and role badges follow
-  the page's language on admin pages too, so admin pages are mixed in Greek until step 5. Most staff and families at a Greek school work and read in Greek; today every page, bell notice and email is English, so parents phone the office to
+  the page's language on admin pages too, so admin pages are mixed in Greek until step 5. Step 4 also ran overnight;
+  its defaults, for the owner to confirm: «ώ.» and «λεπ.» for short durations; "Αφαιρέθηκε στις {date} από τη
+  διαχείριση ({name})" (no gendered pronoun); «χωρίς ανάθεση διδασκαλίας» for a group with no teacher; «Το άτομο
+  αυτό» / «το άτομο» for a person; «Δικαιώματα διαχείρισης» for Make admin; "{name}: …" when a typed name starts a
+  sentence; «κατειλημμένες θέσεις»; «Με λίγα λόγια» for "In short"; slot choices «στο τέταρτο της ώρας / στη μισή
+  ώρα / στην ακέραιη ώρα»; Greek placeholder examples («Α΄ έτος», «Μαύρο κουτί», «Απογευματινό»); «Ώρες μαθήματος» in
+  the rules summary; «σε άλλον οργανισμό» (`docs/plans/2026-12-11-greek.md`, "Decisions during step 4"). Most staff and families at a Greek school work and read in Greek; today every page, bell notice and email is English, so parents phone the office to
   ask what a fee reminder means and some teachers won't use the app at all. Everyone chooses Ελληνικά or English;
   pages, messages, notices and emails follow; dates and amounts read the Greek way; what a school typed stays as
   typed. Eight steps: groundwork and the switch, account pages and form messages, student and teacher pages, admin
