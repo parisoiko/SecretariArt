@@ -3,23 +3,24 @@
 @inject INotificationService NotificationService
 @inject ICurrentUserMemberships CurrentMemberships
 @inject NavigationManager Navigation
+@inject IStringLocalizer<NotificationsText> T
 
 @*
     The latest notifications; unread ones are highlighted on this visit and marked read for the next. Replaces
     NotificationsController.Index and Views/Notifications/Index.cshtml.
 *@
 
-<PageTitle>Notifications · SecretariArt</PageTitle>
+<PageTitle>@T["Page.Title"] · SecretariArt</PageTitle>
 
 <div class="narrow-wide">
     <header class="page-header">
-        <h1>Notifications</h1>
-        <p>Changes to your classes (new ones, moves and cancellations) and news about your payments: reminders, payments received and new charges.</p>
+        <h1>@T["Page.Title"]</h1>
+        <p>@T["Page.Intro"]</p>
     </header>
 
     @if (list.Count == 0)
     {
-        <div class="empty-state small"><i class="bi bi-bell" aria-hidden="true"></i><p>Nothing yet.</p></div>
+        <div class="empty-state small"><i class="bi bi-bell" aria-hidden="true"></i><p>@T["Page.Empty"]</p></div>
     }
     else
     {
@@ -29,14 +30,15 @@
                 <li class="@(notification.ReadAt == null ? "unread" : "")">
                     @if (notification.ReadAt == null)
                     {
-                        <span class="visually-hidden">New:</span>
+                        <span class="visually-hidden">@T["Page.New"]</span>
                     }
-                    <span class="notification-text">@notification.Text</span>
+                    @* Worded when it was made, in English until Greek step 6 (owner, Q4 A: a notice keeps its words). *@
+                    <span class="notification-text" lang="@TextLanguage(notification.Text)">@notification.Text</span>
                     <span class="notification-meta">
-                        @DisplayNames.DayMonthTime(notification.CreatedAt.ToSchoolTime())
+                        @DisplayNames.DayMonthTime(notification.CreatedAt.ToSchoolTime(), System.Globalization.CultureInfo.CurrentCulture)
                         @if (notification.Url != null)
                         {
-                            <a href="@notification.Url">Open</a>
+                            <a href="@notification.Url">@T["Page.Open"]</a>
                         }
                     </span>
                 </li>
@@ -51,6 +53,14 @@
     [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
 
     private List<Notification> list = [];
+
+    // A notice's own language for screen readers: stored English on a Greek page says so (and Greek on an English page
+    // once notices are worded per person, step 6); null when it matches the page.
+    private static string? TextLanguage(string text)
+    {
+        string own = text.Language() == Languages.Greek ? "el" : "en";
+        return own == Languages.Of(System.Globalization.CultureInfo.CurrentUICulture) ? null : own;
+    }
 
     // Runs once, when the component starts, like the body of an MVC action. The page waits for it: static rendering sends
     // the HTML only when every component has finished loading.

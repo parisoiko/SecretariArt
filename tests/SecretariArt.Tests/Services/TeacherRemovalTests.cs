@@ -52,8 +52,8 @@ public sealed class TeacherRemovalTests : IDisposable
         var rules = new RulesService(_db, _clock);
         _memberships = new MembershipService(_db, _clock, notifications, billing, TestEmail.Settings(), TestText.Account);
         _schedule = new ScheduleService(_db, rules, notifications, _clock);
-        _bookings = new BookingService(_db, _clock);
-        _availability = new AvailabilityService(_db, _memberships, rules);
+        _bookings = new BookingService(_db, _clock, TestText.Schedule);
+        _availability = new AvailabilityService(_db, _memberships, rules, TestText.Schedule);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Generation:TimeLimitSeconds"] = "5" }).Build();
         _slots = new GenerationSlots(configuration);
         _drafts = new TimetableDraftService(_db, _schedule, notifications, _clock, configuration, _slots);
@@ -311,7 +311,7 @@ public sealed class TeacherRemovalTests : IDisposable
         Assert.Equal([_lyceum], (await _availability.GetForTeacherAsync(_dimitra.Id)).Select(p => p.Organization.Id));
         ServiceResult crafted = await _availability.AddAsync(_dimitra.Id,
             new AvailabilityInput(_athens, DayOfWeek.Monday, new TimeOnly(10, 0), new TimeOnly(12, 0)));
-        Assert.Equal(AvailabilityService.NotATeacher, crafted.Error);
+        Assert.Equal(TestText.Schedule[AvailabilityService.NotATeacher], crafted.Error);
     }
 
     [Fact]

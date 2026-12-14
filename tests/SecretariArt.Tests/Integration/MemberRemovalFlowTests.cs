@@ -138,7 +138,7 @@ public class MemberRemovalFlowTests(SecretariArtFactory factory)
         Assert.Equal(0, factory.Query(db => db.TeacherAvailability.Count(a => a.TeacherId == request.UserId)));
         Assert.DoesNotContain($"id=\"availability-{Athens}\"", await teacher.GetStringAsync("/schedule?tab=availability"));
         HttpResponseMessage refused = await teacher.SubmitFormAsync("/schedule?tab=availability", "/schedule/availability", slot);
-        Assert.Contains(AvailabilityService.NotATeacher, WebUtility.HtmlDecode(await refused.Content.ReadAsStringAsync()));
+        Assert.Contains(TestText.Schedule[AvailabilityService.NotATeacher].Value, WebUtility.HtmlDecode(await refused.Content.ReadAsStringAsync()));
         Assert.Equal(0, factory.Query(db => db.TeacherAvailability.Count(a => a.TeacherId == request.UserId)));
     }
 }

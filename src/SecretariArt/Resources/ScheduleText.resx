@@ -12,4 +12,325 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Mine.Title" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Mine.Intro" xml:space="preserve">
+    <value>Your classes in every organisation, in one week. They repeat every week of each organisation's term.</value>
+  </data>
+  <data name="Mine.Sections" xml:space="preserve">
+    <value>Schedule sections</value>
+  </data>
+  <data name="Mine.Tab.Week" xml:space="preserve">
+    <value>My week</value>
+  </data>
+  <data name="Mine.Tab.Availability" xml:space="preserve">
+    <value>Availability</value>
+  </data>
+  <data name="Mine.Tab.Book" xml:space="preserve">
+    <value>Check in to classes</value>
+  </data>
+  <data name="Mine.Tab.CheckIns" xml:space="preserve">
+    <value>Who's coming</value>
+  </data>
+  <data name="Mine.Organizations" xml:space="preserve">
+    <value>Organisations</value>
+  </data>
+  <data name="Week.Clashes.One" xml:space="preserve">
+    <value>{0} class clashes.</value>
+  </data>
+  <data name="Week.Clashes.Other" xml:space="preserve">
+    <value>{0} classes clash.</value>
+  </data>
+  <data name="Week.ClashesText" xml:space="preserve">
+    <value>You can't be in two places at once: tell the organisations involved, so one of them can move a class.</value>
+  </data>
+  <data name="Week.ClashItem" xml:space="preserve">
+    <value>{0} ({1}), {2} {3}: {4}</value>
+  </data>
+  <data name="Week.Teaching" xml:space="preserve">
+    <value>{0} · teaching</value>
+  </data>
+  <data name="Week.Group" xml:space="preserve">
+    <value>Group {0} · {1}</value>
+  </data>
+  <data name="Week.Empty" xml:space="preserve">
+    <value>No classes yet. When your organisation puts your classes in its timetable, they appear here.</value>
+  </data>
+  <data name="Clash.With" xml:space="preserve">
+    <value>Clashes with {0} at {1} ({2}–{3}).</value>
+  </data>
+  <data name="Grid.Clash" xml:space="preserve">
+    <value>Clash:</value>
+  </data>
+  <data name="Grid.Check" xml:space="preserve">
+    <value>Check:</value>
+  </data>
+  <data name="Book.Intro" xml:space="preserve">
+    <value>These courses are paid per class. Check in to each class you'll come to, up to four weeks ahead; it keeps your place, and it's how you're billed.</value>
+  </data>
+  <data name="Book.PerClass" xml:space="preserve">
+    <value>{0} a class</value>
+  </data>
+  <data name="Book.CheckedIn" xml:space="preserve">
+    <value>You're checked in.</value>
+  </data>
+  <data name="Book.TooLate" xml:space="preserve">
+    <value>It's too late to cancel for free: cancelling now still bills it.</value>
+  </data>
+  <data name="Book.FreeUntil" xml:space="preserve">
+    <value>Free cancellation until {0}.</value>
+  </data>
+  <data name="Book.CancelledLate" xml:space="preserve">
+    <value>You cancelled less than {0} before, so this class is still billed. Check in again if you can come after all.</value>
+  </data>
+  <data name="Book.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Book.CancelLabel" xml:space="preserve">
+    <value>Cancel your check-in to {0}</value>
+  </data>
+  <data name="Book.Full.Label" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="Book.CheckIn" xml:space="preserve">
+    <value>Check in</value>
+  </data>
+  <data name="Book.CheckInLabel" xml:space="preserve">
+    <value>Check in to {0}</value>
+  </data>
+  <data name="Places.Left.One" xml:space="preserve">
+    <value>{0} place left</value>
+  </data>
+  <data name="Places.Left.Other" xml:space="preserve">
+    <value>{0} places left</value>
+  </data>
+  <data name="Places.One" xml:space="preserve">
+    <value>{0} place</value>
+  </data>
+  <data name="Places.Other" xml:space="preserve">
+    <value>{0} places</value>
+  </data>
+  <data name="Hours.One" xml:space="preserve">
+    <value>{0} hour</value>
+  </data>
+  <data name="Hours.Other" xml:space="preserve">
+    <value>{0} hours</value>
+  </data>
+  <data name="Book.CancelQuestion" xml:space="preserve">
+    <value>Cancel your check-in to {0} on {1}?</value>
+  </data>
+  <data name="Book.CancelQuestion.Billed" xml:space="preserve">
+    <value>It will still be billed ({0}).</value>
+  </data>
+  <data name="Book.CancelQuestion.After" xml:space="preserve">
+    <value>After {0} it's still billed.</value>
+  </data>
+  <data name="Book.ClassNotFound" xml:space="preserve">
+    <value>We couldn't find that class.</value>
+  </data>
+  <data name="Book.CheckInNotFound" xml:space="preserve">
+    <value>We couldn't find that check-in.</value>
+  </data>
+  <data name="Book.ClassName" xml:space="preserve">
+    <value>{0} on {1} at {2}</value>
+  </data>
+  <data name="Book.NotYours" xml:space="preserve">
+    <value>That class isn't one you can check in to. You can check in to the classes of per-class courses you're enrolled in.</value>
+  </data>
+  <data name="Book.NotInWeeks" xml:space="preserve">
+    <value>You can check in to classes in the next {0} weeks: choose one from the list.</value>
+  </data>
+  <data name="Book.Started" xml:space="preserve">
+    <value>{0} has already started, so check-in is closed.</value>
+  </data>
+  <data name="Book.OutsideTerm" xml:space="preserve">
+    <value>{0} is outside the term, so there's no class that day.</value>
+  </data>
+  <data name="Book.Already" xml:space="preserve">
+    <value>You're already checked in to {0}.</value>
+  </data>
+  <data name="Book.Full" xml:space="preserve">
+    <value>{0} is full ({1}). Try another class.</value>
+  </data>
+  <data name="Book.Done" xml:space="preserve">
+    <value>You're checked in to {0}. If you can't come, please cancel, so someone else can have your place.</value>
+  </data>
+  <data name="Book.Done.CancelBy" xml:space="preserve">
+    <value>You're checked in to {0}. If you can't come, cancel by {1}, or you'll be billed for it.</value>
+  </data>
+  <data name="Book.Done.Late" xml:space="preserve">
+    <value>You're checked in to {0}. It's less than {1} before the class, so if you cancel now you'll still be billed ({2}).</value>
+  </data>
+  <data name="Book.NoCheckIn" xml:space="preserve">
+    <value>That check-in doesn't exist or was already cancelled.</value>
+  </data>
+  <data name="Book.Cancel.Started" xml:space="preserve">
+    <value>{0} has already started, so the check-in can't be cancelled. If you couldn't come, tell the office.</value>
+  </data>
+  <data name="Book.Cancelled" xml:space="preserve">
+    <value>Check-in to {0} cancelled.</value>
+  </data>
+  <data name="Book.Cancelled.Late" xml:space="preserve">
+    <value>Check-in to {0} cancelled. It was less than {1} before the class, so it will still be billed ({2}).</value>
+  </data>
+  <data name="CheckIns.Intro" xml:space="preserve">
+    <value>Your per-class classes, from last week to two weeks ahead. Open one to see who checked in, and after the class, mark anyone who didn't come.</value>
+  </data>
+  <data name="CheckIns.Empty" xml:space="preserve">
+    <value>No per-class classes in these weeks. Classes of courses priced per class attended appear here.</value>
+  </data>
+  <data name="CheckIns.Today" xml:space="preserve">
+    <value>today</value>
+  </data>
+  <data name="CheckIns.Group" xml:space="preserve">
+    <value>group {0}</value>
+  </data>
+  <data name="CheckIns.Of" xml:space="preserve">
+    <value>of {0} checked in</value>
+  </data>
+  <data name="Roster.Taken" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Roster.PlacesTaken" xml:space="preserve">
+    <value>places taken.</value>
+  </data>
+  <data name="Roster.Before" xml:space="preserve">
+    <value>Once the class has started, you can mark anyone who didn't come.</value>
+  </data>
+  <data name="Roster.BillNoShows" xml:space="preserve">
+    <value>Check-ins that weren't cancelled in time are billed, so marking someone as not there keeps the record straight but doesn't change their bill.</value>
+  </data>
+  <data name="Roster.NotBilled" xml:space="preserve">
+    <value>Anyone marked as not there isn't billed for this class.</value>
+  </data>
+  <data name="Roster.Nobody" xml:space="preserve">
+    <value>Nobody has checked in to this class.</value>
+  </data>
+  <data name="Roster.NobodyYet" xml:space="preserve">
+    <value>Nobody has checked in to this class yet.</value>
+  </data>
+  <data name="Roster.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Roster.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Roster.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Roster.CancelledLate" xml:space="preserve">
+    <value>Cancelled late</value>
+  </data>
+  <data name="Roster.CancelledLate.Billed" xml:space="preserve">
+    <value>Cancelled late, billed</value>
+  </data>
+  <data name="Roster.Away" xml:space="preserve">
+    <value>Didn't come</value>
+  </data>
+  <data name="Roster.Away.Billed" xml:space="preserve">
+    <value>Didn't come, billed</value>
+  </data>
+  <data name="Roster.There" xml:space="preserve">
+    <value>There</value>
+  </data>
+  <data name="Roster.CheckedIn" xml:space="preserve">
+    <value>Checked in</value>
+  </data>
+  <data name="Roster.InBill" xml:space="preserve">
+    <value>in the month's bill</value>
+  </data>
+  <data name="Roster.WasThereLabel" xml:space="preserve">
+    <value>{0} was there after all</value>
+  </data>
+  <data name="Roster.AwayLabel" xml:space="preserve">
+    <value>{0} didn't come</value>
+  </data>
+  <data name="Roster.WasThere" xml:space="preserve">
+    <value>Was there after all</value>
+  </data>
+  <data name="Roster.MarkAway" xml:space="preserve">
+    <value>Didn't come</value>
+  </data>
+  <data name="Roster.NoCheckIn" xml:space="preserve">
+    <value>That check-in doesn't exist or was cancelled.</value>
+  </data>
+  <data name="Roster.NotStarted" xml:space="preserve">
+    <value>The class hasn't started yet: mark who didn't come once it has.</value>
+  </data>
+  <data name="Roster.Billed" xml:space="preserve">
+    <value>{0} is already billed. Ask an admin to adjust {1}'s charge on the Payments tab.</value>
+  </data>
+  <data name="Roster.MarkedAway" xml:space="preserve">
+    <value>{0} marked as not there.</value>
+  </data>
+  <data name="Roster.MarkedThere" xml:space="preserve">
+    <value>{0} marked as there.</value>
+  </data>
+  <data name="Availability.Intro" xml:space="preserve">
+    <value>Tell each organisation when you can teach there. Admins see it when they build the timetable, and classes outside it are flagged to them.</value>
+  </data>
+  <data name="Availability.Happens" xml:space="preserve">
+    <value>Teaching there happens {0}, {1}–{2}.</value>
+  </data>
+  <data name="Availability.None" xml:space="preserve">
+    <value>You haven't posted any times yet.</value>
+  </data>
+  <data name="Availability.RemoveQuestion" xml:space="preserve">
+    <value>Remove {0} at {1}?</value>
+  </data>
+  <data name="Availability.RemoveLabel" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Availability.Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Availability.Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Availability.From" xml:space="preserve">
+    <value>From</value>
+  </data>
+  <data name="Availability.To" xml:space="preserve">
+    <value>To</value>
+  </data>
+  <data name="Availability.Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Availability.NotFound" xml:space="preserve">
+    <value>We couldn't find those times.</value>
+  </data>
+  <data name="Availability.NotATeacher" xml:space="preserve">
+    <value>You can post availability only where you're an approved teacher.</value>
+  </data>
+  <data name="Availability.EndBeforeStart" xml:space="preserve">
+    <value>The end time must be after the start time.</value>
+  </data>
+  <data name="Availability.Saved" xml:space="preserve">
+    <value>Saved: {0}.</value>
+  </data>
+  <data name="Availability.Saved.Joined" xml:space="preserve">
+    <value>Saved: {0} (joined with what you'd already posted).</value>
+  </data>
+  <data name="Availability.Outside" xml:space="preserve">
+    <value>Note: classes there are only {0}, {1}–{2}.</value>
+  </data>
+  <data name="Availability.Removed" xml:space="preserve">
+    <value>Removed {0}. Classes already there stay; the admin sees them flagged.</value>
+  </data>
+  <data name="Availability.Incomplete" xml:space="preserve">
+    <value>Choose the organisation and the day, and enter both times.</value>
+  </data>
+  <data name="Availability.ChooseDay" xml:space="preserve">
+    <value>Choose the day.</value>
+  </data>
+  <data name="Availability.EnterStart" xml:space="preserve">
+    <value>Enter the start time.</value>
+  </data>
+  <data name="Availability.EnterEnd" xml:space="preserve">
+    <value>Enter the end time.</value>
+  </data>
+  <data name="Availability.SlotNotFound" xml:space="preserve">
+    <value>We couldn't find that time.</value>
+  </data>
 </root>

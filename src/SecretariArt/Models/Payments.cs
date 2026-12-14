@@ -1,3 +1,6 @@
+using System.Globalization;
+using SecretariArt.Resources;
+
 namespace SecretariArt.Models;
 
 // How a course is paid for. A bundle can have its own monthly price, which then replaces its courses' prices for the
@@ -96,10 +99,13 @@ public class StudentDiscount
     public DateTime CreatedAt { get; set; }
 
     public decimal EffectivePercent => Discount?.Percent ?? Percent ?? 0;
-    public string Label => Discount?.Name ?? Reason ?? "Discount";
+    // The discount's name or reason as typed; "Discount" / "Έκπτωση" when it has neither. English without a culture.
+    public string Label(CultureInfo? culture = null) =>
+        Discount?.Name ?? Reason ?? ResourceText.Get<PaymentsText>("Mine.Discount", culture ?? Languages.EnglishCulture);
 
-    // "Acting I", "Year 1 – Acting" or "everything".
-    public string AppliesTo => Course?.Name ?? Bundle?.Name ?? "everything";
+    // "Acting I", "Year 1 – Acting" (as typed), or "everything" / "όλα". English without a culture.
+    public string AppliesTo(CultureInfo? culture = null) =>
+        Course?.Name ?? Bundle?.Name ?? ResourceText.Get<PaymentsText>("Mine.Everything", culture ?? Languages.EnglishCulture);
 }
 
 // A check-in to one dated class of a per-class course ("Life drawing, Thursday 27 November, 18:00").
@@ -165,7 +171,16 @@ public class Charge
     // The month a monthly or per-class charge is for (its first day).
     public DateOnly? Month { get; set; }
 
+    // What the admin typed for a one-off charge ("Registration fee 2026–27"), shown as typed in every language. Empty
+    // for the charges billing makes: their words are made when shown, in the reader's language (ChargeText.Describe,
+    // Greek milestone, default 8), from ItemName, Month, Classes and BaseAmount.
     public string Description { get; set; } = "";
+
+    // The course's or bundle's name as it was when billed (monthly, bundle and per-class charges), so renaming the
+    // course later doesn't rewrite the books. Null for one-off charges, and for an automatic charge from before the
+    // Greek milestone whose description couldn't be read back (it keeps its stored English Description).
+    public string? ItemName { get; set; }
+
     public int? Classes { get; set; }
 
     public decimal BaseAmount { get; set; }

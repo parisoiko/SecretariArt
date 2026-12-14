@@ -39,7 +39,7 @@ public sealed class MemberRemovalTests : IDisposable
         var notifications = TestEmail.Notifications(_db, _clock);
         _billing = new BillingService(_db, notifications, _clock);
         _memberships = new MembershipService(_db, _clock, notifications, _billing, TestEmail.Settings(), TestText.Account);
-        _bookings = new BookingService(_db, _clock);
+        _bookings = new BookingService(_db, _clock, TestText.Schedule);
 
         _admin = AddUser("admin");
         _maria = AddUser("maria");

@@ -1,6 +1,8 @@
 using System.Globalization;
+using Microsoft.Extensions.Localization;
 using SecretariArt.Components.Pages;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 using SecretariArt.Services;
 using SecretariArt.ViewModels;
 
@@ -15,7 +17,8 @@ public static class MyScheduleEndpoints
     // they're an approved teacher.
     public static void MapMyScheduleEndpoints(this WebApplication app) =>
         app.MapPost("/schedule/availability",
-                async (HttpRequest request, IAvailabilityService availability, IMembershipService memberships, FlashMessageService flash) =>
+                async (HttpRequest request, IAvailabilityService availability, IMembershipService memberships, FlashMessageService flash,
+                    IStringLocalizer<ScheduleText> T) =>
                 {
                     IFormCollection form = await request.ReadFormAsync();
                     string userId = request.HttpContext.User.UserId();
@@ -23,12 +26,12 @@ public static class MyScheduleEndpoints
                     // teachers have. Anything else (only a crafted post) gets the message at the top, where it shows.
                     if (!int.TryParse(form["OrganizationId"], out int organizationId))
                     {
-                        flash.Report(request.HttpContext, ServiceResult.Fail("Choose the organisation and the day, and enter both times."));
+                        flash.Report(request.HttpContext, ServiceResult.Fail(T["Availability.Incomplete"]));
                         return Results.LocalRedirect("/schedule?tab=availability");
                     }
                     if (!await memberships.HasActiveRoleAsync(userId, organizationId, MembershipRole.Teacher))
                     {
-                        flash.Report(request.HttpContext, ServiceResult.Fail(AvailabilityService.NotATeacher));
+                        flash.Report(request.HttpContext, ServiceResult.Fail(T[AvailabilityService.NotATeacher]));
                         return Results.LocalRedirect("/schedule?tab=availability");
                     }
 
@@ -41,15 +44,15 @@ public static class MyScheduleEndpoints
                     var problems = new Dictionary<string, string>();
                     if (!dayRead)
                     {
-                        problems[nameof(AvailabilityInput.Day)] = "Choose the day.";
+                        problems[nameof(AvailabilityInput.Day)] = T["Availability.ChooseDay"];
                     }
                     if (from == null)
                     {
-                        problems[nameof(AvailabilityInput.From)] = TimeProblem(form["From"], "Enter the start time.");
+                        problems[nameof(AvailabilityInput.From)] = TimeProblem(form["From"], T["Availability.EnterStart"]);
                     }
                     if (to == null)
                     {
-                        problems[nameof(AvailabilityInput.To)] = TimeProblem(form["To"], "Enter the end time.");
+                        problems[nameof(AvailabilityInput.To)] = TimeProblem(form["To"], T["Availability.EnterEnd"]);
                     }
                     if (problems.Count == 0)
                     {

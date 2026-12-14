@@ -128,11 +128,11 @@ else
                     {
                         <li>
                             <span>
-                                <strong>@discount.Label</strong> @discount.EffectivePercent.ToString("0.##")%
-                                <span class="text-muted small">on @discount.AppliesTo</span>
+                                <strong>@discount.Label()</strong> @discount.EffectivePercent.ToString("0.##")%
+                                <span class="text-muted small">on @discount.AppliesTo()</span>
                             </span>
                             <button type="submit" form="remove-discount" name="RemoveDiscountId" value="@discount.Id" class="btn btn-sm btn-link text-danger p-0"
-                                    data-confirm="@($"Remove the {discount.Label} discount on {discount.AppliesTo} from {student.FullName}?")" aria-label="@($"Remove the {discount.Label} discount on {discount.AppliesTo}")">
+                                    data-confirm="@($"Remove the {discount.Label()} discount on {discount.AppliesTo()} from {student.FullName}?")" aria-label="@($"Remove the {discount.Label()} discount on {discount.AppliesTo()}")">
                                 <i class="bi bi-x-circle" aria-hidden="true"></i> Remove
                             </button>
                         </li>

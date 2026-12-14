@@ -19,21 +19,15 @@ public static class DisplayNames
     public static string Label(this MembershipRole role, CultureInfo? culture = null) =>
         Resources.ResourceText.Get<Resources.SharedText>($"Role.{role}", Or(culture));
 
-    public static string Display(this FloorType floor) => floor switch
-    {
-        FloorType.SprungDanceFloor => "Sprung dance floor",
-        FloorType.Stage => "Stage",
-        FloorType.Carpet => "Carpet",
-        FloorType.Concrete => "Concrete",
-        _ => "Standard",
-    };
+    // "Sprung dance floor" / "Ελαστικό δάπεδο χορού" (SharedText, Floor.{name}); English without a culture.
+    public static string Display(this FloorType floor, CultureInfo? culture = null) =>
+        Resources.ResourceText.Get<Resources.SharedText>($"Floor.{(Enum.IsDefined(floor) ? floor : FloorType.Standard)}", Or(culture));
 
-    public static string Display(this RoomFeatures feature) => feature switch
-    {
-        RoomFeatures.SoundSystem => "Sound system",
-        RoomFeatures.StageLighting => "Stage lighting",
-        _ => feature.ToString(),
-    };
+    // "Sound system" / "Ηχοσύστημα" (SharedText, Feature.{name}): one feature at a time (Split a combination first).
+    public static string Display(this RoomFeatures feature, CultureInfo? culture = null) =>
+        AllFeatures.Contains(feature)
+            ? Resources.ResourceText.Get<Resources.SharedText>($"Feature.{feature}", Or(culture))
+            : feature.ToString();
 
     // Every single feature (no None, no combinations), in declaration order: for checkbox lists and badges.
     public static readonly RoomFeatures[] AllFeatures =
@@ -51,7 +45,7 @@ public static class DisplayNames
         var chosen = AllDays.Where(d => days.HasFlag(d)).Select(d => Array.IndexOf(AllDays, d)).ToList();
         if (chosen.Count == 0)
         {
-            return "No days";
+            return Resources.ResourceText.Get<Resources.SharedText>("Days.None", Or(culture));
         }
 
         string Short(int index) => Week[index].Short(culture);
@@ -77,8 +71,10 @@ public static class DisplayNames
     // Monday 0 … Sunday 6: a day's place in the timetable week (DayOfWeek counts from Sunday).
     public static int WeekIndex(this DayOfWeek day) => ((int)day + 6) % 7;
 
-    // "Acting (group A)": how a group is named in messages and notifications.
-    public static string Title(this CourseGroup group) => $"{group.Course?.Name} (group {group.Name})";
+    // "Acting (group A)" / "Acting (τμήμα A)": how a group is named in messages and notifications; English without a
+    // culture (notices are worded in English until Greek step 6).
+    public static string Title(this CourseGroup group, CultureInfo? culture = null) =>
+        Resources.ResourceText.Format<Resources.SharedText>("Group.Title", Or(culture), group.Course?.Name, group.Name);
 
     // "Tuesday 18:00–19:30", "Τρίτη 18:00–19:30". Times are 24-hour in both languages.
     public static string TimeRange(DayOfWeek day, TimeOnly from, TimeOnly to, CultureInfo? culture = null) =>

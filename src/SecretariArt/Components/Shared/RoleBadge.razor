@@ -1,5 +1,5 @@
 @* A role as a coloured badge, with the role's name: never colour alone. (It replaced the MVC _RoleBadge partial.) *@
-<span class="role-badge role-@Role.LowerName()">@Role</span>
+<span class="role-badge role-@Role.LowerName()">@Role.Label(System.Globalization.CultureInfo.CurrentUICulture)</span>
 
 @code {
     // A [Parameter] is what <partial model="…"> was: the value the parent hands in, here <RoleBadge Role="…" />.

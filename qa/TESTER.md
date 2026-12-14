@@ -1203,6 +1203,72 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
       the Greek confirmation `.html` at the same width: the button and the long address wrap inside the page.
       `browser_console_messages` on each: no errors.
 
+### Greek alongside English: student and teacher pages (round 51)
+51. **The pages students and teachers use, in Greek** (Greek step 3). Now translated: Home (every role's view,
+    including an admin's "Needs your attention"), My schedule (Η εβδομάδα μου with the week grid and clash warnings,
+    Διαθεσιμότητα, Δήλωση παρουσίας, Ποιοι έρχονται and a class's list), My payments (Πληρωμές) and the bell's page
+    (Ειδοποιήσεις, its frame only), with the messages after each button there. Dates and amounts read the Greek way
+    ("Δευτέρα 15 Δεκεμβρίου", "180,00 €"). Still English, **not** findings: the bell notices' own text (step 6; on a
+    Greek page each is marked `lang="en"`), emails (step 7) and the admin pages around the shared parts (steps 4–5):
+    in Greek, an admin page now shows the week grid, a class's list and role badges in Greek inside English
+    surroundings; that mix is expected until step 5. Names that schools and people typed (courses, rooms, groups,
+    schools, people, one-off charges' descriptions) stay as typed. **For the owner to judge** (note what you see;
+    wording choices, not bugs): Home greets in Greek with no name ("Καλώς ήρθατε", "Γεια σας"); "ανά ώρα μαθήματος"
+    for per class, and "ώρα μαθήματος" for one dated class; Ποιοι έρχονται, Πλήρες, Επόμενα; Εξοφλήθηκε, Μερικώς
+    πληρωμένη, Ληξιπρόθεσμη από {date}, Προθεσμία: {date}, Εξοφλημένες και με απαλλαγή; Παρουσία, Δεν ήρθε, Τελικά ήταν
+    εδώ; the floors and features (Απλό δάπεδο, Ελαστικό δάπεδο χορού, Τσιμεντένιο δάπεδο, Προβολικό, Συσκότιση); the
+    clash sentence; "έκπτωση «…» …% για: …"; "{name} ζητά ένταξη ως «Σπουδαστής»". Four people, as in the demo
+    (Giorgos, Dimitra, Petros, Elena), from the ledger: a **student** with monthly fees and a discount (Giorgos); a
+    person who **teaches at A and studies at B**, `multi-1` or whoever the ledger shows (Dimitra); a **teacher** at
+    one school with availability posted (Petros); the **teacher of a per-class course** with check-ins (Elena).
+    - **Home, each of the four, in Greek.** The date at the top in Greek ("Δευτέρα 15 Δεκεμβρίου"); the heading
+      "Γεια σας" with no name (press **English**: "Hello, {first name}"); the organisation cards (type in Greek, for
+      example "Σχολή δραματικής τέχνης"; role badges Σπουδαστής / Εκπαιδευτικός), their quick links, today's and the
+      coming classes (Επόμενα), fees to pay with Greek amounts, and the "Part of another school?" card. As `admin-1`
+      in Greek with a join request waiting: "{name} ζητά ένταξη ως «Σπουδαστής»", "αίτημα στις {date}", **Εξέταση**
+      and **Έγκριση** (press it: approved, back on Home). A fresh `student-n` with no school yet: "Καλώς ήρθατε" and the
+      newcomer cards, all Greek. As the platform admin: the Πλατφόρμα panel and its counts.
+    - **My schedule.** As each of the four: the week grid's days and times in Greek, each class "Τμήμα {group} · {room}"
+      or "· διδασκαλία", the organisation filter, the empty state for someone with no classes. Phone width shows the
+      same classes as a list per day.
+    - **The clash, in both languages.** Set one up if the ledger has none: as B's admin, put a class of the group
+      `multi-1` studies in at a time they teach at A (the warning saves it with a note). As `multi-1` in Greek, My
+      schedule: "1 ώρα μαθήματος συγκρούεται." (or "{n} ώρες μαθήματος συγκρούονται."), a line per clash and, on the
+      class, "Συγκρούεται με ώρα του μαθήματος {course} στη σχολή {school} ({start}–{end})."; the same on Home. Press
+      **English**: "Clashes with {course} at {school} ({start}–{end})." Both name the **same** course, school and
+      times, and nothing more about the other school (no room, teacher or group). In the grid, the hidden word before
+      the class (read with `browser_snapshot`) is "Σύγκρουση:".
+    - **Availability, as the teacher, in Greek.** Add a time: "Αποθηκεύτηκε: Τρίτη 17:00–20:00."; one touching it:
+      "(ενώθηκε με όσα είχατε ήδη δηλώσει)"; one outside the school's days or hours: "Σημείωση: τα μαθήματα εκεί
+      γίνονται μόνο …"; To before From: the message under **Έως**, in Greek; an empty form: each field's own message.
+      Remove one: the question names the time and school, then "Αφαιρέθηκε: …".
+    - **A check-in, in Greek.** As a student of a per-class course (the ledger's, or price one per class first),
+      Δήλωση παρουσίας: the intro, "{price} ανά ώρα μαθήματος", "Απομένουν {n} θέσεις", each button's label naming the
+      class and date. Check in: "Δηλώσατε παρουσία στην ώρα μαθήματος {course}, {date} στις {time}…" with the free
+      cancellation deadline in Greek; press again on the same class from a second tab: "Έχετε ήδη δηλώσει παρουσία…".
+      Cancel: the question in Greek (with "Θα χρεωθεί κανονικά (…)" when it's too late, if the school bills no-shows),
+      then "Η δήλωση παρουσίας … ακυρώθηκε." A full class shows **Πλήρες**. Then the same once in **English**: as before.
+    - **Who's coming and the class's list, as that teacher, in Greek.** Ποιοι έρχονται: each class "{n} από {m}
+      δήλωσαν παρουσία", "σήμερα" on today's. Open one: the table's headings (Σπουδαστής, Κατάσταση, Ενέργειες) and
+      states. After a class has started: **Δεν ήρθε** on a student ("{name}: σημειώθηκε απουσία."), then **Τελικά ήταν
+      εδώ** ("{name}: σημειώθηκε παρουσία."); before it starts, the note that you can mark them once it does.
+    - **Fees in both languages.** As the student in Greek, Πληρωμές: the card for each school, Προς πληρωμή /
+      Ληξιπρόθεσμα, every fee worded in Greek: a monthly one "{course}, Δεκέμβριος 2026", a bundle "{bundle} (πακέτο
+      μαθημάτων), Δεκέμβριος 2026", a per-class one "{course}, Νοέμβριος 2026: 4 ώρες μαθήματος × 12,00 €"; the states
+      (Προθεσμία: {date}, Μερικώς πληρωμένη…, Ληξιπρόθεσμη από {date}, Εξοφλήθηκε, Απαλλαγή); "Οι εκπτώσεις σας: έκπτωση
+      «{name}» {n}% για: {course}"; payments "{amount} στις {date} ({method})" with the method in Greek; and the
+      "Εξοφλημένες και με απαλλαγή" list. A **one-off** charge stays exactly as the admin typed it. Then sign in as that
+      school's admin (English) and open the same student under Payments: the **same** fees in English ("{bundle}
+      (bundle), December 2026"), the same amounts, in the **same order** as the student sees them. Fees billed before
+      this step (older months in the ledger) read in Greek too, unless their course was renamed since (then they keep
+      their English: note which).
+    - **The bell's page.** In Greek: the heading, intro, empty state, the hidden "Νέα:" before an unread notice
+      (read it with `browser_snapshot`) and each **Άνοιγμα** link in Greek; each notice's own text English (that's step 6). With `browser_evaluate`, a notice's text element carries `lang="en"`; on an English page it carries none.
+    - **At 390×844.** In Greek, each of the four's Home, My schedule (week list, Δήλωση παρουσίας, Ποιοι έρχονται, a
+      class's list, Διαθεσιμότητα) and Πληρωμές: the longer Greek words ("ώρες μαθήματος συγκρούονται", "Εξοφλημένες
+      και με απαλλαγή") wrap, buttons fit, nothing runs off or needs side-scrolling. `browser_console_messages` on
+      each: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -1338,6 +1404,10 @@ in that won), so later rounds know which language each person should see. Note w
 Notifications, Members and the platform pages. From round 50: for each account email you asked for, the page's
 language, the account's saved language (or "no account") and the language the `.eml` came in, with its name; and the
 wording choices you noted for the owner (password, Keep me signed in, role labels, admin rights, organisation types).
+From round 51: which accounts played Giorgos, Dimitra, Petros and Elena; the clash you set up (both schools, the two
+classes and their times); each fee you compared in both languages (the student, the month, the Greek and English
+words, and whether it was billed before step 3); any older fee that stayed English (and its course's rename); and
+the step 3 wording choices you noted for the owner.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1435,7 +1505,11 @@ email" even for an address that already has an account. Accounts from before ste
 Step 10 (the milestone's QA run and docs) is done: rounds 44–48 above.
 
 Greek alongside English (`docs/plans/2026-12-11-greek.md`, eight steps) is in progress. Step 1 (groundwork and the
-switch) is round 49; step 2 (account pages, form messages and account emails) is round 50. Since step 2, an account
+switch) is round 49; step 2 (account pages, form messages and account emails) is round 50; step 3 (student and
+teacher pages, fees worded in the reader's language) is round 51. Since step 3, a fee's words follow the reader: in
+Greek the same fee reads "… (πακέτο μαθημάτων), Δεκέμβριος 2026", so older rounds that quote fees expect English
+(press **English**). In Greek, admin pages mix Greek shared parts (week grid, class list, role badges) into English
+pages until step 5: not a finding. Since step 2, an account
 email follows the **account's** saved language, whatever page asked for it: a `student-n` saved as Greek gets Greek
 confirmation and reset emails in every later round (read them for their links, not their English words). From step 1
 on, in **every** round: the switch's button comes before each page's form, so press a

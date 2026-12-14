@@ -1,4 +1,5 @@
 @page "/"
+@using System.Globalization
 @using System.Security.Claims
 @using Microsoft.EntityFrameworkCore
 @using SecretariArt.Authorization
@@ -9,6 +10,7 @@
 @inject SecretariArtDbContext Db
 @inject IScheduleService Schedule
 @inject TimeProvider Clock
+@inject IStringLocalizer<SharedText> T
 
 @*
     Home: a welcome for newcomers; otherwise the person's organisations, what needs their attention, their requests and
@@ -16,7 +18,7 @@
     _RequestStatus and _RoleBadge became the child components YourRequests, RequestStatus and RoleBadge (Components/Shared).
 *@
 
-<PageTitle>Home · SecretariArt</PageTitle>
+<PageTitle>@T["Nav.Home"] · SecretariArt</PageTitle>
 
 @if (model == null)
 {
@@ -28,23 +30,23 @@
 {
     <div class="welcome">
         <header class="welcome-head">
-            <h1>Welcome, @model.FirstName</h1>
-            <p>You're not part of any organisation yet. Join your school or studio, or register your own to start running it here.</p>
+            <h1>@Greeting("Home.Welcome")</h1>
+            <p>@T["Home.Newcomer.Intro"]</p>
         </header>
 
         <div class="welcome-grid">
             <section class="welcome-card" aria-labelledby="join">
                 <span class="icon-tile" aria-hidden="true"><i class="bi bi-person-plus"></i></span>
                 <div>
-                    <h2 id="join">Join with an invite code</h2>
-                    <p>For students and teachers. Your school gives you the code.</p>
+                    <h2 id="join">@T["Home.Newcomer.Join"]</h2>
+                    <p>@T["Home.Newcomer.JoinText"]</p>
                 </div>
                 @* A GET form: it only builds the address join?code=…, so it needs no anti-forgery token. *@
                 <form action="join" method="get" class="welcome-form">
-                    <label for="code" class="form-label">Invite code</label>
+                    <label for="code" class="form-label">@T["Home.Newcomer.Code"]</label>
                     <div class="d-flex gap-2">
-                        <input id="code" name="code" class="form-control code-input" placeholder="e.g. K7Q2MX9P" autocomplete="off" required />
-                        <button type="submit" class="btn btn-primary">Join</button>
+                        <input id="code" name="code" class="form-control code-input" placeholder="@T["Home.Newcomer.CodeExample"]" autocomplete="off" required />
+                        <button type="submit" class="btn btn-primary">@T["Home.Newcomer.JoinButton"]</button>
                     </div>
                 </form>
             </section>
@@ -52,15 +54,15 @@
             <section class="welcome-card" aria-labelledby="register">
                 <span class="icon-tile" aria-hidden="true"><i class="bi bi-building"></i></span>
                 <div>
-                    <h2 id="register">Register your organisation</h2>
-                    <p>Run a school, studio or art space? Once we approve it, you become its admin.</p>
+                    <h2 id="register">@T["Home.Newcomer.Register"]</h2>
+                    <p>@T["Home.Newcomer.RegisterText"]</p>
                 </div>
                 <ol class="steps">
-                    <li><span>1</span>Tell us about it</li>
-                    <li><span>2</span>We review the request</li>
-                    <li><span>3</span>Invite your teachers and students</li>
+                    <li><span>1</span>@T["Home.Newcomer.Step1"]</li>
+                    <li><span>2</span>@T["Home.Newcomer.Step2"]</li>
+                    <li><span>3</span>@T["Home.Newcomer.Step3"]</li>
                 </ol>
-                <a class="btn btn-outline-primary mt-auto" href="organizations/request">Start a request</a>
+                <a class="btn btn-outline-primary mt-auto" href="organizations/request">@T["Home.Newcomer.Start"]</a>
             </section>
         </div>
 
@@ -72,15 +74,15 @@
         }
         else
         {
-            <p class="welcome-foot">Requests you send will show on this page until they're answered.</p>
+            <p class="welcome-foot">@T["Home.Newcomer.Foot"]</p>
         }
     </div>
     return;
 }
 
 <header class="home-head">
-    <p class="home-date">@DisplayNames.DayAndDate(model.Today)</p>
-    <h1>Hello, @model.FirstName</h1>
+    <p class="home-date">@DisplayNames.DayAndDate(model.Today, Culture)</p>
+    <h1>@Greeting("Home.Hello")</h1>
 </header>
 
 <div class="home-grid">
@@ -89,7 +91,7 @@
         {
             <section class="panel" aria-labelledby="platform">
                 <div class="panel-head">
-                    <h2 id="platform">Platform</h2>
+                    <h2 id="platform">@T["Nav.Platform"]</h2>
                     @if (model.PlatformRequestsWaiting > 0)
                     {
                         <span class="count-badge">@model.PlatformRequestsWaiting</span>
@@ -98,13 +100,13 @@
                 <div class="quick-links two panel-body">
                     <a class="quick-link" href="platform/organizations">
                         <i class="bi bi-inbox" aria-hidden="true"></i>
-                        Organisation requests
-                        <small>@(model.PlatformRequestsWaiting > 0 ? $"{model.PlatformRequestsWaiting} waiting" : "Nothing waiting")</small>
+                        @T["Home.Platform.Requests"]
+                        <small>@(model.PlatformRequestsWaiting > 0 ? T.Plural("Home.Platform.Waiting", model.PlatformRequestsWaiting.Value) : T["Home.Platform.NothingWaiting"])</small>
                     </a>
                     <a class="quick-link" href="platform/organizations/all">
                         <i class="bi bi-buildings" aria-hidden="true"></i>
-                        All organisations
-                        <small>Every organisation, with past decisions</small>
+                        @T["Home.Platform.All"]
+                        <small>@T["Home.Platform.AllText"]</small>
                     </a>
                 </div>
             </section>
@@ -114,7 +116,7 @@
         {
             <section class="panel" aria-labelledby="attention">
                 <div class="panel-head">
-                    <h2 id="attention">Needs your attention</h2>
+                    <h2 id="attention">@T["Home.Attention"]</h2>
                     <span class="count-badge">@model.PendingJoinRequests.Values.Sum()</span>
                 </div>
                 @foreach (var request in model.JoinRequests)
@@ -124,17 +126,18 @@
                         <div class="request-main">
                             <span class="avatar avatar-lg" aria-hidden="true">@user.Initials</span>
                             <div class="request-who">
-                                <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> wants to join as a @request.Role.LowerName()</p>
-                                <p class="request-meta"><span lang="@request.Organization!.Name.Language()">@request.Organization.Name</span> · asked @DisplayNames.DayMonth(request.RequestedAt.ToSchoolTime())@(request.RemovedAt != null ? " · removed before" : "")@(request.LastRejectedAt != null ? " · turned down before" : "")</p>
+                                @* The name stands alone, then the request (owner, Q6 A: the role as a quoted label in Greek). *@
+                                <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> @T[$"Home.WantsToJoin.{request.Role}"]</p>
+                                <p class="request-meta"><span lang="@request.Organization!.Name.Language()">@request.Organization.Name</span> · @T["Home.Asked", DisplayNames.DayMonth(request.RequestedAt.ToSchoolTime(), Culture)]@(request.RemovedAt != null ? $" · {T["Home.RemovedBefore"]}" : "")@(request.LastRejectedAt != null ? $" · {T["Home.TurnedDownBefore"]}" : "")</p>
                             </div>
                             <div class="request-actions">
                                 <a class="btn btn-outline-secondary" href="admin/@request.OrganizationId/members"
-                                   aria-label="Review @user.FullName's request">Review</a>
+                                   aria-label="@T["Home.ReviewLabel", user.FullName]">@T["Home.Review"]</a>
                                 @* Posts to the approve endpoint (Extensions/MemberEndpoints.cs), which comes back here (returnUrl=/).
                                    A plain form, not an EditForm: no Blazor handler answers it, so it brings its own token. *@
                                 <form action="admin/@request.OrganizationId/members/@request.Id/approve?returnUrl=%2F" method="post">
                                     <AntiforgeryToken />
-                                    <button class="btn btn-primary" aria-label="Approve @user.FullName">Approve</button>
+                                    <button class="btn btn-primary" aria-label="@T["Home.ApproveLabel", user.FullName]">@T["Home.Approve"]</button>
                                 </form>
                             </div>
                         </div>
@@ -146,7 +149,7 @@
         @if (model.ActiveOrganizations.Count > 0)
         {
             <section aria-labelledby="orgs">
-                <h2 id="orgs" class="home-section-title">Your organisations</h2>
+                <h2 id="orgs" class="home-section-title">@T["Home.YourOrganizations"]</h2>
                 <div class="org-cards">
                     @foreach (var organization in model.ActiveOrganizations)
                     {
@@ -159,7 +162,7 @@
                             <div class="org-card-head">
                                 <span class="org-mark" aria-hidden="true">@details.Name.Trim().FirstOrDefault()</span>
                                 <div class="min-w-0 flex-grow-1">
-                                    <p class="eyebrow">@details.Type.Display() · <span lang="@details.City.Language()">@details.City</span></p>
+                                    <p class="eyebrow">@details.Type.Display(Culture) · <span lang="@details.City.Language()">@details.City</span></p>
                                     <h3 lang="@details.Name.Language()">@details.Name</h3>
                                 </div>
                                 <div class="org-card-roles">
@@ -172,20 +175,20 @@
                             <div class="quick-links">
                                 @if (isAdmin)
                                 {
-                                    <a class="quick-link" href="admin/@organization.Key/members"><i class="bi bi-people" aria-hidden="true"></i>Members</a>
-                                    <a class="quick-link" href="admin/@organization.Key/classrooms"><i class="bi bi-door-open" aria-hidden="true"></i>Classrooms</a>
-                                    <a class="quick-link" href="admin/@organization.Key/courses"><i class="bi bi-journal-bookmark" aria-hidden="true"></i>Courses</a>
+                                    <a class="quick-link" href="admin/@organization.Key/members"><i class="bi bi-people" aria-hidden="true"></i>@T["Admin.Section.Members"]</a>
+                                    <a class="quick-link" href="admin/@organization.Key/classrooms"><i class="bi bi-door-open" aria-hidden="true"></i>@T["Admin.Section.Classrooms"]</a>
+                                    <a class="quick-link" href="admin/@organization.Key/courses"><i class="bi bi-journal-bookmark" aria-hidden="true"></i>@T["Admin.Section.Courses"]</a>
                                 }
                                 else
                                 {
-                                    <a class="quick-link" href="schedule"><i class="bi bi-calendar3" aria-hidden="true"></i>@(isTeacher ? "Teaching" : "My classes")</a>
+                                    <a class="quick-link" href="schedule"><i class="bi bi-calendar3" aria-hidden="true"></i>@(isTeacher ? T["Home.Link.Teaching"] : T["Home.Link.MyClasses"])</a>
                                     @if (isTeacher)
                                     {
-                                        <a class="quick-link" href="schedule?tab=availability"><i class="bi bi-calendar-check" aria-hidden="true"></i>Availability</a>
+                                        <a class="quick-link" href="schedule?tab=availability"><i class="bi bi-calendar-check" aria-hidden="true"></i>@T["Home.Link.Availability"]</a>
                                     }
                                     @if (isStudent)
                                     {
-                                        <a class="quick-link" href="payments"><i class="bi bi-wallet2" aria-hidden="true"></i>Payments</a>
+                                        <a class="quick-link" href="payments"><i class="bi bi-wallet2" aria-hidden="true"></i>@T["Nav.Payments"]</a>
                                     }
                                 }
                             </div>
@@ -193,7 +196,7 @@
                             {
                                 <a class="org-alert" href="admin/@organization.Key/members">
                                     <span class="dot" aria-hidden="true"></span>
-                                    @DisplayNames.Plural(pendingRequests, "join request") to review
+                                    @T.Plural("Home.JoinRequestsToReview", pendingRequests)
                                     <i class="bi bi-chevron-right ms-auto" aria-hidden="true"></i>
                                 </a>
                             }
@@ -201,11 +204,11 @@
                     }
 
                     <div class="org-card-dashed">
-                        <p class="org-card-dashed-title">Part of another school?</p>
-                        <p class="text-muted small mb-0">The same account works everywhere. Teach at one place, study at another.</p>
+                        <p class="org-card-dashed-title">@T["Home.Another.Title"]</p>
+                        <p class="text-muted small mb-0">@T["Home.Another.Text"]</p>
                         <div class="d-flex gap-2 flex-wrap">
-                            <a class="btn btn-primary" href="join">Join with a code</a>
-                            <a class="btn btn-outline-secondary" href="organizations/request">Register one</a>
+                            <a class="btn btn-primary" href="join">@T["Home.JoinWithCode"]</a>
+                            <a class="btn btn-outline-secondary" href="organizations/request">@T["Home.RegisterOne"]</a>
                         </div>
                     </div>
                 </div>
@@ -214,69 +217,69 @@
         else if (!model.IsPlatformAdmin)
         {
             @* No organisation any more, but charges somewhere (B6: removed, still owing): the way back in stays. *@
-            <section aria-label="Join or register">
+            <section aria-label="@T["Home.JoinOrRegister"]">
                 <div class="org-card-dashed">
-                    <p class="org-card-dashed-title">Joining a school?</p>
-                    <p class="text-muted small mb-0">Your school gives you an invite code. Run one yourself? Register it here.</p>
+                    <p class="org-card-dashed-title">@T["Home.Joining.Title"]</p>
+                    <p class="text-muted small mb-0">@T["Home.Joining.Text"]</p>
                     <div class="d-flex gap-2 flex-wrap">
-                        <a class="btn btn-primary" href="join">Join with a code</a>
-                        <a class="btn btn-outline-secondary" href="organizations/request">Register one</a>
+                        <a class="btn btn-primary" href="join">@T["Home.JoinWithCode"]</a>
+                        <a class="btn btn-outline-secondary" href="organizations/request">@T["Home.RegisterOne"]</a>
                     </div>
                 </div>
             </section>
         }
     </div>
 
-    <aside class="home-aside" aria-label="Requests and what's coming up">
+    <aside class="home-aside" aria-label="@T["Home.Aside"]">
         @if (model.HasRequests)
         {
             <YourRequests JoinRequests="model.WaitingMemberships" OrganizationRequests="model.OrganizationRequests" />
         }
 
         <section class="coming-up" aria-labelledby="coming-up">
-            <h2 id="coming-up" class="eyebrow">Coming up</h2>
+            <h2 id="coming-up" class="eyebrow">@T["Home.ComingUp"]</h2>
             @if (model.TodaysClasses.Count == 0 && model.PaymentsDue.Count == 0)
             {
-                <p class="text-muted small mb-0">Nothing today. Your classes and payment deadlines show here.</p>
+                <p class="text-muted small mb-0">@T["Home.ComingUp.Nothing"]</p>
             }
             @if (model.TodaysClasses.Count > 0)
             {
-                <p class="coming-up-label">Today</p>
+                <p class="coming-up-label">@T["Home.ComingUp.Today"]</p>
                 <ul class="coming-list">
                     @foreach (var item in model.TodaysClasses)
                     {
                         <li class="@(item.Clash != null ? "clash" : "")">
                             <span class="coming-time">@item.Session.Starts.ToString("HH:mm")</span>
                             <span>
-                                <span lang="@item.Session.Group!.Course!.Name.Language()">@item.Session.Group.Course.Name</span>@(item.Teaching ? " · teaching" : "")
+                                <span lang="@item.Session.Group!.Course!.Name.Language()">@item.Session.Group.Course.Name</span>@(item.Teaching ? $" · {T["Home.ComingUp.Teaching"]}" : "")
                                 <small>@item.Session.Classroom!.Name · <span lang="@item.Organization.Name.Language()">@item.Organization.Name</span></small>
                                 @if (item.Clash != null)
                                 {
-                                    <small class="text-danger"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> Clashes: @item.Clash</small>
+                                    <small class="text-danger"><i class="bi bi-exclamation-octagon" aria-hidden="true"></i> @item.Clash.Words(Culture)</small>
                                 }
                             </span>
                         </li>
                     }
                 </ul>
-                <a class="small" href="schedule">Your week</a>
+                <a class="small" href="schedule">@T["Home.ComingUp.YourWeek"]</a>
             }
             @if (model.PaymentsDue.Count > 0)
             {
-                <p class="coming-up-label">Payments</p>
+                <p class="coming-up-label">@T["Nav.Payments"]</p>
                 <ul class="coming-list">
                     @foreach (var charge in model.PaymentsDue)
                     {
                         bool overdue = charge.IsOverdue(model.Today);
                         <li class="@(overdue ? "clash" : "")">
-                            <span class="coming-time money">@DisplayNames.Money(charge.Balance)</span>
+                            <span class="coming-time money">@DisplayNames.Money(charge.Balance, Culture)</span>
                             <span>
-                                @charge.Description
-                                <small class="@(overdue ? "text-danger fw-semibold" : "")">@(overdue ? $"Overdue since {DisplayNames.ShortDate(charge.DueOn)}" : $"Due {DisplayNames.ShortDate(charge.DueOn)}") · <span lang="@charge.Organization!.Name.Language()">@charge.Organization.Name</span></small>
+                                @charge.Describe(Culture)
+                                <small class="@(overdue ? "text-danger fw-semibold" : "")">@(overdue ? T["Home.ComingUp.OverdueSince", DisplayNames.ShortDate(charge.DueOn, Culture)] : T["Home.ComingUp.Due", DisplayNames.ShortDate(charge.DueOn, Culture)]) · <span lang="@charge.Organization!.Name.Language()">@charge.Organization.Name</span></small>
                             </span>
                         </li>
                     }
                 </ul>
-                <a class="small" href="payments">All payments</a>
+                <a class="small" href="payments">@T["Home.ComingUp.AllPayments"]</a>
             }
         </section>
     </aside>
@@ -288,6 +291,16 @@
     // Everything the page shows. HomeViewModel is kept: its derived properties (IsNewcomer, ActiveOrganizations, …)
     // are the page's rules, and the component simply holds one instead of receiving it from a controller.
     private HomeViewModel? model;
+
+    // Dates, days and money the page's way ("Δευτέρα, 14 Δεκεμβρίου", "180,00 €").
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+    // "Hello, Giorgos" in English; Greek greets with no name ("Γεια σας"), as its emails do (owner, Q5 A): a name as
+    // typed reads wrong where Greek needs the vocative ("Γιώργο").
+    private string Greeting(string key) =>
+        Languages.Of(CultureInfo.CurrentUICulture) == Languages.Greek || string.IsNullOrEmpty(model?.FirstName)
+            ? T[key + ".Plain"]
+            : T[key + ".Name", model!.FirstName];
 
     protected override async Task OnInitializedAsync()
     {

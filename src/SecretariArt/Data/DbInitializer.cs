@@ -437,7 +437,7 @@ public static class DbInitializer
                     var charge = new Charge
                     {
                         OrganizationId = athens.Id, StudentId = student.Id, Kind = ChargeKind.Bundle, Key = FormattableString.Invariant($"B:{year1.Id}:{student.Id}:{lastMonth:yyyy-MM}"),
-                        BundleId = year1.Id, Month = lastMonth, Description = $"{year1.Name} (bundle), {DisplayNames.MonthName(lastMonth)}",
+                        BundleId = year1.Id, Month = lastMonth, ItemName = year1.Name,
                         BaseAmount = 180, DiscountAmount = 180 - fee.Amount, DiscountNote = fee.Note, Amount = fee.Amount,
                         DueOn = lastMonth.AddDays(4), CreatedAt = now.AddDays(-30), ReminderSentAt = now.AddDays(-33),
                     };
@@ -459,7 +459,7 @@ public static class DbInitializer
                         db.Notifications.Add(new Notification
                         {
                             UserId = student.Id, OrganizationId = athens.Id, Kind = NotificationKind.PaymentOverdue, CreatedAt = toldAt, Url = "/payments",
-                            Text = Services.BillingService.OverdueText(athens.Name, owed, charge.Description, charge.DueOn, null),
+                            Text = Services.BillingService.OverdueText(athens.Name, owed, charge.Describe(), charge.DueOn, null),
                         });
                     }
                     db.Charges.Add(charge);

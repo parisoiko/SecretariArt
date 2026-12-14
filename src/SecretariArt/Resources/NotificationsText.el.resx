@@ -12,4 +12,19 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Page.Title" xml:space="preserve">
+    <value>Ειδοποιήσεις</value>
+  </data>
+  <data name="Page.Intro" xml:space="preserve">
+    <value>Αλλαγές στις ώρες μαθημάτων σας (νέες, μετακινήσεις και ακυρώσεις) και νέα για τις πληρωμές σας: υπενθυμίσεις, πληρωμές που λήφθηκαν και νέες χρεώσεις.</value>
+  </data>
+  <data name="Page.Empty" xml:space="preserve">
+    <value>Τίποτα ακόμη.</value>
+  </data>
+  <data name="Page.New" xml:space="preserve">
+    <value>Νέα:</value>
+  </data>
+  <data name="Page.Open" xml:space="preserve">
+    <value>Άνοιγμα</value>
+  </data>
 </root>

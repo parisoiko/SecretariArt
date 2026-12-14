@@ -139,7 +139,7 @@ else
                                 <a href="admin/@OrganizationId/payments/students/@charge.StudentId" lang="@charge.Student!.FullName.Language()">@charge.Student.FullName</a>
                             </td>
                             <td data-label="For">
-                                @charge.Description
+                                @charge.Describe()
                                 @if (charge.DiscountNote != null) { <div class="text-muted small">@charge.DiscountNote</div> }
                             </td>
                             <td data-label="Amount" class="text-end money">@DisplayNames.Money(charge.Amount)</td>

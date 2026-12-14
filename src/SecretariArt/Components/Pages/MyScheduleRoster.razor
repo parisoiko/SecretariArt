@@ -4,6 +4,7 @@
 @inject IBookingService Bookings
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<ScheduleText> T
 
 @*
     A teacher's own class: who checked in, and marking who didn't come. Replaces MyScheduleController.Roster and
@@ -16,13 +17,13 @@
     return;
 }
 
-<PageTitle>@roster.Class.Session.Group!.Course!.Name, @DisplayNames.LongDate(roster.Class.Date) · SecretariArt</PageTitle>
+<PageTitle>@roster.Class.Session.Group!.Course!.Name, @DisplayNames.LongDate(roster.Class.Date, CultureInfo.CurrentCulture) · SecretariArt</PageTitle>
 
 @* The page's own heading (axe: every page has an h1; the MVC page had none). *@
 <header class="page-header">
-    <h1>Who's coming</h1>
+    <h1>@T["Mine.Tab.CheckIns"]</h1>
 </header>
-<a class="back-link" href="schedule?tab=@ViewModels.ScheduleTabs.CheckIns"><i class="bi bi-arrow-left" aria-hidden="true"></i> Who's coming</a>
+<a class="back-link" href="schedule?tab=@ViewModels.ScheduleTabs.CheckIns"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Mine.Tab.CheckIns"]</a>
 
 <form id="no-show" method="post" @formname="no-show" @onsubmit="SetNoShowAsync">
     <AntiforgeryToken />
@@ -65,7 +66,7 @@
     {
         Flash.Report(HttpContext, Roster.Parse(NoShow) is (int bookingId, bool noShow)
             ? await Bookings.SetNoShowAsync(OrganizationId, bookingId, noShow, userId)
-            : ServiceResult.Fail("We couldn't find that check-in."));
+            : ServiceResult.Fail(T["Book.CheckInNotFound"]));
         Navigation.NavigateTo(Address(OrganizationId, SessionId, roster!.Class.Date));
     }
 }

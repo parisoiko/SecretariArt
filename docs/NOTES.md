@@ -929,3 +929,60 @@ HTML-encoded, so an apostrophe arrives as `&#x27;` ("don&#x27;t"). Tests and bro
 **A test-only change.** `CopyLinkButton` waited two seconds with `Task.Delay(2000)`, and its test waited too, which
 failed on a busy machine. It now waits through `TimeProvider`, which the client registers as on the server, and the
 test moves a `ManualClock` on instead.
+
+### Step 3: the student and teacher pages
+
+Home, My schedule (the week grid, check-ins, Who's coming with a class's roster, availability), My payments and the
+bell's page are now in both languages, with the answers to the buttons on them.
+
+**Charges keep facts, not sentences.** Billing used to store each fee's words ("Acting I, December 2026") in
+`Charge.Description`, so a Greek reader would have read English for ever. An automatic charge now stores the course's
+or bundle's name as billed (`ItemName`) beside the kind, month, classes and amount it always had, and leaves
+`Description` empty. `charge.Describe(culture)` (`Models/ChargeText.cs`) words it when shown; without a culture it's
+English, for the notices and admin pages not yet translated. A one-off charge is still what the admin typed, the same
+in every language. The name is kept as billed so that renaming a course doesn't rewrite past books.
+
+**Old charges converted where it's safe (overnight default, for the owner to confirm).** The plan's default 8 said
+charges made before this step would keep their stored English. The migration `ChargeItemName` converts them instead,
+so last month's fees read in Greek too, but only where it can prove what the words were: it rebuilds in SQL the exact
+English the old code wrote for that course, month and count, and converts the row only on a letter-for-letter match
+(case-sensitive, also on SQL Server, whose default collation isn't). A course renamed or deleted since doesn't match,
+and that charge keeps its English. `Down` rebuilds the English on SQL Server. The tests run the same SQL on SQLite.
+
+**The clash warning is worded when shown.** `PersonalClash` keeps the other class's course, school and times;
+`Words(culture)` makes the sentence. It names exactly what the English did, nothing more about the other school.
+
+**Who gets which language.** `BookingService` (check in, cancel, mark away) and `AvailabilityService` answer the person
+who pressed the button, so they use the request's language (`IStringLocalizer<ScheduleText>`). Notices they send to
+someone else stay English until step 6. The bell's page shows stored notices as they are, marked `lang="en"` on a
+Greek page so a screen reader pronounces them as English.
+
+**Sorting doesn't depend on the language.** A statement used to break ties by `Description`. Sorting by the worded text
+would order Giorgos' and Eleni's view of the same fees differently, so it sorts by month, then the stored name
+(ordinal), then `Id`.
+
+**Shared components follow the page.** The week grid, roster and role badge now read the page's language, on admin
+pages too. So in Greek an admin page is mixed until step 5 (Greek badges and grid in English surroundings). Production
+is unaffected while `Localization:Greek` is off.
+
+**Overnight defaults, for the owner to confirm on QA.** Step 3 ran overnight, so these were decided by default:
+1. Home greets in Greek with no name ("Καλώς ήρθατε", "Γεια σας"), as the emails do (Q5); English keeps "Hello,
+   Giorgos". A name as typed reads wrong where Greek needs the vocative ("Γιώργο").
+2. "Per class" is "ανά ώρα μαθήματος", and a dated class is "ώρα μαθήματος" everywhere. This changes the glossary's
+   price row ("τιμή ανά μάθημα"); step 5's price pages follow the new wording.
+3. Old automatic charges converted (above), not left in English.
+4. Words outside the glossary: Ποιοι έρχονται, Πλήρες, Επόμενα; Εξοφλήθηκε, Μερικώς πληρωμένη, Ληξιπρόθεσμη από
+   {date}, Προθεσμία: {date}, Εξοφλημένες και με απαλλαγή; Παρουσία, Δεν ήρθε, Τελικά ήταν εδώ; Απλό δάπεδο,
+   Ελαστικό δάπεδο χορού, Τσιμεντένιο δάπεδο, Προβολικό, Συσκότιση; "Συγκρούεται με ώρα του μαθήματος X στη σχολή
+   Y"; "έκπτωση «{0}» {1}% για: {2}"; "Giorgos ζητά ένταξη ως «Σπουδαστής»".
+5. Shared components follow the page's language on admin pages too (above).
+
+**Testing it.** `GreekStudentTeacherPagesTests` reads 30 states as Giorgos, Dimitra, Petros and Elena in Greek with a
+stricter "no English left" check than step 2's: whole words only, typed text allowed only where a school or person
+typed it (names; one-off charges' descriptions, nothing else), and the platform admin given a name that isn't an
+English word, so "Admin" on a badge is still caught. A last test feeds the check an English badge and an
+unconverted fee to prove it fails. `ChargeTextTests` covers `Describe()` and the migration (exact match;
+a course renamed since, even only in case; a second run changes nothing; the English put back on the way down).
+`GreekResourcesStep3Tests` checks the keys built at run time (floors, features, roles on Home), the Greek counts and
+the clash in both languages; `WeekGridTests` runs in Greek; a Books search still finds an automatic fee by its course
+and month.

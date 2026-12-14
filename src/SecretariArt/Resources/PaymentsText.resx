@@ -12,4 +12,106 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Charge.Monthly" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Charge.Bundle" xml:space="preserve">
+    <value>{0} (bundle), {1}</value>
+  </data>
+  <data name="Charge.PerClass" xml:space="preserve">
+    <value>{0}, {1}: {2} × {3}</value>
+  </data>
+  <data name="Charge.Classes.One" xml:space="preserve">
+    <value>{0} class</value>
+  </data>
+  <data name="Charge.Classes.Other" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="Mine.Title" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Mine.Intro" xml:space="preserve">
+    <value>What you owe and have paid, in every organisation. Pay at the office or by bank transfer, as your organisation asks; they record it here.</value>
+  </data>
+  <data name="Mine.Overdue" xml:space="preserve">
+    <value>{0} is overdue.</value>
+  </data>
+  <data name="Mine.OverdueText" xml:space="preserve">
+    <value>Please pay it as soon as you can, or talk to the office.</value>
+  </data>
+  <data name="Mine.Empty" xml:space="preserve">
+    <value>Nothing here yet. When you're enrolled in a course with a price, its charges appear here.</value>
+  </data>
+  <data name="Mine.ToPay" xml:space="preserve">
+    <value>To pay</value>
+  </data>
+  <data name="Mine.OverdueCard" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="Mine.NothingToPay" xml:space="preserve">
+    <value>Nothing to pay.</value>
+  </data>
+  <data name="Mine.Less" xml:space="preserve">
+    <value>{0}, less {1} ({2})</value>
+  </data>
+  <data name="Mine.PaidOf" xml:space="preserve">
+    <value>{0} of {1} paid</value>
+  </data>
+  <data name="Mine.SoFar" xml:space="preserve">
+    <value>So far this month: {0}. It's billed after the month ends.</value>
+  </data>
+  <data name="Mine.SoFarItem" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+  </data>
+  <data name="Mine.Discounts" xml:space="preserve">
+    <value>Your discounts: {0}.</value>
+  </data>
+  <data name="Mine.DiscountLine" xml:space="preserve">
+    <value>{0} {1}% on {2}</value>
+  </data>
+  <data name="Mine.Discount" xml:space="preserve">
+    <value>Discount</value>
+  </data>
+  <data name="Mine.Everything" xml:space="preserve">
+    <value>everything</value>
+  </data>
+  <data name="Mine.Done" xml:space="preserve">
+    <value>Paid and waived ({0})</value>
+  </data>
+  <data name="Mine.Waived" xml:space="preserve">
+    <value>Waived: {0}</value>
+  </data>
+  <data name="Mine.PaymentLine" xml:space="preserve">
+    <value>{0} on {1} ({2})</value>
+  </data>
+  <data name="Mine.NoChargesYet" xml:space="preserve">
+    <value>Your courses have no charges yet. Monthly fees appear at the start of each month; classes paid per class after each month ends.</value>
+  </data>
+  <data name="State.Waived" xml:space="preserve">
+    <value>Waived</value>
+  </data>
+  <data name="State.Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="State.OverdueSince" xml:space="preserve">
+    <value>Overdue since {0}</value>
+  </data>
+  <data name="State.PartPaid" xml:space="preserve">
+    <value>Part paid, due {0}</value>
+  </data>
+  <data name="State.Due" xml:space="preserve">
+    <value>Due {0}</value>
+  </data>
+  <data name="Method.Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Method.Card" xml:space="preserve">
+    <value>Card</value>
+  </data>
+  <data name="Method.BankTransfer" xml:space="preserve">
+    <value>Bank transfer</value>
+  </data>
+  <data name="Method.Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
 </root>

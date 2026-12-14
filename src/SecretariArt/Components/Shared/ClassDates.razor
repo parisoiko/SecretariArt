@@ -1,4 +1,6 @@
+@using System.Globalization
 @inject TimeProvider Clock
+@inject IStringLocalizer<ScheduleText> T
 
 @*
     Dated classes of per-class courses, day by day, with how many have checked in; each opens its roster. The admin's
@@ -9,13 +11,13 @@
 {
     <div class="empty-state small">
         <i class="bi bi-clipboard-check" aria-hidden="true"></i>
-        <p>No per-class classes in these weeks. Classes of courses priced per class attended appear here.</p>
+        <p>@T["CheckIns.Empty"]</p>
     </div>
 }
 @foreach (var day in Classes.GroupBy(c => c.Date))
 {
     bool today = day.Key == DateOnly.FromDateTime(now);
-    <h2 class="section-title mt-4">@DisplayNames.LongDate(day.Key)@(today ? " (today)" : "")</h2>
+    <h2 class="section-title mt-4">@DisplayNames.LongDate(day.Key, CultureInfo.CurrentCulture)@(today ? $" ({T["CheckIns.Today"]})" : "")</h2>
     <ul class="class-list">
         @foreach (var item in day)
         {
@@ -24,11 +26,11 @@
                 <a class="class-row @(item.Starts <= now ? "past" : "")" href="@Link(item)">
                     <div class="class-time">@session.Starts.ToString("HH:mm")<span>–@session.Ends.ToString("HH:mm")</span></div>
                     <div class="class-what">
-                        <strong lang="@session.Group!.Course!.Name.Language()">@session.Group.Course.Name</strong> · group @session.Group.Name
+                        <strong lang="@session.Group!.Course!.Name.Language()">@session.Group.Course.Name</strong> · @T["CheckIns.Group", session.Group.Name]
                         <div class="text-muted small">@session.Classroom!.Name@(session.Group.Teacher != null ? $" · {session.Group.Teacher.FullName}" : "")</div>
                     </div>
                     <div class="class-action">
-                        <strong>@item.Taken</strong> <span class="text-muted small">of @item.Places checked in</span>
+                        <strong>@item.Taken</strong> <span class="text-muted small">@T["CheckIns.Of", item.Places]</span>
                     </div>
                 </a>
             </li>

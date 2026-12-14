@@ -241,8 +241,9 @@ public static class BrowserExtensions
         }
         await client.ConfirmAsync(link);
 
-        // A new account belongs to no organisation yet: the welcome page.
-        Assert.Contains($"Welcome, {firstName}", await (await client.SignInAsync(email)).Content.ReadAsStringAsync());
+        // A new account belongs to no organisation yet: the welcome page (in Greek with no name, as Greek greets: step 3).
+        string welcome = WebUtility.HtmlDecode(await (await client.SignInAsync(email)).Content.ReadAsStringAsync());
+        Assert.Contains(welcome.Contains("<html lang=\"el-GR\"") ? "Καλώς ήρθατε" : $"Welcome, {firstName}", welcome);
         return email;
     }
 

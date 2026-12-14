@@ -142,8 +142,8 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         HashSet<string> Keys, Dictionary<(string StudentId, int CourseId), Bundle> Bundled)
     {
         public Charge NewCharge(string studentId, ChargeKind kind, string key, int? courseId, int? bundleId, DateOnly month,
-            string description, int? classes, decimal baseAmount, DateOnly dueMonth) =>
-            BillingService.NewCharge(OrganizationId, studentId, kind, key, courseId, bundleId, month, description, classes,
+            string itemName, int? classes, decimal baseAmount, DateOnly dueMonth) =>
+            BillingService.NewCharge(OrganizationId, studentId, kind, key, courseId, bundleId, month, itemName, classes,
                 baseAmount, Discounts, Due(dueMonth, Settings, Today), Now);
     }
 
@@ -158,7 +158,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             if (run.Keys.Add(key))
             {
                 charges.Add(run.NewCharge(group.Key.StudentId, ChargeKind.Bundle, key, null, bundle.Id, month,
-                    $"{bundle.Name} (bundle), {DisplayNames.MonthName(month)}", null, bundle.MonthlyPrice!.Value, month));
+                    bundle.Name, null, bundle.MonthlyPrice!.Value, month));
             }
         }
 
@@ -170,7 +170,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             if (run.Keys.Add(key))
             {
                 charges.Add(run.NewCharge(enrolment.StudentId, ChargeKind.Monthly, key, enrolment.CourseId, null, month,
-                    $"{enrolment.Course!.Name}, {DisplayNames.MonthName(month)}", null, enrolment.Course.Price, month));
+                    enrolment.Course!.Name, null, enrolment.Course.Price, month));
             }
         }
         return charges;
@@ -193,9 +193,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             {
                 continue;
             }
-            string description = $"{course.Name}, {DisplayNames.MonthName(billedMonth)}: " +
-                                 $"{DisplayNames.Plural(billable, "class", "classes")} × {DisplayNames.Money(course.Price)}";
-            charges.Add((run.NewCharge(student, ChargeKind.PerClass, key, course.Id, null, billedMonth, description,
+            charges.Add((run.NewCharge(student, ChargeKind.PerClass, key, course.Id, null, billedMonth, course.Name,
                 billable, course.Price * billable, billedMonth.AddMonths(1)), group.ToList()));
         }
         return charges;
@@ -258,7 +256,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             // context, a new due date clearing it, wouldn't be saved).
             db.AsStored(charge, c => c.ReminderSentAt = now);
             await notifications.AddAsync([charge.StudentId], charge.OrganizationId, NotificationKind.PaymentReminder,
-                $"{charge.Organization!.Name}: {DisplayNames.Money(charge.Balance)} for {charge.Description} is due {(charge.DueOn == today ? "today" : $"on {DisplayNames.LongDate(charge.DueOn)}")}.",
+                $"{charge.Organization!.Name}: {DisplayNames.Money(charge.Balance)} for {charge.Describe()} is due {(charge.DueOn == today ? "today" : $"on {DisplayNames.LongDate(charge.DueOn)}")}.",
                 "/payments");
             sent++;
         }
@@ -318,7 +316,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             var rows = studentRows.Where(m => m.UserId == charge.StudentId && m.OrganizationId == charge.OrganizationId).ToList();
             DateTime? leftAt = rows.Any(m => m.IsLive) ? null : rows.Max(m => m.RemovedAt);
             await notifications.AddAsync([charge.StudentId], charge.OrganizationId, NotificationKind.PaymentOverdue,
-                OverdueText(charge.Organization!.Name, charge.Balance, charge.Description, charge.DueOn, leftAt), "/payments");
+                OverdueText(charge.Organization!.Name, charge.Balance, charge.Describe(), charge.DueOn, leftAt), "/payments");
             sent++;
         }
         await db.SaveChangesAsync();
@@ -420,7 +418,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
                 BooksFilter.Paid => c.IsPaid || c.CancelledAt != null,
                 _ => true,
             })
-            .Where(c => string.IsNullOrWhiteSpace(search) || Finds(c.Student!, search) || TextMatch.Contains(c.Description, search))
+            .Where(c => string.IsNullOrWhiteSpace(search) || Finds(c.Student!, search) || TextMatch.Contains(c.Describe(), search))
             .ToList();
         // Open and overdue lists: overdue first, then the soonest due. Paid and all: the latest first.
         bool latestFirst = filter is BooksFilter.Paid or BooksFilter.All;
@@ -517,11 +515,11 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         }
         if (charge.Balance == 0)
         {
-            return ServiceResult.Fail($"{charge.Description} is already paid in full.");
+            return ServiceResult.Fail($"{charge.Describe()} is already paid in full.");
         }
         if (input.Amount > charge.Balance)
         {
-            return ServiceResult.Fail($"That's more than the {DisplayNames.Money(charge.Balance)} still owed for {charge.Description}.", nameof(PaymentInput.Amount));
+            return ServiceResult.Fail($"That's more than the {DisplayNames.Money(charge.Balance)} still owed for {charge.Describe()}.", nameof(PaymentInput.Amount));
         }
         if (input.PaidOn > clock.SchoolToday())
         {
@@ -540,10 +538,10 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         });
         bool settled = charge.Balance == 0;
         await notifications.AddAsync([charge.StudentId], organizationId, NotificationKind.PaymentReceived,
-            $"{await OrganizationNameAsync(organizationId)}: payment of {DisplayNames.Money(input.Amount)} received for {charge.Description}." +
+            $"{await OrganizationNameAsync(organizationId)}: payment of {DisplayNames.Money(input.Amount)} received for {charge.Describe()}." +
             (settled ? " It's paid in full." : $" {DisplayNames.Money(charge.Balance)} still to pay."), "/payments");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{DisplayNames.Money(input.Amount)} from {charge.Student!.FullName} recorded for {charge.Description}." +
+        return ServiceResult.Ok($"{DisplayNames.Money(input.Amount)} from {charge.Student!.FullName} recorded for {charge.Describe()}." +
             (settled ? " Paid in full." : $" {DisplayNames.Money(charge.Balance)} still to pay."));
     }
 
@@ -560,9 +558,9 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         // The student was told when it was recorded, so they're told it's gone (QA, P14).
         await notifications.AddAsync([payment.Charge!.StudentId], organizationId, NotificationKind.PaymentRemoved,
             $"{await OrganizationNameAsync(organizationId)}: the payment of {DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)} " +
-            $"for {payment.Charge.Description} was removed from your account, so it's owed again. Ask the office if you think that's a mistake.", "/payments");
+            $"for {payment.Charge.Describe()} was removed from your account, so it's owed again. Ask the office if you think that's a mistake.", "/payments");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"Payment of {DisplayNames.Money(payment.Amount)} for {payment.Charge!.Description} removed: it's owed again.");
+        return ServiceResult.Ok($"Payment of {DisplayNames.Money(payment.Amount)} for {payment.Charge!.Describe()} removed: it's owed again.");
     }
 
     // A current student, or a former one: anyone ever removed as a student here, whatever has happened since (asked to
@@ -598,9 +596,9 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         string school = await OrganizationNameAsync(organizationId);
         string from = standing.Current ? school : $"{school} (you left on {DisplayNames.DayMonth(standing.LeftAt!.Value.ToSchoolTime())})";
         await notifications.AddAsync([studentId], organizationId, NotificationKind.NewCharge,
-            $"{from}: new charge: {charge.Description}, {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.", "/payments");
+            $"{from}: new charge: {charge.Describe()}, {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.", "/payments");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{charge.Description} ({DisplayNames.Money(charge.Amount)}) added to {student.FullName}'s account.", charge.Id);
+        return ServiceResult.Ok($"{charge.Describe()} ({DisplayNames.Money(charge.Amount)}) added to {student.FullName}'s account.", charge.Id);
     }
 
     // Where a person stands as a student here: a current one (approved now), and when they were last removed as one
@@ -652,7 +650,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             charge.OverdueNoticeSentAt = dueOn < clock.SchoolToday() ? clock.GetUtcNow().UtcDateTime : null;
         }
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{charge.Description} saved: {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.");
+        return ServiceResult.Ok($"{charge.Describe()} saved: {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.");
     }
 
     public async Task<ServiceResult> WaiveChargeAsync(int organizationId, int chargeId, string reason)
@@ -676,9 +674,9 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         charge.CancelledAt = clock.GetUtcNow().UtcDateTime;
         charge.CancelReason = reason.Trim();
         await notifications.AddAsync([charge.StudentId], organizationId, NotificationKind.ChargeWaived,
-            $"{await OrganizationNameAsync(organizationId)}: {DisplayNames.Money(waived)} for {charge.Description} was waived: you don't need to pay it.", "/payments");
+            $"{await OrganizationNameAsync(organizationId)}: {DisplayNames.Money(waived)} for {charge.Describe()} was waived: you don't need to pay it.", "/payments");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{DisplayNames.Money(waived)} for {charge.Description} waived.");
+        return ServiceResult.Ok($"{DisplayNames.Money(waived)} for {charge.Describe()} waived.");
     }
 
     public Task<Charge?> FindChargeAsync(int organizationId, int chargeId) =>
@@ -697,7 +695,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             decimal cut = Math.Round(amount * discount.EffectivePercent / 100, 2, MidpointRounding.AwayFromZero);
             amount -= cut;
             // Stored (Charge.DiscountNote) and read by everyone: "12.5%", never the culture of whoever opened the page.
-            notes.Add(FormattableString.Invariant($"{discount.Label} {discount.EffectivePercent:0.##}%"));
+            notes.Add(FormattableString.Invariant($"{discount.Label()} {discount.EffectivePercent:0.##}%"));
         }
         return (baseAmount - amount, notes.Count == 0 ? null : string.Join(", ", notes));
     }
@@ -710,13 +708,14 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
 
     private static Charge NewCharge(
         int organizationId, string studentId, ChargeKind kind, string key, int? courseId, int? bundleId, DateOnly month,
-        string description, int? classes, decimal baseAmount, IEnumerable<StudentDiscount> discounts, DateOnly dueOn, DateTime now)
+        string itemName, int? classes, decimal baseAmount, IEnumerable<StudentDiscount> discounts, DateOnly dueOn, DateTime now)
     {
         var (discount, note) = ApplyDiscounts(baseAmount, Applicable(discounts, studentId, courseId, bundleId));
         return new Charge
         {
             OrganizationId = organizationId, StudentId = studentId, Kind = kind, Key = key, CourseId = courseId, BundleId = bundleId,
-            Month = month, Description = description, Classes = classes, BaseAmount = baseAmount, DiscountAmount = discount,
+            // The words ("Acting I, December 2026") are made when shown, in the reader's language (ChargeText).
+            Month = month, ItemName = itemName, Classes = classes, BaseAmount = baseAmount, DiscountAmount = discount,
             DiscountNote = note, Amount = baseAmount - discount, DueOn = dueOn, CreatedAt = now,
         };
     }
@@ -792,7 +791,8 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         var ordered = charges
             .OrderBy(c => c.Balance > 0 ? 0 : 1)
             .ThenBy(c => c.Balance > 0 ? c.DueOn.DayNumber : -c.DueOn.DayNumber)
-            .ThenBy(c => c.Description).ToList();
+            // Then by what it's for, as stored (never as worded: the order mustn't depend on the reader's language).
+            .ThenBy(c => c.Month).ThenBy(c => c.ItemName ?? c.Description, StringComparer.Ordinal).ThenBy(c => c.Id).ToList();
         StudentStanding standing = await StudentStandingAsync(organizationId, student.Id);
         return new Statement(organization, student, ordered, discounts, enrolments.OrderBy(e => e.Course!.Name).ToList(), bundled, soFar, today,
             standing.Current, standing.Chargeable);

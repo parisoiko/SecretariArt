@@ -286,7 +286,7 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         db.StudentDiscounts.Remove(discount);
         await db.SaveChangesAsync();
         RepriceResult repriced = await billing.RepriceAsync(organizationId, discount.StudentId);
-        return ServiceResult.Ok($"Discount {discount.Label} removed." +
+        return ServiceResult.Ok($"Discount {discount.Label()} removed." +
             repriced.Describe());
     }
 }

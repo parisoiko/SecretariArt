@@ -24,6 +24,11 @@ public static class ResourceText
     public static string Format<TArea>(string key, CultureInfo? culture, params object?[] args) =>
         string.Format(culture ?? CultureInfo.CurrentCulture, Get<TArea>(key, culture), args);
 
+    // "1 class", "4 classes" / "1 ώρα μαθήματος", "4 ώρες μαθήματος": Key.One or Key.Other with the count as {0}, as
+    // T.Plural does for an injected localizer.
+    public static string Plural<TArea>(string key, int count, CultureInfo? culture) =>
+        Format<TArea>(key + (count == 1 ? SecretariArt.Client.Text.Plurals.One : SecretariArt.Client.Text.Plurals.Other), culture, count);
+
     // "a, b and c" / "α, β και γ": a list in a sentence, with the language's "and" (no comma before it in either).
     public static string AndList(IReadOnlyList<string> items, CultureInfo? culture = null) =>
         items.Count <= 1

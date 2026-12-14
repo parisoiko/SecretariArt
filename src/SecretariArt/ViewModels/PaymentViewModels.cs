@@ -1,6 +1,8 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using SecretariArt.Extensions;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 using SecretariArt.Services;
 
 namespace SecretariArt.ViewModels;
@@ -145,11 +147,9 @@ public class DiscountFormViewModel
 
 public static class PaymentDisplay
 {
-    public static string Display(this PaymentMethod method) => method switch
-    {
-        PaymentMethod.BankTransfer => "Bank transfer",
-        _ => method.ToString(),
-    };
+    // "Bank transfer" / "Τραπεζική μεταφορά" (PaymentsText, Method.{name}); English without a culture.
+    public static string Display(this PaymentMethod method, CultureInfo? culture = null) =>
+        ResourceText.Get<PaymentsText>($"Method.{(Enum.IsDefined(method) ? method : PaymentMethod.Cash)}", culture ?? Languages.EnglishCulture);
 
     public static string Display(this CoursePricing pricing) => pricing switch
     {
@@ -161,10 +161,15 @@ public static class PaymentDisplay
     public static readonly PaymentMethod[] DeskMethods = [PaymentMethod.Cash, PaymentMethod.Card, PaymentMethod.BankTransfer];
 
     // The words and colour for a charge's state; never colour alone.
-    public static (string Text, string Css) State(Charge charge, DateOnly today) =>
-        charge.CancelledAt != null ? ("Waived", "status-waived")
-        : charge.IsPaid ? ("Paid", "status-active")
-        : charge.IsOverdue(today) ? ($"Overdue since {DisplayNames.ShortDate(charge.DueOn)}", "status-rejected")
-        : charge.Paid > 0 ? ($"Part paid, due {DisplayNames.ShortDate(charge.DueOn)}", "status-pending")
-        : ($"Due {DisplayNames.ShortDate(charge.DueOn)}", "status-pending");
+    // In the culture given (a student's page passes its own); English without one (the admin pages until Greek step 5).
+    public static (string Text, string Css) State(Charge charge, DateOnly today, CultureInfo? culture = null)
+    {
+        CultureInfo c = culture ?? Languages.EnglishCulture;
+        string due = DisplayNames.ShortDate(charge.DueOn, c);
+        return charge.CancelledAt != null ? (ResourceText.Get<PaymentsText>("State.Waived", c), "status-waived")
+            : charge.IsPaid ? (ResourceText.Get<PaymentsText>("State.Paid", c), "status-active")
+            : charge.IsOverdue(today) ? (ResourceText.Format<PaymentsText>("State.OverdueSince", c, due), "status-rejected")
+            : charge.Paid > 0 ? (ResourceText.Format<PaymentsText>("State.PartPaid", c, due), "status-pending")
+            : (ResourceText.Format<PaymentsText>("State.Due", c, due), "status-pending");
+    }
 }

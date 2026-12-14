@@ -1,18 +1,19 @@
 @* Where a request stands: waiting, or turned down with its reason on demand. Replaces the _RequestStatus partial, whose
    model was a tuple; a component names its parameters instead. *@
+@inject IStringLocalizer<SharedText> T
 @if (Rejected)
 {
     <details class="request-status">
         <summary>
-            <span class="status-dot-pill"><span class="dot rejected" aria-hidden="true"></span>Not approved</span>
+            <span class="status-dot-pill"><span class="dot rejected" aria-hidden="true"></span>@T["Requests.NotApproved"]</span>
             @if (Reason != null)
             {
-                <span class="see-why">See why</span>
+                <span class="see-why">@T["Requests.SeeWhy"]</span>
             }
         </summary>
         @if (Reason != null)
         {
-            <p class="request-reason">Reason: “@Reason”</p>
+            <p class="request-reason">@T["Requests.Reason", Reason]</p>
         }
     </details>
 }

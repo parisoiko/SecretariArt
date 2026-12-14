@@ -63,7 +63,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   (`Components/Layout/AdminSections.cs`). A student takes a course in one group (unique index).
 - The timetable is weekly (`ClassSession`: group, room, day, start–end, every week of the term). All clash rules live in
   `ScheduleChecker` (problems refuse, warnings save with a note); enrolment and group-teacher changes use
-  `TimetableClashes`. Session changes notify the group's teacher and students (bell + email).
+  `TimetableClashes`. Session changes notify the group's teacher and students (bell + email). A personal clash is
+  `PersonalClash` (facts), worded when shown with `Words(culture)`.
 - Payments: a course is paid monthly (billed automatically) or per class attended (students check in to dated classes,
   `BookingService`; places are per class, enrolment isn't capped). `BillingService.EnsureChargesAsync` makes what's due
   (idempotent via `Charge.Key`) when pages open and hourly in `BillingWorker` (`Billing:RunInBackground=false` in tests).
@@ -73,6 +74,9 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   from 08:00 school time) sends one notice per unpaid, unwaived charge due in the last `OverdueCatchUpDays` (7), former
   students too, claimed via `Charge.OverdueNoticeSentAt`; a charge added or moved into the past is stamped (no notice). Times and dates are the
   school's (`SchoolTime`, Europe/Athens). SQLite can't sum or compare decimals: do money maths in memory.
+  Automatic charges store facts (`ItemName` = the name as billed, month, classes; `Description` empty) and are worded
+  when shown by `charge.Describe(culture?)`: never show `Description` directly (only one-off charges' typed text).
+  Sort by stored values (ordinal), never by worded text.
 - Timetable generation: `TimetableGenerator` (pure, CP-SAT over one week axis in minutes) plans from a `ScheduleContext`;
   hard constraints = ScheduleChecker's problems, soft ones = its warnings. `TimetableDraftService` stores one draft per
   organisation and re-checks it with ScheduleChecker before using it. Check-ins keep their `CourseId` and outlive their
@@ -85,7 +89,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
 - Shared helpers, use them rather than writing the logic again: `MembershipQueries` (`Live()`, `Approved(role)`,
   `HasApprovedAsync`) and `Membership.IsLive` for "who counts here"; `PaymentQueries` (settings or defaults, per-class
   courses); `DisplayNames` (`group.Title()`, `session.When()`, `TimeRange`, `WeekIndex`, `ToneClass`, `Truncate`,
-  `Plural` for every count in a message); `User.UserId()`; `ChargeKeys` (stored formats, never change them); `PaymentDefaults` for payment constants.
+  `Plural` for every count in a message; enum labels take a culture); `ChargeText` (`charge.Describe(culture?)`);
+  `User.UserId()`; `ChargeKeys` (stored formats, never change them); `PaymentDefaults` for payment constants.
 - Primary constructors for injection; `TimeProvider` for "now" and for waits (`Task.Delay(…, clock)`; the client
   registers it too), so tests move time themselves (`ManualClock`).
 - Enums are stored as strings. Read every migration before applying it.
@@ -184,7 +189,9 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   someone else, uses `Resources/ResourceText` (`Get`/`Format` with an explicit culture, `AndList`). Account emails
   take the account's saved language, else the page's, chosen in `AccountEmailSender` after the response (timing);
   `EmailContent.Language` sets the footer and `lang`; Greek greets "Γεια σας," with no name. Localised text
-  HTML-encodes apostrophes (`&#x27;`): decode before searching raw HTML.
+  HTML-encodes apostrophes (`&#x27;`): decode before searching raw HTML. Store facts, word them when shown (charges,
+  clashes). A service answers the person who pressed in the request's language; notices to others stay English until
+  step 6 (shown `lang="en"` on Greek pages). Shared components follow the page's language, admin pages included.
 - Comments explain *why*. UI text is British English ("organisation").
 - Package versions: Microsoft.AspNetCore.* (WebAssembly ones included) and Microsoft.Extensions.Localization 10.0.16,
   EF Core 10.0.16 (and the dotnet-ef tool). 10.0.16 because earlier ones carry known vulnerabilities: GHSA-rqwp-67g9-2w53
@@ -210,7 +217,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(in progress, 8 steps; step 1 done). Next: see `docs/BACKLOG.md`.
+(in progress, 8 steps; steps 1–3 done). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

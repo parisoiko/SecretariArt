@@ -12,4 +12,325 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Mine.Title" xml:space="preserve">
+    <value>Πρόγραμμα</value>
+  </data>
+  <data name="Mine.Intro" xml:space="preserve">
+    <value>Οι ώρες μαθημάτων σας σε όλους τους οργανισμούς, σε μία εβδομάδα. Επαναλαμβάνονται κάθε εβδομάδα της περιόδου κάθε οργανισμού.</value>
+  </data>
+  <data name="Mine.Sections" xml:space="preserve">
+    <value>Ενότητες προγράμματος</value>
+  </data>
+  <data name="Mine.Tab.Week" xml:space="preserve">
+    <value>Η εβδομάδα μου</value>
+  </data>
+  <data name="Mine.Tab.Availability" xml:space="preserve">
+    <value>Διαθεσιμότητα</value>
+  </data>
+  <data name="Mine.Tab.Book" xml:space="preserve">
+    <value>Δήλωση παρουσίας</value>
+  </data>
+  <data name="Mine.Tab.CheckIns" xml:space="preserve">
+    <value>Ποιοι έρχονται</value>
+  </data>
+  <data name="Mine.Organizations" xml:space="preserve">
+    <value>Οργανισμοί</value>
+  </data>
+  <data name="Week.Clashes.One" xml:space="preserve">
+    <value>{0} ώρα μαθήματος συγκρούεται.</value>
+  </data>
+  <data name="Week.Clashes.Other" xml:space="preserve">
+    <value>{0} ώρες μαθήματος συγκρούονται.</value>
+  </data>
+  <data name="Week.ClashesText" xml:space="preserve">
+    <value>Δεν μπορείτε να βρίσκεστε σε δύο μέρη ταυτόχρονα: ενημερώστε τους οργανισμούς, ώστε ένας από αυτούς να μετακινήσει μια ώρα μαθήματος.</value>
+  </data>
+  <data name="Week.ClashItem" xml:space="preserve">
+    <value>{0} ({1}), {2} {3}: {4}</value>
+  </data>
+  <data name="Week.Teaching" xml:space="preserve">
+    <value>{0} · διδασκαλία</value>
+  </data>
+  <data name="Week.Group" xml:space="preserve">
+    <value>Τμήμα {0} · {1}</value>
+  </data>
+  <data name="Week.Empty" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη ώρες μαθημάτων. Όταν ο οργανισμός σας τις βάλει στο ωρολόγιο πρόγραμμα, θα εμφανιστούν εδώ.</value>
+  </data>
+  <data name="Clash.With" xml:space="preserve">
+    <value>Συγκρούεται με ώρα του μαθήματος {0} στη σχολή {1} ({2}–{3}).</value>
+  </data>
+  <data name="Grid.Clash" xml:space="preserve">
+    <value>Σύγκρουση:</value>
+  </data>
+  <data name="Grid.Check" xml:space="preserve">
+    <value>Έλεγχος:</value>
+  </data>
+  <data name="Book.Intro" xml:space="preserve">
+    <value>Τα παρακάτω μαθήματα χρεώνονται ανά ώρα μαθήματος. Κάντε δήλωση παρουσίας για κάθε ώρα μαθήματος που θα έρθετε, έως τέσσερις εβδομάδες πριν· έτσι κρατάτε τη θέση σας και έτσι γίνεται η χρέωση.</value>
+  </data>
+  <data name="Book.PerClass" xml:space="preserve">
+    <value>{0} ανά ώρα μαθήματος</value>
+  </data>
+  <data name="Book.CheckedIn" xml:space="preserve">
+    <value>Έχετε δηλώσει παρουσία.</value>
+  </data>
+  <data name="Book.TooLate" xml:space="preserve">
+    <value>Είναι αργά για δωρεάν ακύρωση: αν ακυρώσετε τώρα, θα χρεωθείτε κανονικά.</value>
+  </data>
+  <data name="Book.FreeUntil" xml:space="preserve">
+    <value>Δωρεάν ακύρωση έως {0}.</value>
+  </data>
+  <data name="Book.CancelledLate" xml:space="preserve">
+    <value>Ακυρώσατε λιγότερο από {0} πριν, οπότε αυτή η ώρα μαθήματος χρεώνεται κανονικά. Δηλώστε ξανά παρουσία αν τελικά μπορείτε να έρθετε.</value>
+  </data>
+  <data name="Book.Cancel" xml:space="preserve">
+    <value>Ακύρωση</value>
+  </data>
+  <data name="Book.CancelLabel" xml:space="preserve">
+    <value>Ακύρωση της δήλωσης παρουσίας: {0}</value>
+  </data>
+  <data name="Book.Full.Label" xml:space="preserve">
+    <value>Πλήρες</value>
+  </data>
+  <data name="Book.CheckIn" xml:space="preserve">
+    <value>Δήλωση παρουσίας</value>
+  </data>
+  <data name="Book.CheckInLabel" xml:space="preserve">
+    <value>Δήλωση παρουσίας: {0}</value>
+  </data>
+  <data name="Places.Left.One" xml:space="preserve">
+    <value>Απομένει {0} θέση</value>
+  </data>
+  <data name="Places.Left.Other" xml:space="preserve">
+    <value>Απομένουν {0} θέσεις</value>
+  </data>
+  <data name="Places.One" xml:space="preserve">
+    <value>{0} θέση</value>
+  </data>
+  <data name="Places.Other" xml:space="preserve">
+    <value>{0} θέσεις</value>
+  </data>
+  <data name="Hours.One" xml:space="preserve">
+    <value>{0} ώρα</value>
+  </data>
+  <data name="Hours.Other" xml:space="preserve">
+    <value>{0} ώρες</value>
+  </data>
+  <data name="Book.CancelQuestion" xml:space="preserve">
+    <value>Να ακυρωθεί η δήλωση παρουσίας στην ώρα μαθήματος {0}, {1};</value>
+  </data>
+  <data name="Book.CancelQuestion.Billed" xml:space="preserve">
+    <value>Θα χρεωθεί κανονικά ({0}).</value>
+  </data>
+  <data name="Book.CancelQuestion.After" xml:space="preserve">
+    <value>Από {0} και μετά χρεώνεται κανονικά.</value>
+  </data>
+  <data name="Book.ClassNotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτή την ώρα μαθήματος.</value>
+  </data>
+  <data name="Book.CheckInNotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτή τη δήλωση παρουσίας.</value>
+  </data>
+  <data name="Book.ClassName" xml:space="preserve">
+    <value>{0}, {1} στις {2}</value>
+  </data>
+  <data name="Book.NotYours" xml:space="preserve">
+    <value>Δεν μπορείτε να δηλώσετε παρουσία σε αυτή την ώρα μαθήματος. Δήλωση παρουσίας γίνεται στις ώρες των μαθημάτων που χρεώνονται ανά ώρα μαθήματος και στα οποία έχετε εγγραφεί.</value>
+  </data>
+  <data name="Book.NotInWeeks" xml:space="preserve">
+    <value>Μπορείτε να δηλώσετε παρουσία σε ώρες μαθήματος των επόμενων {0} εβδομάδων: επιλέξτε μία από τη λίστα.</value>
+  </data>
+  <data name="Book.Started" xml:space="preserve">
+    <value>Η ώρα μαθήματος {0} έχει ήδη ξεκινήσει, οπότε η δήλωση παρουσίας έκλεισε.</value>
+  </data>
+  <data name="Book.OutsideTerm" xml:space="preserve">
+    <value>Η ημερομηνία {0} είναι εκτός περιόδου, οπότε δεν υπάρχει ώρα μαθήματος εκείνη την ημέρα.</value>
+  </data>
+  <data name="Book.Already" xml:space="preserve">
+    <value>Έχετε ήδη δηλώσει παρουσία στην ώρα μαθήματος {0}.</value>
+  </data>
+  <data name="Book.Full" xml:space="preserve">
+    <value>Η ώρα μαθήματος {0} είναι πλήρης ({1}). Δοκιμάστε άλλη ώρα μαθήματος.</value>
+  </data>
+  <data name="Book.Done" xml:space="preserve">
+    <value>Δηλώσατε παρουσία στην ώρα μαθήματος {0}. Αν δεν μπορείτε να έρθετε, ακυρώστε τη, ώστε να πάρει τη θέση σας κάποιος άλλος.</value>
+  </data>
+  <data name="Book.Done.CancelBy" xml:space="preserve">
+    <value>Δηλώσατε παρουσία στην ώρα μαθήματος {0}. Αν δεν μπορείτε να έρθετε, ακυρώστε τη έως {1}, αλλιώς θα χρεωθείτε.</value>
+  </data>
+  <data name="Book.Done.Late" xml:space="preserve">
+    <value>Δηλώσατε παρουσία στην ώρα μαθήματος {0}. Απομένουν λιγότερες από {1} ως την έναρξη, οπότε αν ακυρώσετε τώρα θα χρεωθείτε κανονικά ({2}).</value>
+  </data>
+  <data name="Book.NoCheckIn" xml:space="preserve">
+    <value>Αυτή η δήλωση παρουσίας δεν υπάρχει ή έχει ήδη ακυρωθεί.</value>
+  </data>
+  <data name="Book.Cancel.Started" xml:space="preserve">
+    <value>Η ώρα μαθήματος {0} έχει ήδη ξεκινήσει, οπότε η δήλωση παρουσίας δεν μπορεί να ακυρωθεί. Αν δεν μπορέσατε να έρθετε, ενημερώστε τη γραμματεία.</value>
+  </data>
+  <data name="Book.Cancelled" xml:space="preserve">
+    <value>Η δήλωση παρουσίας στην ώρα μαθήματος {0} ακυρώθηκε.</value>
+  </data>
+  <data name="Book.Cancelled.Late" xml:space="preserve">
+    <value>Η δήλωση παρουσίας στην ώρα μαθήματος {0} ακυρώθηκε. Έγινε λιγότερο από {1} πριν από την έναρξη, οπότε θα χρεωθεί κανονικά ({2}).</value>
+  </data>
+  <data name="CheckIns.Intro" xml:space="preserve">
+    <value>Οι ώρες μαθήματος που χρεώνονται ανά ώρα μαθήματος, από την προηγούμενη εβδομάδα έως δύο εβδομάδες μπροστά. Ανοίξτε μία για να δείτε ποιοι δήλωσαν παρουσία και, μετά την ώρα μαθήματος, σημειώστε όσους δεν ήρθαν.</value>
+  </data>
+  <data name="CheckIns.Empty" xml:space="preserve">
+    <value>Δεν υπάρχουν ώρες μαθήματος που χρεώνονται ανά ώρα μαθήματος αυτές τις εβδομάδες. Εδώ εμφανίζονται οι ώρες των μαθημάτων που χρεώνονται ανά ώρα μαθήματος.</value>
+  </data>
+  <data name="CheckIns.Today" xml:space="preserve">
+    <value>σήμερα</value>
+  </data>
+  <data name="CheckIns.Group" xml:space="preserve">
+    <value>τμήμα {0}</value>
+  </data>
+  <data name="CheckIns.Of" xml:space="preserve">
+    <value>από {0} δήλωσαν παρουσία</value>
+  </data>
+  <data name="Roster.Taken" xml:space="preserve">
+    <value>{0} από {1}</value>
+  </data>
+  <data name="Roster.PlacesTaken" xml:space="preserve">
+    <value>θέσεις έχουν κρατηθεί.</value>
+  </data>
+  <data name="Roster.Before" xml:space="preserve">
+    <value>Μόλις ξεκινήσει η ώρα μαθήματος, μπορείτε να σημειώσετε όσους δεν ήρθαν.</value>
+  </data>
+  <data name="Roster.BillNoShows" xml:space="preserve">
+    <value>Οι δηλώσεις παρουσίας που δεν ακυρώθηκαν εγκαίρως χρεώνονται, οπότε η σημείωση απουσίας κρατά σωστό το αρχείο αλλά δεν αλλάζει τη χρέωση.</value>
+  </data>
+  <data name="Roster.NotBilled" xml:space="preserve">
+    <value>Όποιος σημειωθεί ως απών δεν χρεώνεται για αυτή την ώρα μαθήματος.</value>
+  </data>
+  <data name="Roster.Nobody" xml:space="preserve">
+    <value>Κανείς δεν δήλωσε παρουσία σε αυτή την ώρα μαθήματος.</value>
+  </data>
+  <data name="Roster.NobodyYet" xml:space="preserve">
+    <value>Κανείς δεν έχει δηλώσει ακόμη παρουσία σε αυτή την ώρα μαθήματος.</value>
+  </data>
+  <data name="Roster.Student" xml:space="preserve">
+    <value>Σπουδαστής</value>
+  </data>
+  <data name="Roster.Status" xml:space="preserve">
+    <value>Κατάσταση</value>
+  </data>
+  <data name="Roster.Actions" xml:space="preserve">
+    <value>Ενέργειες</value>
+  </data>
+  <data name="Roster.CancelledLate" xml:space="preserve">
+    <value>Ακυρώθηκε αργά</value>
+  </data>
+  <data name="Roster.CancelledLate.Billed" xml:space="preserve">
+    <value>Ακυρώθηκε αργά, χρεώνεται</value>
+  </data>
+  <data name="Roster.Away" xml:space="preserve">
+    <value>Δεν ήρθε</value>
+  </data>
+  <data name="Roster.Away.Billed" xml:space="preserve">
+    <value>Δεν ήρθε, χρεώνεται</value>
+  </data>
+  <data name="Roster.There" xml:space="preserve">
+    <value>Παρουσία</value>
+  </data>
+  <data name="Roster.CheckedIn" xml:space="preserve">
+    <value>Δήλωσε παρουσία</value>
+  </data>
+  <data name="Roster.InBill" xml:space="preserve">
+    <value>στη χρέωση του μήνα</value>
+  </data>
+  <data name="Roster.WasThereLabel" xml:space="preserve">
+    <value>{0}: τελικά ήταν εδώ</value>
+  </data>
+  <data name="Roster.AwayLabel" xml:space="preserve">
+    <value>{0}: δεν ήρθε</value>
+  </data>
+  <data name="Roster.WasThere" xml:space="preserve">
+    <value>Τελικά ήταν εδώ</value>
+  </data>
+  <data name="Roster.MarkAway" xml:space="preserve">
+    <value>Δεν ήρθε</value>
+  </data>
+  <data name="Roster.NoCheckIn" xml:space="preserve">
+    <value>Αυτή η δήλωση παρουσίας δεν υπάρχει ή ακυρώθηκε.</value>
+  </data>
+  <data name="Roster.NotStarted" xml:space="preserve">
+    <value>Η ώρα μαθήματος δεν έχει ξεκινήσει ακόμη: σημειώστε όσους δεν ήρθαν μόλις ξεκινήσει.</value>
+  </data>
+  <data name="Roster.Billed" xml:space="preserve">
+    <value>Ο μήνας {0} έχει ήδη χρεωθεί. Ζητήστε από τη διαχείριση να διορθώσει τη χρέωση ({1}) στην καρτέλα «Πληρωμές».</value>
+  </data>
+  <data name="Roster.MarkedAway" xml:space="preserve">
+    <value>{0}: σημειώθηκε απουσία.</value>
+  </data>
+  <data name="Roster.MarkedThere" xml:space="preserve">
+    <value>{0}: σημειώθηκε παρουσία.</value>
+  </data>
+  <data name="Availability.Intro" xml:space="preserve">
+    <value>Δηλώστε σε κάθε οργανισμό πότε μπορείτε να διδάσκετε εκεί. Η διαχείριση τη βλέπει όταν φτιάχνει το ωρολόγιο πρόγραμμα, και οι ώρες μαθήματος εκτός αυτής επισημαίνονται.</value>
+  </data>
+  <data name="Availability.Happens" xml:space="preserve">
+    <value>Τα μαθήματα εκεί γίνονται {0}, {1}–{2}.</value>
+  </data>
+  <data name="Availability.None" xml:space="preserve">
+    <value>Δεν έχετε δηλώσει ακόμη ώρες.</value>
+  </data>
+  <data name="Availability.RemoveQuestion" xml:space="preserve">
+    <value>Να αφαιρεθεί το διάστημα {0} στον οργανισμό {1};</value>
+  </data>
+  <data name="Availability.RemoveLabel" xml:space="preserve">
+    <value>Αφαίρεση: {0}</value>
+  </data>
+  <data name="Availability.Remove" xml:space="preserve">
+    <value>Αφαίρεση</value>
+  </data>
+  <data name="Availability.Day" xml:space="preserve">
+    <value>Ημέρα</value>
+  </data>
+  <data name="Availability.From" xml:space="preserve">
+    <value>Από</value>
+  </data>
+  <data name="Availability.To" xml:space="preserve">
+    <value>Έως</value>
+  </data>
+  <data name="Availability.Add" xml:space="preserve">
+    <value>Προσθήκη</value>
+  </data>
+  <data name="Availability.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτές τις ώρες.</value>
+  </data>
+  <data name="Availability.NotATeacher" xml:space="preserve">
+    <value>Μπορείτε να δηλώνετε διαθεσιμότητα μόνο όπου έχετε εγκριθεί ως «Εκπαιδευτικός».</value>
+  </data>
+  <data name="Availability.EndBeforeStart" xml:space="preserve">
+    <value>Η ώρα λήξης πρέπει να είναι μετά την ώρα έναρξης.</value>
+  </data>
+  <data name="Availability.Saved" xml:space="preserve">
+    <value>Αποθηκεύτηκε: {0}.</value>
+  </data>
+  <data name="Availability.Saved.Joined" xml:space="preserve">
+    <value>Αποθηκεύτηκε: {0} (ενώθηκε με όσα είχατε ήδη δηλώσει).</value>
+  </data>
+  <data name="Availability.Outside" xml:space="preserve">
+    <value>Σημείωση: τα μαθήματα εκεί γίνονται μόνο {0}, {1}–{2}.</value>
+  </data>
+  <data name="Availability.Removed" xml:space="preserve">
+    <value>Αφαιρέθηκε: {0}. Οι ώρες μαθήματος που υπάρχουν ήδη εκεί μένουν· η διαχείριση τις βλέπει επισημασμένες.</value>
+  </data>
+  <data name="Availability.Incomplete" xml:space="preserve">
+    <value>Επιλέξτε τον οργανισμό και την ημέρα και γράψτε και τις δύο ώρες.</value>
+  </data>
+  <data name="Availability.ChooseDay" xml:space="preserve">
+    <value>Επιλέξτε την ημέρα.</value>
+  </data>
+  <data name="Availability.EnterStart" xml:space="preserve">
+    <value>Γράψτε την ώρα έναρξης.</value>
+  </data>
+  <data name="Availability.EnterEnd" xml:space="preserve">
+    <value>Γράψτε την ώρα λήξης.</value>
+  </data>
+  <data name="Availability.SlotNotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτό το διάστημα.</value>
+  </data>
 </root>

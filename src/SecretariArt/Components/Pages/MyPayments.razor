@@ -1,10 +1,12 @@
 @page "/payments"
+@using System.Globalization
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
 @inject ICurrentUserMemberships CurrentMemberships
 @inject IBillingService Billing
 @inject TimeProvider Clock
 @inject NavigationManager Navigation
+@inject IStringLocalizer<PaymentsText> T
 
 @*
     A student's own payments: what they owe and have paid, in every organisation. Replaces MyPaymentsController.Index
@@ -12,19 +14,18 @@
     is sent Home, like the navigation.
 *@
 
-<PageTitle>Payments · SecretariArt</PageTitle>
+<PageTitle>@T["Mine.Title"] · SecretariArt</PageTitle>
 
 <header class="page-header">
-    <h1>Payments</h1>
-    <p>What you owe and have paid, in every organisation. Pay at the office or by bank transfer, as your organisation asks;
-       they record it here.</p>
+    <h1>@T["Mine.Title"]</h1>
+    <p>@T["Mine.Intro"]</p>
 </header>
 
 @if (Overdue > 0)
 {
     <div class="alert alert-danger" role="alert">
         <i class="bi bi-exclamation-octagon me-2" aria-hidden="true"></i>
-        <strong>@DisplayNames.Money(Overdue) is overdue.</strong> Please pay it as soon as you can, or talk to the office.
+        <strong>@T["Mine.Overdue", DisplayNames.Money(Overdue, Culture)]</strong> @T["Mine.OverdueText"]
     </div>
 }
 
@@ -32,7 +33,7 @@
 {
     <div class="empty-state small">
         <i class="bi bi-wallet2" aria-hidden="true"></i>
-        <p>Nothing here yet. When you're enrolled in a course with a price, its charges appear here.</p>
+        <p>@T["Mine.Empty"]</p>
     </div>
 }
 
@@ -44,38 +45,38 @@
         <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
             <h2 class="section-title mb-0" id="org-@statement.Organization.Id" lang="@statement.Organization.Name.Language()">@statement.Organization.Name</h2>
             <div class="money-cards compact">
-                <div class="money-card"><span>To pay</span><strong>@DisplayNames.Money(statement.Owed)</strong></div>
+                <div class="money-card"><span>@T["Mine.ToPay"]</span><strong>@DisplayNames.Money(statement.Owed, Culture)</strong></div>
                 @if (statement.Overdue > 0)
                 {
-                    <div class="money-card alert-tone"><span>Overdue</span><strong>@DisplayNames.Money(statement.Overdue)</strong></div>
+                    <div class="money-card alert-tone"><span>@T["Mine.OverdueCard"]</span><strong>@DisplayNames.Money(statement.Overdue, Culture)</strong></div>
                 }
             </div>
         </div>
 
         @if (open.Count == 0)
         {
-            <p class="text-muted"><i class="bi bi-check-circle text-success" aria-hidden="true"></i> Nothing to pay.</p>
+            <p class="text-muted"><i class="bi bi-check-circle text-success" aria-hidden="true"></i> @T["Mine.NothingToPay"]</p>
         }
         else
         {
             <ul class="due-list">
                 @foreach (var charge in open)
                 {
-                    var state = PaymentDisplay.State(charge, today);
+                    var state = PaymentDisplay.State(charge, today, Culture);
                     <li class="@(charge.IsOverdue(today) ? "overdue" : "")">
                         <div>
-                            <strong>@charge.Description</strong>
+                            <strong>@charge.Describe(Culture)</strong>
                             @if (charge.DiscountAmount > 0)
                             {
-                                <div class="text-muted small">@DisplayNames.Money(charge.BaseAmount), less @DisplayNames.Money(charge.DiscountAmount) (@charge.DiscountNote)</div>
+                                <div class="text-muted small">@T["Mine.Less", DisplayNames.Money(charge.BaseAmount, Culture), DisplayNames.Money(charge.DiscountAmount, Culture), charge.DiscountNote ?? ""]</div>
                             }
                             @if (charge.Paid > 0)
                             {
-                                <div class="text-muted small">@DisplayNames.Money(charge.Paid) of @DisplayNames.Money(charge.Amount) paid</div>
+                                <div class="text-muted small">@T["Mine.PaidOf", DisplayNames.Money(charge.Paid, Culture), DisplayNames.Money(charge.Amount, Culture)]</div>
                             }
                         </div>
                         <div class="text-end">
-                            <div class="money fw-semibold">@DisplayNames.Money(charge.Balance)</div>
+                            <div class="money fw-semibold">@DisplayNames.Money(charge.Balance, Culture)</div>
                             <span class="status-pill @state.Css">@state.Text</span>
                         </div>
                     </li>
@@ -87,9 +88,7 @@
         {
             <p class="small text-muted mt-2">
                 <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-                So far this month:
-                @string.Join("; ", statement.SoFar.Select(s => $"{s.Course.Name}, {DisplayNames.Plural(s.Classes, "class", "classes")}, {DisplayNames.Money(s.Amount)}")).
-                It's billed after the month ends.
+                @T["Mine.SoFar", string.Join("; ", statement.SoFar.Select(s => T["Mine.SoFarItem", s.Course.Name, T.Plural("Charge.Classes", s.Classes), DisplayNames.Money(s.Amount, Culture)].Value))]
             </p>
         }
 
@@ -97,32 +96,32 @@
         {
             <p class="small text-muted">
                 <i class="bi bi-percent" aria-hidden="true"></i>
-                Your discounts: @string.Join("; ", statement.Discounts.Select(d => $"{d.Label} {d.EffectivePercent:0.##}% on {d.AppliesTo}")).
+                @T["Mine.Discounts", string.Join("; ", statement.Discounts.Select(DiscountLine))]
             </p>
         }
 
         @if (done.Count > 0)
         {
             <details class="history mt-3">
-                <summary>Paid and waived (@done.Count)</summary>
+                <summary>@T["Mine.Done", done.Count]</summary>
                 <ul class="due-list muted">
                     @foreach (var charge in done)
                     {
                         <li>
                             <div>
-                                @charge.Description
+                                @charge.Describe(Culture)
                                 <div class="text-muted small">
                                     @if (charge.CancelledAt != null)
                                     {
-                                        <text>Waived: @charge.CancelReason</text>
+                                        @T["Mine.Waived", charge.CancelReason ?? ""]
                                     }
                                     else
                                     {
-                                        @string.Join(", ", charge.Payments.OrderBy(p => p.PaidOn).Select(p => $"{DisplayNames.Money(p.Amount)} on {DisplayNames.ShortDate(p.PaidOn)} ({p.Method.Display().ToLowerInvariant()})"))
+                                        @string.Join(", ", charge.Payments.OrderBy(p => p.PaidOn).Select(PaymentLine))
                                     }
                                 </div>
                             </div>
-                            <div class="text-end money">@DisplayNames.Money(charge.Amount)</div>
+                            <div class="text-end money">@DisplayNames.Money(charge.Amount, Culture)</div>
                         </li>
                     }
                 </ul>
@@ -133,7 +132,7 @@
 
 @if (Owed == 0 && statements.Count > 0 && statements.All(s => s.Charges.Count == 0))
 {
-    <p class="text-muted small">Your courses have no charges yet. Monthly fees appear at the start of each month; classes paid per class after each month ends.</p>
+    <p class="text-muted small">@T["Mine.NoChargesYet"]</p>
 }
 
 @code {
@@ -142,6 +141,18 @@
     // What the MVC view model carried (the statements and today's date) is now the component's own state.
     private IReadOnlyList<Statement> statements = [];
     private DateOnly today;
+
+    // Dates and amounts the page's way ("Πέμ 4 Δεκ", "180,00 €"); a charge's words in the page's language (ChargeText).
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+    // "Siblings 25% on everything" / "Siblings 25% για όλα": the discount's name as the school typed it.
+    private string DiscountLine(StudentDiscount discount) =>
+        T["Mine.DiscountLine", discount.Label(Culture), discount.EffectivePercent.ToString("0.##", Culture), discount.AppliesTo(Culture)];
+
+    // "€90.00 on Thu 4 Dec (bank transfer)".
+    private string PaymentLine(Payment payment) =>
+        T["Mine.PaymentLine", DisplayNames.Money(payment.Amount, Culture), DisplayNames.ShortDate(payment.PaidOn, Culture),
+            payment.Method.Display(Culture).ToLower(Culture)];
 
     // Sums over decimals are done here, in memory (SQLite can't sum decimals; see CLAUDE.md).
     private decimal Overdue => statements.Sum(s => s.Overdue);

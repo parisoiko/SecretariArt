@@ -1,4 +1,5 @@
 @page "/schedule"
+@using System.Globalization
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
 @inject ICurrentUserMemberships CurrentMemberships
@@ -8,6 +9,7 @@
 @inject FlashMessageService Flash
 @inject TimeProvider Clock
 @inject NavigationManager Navigation
+@inject IStringLocalizer<ScheduleText> T
 
 @*
     Someone's own timetable: every class they teach or attend, in every organisation, in one week, with clashes in red;
@@ -33,31 +35,31 @@
 <form id="remove-availability" method="post" @formname="remove-availability" @onsubmit="RemoveAvailabilityAsync"><AntiforgeryToken /></form>
 
 <header class="page-header">
-    <h1>Schedule</h1>
-    <p>Your classes in every organisation, in one week. They repeat every week of each organisation's term.</p>
+    <h1>@T["Mine.Title"]</h1>
+    <p>@T["Mine.Intro"]</p>
 </header>
 
-<nav aria-label="Schedule sections">
+<nav aria-label="@T["Mine.Sections"]">
     <ul class="nav nav-tabs mb-4">
         <li class="nav-item">
-            <a class="nav-link @Active(ScheduleTabs.Week)" aria-current="@Current(ScheduleTabs.Week)" href="schedule"><i class="bi bi-calendar-week" aria-hidden="true"></i> My week</a>
+            <a class="nav-link @Active(ScheduleTabs.Week)" aria-current="@Current(ScheduleTabs.Week)" href="schedule"><i class="bi bi-calendar-week" aria-hidden="true"></i> @T["Mine.Tab.Week"]</a>
         </li>
         @if (roles.IsTeacher)
         {
             <li class="nav-item">
-                <a class="nav-link @Active(ScheduleTabs.Availability)" aria-current="@Current(ScheduleTabs.Availability)" href="schedule?tab=@ScheduleTabs.Availability"><i class="bi bi-calendar-check" aria-hidden="true"></i> Availability</a>
+                <a class="nav-link @Active(ScheduleTabs.Availability)" aria-current="@Current(ScheduleTabs.Availability)" href="schedule?tab=@ScheduleTabs.Availability"><i class="bi bi-calendar-check" aria-hidden="true"></i> @T["Mine.Tab.Availability"]</a>
             </li>
         }
         @if (canBook)
         {
             <li class="nav-item">
-                <a class="nav-link @Active(ScheduleTabs.Book)" aria-current="@Current(ScheduleTabs.Book)" href="schedule?tab=@ScheduleTabs.Book"><i class="bi bi-person-check" aria-hidden="true"></i> Check in to classes</a>
+                <a class="nav-link @Active(ScheduleTabs.Book)" aria-current="@Current(ScheduleTabs.Book)" href="schedule?tab=@ScheduleTabs.Book"><i class="bi bi-person-check" aria-hidden="true"></i> @T["Mine.Tab.Book"]</a>
             </li>
         }
         @if (hasCheckIns)
         {
             <li class="nav-item">
-                <a class="nav-link @Active(ScheduleTabs.CheckIns)" aria-current="@Current(ScheduleTabs.CheckIns)" href="schedule?tab=@ScheduleTabs.CheckIns"><i class="bi bi-clipboard-check" aria-hidden="true"></i> Who's coming</a>
+                <a class="nav-link @Active(ScheduleTabs.CheckIns)" aria-current="@Current(ScheduleTabs.CheckIns)" href="schedule?tab=@ScheduleTabs.CheckIns"><i class="bi bi-clipboard-check" aria-hidden="true"></i> @T["Mine.Tab.CheckIns"]</a>
             </li>
         }
     </ul>
@@ -67,7 +69,7 @@
 {
     @if (organizations.Count > 1)
     {
-        <ul class="legend mb-3" aria-label="Organisations">
+        <ul class="legend mb-3" aria-label="@T["Mine.Organizations"]">
             @foreach (var organization in organizations)
             {
                 <li><span class="legend-swatch @DisplayNames.ToneClass(tones[organization.Id])" aria-hidden="true"></span> @organization.Name</li>
@@ -79,12 +81,12 @@
     {
         <div class="alert alert-danger" role="alert">
             <i class="bi bi-exclamation-octagon me-2" aria-hidden="true"></i>
-            <strong>@DisplayNames.Plural(clashes.Count, "class", "classes") clash.</strong>
-            You can't be in two places at once: tell the organisations involved, so one of them can move a class.
+            <strong>@T.Plural("Week.Clashes", clashes.Count)</strong>
+            @T["Week.ClashesText"]
             <ul class="mb-0 mt-2">
                 @foreach (var clash in clashes)
                 {
-                    <li>@clash.Session.Group!.Course!.Name (@clash.Organization.Name), @clash.Session.Day @clash.Session.Starts.ToString("HH:mm"): @clash.Clash</li>
+                    <li>@T["Week.ClashItem", clash.Session.Group!.Course!.Name, clash.Organization.Name, clash.Session.Day.Name(Culture), clash.Session.Starts.ToString("HH:mm"), clash.Clash!.Words(Culture)]</li>
                 }
             </ul>
         </div>
@@ -94,12 +96,11 @@
 }
 else if (tab == ScheduleTabs.Book)
 {
-    <p class="text-muted">These courses are paid per class. Check in to each class you'll come to, up to four weeks ahead;
-       it keeps your place, and it's how you're billed.</p>
+    <p class="text-muted">@T["Book.Intro"]</p>
 
     @foreach (var day in classes.GroupBy(c => c.Date))
     {
-        <h2 class="section-title mt-4">@DisplayNames.LongDate(day.Key)</h2>
+        <h2 class="section-title mt-4">@DisplayNames.LongDate(day.Key, Culture)</h2>
         <ul class="class-list">
             @foreach (var item in day)
             {
@@ -113,42 +114,42 @@ else if (tab == ScheduleTabs.Book)
                         <strong lang="@session.Group!.Course!.Name.Language()">@session.Group.Course.Name</strong>
                         <div class="text-muted small">
                             <span lang="@item.Organization.Name.Language()">@item.Organization.Name</span> · @session.Classroom!.Name@(session.Group.Teacher != null ? $" · {session.Group.Teacher.FullName}" : "")
-                            · @DisplayNames.Money(item.Price) a class
+                            · @T["Book.PerClass", DisplayNames.Money(item.Price, Culture)]
                         </div>
                         @if (item.Mine != null)
                         {
-                            <div class="small text-success-emphasis"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> You're checked in.
+                            <div class="small text-success-emphasis"><i class="bi bi-check-circle-fill" aria-hidden="true"></i> @T["Book.CheckedIn"]
                                 @if (lateNow)
                                 {
-                                    <text>It's too late to cancel for free: cancelling now still bills it.</text>
+                                    @T["Book.TooLate"]
                                 }
                                 else if (rules.BillNoShows)
                                 {
-                                    <text>Free cancellation until @When(cancelBy).</text>
+                                    @T["Book.FreeUntil", When(cancelBy)]
                                 }
                             </div>
                         }
                         else if (item.CancelledLate && rules.BillNoShows)
                         {
                             <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-                                You cancelled less than @DisplayNames.Plural(rules.CancelHours, "hour") before, so this class is still billed. Check in again if you can come after all.</div>
+                                @T["Book.CancelledLate", T.Plural("Hours", rules.CancelHours)]</div>
                         }
                     </div>
                     <div class="class-action">
                         @if (item.Mine != null)
                         {
                             <button type="submit" form="cancel-booking" name="CancelBookingId" value="@item.Mine.Id" class="btn btn-sm btn-outline-danger"
-                                    data-confirm="@CancelQuestion(item, rules, cancelBy, lateNow)" aria-label="Cancel your check-in to @ClassName(item)">Cancel</button>
+                                    data-confirm="@CancelQuestion(item, rules, cancelBy, lateNow)" aria-label="@T["Book.CancelLabel", ClassName(item)]">@T["Book.Cancel"]</button>
                         }
                         else if (item.Left == 0)
                         {
-                            <span class="status-pill status-rejected">Full</span>
+                            <span class="status-pill status-rejected">@T["Book.Full.Label"]</span>
                         }
                         else
                         {
                             <button type="submit" form="book" name="Book" value="@BookValue(item)" class="btn btn-sm btn-primary"
-                                    aria-label="Check in to @ClassName(item)">Check in</button>
-                            <div class="small text-muted mt-1">@DisplayNames.Plural(item.Left, "place") left</div>
+                                    aria-label="@T["Book.CheckInLabel", ClassName(item)]">@T["Book.CheckIn"]</button>
+                            <div class="small text-muted mt-1">@T.Plural("Places.Left", item.Left)</div>
                         }
                     </div>
                 </li>
@@ -158,14 +159,12 @@ else if (tab == ScheduleTabs.Book)
 }
 else if (tab == ScheduleTabs.CheckIns)
 {
-    <p class="text-muted">Your per-class classes, from last week to two weeks ahead. Open one to see who checked in, and after
-       the class, mark anyone who didn't come.</p>
+    <p class="text-muted">@T["CheckIns.Intro"]</p>
     <ClassDates Classes="classes" Link="RosterLink" />
 }
 else @* Availability *@
 {
-    <p class="text-muted">Tell each organisation when you can teach there. Admins see it when they build the timetable,
-       and classes outside it are flagged to them.</p>
+    <p class="text-muted">@T["Availability.Intro"]</p>
 
     @foreach (var place in places)
     {
@@ -179,23 +178,23 @@ else @* Availability *@
                 <span class="legend-swatch @DisplayNames.ToneClass(tones.GetValueOrDefault(id))" aria-hidden="true"></span>
                 @place.Organization.Name
             </h2>
-            <p class="text-muted small">Teaching there happens @rules.TeachingDays.Display(), @rules.DayStarts.ToString("HH:mm")–@rules.DayEnds.ToString("HH:mm").</p>
+            <p class="text-muted small">@T["Availability.Happens", rules.TeachingDays.Display(Culture), rules.DayStarts.ToString("HH:mm"), rules.DayEnds.ToString("HH:mm")]</p>
 
             @if (place.Slots.Count == 0)
             {
-                <p><em>You haven't posted any times yet.</em></p>
+                <p><em>@T["Availability.None"]</em></p>
             }
             else
             {
                 <ul class="slot-list">
                     @foreach (var slot in place.Slots)
                     {
-                        string range = $"{slot.Day} {slot.From:HH:mm}–{slot.To:HH:mm}";
+                        string range = DisplayNames.TimeRange(slot.Day, slot.From, slot.To, Culture);
                         <li>
-                            <span><strong>@slot.Day</strong> @slot.From.ToString("HH:mm")–@slot.To.ToString("HH:mm")</span>
+                            <span><strong>@slot.Day.Name(Culture)</strong> @slot.From.ToString("HH:mm")–@slot.To.ToString("HH:mm")</span>
                             <button type="submit" form="remove-availability" name="RemoveAvailabilityId" value="@slot.Id" class="btn btn-sm btn-link text-danger p-0"
-                                    data-confirm="@($"Remove {range} at {place.Organization.Name}?")" aria-label="Remove @range">
-                                <i class="bi bi-x-circle" aria-hidden="true"></i> Remove
+                                    data-confirm="@T["Availability.RemoveQuestion", range, place.Organization.Name]" aria-label="@T["Availability.RemoveLabel", range]">
+                                <i class="bi bi-x-circle" aria-hidden="true"></i> @T["Availability.Remove"]
                             </button>
                         </li>
                     }
@@ -207,23 +206,23 @@ else @* Availability *@
                 <AntiforgeryToken />
                 <input type="hidden" name="OrganizationId" value="@id" />
                 <div class="col-sm-4">
-                    <label class="form-label small mb-1" for="day-@id">Day</label>
+                    <label class="form-label small mb-1" for="day-@id">@T["Availability.Day"]</label>
                     <select class="form-select" id="day-@id" name="Day" required aria-invalid="@Invalid(refused, "Day")" aria-describedby="day-@id-error">
                         @foreach (var day in DisplayNames.Week)
                         {
-                            <option value="@day" selected="@(day.ToString() == typedDay)">@day</option>
+                            <option value="@day" selected="@(day.ToString() == typedDay)">@day.Name(Culture)</option>
                         }
                     </select>
                     <FieldError Id="@($"day-{id}-error")" Message="@Problem(refused, "Day")" />
                 </div>
                 <div class="col-6 col-sm-3">
-                    <label class="form-label small mb-1" for="from-@id">From</label>
+                    <label class="form-label small mb-1" for="from-@id">@T["Availability.From"]</label>
                     <input class="form-control" type="time" id="from-@id" name="From" value="@(refused?.Values.GetValueOrDefault("From") ?? rules.DayStarts.ToString("HH:mm"))" required
                            aria-invalid="@Invalid(refused, "From")" aria-describedby="from-@id-error" />
                     <FieldError Id="@($"from-{id}-error")" Message="@Problem(refused, "From")" />
                 </div>
                 <div class="col-6 col-sm-3">
-                    <label class="form-label small mb-1" for="to-@id">To</label>
+                    <label class="form-label small mb-1" for="to-@id">@T["Availability.To"]</label>
                     <input class="form-control" type="time" id="to-@id" name="To" value="@(refused?.Values.GetValueOrDefault("To") ?? rules.DayEnds.ToString("HH:mm"))" required
                            aria-invalid="@Invalid(refused, "To")" aria-describedby="to-@id-error" />
                     <FieldError Id="@($"to-{id}-error")" Message="@Problem(refused, "To")" />
@@ -231,7 +230,7 @@ else @* Availability *@
                 <div class="col-sm-2">
                     @* Lines the button up with the fields, under their labels, even when a message shows under one. *@
                     <div class="form-label small mb-1 d-none d-sm-block" aria-hidden="true">&nbsp;</div>
-                    <button type="submit" class="btn btn-primary w-100">Add</button>
+                    <button type="submit" class="btn btn-primary w-100">@T["Availability.Add"]</button>
                 </div>
             </form>
         </section>
@@ -268,8 +267,12 @@ else @* Availability *@
 
     private string TabTitle => tab switch
     {
-        ScheduleTabs.Availability => "Availability", ScheduleTabs.Book => "Check in to classes", ScheduleTabs.CheckIns => "Who's coming", _ => "Schedule",
+        ScheduleTabs.Availability => T["Mine.Tab.Availability"], ScheduleTabs.Book => T["Mine.Tab.Book"], ScheduleTabs.CheckIns => T["Mine.Tab.CheckIns"],
+        _ => T["Mine.Title"],
     };
+
+    // Dates, days and money the page's way ("Τρίτη 8 Δεκεμβρίου", "12,00 €").
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
 
     protected override async Task OnInitializedAsync()
     {
@@ -322,14 +325,14 @@ else @* Availability *@
         clashes = sessions.Where(s => s.Clash != null).ToList();
         var blocks = sessions.Select(p => new WeekBlock(
             p.Session.Day, p.Session.Starts, p.Session.Ends,
-            p.Teaching ? $"{p.Session.Group!.Course!.Name} · teaching" : p.Session.Group!.Course!.Name,
+            p.Teaching ? T["Week.Teaching", p.Session.Group!.Course!.Name] : p.Session.Group!.Course!.Name,
             p.Organization.Name,
             p.Teaching
-                ? $"Group {p.Session.Group.Name} · {p.Session.Classroom!.Name}"
+                ? T["Week.Group", p.Session.Group.Name, p.Session.Classroom!.Name]
                 : $"{p.Session.Classroom!.Name}{(p.Session.Group.Teacher != null ? $" · {p.Session.Group.Teacher.FullName}" : "")}",
-            null, tones.GetValueOrDefault(p.Organization.Id), p.Clash)).ToList();
-        grid = WeekGridModel.Fit(blocks, [], new TimeOnly(9, 0), new TimeOnly(18, 0), "My week");
-        grid.EmptyText = "No classes yet. When your organisation puts your classes in its timetable, they appear here.";
+            null, tones.GetValueOrDefault(p.Organization.Id), p.Clash?.Words(Culture))).ToList();
+        grid = WeekGridModel.Fit(blocks, [], new TimeOnly(9, 0), new TimeOnly(18, 0), T["Mine.Tab.Week"]);
+        grid.EmptyText = T["Week.Empty"];
     }
 
     // ---- The forms ----
@@ -341,15 +344,15 @@ else @* Availability *@
                                && int.TryParse(session, out int sessionId)
                                && DateOnly.TryParseExact(date, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out DateOnly day)
             ? await Bookings.BookAsync(userId, sessionId, day)
-            : ServiceResult.Fail("We couldn't find that class.");
+            : ServiceResult.Fail(T["Book.ClassNotFound"]);
         Done(result, ScheduleTabs.Book);
     }
 
     private async Task CancelBookingAsync() =>
-        Done(CancelBookingId is int id ? await Bookings.CancelAsync(userId, id) : ServiceResult.Fail("We couldn't find that check-in."), ScheduleTabs.Book);
+        Done(CancelBookingId is int id ? await Bookings.CancelAsync(userId, id) : ServiceResult.Fail(T["Book.CheckInNotFound"]), ScheduleTabs.Book);
 
     private async Task RemoveAvailabilityAsync() =>
-        Done(RemoveAvailabilityId is int id ? await Availability.RemoveAsync(userId, id) : ServiceResult.Fail("We couldn't find those times."), ScheduleTabs.Availability);
+        Done(RemoveAvailabilityId is int id ? await Availability.RemoveAsync(userId, id) : ServiceResult.Fail(T["Availability.NotFound"]), ScheduleTabs.Availability);
 
     // Post/redirect/get, back to the tab the form was on.
     private void Done(ServiceResult result, string backTo)
@@ -369,19 +372,20 @@ else @* Availability *@
     private static string? Problem(FieldRefusal? refused, string field) => refused.MessageFor(field);
     private static string? Invalid(FieldRefusal? refused, string field) => refused.Invalid(field);
 
-    private static string When(DateTime time) => $"{DisplayNames.ShortDate(DateOnly.FromDateTime(time))} {time:HH:mm}";
+    private static string When(DateTime time) =>
+        $"{DisplayNames.ShortDate(DateOnly.FromDateTime(time), Culture)} {time.ToString("HH:mm", CultureInfo.InvariantCulture)}";
 
     // Names each row's button for a screen reader's list of buttons, where every one would otherwise be just "Check in"
     // (QA, B17): "Contemporary, Tue 8 Dec 18:00".
     private static string ClassName(ClassDate item) =>
-        $"{item.Session.Group!.Course!.Name}, {DisplayNames.ShortDate(item.Date)} {item.Session.Starts:HH:mm}";
+        $"{item.Session.Group!.Course!.Name}, {DisplayNames.ShortDate(item.Date, Culture)} {item.Session.Starts.ToString("HH:mm", CultureInfo.InvariantCulture)}";
 
     private static string BookValue(ClassDate item) => $"{item.Session.Id}|{item.Date:yyyy-MM-dd}";
 
-    private static string CancelQuestion(ClassDate item, PaymentSettings rules, DateTime cancelBy, bool lateNow) =>
-        $"Cancel your check-in to {item.Session.Group!.Course!.Name} on {DisplayNames.LongDate(item.Date)}?"
-        + (lateNow ? $" It will still be billed ({DisplayNames.Money(item.Price)})."
-           : rules.BillNoShows ? $" After {When(cancelBy)} it's still billed." : "");
+    private string CancelQuestion(ClassDate item, PaymentSettings rules, DateTime cancelBy, bool lateNow) =>
+        T["Book.CancelQuestion", item.Session.Group!.Course!.Name, DisplayNames.LongDate(item.Date, Culture)]
+        + (lateNow ? " " + T["Book.CancelQuestion.Billed", DisplayNames.Money(item.Price, Culture)]
+           : rules.BillNoShows ? " " + T["Book.CancelQuestion.After", When(cancelBy)] : "");
 
     private static string RosterLink(ClassDate item) => MyScheduleRoster.Address(item.Organization.Id, item.Session.Id, item.Date);
 }

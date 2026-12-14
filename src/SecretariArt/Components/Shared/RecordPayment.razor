@@ -16,7 +16,7 @@
     <form action="admin/@OrganizationId/payments/charges/@Charge.Id/payments" method="post" class="inline-form-body" id="@Id">
         <AntiforgeryToken />
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
-        <p class="small mb-2"><strong>@Charge.Description</strong><br />@DisplayNames.Money(Charge.Balance) to pay</p>
+        <p class="small mb-2"><strong>@Charge.Describe()</strong><br />@DisplayNames.Money(Charge.Balance) to pay</p>
         <div class="mb-2">
             <label class="form-label small mb-1" for="@Id-amount">Amount (€)</label>
             <input class="form-control form-control-sm" id="@Id-amount" name="Amount" type="text" inputmode="decimal" autocomplete="off"
@@ -69,7 +69,7 @@
     private string Id => FormId(Charge.Id);
 
     // Names the charge, and on the Books (where monthly fees share a description) its student too (QA, B17).
-    private string Label => $"Record payment for {Charge.Description}" + (Charge.Student is { } student ? $", {student.FullName}" : "");
+    private string Label => $"Record payment for {Charge.Describe()}" + (Charge.Student is { } student ? $", {student.FullName}" : "");
 
     protected override void OnParametersSet() => refused = Flash.TakeRefusal(HttpContext).For(Id);
 

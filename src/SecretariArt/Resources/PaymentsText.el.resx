@@ -12,4 +12,106 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Charge.Monthly" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Charge.Bundle" xml:space="preserve">
+    <value>{0} (πακέτο μαθημάτων), {1}</value>
+  </data>
+  <data name="Charge.PerClass" xml:space="preserve">
+    <value>{0}, {1}: {2} × {3}</value>
+  </data>
+  <data name="Charge.Classes.One" xml:space="preserve">
+    <value>{0} ώρα μαθήματος</value>
+  </data>
+  <data name="Charge.Classes.Other" xml:space="preserve">
+    <value>{0} ώρες μαθήματος</value>
+  </data>
+  <data name="Mine.Title" xml:space="preserve">
+    <value>Πληρωμές</value>
+  </data>
+  <data name="Mine.Intro" xml:space="preserve">
+    <value>Τι οφείλετε και τι έχετε πληρώσει, σε κάθε οργανισμό. Πληρώνετε στη γραμματεία ή με τραπεζική μεταφορά, όπως ζητά ο οργανισμός σας· η πληρωμή καταχωρίζεται εδώ.</value>
+  </data>
+  <data name="Mine.Overdue" xml:space="preserve">
+    <value>Ληξιπρόθεσμο ποσό: {0}.</value>
+  </data>
+  <data name="Mine.OverdueText" xml:space="preserve">
+    <value>Παρακαλούμε πληρώστε το το συντομότερο ή μιλήστε με τη γραμματεία.</value>
+  </data>
+  <data name="Mine.Empty" xml:space="preserve">
+    <value>Δεν υπάρχει τίποτα ακόμη. Όταν γραφτείτε σε μάθημα με τιμή, οι χρεώσεις του θα εμφανίζονται εδώ.</value>
+  </data>
+  <data name="Mine.ToPay" xml:space="preserve">
+    <value>Προς πληρωμή</value>
+  </data>
+  <data name="Mine.OverdueCard" xml:space="preserve">
+    <value>Ληξιπρόθεσμα</value>
+  </data>
+  <data name="Mine.NothingToPay" xml:space="preserve">
+    <value>Τίποτα προς πληρωμή.</value>
+  </data>
+  <data name="Mine.Less" xml:space="preserve">
+    <value>{0}, μείον {1} ({2})</value>
+  </data>
+  <data name="Mine.PaidOf" xml:space="preserve">
+    <value>Έχουν πληρωθεί {0} από {1}</value>
+  </data>
+  <data name="Mine.SoFar" xml:space="preserve">
+    <value>Μέχρι στιγμής αυτόν τον μήνα: {0}. Η χρέωση γίνεται όταν τελειώσει ο μήνας.</value>
+  </data>
+  <data name="Mine.SoFarItem" xml:space="preserve">
+    <value>{0}, {1}, {2}</value>
+  </data>
+  <data name="Mine.Discounts" xml:space="preserve">
+    <value>Οι εκπτώσεις σας: {0}.</value>
+  </data>
+  <data name="Mine.DiscountLine" xml:space="preserve">
+    <value>έκπτωση «{0}» {1}% για: {2}</value>
+  </data>
+  <data name="Mine.Discount" xml:space="preserve">
+    <value>Έκπτωση</value>
+  </data>
+  <data name="Mine.Everything" xml:space="preserve">
+    <value>όλα</value>
+  </data>
+  <data name="Mine.Done" xml:space="preserve">
+    <value>Εξοφλημένες και με απαλλαγή ({0})</value>
+  </data>
+  <data name="Mine.Waived" xml:space="preserve">
+    <value>Απαλλαγή: {0}</value>
+  </data>
+  <data name="Mine.PaymentLine" xml:space="preserve">
+    <value>{0} στις {1} ({2})</value>
+  </data>
+  <data name="Mine.NoChargesYet" xml:space="preserve">
+    <value>Τα μαθήματά σας δεν έχουν ακόμη χρεώσεις. Τα μηνιαία δίδακτρα εμφανίζονται στην αρχή κάθε μήνα· οι ώρες μαθήματος που χρεώνονται ανά ώρα μαθήματος, μόλις τελειώσει ο μήνας.</value>
+  </data>
+  <data name="State.Waived" xml:space="preserve">
+    <value>Απαλλαγή</value>
+  </data>
+  <data name="State.Paid" xml:space="preserve">
+    <value>Εξοφλήθηκε</value>
+  </data>
+  <data name="State.OverdueSince" xml:space="preserve">
+    <value>Ληξιπρόθεσμη από {0}</value>
+  </data>
+  <data name="State.PartPaid" xml:space="preserve">
+    <value>Μερικώς πληρωμένη, προθεσμία: {0}</value>
+  </data>
+  <data name="State.Due" xml:space="preserve">
+    <value>Προθεσμία: {0}</value>
+  </data>
+  <data name="Method.Cash" xml:space="preserve">
+    <value>Μετρητά</value>
+  </data>
+  <data name="Method.Card" xml:space="preserve">
+    <value>Κάρτα</value>
+  </data>
+  <data name="Method.BankTransfer" xml:space="preserve">
+    <value>Τραπεζική μεταφορά</value>
+  </data>
+  <data name="Method.Online" xml:space="preserve">
+    <value>Ηλεκτρονικά</value>
+  </data>
 </root>

@@ -23,7 +23,8 @@ public record WeekBlock(
     };
 
     // Everything about the block, for its tooltip: the block itself may be too small to show it all.
-    public string Tooltip => $"{Title}, {DisplayNames.TimeRange(Day, Starts, Ends)}" +
+    // The day in the page's language: shown on a page, never stored or sent (Greek step 3).
+    public string Tooltip => $"{Title}, {DisplayNames.TimeRange(Day, Starts, Ends, System.Globalization.CultureInfo.CurrentCulture)}" +
         (Line2 != null ? $", {Line2}" : "") + (Line3 != null ? $", {Line3}" : "") +
         (Alert != null ? $". {Alert}" : "") + (Note != null ? $". {Note}" : "");
 }

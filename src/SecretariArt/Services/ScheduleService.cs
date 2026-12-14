@@ -21,7 +21,18 @@ public record OrganizationSchedule(
     OrganizationRules Rules, IReadOnlyList<SessionView> Sessions, IReadOnlyList<GroupProgress> Groups, IReadOnlyList<Classroom> Rooms);
 
 // One class in someone's own calendar, across all their organisations.
-public record PersonalSession(ClassSession Session, Organization Organization, bool Teaching, string? Clash);
+public record PersonalSession(ClassSession Session, Organization Organization, bool Teaching, PersonalClash? Clash);
+
+// The other class one of someone's own classes clashes with, which may be at another school: its course's name, its
+// school's name and its times, nothing more (the person sees only their own classes). Worded when shown, in the
+// reader's language: "Clashes with Ballet at Patras Dance Studio (18:00–19:30)." / "Συγκρούεται με …".
+public record PersonalClash(string Course, string School, TimeOnly Starts, TimeOnly Ends)
+{
+    public string Words(System.Globalization.CultureInfo? culture = null) =>
+        Resources.ResourceText.Format<Resources.ScheduleText>("Clash.With", culture ?? Languages.EnglishCulture, Course, School,
+            Starts.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture),
+            Ends.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture));
+}
 
 public interface IScheduleService
 {
@@ -246,8 +257,9 @@ public class ScheduleService(
                 var other = all.FirstOrDefault(o => !ReferenceEquals(o.Session, entry.Session) &&
                     o.Session.Overlaps(entry.Session.Day, entry.Session.Starts, entry.Session.Ends) &&
                     ScheduleChecker.TermsOverlap(rules.GetValueOrDefault(entry.Session.OrganizationId), rules.GetValueOrDefault(o.Session.OrganizationId)));
-                string? clash = other.Session == null ? null
-                    : FormattableString.Invariant($"Clashes with {other.Session.Group!.Course!.Name} at {organizations[other.Session.OrganizationId].Name} ({other.Session.Starts:HH:mm}–{other.Session.Ends:HH:mm}).");
+                PersonalClash? clash = other.Session == null ? null
+                    : new PersonalClash(other.Session.Group!.Course!.Name, organizations[other.Session.OrganizationId].Name,
+                        other.Session.Starts, other.Session.Ends);
                 return new PersonalSession(entry.Session, organizations[entry.Session.OrganizationId], entry.Teaching, clash);
             })
             .OrderBy(p => p.Session.Day.WeekIndex()).ThenBy(p => p.Session.Starts)

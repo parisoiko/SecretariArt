@@ -207,4 +207,259 @@
   <data name="Role.Admin" xml:space="preserve">
     <value>Admin</value>
   </data>
+  <data name="Home.Welcome.Plain" xml:space="preserve">
+    <value>Welcome</value>
+  </data>
+  <data name="Home.Welcome.Name" xml:space="preserve">
+    <value>Welcome, {0}</value>
+  </data>
+  <data name="Home.Hello.Plain" xml:space="preserve">
+    <value>Hello</value>
+  </data>
+  <data name="Home.Hello.Name" xml:space="preserve">
+    <value>Hello, {0}</value>
+  </data>
+  <data name="Home.Newcomer.Intro" xml:space="preserve">
+    <value>You're not part of any organisation yet. Join your school or studio, or register your own to start running it here.</value>
+  </data>
+  <data name="Home.Newcomer.Join" xml:space="preserve">
+    <value>Join with an invite code</value>
+  </data>
+  <data name="Home.Newcomer.JoinText" xml:space="preserve">
+    <value>For students and teachers. Your school gives you the code.</value>
+  </data>
+  <data name="Home.Newcomer.Code" xml:space="preserve">
+    <value>Invite code</value>
+  </data>
+  <data name="Home.Newcomer.CodeExample" xml:space="preserve">
+    <value>e.g. K7Q2MX9P</value>
+  </data>
+  <data name="Home.Newcomer.JoinButton" xml:space="preserve">
+    <value>Join</value>
+  </data>
+  <data name="Home.Newcomer.Register" xml:space="preserve">
+    <value>Register your organisation</value>
+  </data>
+  <data name="Home.Newcomer.RegisterText" xml:space="preserve">
+    <value>Run a school, studio or art space? Once we approve it, you become its admin.</value>
+  </data>
+  <data name="Home.Newcomer.Step1" xml:space="preserve">
+    <value>Tell us about it</value>
+  </data>
+  <data name="Home.Newcomer.Step2" xml:space="preserve">
+    <value>We review the request</value>
+  </data>
+  <data name="Home.Newcomer.Step3" xml:space="preserve">
+    <value>Invite your teachers and students</value>
+  </data>
+  <data name="Home.Newcomer.Start" xml:space="preserve">
+    <value>Start a request</value>
+  </data>
+  <data name="Home.Newcomer.Foot" xml:space="preserve">
+    <value>Requests you send will show on this page until they're answered.</value>
+  </data>
+  <data name="Home.Platform.Requests" xml:space="preserve">
+    <value>Organisation requests</value>
+  </data>
+  <data name="Home.Platform.Waiting.One" xml:space="preserve">
+    <value>{0} waiting</value>
+  </data>
+  <data name="Home.Platform.Waiting.Other" xml:space="preserve">
+    <value>{0} waiting</value>
+  </data>
+  <data name="Home.Platform.NothingWaiting" xml:space="preserve">
+    <value>Nothing waiting</value>
+  </data>
+  <data name="Home.Platform.All" xml:space="preserve">
+    <value>All organisations</value>
+  </data>
+  <data name="Home.Platform.AllText" xml:space="preserve">
+    <value>Every organisation, with past decisions</value>
+  </data>
+  <data name="Home.Attention" xml:space="preserve">
+    <value>Needs your attention</value>
+  </data>
+  <data name="Home.WantsToJoin.Student" xml:space="preserve">
+    <value>wants to join as a student</value>
+  </data>
+  <data name="Home.WantsToJoin.Teacher" xml:space="preserve">
+    <value>wants to join as a teacher</value>
+  </data>
+  <data name="Home.WantsToJoin.Admin" xml:space="preserve">
+    <value>wants to join as an admin</value>
+  </data>
+  <data name="Home.Asked" xml:space="preserve">
+    <value>asked {0}</value>
+  </data>
+  <data name="Home.RemovedBefore" xml:space="preserve">
+    <value>removed before</value>
+  </data>
+  <data name="Home.TurnedDownBefore" xml:space="preserve">
+    <value>turned down before</value>
+  </data>
+  <data name="Home.Review" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="Home.ReviewLabel" xml:space="preserve">
+    <value>Review {0}'s request</value>
+  </data>
+  <data name="Home.Approve" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="Home.ApproveLabel" xml:space="preserve">
+    <value>Approve {0}</value>
+  </data>
+  <data name="Home.YourOrganizations" xml:space="preserve">
+    <value>Your organisations</value>
+  </data>
+  <data name="Home.Link.Teaching" xml:space="preserve">
+    <value>Teaching</value>
+  </data>
+  <data name="Home.Link.MyClasses" xml:space="preserve">
+    <value>My classes</value>
+  </data>
+  <data name="Home.Link.Availability" xml:space="preserve">
+    <value>Availability</value>
+  </data>
+  <data name="Home.JoinRequestsToReview.One" xml:space="preserve">
+    <value>{0} join request to review</value>
+  </data>
+  <data name="Home.JoinRequestsToReview.Other" xml:space="preserve">
+    <value>{0} join requests to review</value>
+  </data>
+  <data name="Home.Another.Title" xml:space="preserve">
+    <value>Part of another school?</value>
+  </data>
+  <data name="Home.Another.Text" xml:space="preserve">
+    <value>The same account works everywhere. Teach at one place, study at another.</value>
+  </data>
+  <data name="Home.JoinWithCode" xml:space="preserve">
+    <value>Join with a code</value>
+  </data>
+  <data name="Home.RegisterOne" xml:space="preserve">
+    <value>Register one</value>
+  </data>
+  <data name="Home.JoinOrRegister" xml:space="preserve">
+    <value>Join or register</value>
+  </data>
+  <data name="Home.Joining.Title" xml:space="preserve">
+    <value>Joining a school?</value>
+  </data>
+  <data name="Home.Joining.Text" xml:space="preserve">
+    <value>Your school gives you an invite code. Run one yourself? Register it here.</value>
+  </data>
+  <data name="Home.Aside" xml:space="preserve">
+    <value>Requests and what's coming up</value>
+  </data>
+  <data name="Home.ComingUp" xml:space="preserve">
+    <value>Coming up</value>
+  </data>
+  <data name="Home.ComingUp.Nothing" xml:space="preserve">
+    <value>Nothing today. Your classes and payment deadlines show here.</value>
+  </data>
+  <data name="Home.ComingUp.Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Home.ComingUp.Teaching" xml:space="preserve">
+    <value>teaching</value>
+  </data>
+  <data name="Home.ComingUp.YourWeek" xml:space="preserve">
+    <value>Your week</value>
+  </data>
+  <data name="Home.ComingUp.OverdueSince" xml:space="preserve">
+    <value>Overdue since {0}</value>
+  </data>
+  <data name="Home.ComingUp.Due" xml:space="preserve">
+    <value>Due {0}</value>
+  </data>
+  <data name="Home.ComingUp.AllPayments" xml:space="preserve">
+    <value>All payments</value>
+  </data>
+  <data name="Requests.Title" xml:space="preserve">
+    <value>Your requests</value>
+  </data>
+  <data name="Requests.Intro" xml:space="preserve">
+    <value>Organisations you asked to join or register.</value>
+  </data>
+  <data name="Requests.JoinAs.Student" xml:space="preserve">
+    <value>Join as a student</value>
+  </data>
+  <data name="Requests.JoinAs.Teacher" xml:space="preserve">
+    <value>Join as a teacher</value>
+  </data>
+  <data name="Requests.JoinAs.Admin" xml:space="preserve">
+    <value>Join as an admin</value>
+  </data>
+  <data name="Requests.Sent" xml:space="preserve">
+    <value>sent {0}</value>
+  </data>
+  <data name="Requests.NewOrganization" xml:space="preserve">
+    <value>New organisation</value>
+  </data>
+  <data name="Requests.WaitingApproval" xml:space="preserve">
+    <value>Waiting for approval</value>
+  </data>
+  <data name="Requests.UnderReview" xml:space="preserve">
+    <value>Under review</value>
+  </data>
+  <data name="Requests.NotApproved" xml:space="preserve">
+    <value>Not approved</value>
+  </data>
+  <data name="Requests.SeeWhy" xml:space="preserve">
+    <value>See why</value>
+  </data>
+  <data name="Requests.Reason" xml:space="preserve">
+    <value>Reason: “{0}”</value>
+  </data>
+  <data name="Floor.Standard" xml:space="preserve">
+    <value>Standard</value>
+  </data>
+  <data name="Floor.SprungDanceFloor" xml:space="preserve">
+    <value>Sprung dance floor</value>
+  </data>
+  <data name="Floor.Stage" xml:space="preserve">
+    <value>Stage</value>
+  </data>
+  <data name="Floor.Carpet" xml:space="preserve">
+    <value>Carpet</value>
+  </data>
+  <data name="Floor.Concrete" xml:space="preserve">
+    <value>Concrete</value>
+  </data>
+  <data name="Feature.Piano" xml:space="preserve">
+    <value>Piano</value>
+  </data>
+  <data name="Feature.Mirrors" xml:space="preserve">
+    <value>Mirrors</value>
+  </data>
+  <data name="Feature.Barres" xml:space="preserve">
+    <value>Barres</value>
+  </data>
+  <data name="Feature.SoundSystem" xml:space="preserve">
+    <value>Sound system</value>
+  </data>
+  <data name="Feature.Projector" xml:space="preserve">
+    <value>Projector</value>
+  </data>
+  <data name="Feature.Blackout" xml:space="preserve">
+    <value>Blackout</value>
+  </data>
+  <data name="Feature.StageLighting" xml:space="preserve">
+    <value>Stage lighting</value>
+  </data>
+  <data name="Feature.Easels" xml:space="preserve">
+    <value>Easels</value>
+  </data>
+  <data name="Feature.Sink" xml:space="preserve">
+    <value>Sink</value>
+  </data>
+  <data name="Feature.Soundproofing" xml:space="preserve">
+    <value>Soundproofing</value>
+  </data>
+  <data name="Days.None" xml:space="preserve">
+    <value>No days</value>
+  </data>
+  <data name="Group.Title" xml:space="preserve">
+    <value>{0} (group {1})</value>
+  </data>
 </root>

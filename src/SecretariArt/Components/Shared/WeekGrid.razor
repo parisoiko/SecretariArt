@@ -1,4 +1,6 @@
+@using System.Globalization
 @using SecretariArt.ViewModels
+@inject IStringLocalizer<ScheduleText> T
 @*
     A week calendar. Wide screens get a time grid (one column per day, blocks placed by time); phones get the same
     classes as a list per day. Clashes say so in words as well as in red. Replaces Views/Shared/_WeekGrid.cshtml and
@@ -16,7 +18,7 @@ else
             <div></div>
             @foreach (var day in Grid.Days)
             {
-                <div class="week-day-name">@day</div>
+                <div class="week-day-name">@day.Name(CultureInfo.CurrentCulture)</div>
             }
         </div>
         <div class="week-body" style="height: @((totalMinutes * PxPerMinute + 8).ToString("0"))px">
@@ -54,7 +56,7 @@ else
     <div class="week-agenda" aria-label="@Grid.Label">
         @foreach (var day in Grid.Days.Where(d => Grid.Blocks.Any(b => b.Day == d)))
         {
-            <h3 class="agenda-day">@day</h3>
+            <h3 class="agenda-day">@day.Name(CultureInfo.CurrentCulture)</h3>
             <ul class="agenda-list">
                 @foreach (var block in Grid.Blocks.Where(b => b.Day == day).OrderBy(b => b.Starts))
                 {
@@ -106,16 +108,17 @@ else
     // What _WeekBlockBody.cshtml was: a piece of markup written in C#, a RenderFragment<WeekBlock>, used for both the
     // link and the plain block. Under 90 minutes there's room for one detail line: the calendar's choice (Compact), or
     // the first line (QA, G6).
-    private static readonly RenderFragment<WeekBlock> BlockBody = block => @<text>
+    // Not static: it reads the page's words (T) for what a screen reader hears before a flagged class.
+    private RenderFragment<WeekBlock> BlockBody => block => @<text>
         <span class="wb-time">@block.Starts.ToString("HH:mm")–@block.Ends.ToString("HH:mm")</span>
         <span class="wb-title">
             @if (block.Alert != null)
             {
-                <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i><span class="visually-hidden">Clash: </span>
+                <i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i><span class="visually-hidden">@T["Grid.Clash"] </span>
             }
             else if (block.Note != null)
             {
-                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><span class="visually-hidden">Check: </span>
+                <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i><span class="visually-hidden">@T["Grid.Check"] </span>
             }
             @block.Title
         </span>

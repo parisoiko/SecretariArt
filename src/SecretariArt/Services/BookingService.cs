@@ -1,6 +1,10 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
+using SecretariArt.Client.Text;
 
 namespace SecretariArt.Services;
 
@@ -37,7 +41,9 @@ public interface IBookingService
     Task<IReadOnlyDictionary<int, PaymentSettings>> GetSettingsAsync(IEnumerable<int> organizationIds);
 }
 
-public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBookingService
+// Its answers to the student or teacher who pressed a button are worded in their page's language (T, and dates and
+// money in the request's culture, Greek step 3); the notices it sends others stay English until Greek step 6.
+public class BookingService(SecretariArtDbContext db, TimeProvider clock, IStringLocalizer<ScheduleText> T) : IBookingService
 {
     private const int DaysBack = 7;
     private const int DaysAhead = 14;
@@ -68,36 +74,36 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
             .FirstOrDefaultAsync(s => s.Id == sessionId && s.Group!.Enrolments.Any(e => e.StudentId == studentId));
         if (session == null || !await db.Memberships.HasApprovedAsync(studentId, session.OrganizationId, MembershipRole.Student))
         {
-            return ServiceResult.Fail("That class isn't one you can check in to. You can check in to the classes of per-class courses you're enrolled in.");
+            return ServiceResult.Fail(T["Book.NotYours"]);
         }
 
         DateTime now = clock.SchoolNow();
         DateOnly today = DateOnly.FromDateTime(now);
         Course course = session.Group!.Course!;
-        string name = ClassName(session, date);
+        string name = Named(session, date);
         if (date.DayOfWeek != session.Day || date < today || date > today.AddDays(PaymentDefaults.BookingDaysAhead - 1))
         {
-            return ServiceResult.Fail($"You can check in to classes in the next {PaymentDefaults.BookingDaysAhead / 7} weeks: choose one from the list.");
+            return ServiceResult.Fail(T["Book.NotInWeeks", PaymentDefaults.BookingDaysAhead / 7]);
         }
         if (date.ToDateTime(session.Starts) <= now)
         {
-            return ServiceResult.Fail($"{name} has already started, so check-in is closed.");
+            return ServiceResult.Fail(T["Book.Started", name]);
         }
         OrganizationRules? rules = await db.OrganizationRules.AsNoTracking().FirstOrDefaultAsync(r => r.OrganizationId == session.OrganizationId);
         if (!rules.InTerm(date))
         {
-            return ServiceResult.Fail($"{DisplayNames.LongDate(date)} is outside the term, so there's no class that day.");
+            return ServiceResult.Fail(T["Book.OutsideTerm", DisplayNames.LongDate(date, Culture)]);
         }
 
         Booking? booking = await db.Bookings.FirstOrDefaultAsync(b => b.SessionId == sessionId && b.Date == date && b.StudentId == studentId);
         if (booking is { CancelledAt: null })
         {
-            return ServiceResult.Fail($"You're already checked in to {name}.");
+            return ServiceResult.Fail(T["Book.Already", name]);
         }
         int taken = await db.Bookings.CountAsync(b => b.SessionId == sessionId && b.Date == date && b.CancelledAt == null);
         if (taken >= Places(session))
         {
-            return ServiceResult.Fail($"{name} is full ({DisplayNames.Plural(Places(session), "place")}). Try another class.");
+            return ServiceResult.Fail(T["Book.Full", name, T.Plural("Places", Places(session))]);
         }
 
         if (booking == null)
@@ -122,13 +128,12 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
         // Inside the cancellation window already: say so, rather than give a deadline that has passed (QA, P10).
         if (settings.BillNoShows && now > deadline)
         {
-            string price = DisplayNames.Money(YourPrice(course, studentId, await DiscountsAsync(studentId)));
-            return ServiceResult.Ok($"You're checked in to {name}. It's less than {DisplayNames.Plural(settings.CancelHours, "hour")} " +
-                                    $"before the class, so if you cancel now you'll still be billed ({price}).");
+            string price = DisplayNames.Money(YourPrice(course, studentId, await DiscountsAsync(studentId)), Culture);
+            return ServiceResult.Ok(T["Book.Done.Late", name, T.Plural("Hours", settings.CancelHours), price]);
         }
         return ServiceResult.Ok(settings.BillNoShows
-            ? FormattableString.Invariant($"You're checked in to {name}. If you can't come, cancel by {DisplayNames.ShortDate(DateOnly.FromDateTime(deadline))} {deadline:HH:mm}, or you'll be billed for it.")
-            : $"You're checked in to {name}. If you can't come, please cancel, so someone else can have your place.");
+            ? T["Book.Done.CancelBy", name, $"{DisplayNames.ShortDate(DateOnly.FromDateTime(deadline), Culture)} {deadline.ToString("HH:mm", CultureInfo.InvariantCulture)}"]
+            : T["Book.Done", name]);
     }
 
     public async Task<ServiceResult> CancelAsync(string studentId, int bookingId)
@@ -137,16 +142,16 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
             .FirstOrDefaultAsync(b => b.Id == bookingId && b.StudentId == studentId && b.CancelledAt == null);
         if (booking?.Session == null)
         {
-            return ServiceResult.Fail("That check-in doesn't exist or was already cancelled.");
+            return ServiceResult.Fail(T["Book.NoCheckIn"]);
         }
 
         ClassSession session = booking.Session!;
         DateTime now = clock.SchoolNow();
         DateTime starts = booking.Date.ToDateTime(session.Starts);
-        string name = ClassName(session, booking.Date);
+        string name = Named(session, booking.Date);
         if (starts <= now)
         {
-            return ServiceResult.Fail($"{name} has already started, so the check-in can't be cancelled. If you couldn't come, tell the office.");
+            return ServiceResult.Fail(T["Book.Cancel.Started", name]);
         }
 
         PaymentSettings settings = await db.PaymentSettings.ForOrganizationAsync(booking.OrganizationId);
@@ -156,11 +161,10 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
 
         if (!booking.CancelledLate || !settings.BillNoShows)
         {
-            return ServiceResult.Ok($"Check-in to {name} cancelled.");
+            return ServiceResult.Ok(T["Book.Cancelled", name]);
         }
-        string price = DisplayNames.Money(YourPrice(session.Group!.Course!, studentId, await DiscountsAsync(studentId)));
-        return ServiceResult.Ok($"Check-in to {name} cancelled. It was less than {DisplayNames.Plural(settings.CancelHours, "hour")} " +
-                                $"before the class, so it will still be billed ({price}).");
+        string price = DisplayNames.Money(YourPrice(session.Group!.Course!, studentId, await DiscountsAsync(studentId)), Culture);
+        return ServiceResult.Ok(T["Book.Cancelled.Late", name, T.Plural("Hours", settings.CancelHours), price]);
     }
 
     public async Task<List<ClassDate>> GetForTeacherAsync(string teacherId)
@@ -210,21 +214,21 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
                                       (teacherId == null || b.Session!.Group!.TeacherId == teacherId));
         if (booking == null)
         {
-            return ServiceResult.Fail("That check-in doesn't exist or was cancelled.");
+            return ServiceResult.Fail(T["Roster.NoCheckIn"]);
         }
         if (booking.Date.ToDateTime(booking.Session!.Starts) > clock.SchoolNow())
         {
-            return ServiceResult.Fail("The class hasn't started yet: mark who didn't come once it has.");
+            return ServiceResult.Fail(T["Roster.NotStarted"]);
         }
         // Once the month is billed, the charge is what counts: changing the check-in would no longer change it.
         if (booking.ChargeId != null)
         {
-            return ServiceResult.Fail($"{DisplayNames.MonthName(booking.Date.FirstOfMonth())} is already billed. Ask an admin to adjust {booking.Student!.FullName}'s charge on the Payments tab.");
+            return ServiceResult.Fail(T["Roster.Billed", DisplayNames.MonthName(booking.Date.FirstOfMonth(), Culture), booking.Student!.FullName]);
         }
 
         booking.NoShow = noShow;
         await db.SaveChangesAsync();
-        return ServiceResult.Ok(noShow ? $"{booking.Student!.FullName} marked as not there." : $"{booking.Student!.FullName} marked as there.");
+        return ServiceResult.Ok(noShow ? T["Roster.MarkedAway", booking.Student!.FullName] : T["Roster.MarkedThere", booking.Student!.FullName]);
     }
 
     public async Task<IReadOnlyDictionary<int, PaymentSettings>> GetSettingsAsync(IEnumerable<int> organizationIds)
@@ -360,6 +364,14 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock) : IBoo
     private static int Places(ClassSession session) => Math.Min(session.Group!.Capacity, session.Classroom!.Capacity);
 
     // "Contemporary on Tuesday 2 December at 18:00".
+    // The request's culture: these answers go to the person who pressed the button, on their page.
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+    // "Contemporary on Tuesday 8 December at 18:00" / "Contemporary, Τρίτη 8 Δεκεμβρίου στις 18:00", for the answers above.
+    private string Named(ClassSession session, DateOnly date) =>
+        T["Book.ClassName", session.Group!.Course!.Name, DisplayNames.LongDate(date, Culture), session.Starts.ToString("HH:mm", CultureInfo.InvariantCulture)];
+
+    // English, for the notices sent to others (Greek step 6 words them per person).
     private static string ClassName(ClassSession session, DateOnly date) =>
         FormattableString.Invariant($"{session.Group!.Course!.Name} on {DisplayNames.LongDate(date)} at {session.Starts:HH:mm}");
 }

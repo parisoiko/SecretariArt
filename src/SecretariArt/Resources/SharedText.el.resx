@@ -207,4 +207,259 @@
   <data name="Role.Admin" xml:space="preserve">
     <value>Διαχειριστής</value>
   </data>
+  <data name="Home.Welcome.Plain" xml:space="preserve">
+    <value>Καλώς ήρθατε</value>
+  </data>
+  <data name="Home.Welcome.Name" xml:space="preserve">
+    <value>Καλώς ήρθατε, {0}</value>
+  </data>
+  <data name="Home.Hello.Plain" xml:space="preserve">
+    <value>Γεια σας</value>
+  </data>
+  <data name="Home.Hello.Name" xml:space="preserve">
+    <value>Γεια σας, {0}</value>
+  </data>
+  <data name="Home.Newcomer.Intro" xml:space="preserve">
+    <value>Δεν είστε ακόμη μέλος κανενός οργανισμού. Ενταχθείτε στη σχολή ή στο στούντιό σας, ή καταχωρίστε τον δικό σας οργανισμό για να τον διαχειρίζεστε από εδώ.</value>
+  </data>
+  <data name="Home.Newcomer.Join" xml:space="preserve">
+    <value>Ένταξη με κωδικό πρόσκλησης</value>
+  </data>
+  <data name="Home.Newcomer.JoinText" xml:space="preserve">
+    <value>Για σπουδαστές και εκπαιδευτικούς. Τον κωδικό σάς τον δίνει η σχολή σας.</value>
+  </data>
+  <data name="Home.Newcomer.Code" xml:space="preserve">
+    <value>Κωδικός πρόσκλησης</value>
+  </data>
+  <data name="Home.Newcomer.CodeExample" xml:space="preserve">
+    <value>π.χ. K7Q2MX9P</value>
+  </data>
+  <data name="Home.Newcomer.JoinButton" xml:space="preserve">
+    <value>Ένταξη</value>
+  </data>
+  <data name="Home.Newcomer.Register" xml:space="preserve">
+    <value>Καταχώριση του οργανισμού σας</value>
+  </data>
+  <data name="Home.Newcomer.RegisterText" xml:space="preserve">
+    <value>Διευθύνετε σχολή, στούντιο ή χώρο τέχνης; Μόλις εγκριθεί, θα έχετε δικαιώματα διαχείρισης σε αυτόν.</value>
+  </data>
+  <data name="Home.Newcomer.Step1" xml:space="preserve">
+    <value>Μας λέτε λίγα λόγια γι' αυτόν</value>
+  </data>
+  <data name="Home.Newcomer.Step2" xml:space="preserve">
+    <value>Εξετάζουμε το αίτημα</value>
+  </data>
+  <data name="Home.Newcomer.Step3" xml:space="preserve">
+    <value>Προσκαλείτε τους εκπαιδευτικούς και τους σπουδαστές σας</value>
+  </data>
+  <data name="Home.Newcomer.Start" xml:space="preserve">
+    <value>Νέο αίτημα</value>
+  </data>
+  <data name="Home.Newcomer.Foot" xml:space="preserve">
+    <value>Τα αιτήματα που στέλνετε εμφανίζονται σε αυτή τη σελίδα μέχρι να απαντηθούν.</value>
+  </data>
+  <data name="Home.Platform.Requests" xml:space="preserve">
+    <value>Αιτήματα οργανισμών</value>
+  </data>
+  <data name="Home.Platform.Waiting.One" xml:space="preserve">
+    <value>{0} σε αναμονή</value>
+  </data>
+  <data name="Home.Platform.Waiting.Other" xml:space="preserve">
+    <value>{0} σε αναμονή</value>
+  </data>
+  <data name="Home.Platform.NothingWaiting" xml:space="preserve">
+    <value>Τίποτα σε αναμονή</value>
+  </data>
+  <data name="Home.Platform.All" xml:space="preserve">
+    <value>Όλοι οι οργανισμοί</value>
+  </data>
+  <data name="Home.Platform.AllText" xml:space="preserve">
+    <value>Όλοι οι οργανισμοί, με τις αποφάσεις που έχουν ληφθεί</value>
+  </data>
+  <data name="Home.Attention" xml:space="preserve">
+    <value>Χρειάζεται την προσοχή σας</value>
+  </data>
+  <data name="Home.WantsToJoin.Student" xml:space="preserve">
+    <value>ζητά ένταξη ως «Σπουδαστής»</value>
+  </data>
+  <data name="Home.WantsToJoin.Teacher" xml:space="preserve">
+    <value>ζητά ένταξη ως «Εκπαιδευτικός»</value>
+  </data>
+  <data name="Home.WantsToJoin.Admin" xml:space="preserve">
+    <value>ζητά ένταξη ως «Διαχειριστής»</value>
+  </data>
+  <data name="Home.Asked" xml:space="preserve">
+    <value>αίτημα στις {0}</value>
+  </data>
+  <data name="Home.RemovedBefore" xml:space="preserve">
+    <value>είχε αφαιρεθεί στο παρελθόν</value>
+  </data>
+  <data name="Home.TurnedDownBefore" xml:space="preserve">
+    <value>είχε απορριφθεί στο παρελθόν</value>
+  </data>
+  <data name="Home.Review" xml:space="preserve">
+    <value>Εξέταση</value>
+  </data>
+  <data name="Home.ReviewLabel" xml:space="preserve">
+    <value>Εξέταση του αιτήματος: {0}</value>
+  </data>
+  <data name="Home.Approve" xml:space="preserve">
+    <value>Έγκριση</value>
+  </data>
+  <data name="Home.ApproveLabel" xml:space="preserve">
+    <value>Έγκριση: {0}</value>
+  </data>
+  <data name="Home.YourOrganizations" xml:space="preserve">
+    <value>Οι οργανισμοί σας</value>
+  </data>
+  <data name="Home.Link.Teaching" xml:space="preserve">
+    <value>Διδασκαλία</value>
+  </data>
+  <data name="Home.Link.MyClasses" xml:space="preserve">
+    <value>Το πρόγραμμά μου</value>
+  </data>
+  <data name="Home.Link.Availability" xml:space="preserve">
+    <value>Διαθεσιμότητα</value>
+  </data>
+  <data name="Home.JoinRequestsToReview.One" xml:space="preserve">
+    <value>{0} αίτημα ένταξης για εξέταση</value>
+  </data>
+  <data name="Home.JoinRequestsToReview.Other" xml:space="preserve">
+    <value>{0} αιτήματα ένταξης για εξέταση</value>
+  </data>
+  <data name="Home.Another.Title" xml:space="preserve">
+    <value>Είστε μέλος και σε άλλη σχολή;</value>
+  </data>
+  <data name="Home.Another.Text" xml:space="preserve">
+    <value>Ο ίδιος λογαριασμός ισχύει παντού: μπορείτε να διδάσκετε σε μία σχολή και να σπουδάζετε σε άλλη.</value>
+  </data>
+  <data name="Home.JoinWithCode" xml:space="preserve">
+    <value>Ένταξη με κωδικό</value>
+  </data>
+  <data name="Home.RegisterOne" xml:space="preserve">
+    <value>Καταχώριση οργανισμού</value>
+  </data>
+  <data name="Home.JoinOrRegister" xml:space="preserve">
+    <value>Ένταξη ή καταχώριση</value>
+  </data>
+  <data name="Home.Joining.Title" xml:space="preserve">
+    <value>Θέλετε να ενταχθείτε σε μια σχολή;</value>
+  </data>
+  <data name="Home.Joining.Text" xml:space="preserve">
+    <value>Η σχολή σάς δίνει έναν κωδικό πρόσκλησης. Διευθύνετε δική σας; Καταχωρίστε την εδώ.</value>
+  </data>
+  <data name="Home.Aside" xml:space="preserve">
+    <value>Αιτήματα και επόμενα</value>
+  </data>
+  <data name="Home.ComingUp" xml:space="preserve">
+    <value>Επόμενα</value>
+  </data>
+  <data name="Home.ComingUp.Nothing" xml:space="preserve">
+    <value>Τίποτα για σήμερα. Εδώ εμφανίζονται οι ώρες μαθημάτων σας και οι προθεσμίες πληρωμής.</value>
+  </data>
+  <data name="Home.ComingUp.Today" xml:space="preserve">
+    <value>Σήμερα</value>
+  </data>
+  <data name="Home.ComingUp.Teaching" xml:space="preserve">
+    <value>διδασκαλία</value>
+  </data>
+  <data name="Home.ComingUp.YourWeek" xml:space="preserve">
+    <value>Η εβδομάδα σας</value>
+  </data>
+  <data name="Home.ComingUp.OverdueSince" xml:space="preserve">
+    <value>Ληξιπρόθεσμη από {0}</value>
+  </data>
+  <data name="Home.ComingUp.Due" xml:space="preserve">
+    <value>Προθεσμία: {0}</value>
+  </data>
+  <data name="Home.ComingUp.AllPayments" xml:space="preserve">
+    <value>Όλες οι πληρωμές</value>
+  </data>
+  <data name="Requests.Title" xml:space="preserve">
+    <value>Τα αιτήματά σας</value>
+  </data>
+  <data name="Requests.Intro" xml:space="preserve">
+    <value>Οργανισμοί στους οποίους ζητήσατε ένταξη ή που ζητήσατε να καταχωριστούν.</value>
+  </data>
+  <data name="Requests.JoinAs.Student" xml:space="preserve">
+    <value>Ένταξη ως «Σπουδαστής»</value>
+  </data>
+  <data name="Requests.JoinAs.Teacher" xml:space="preserve">
+    <value>Ένταξη ως «Εκπαιδευτικός»</value>
+  </data>
+  <data name="Requests.JoinAs.Admin" xml:space="preserve">
+    <value>Ένταξη ως «Διαχειριστής»</value>
+  </data>
+  <data name="Requests.Sent" xml:space="preserve">
+    <value>στάλθηκε στις {0}</value>
+  </data>
+  <data name="Requests.NewOrganization" xml:space="preserve">
+    <value>Νέος οργανισμός</value>
+  </data>
+  <data name="Requests.WaitingApproval" xml:space="preserve">
+    <value>Σε αναμονή έγκρισης</value>
+  </data>
+  <data name="Requests.UnderReview" xml:space="preserve">
+    <value>Υπό εξέταση</value>
+  </data>
+  <data name="Requests.NotApproved" xml:space="preserve">
+    <value>Δεν εγκρίθηκε</value>
+  </data>
+  <data name="Requests.SeeWhy" xml:space="preserve">
+    <value>Δείτε γιατί</value>
+  </data>
+  <data name="Requests.Reason" xml:space="preserve">
+    <value>Αιτιολογία: «{0}»</value>
+  </data>
+  <data name="Floor.Standard" xml:space="preserve">
+    <value>Απλό δάπεδο</value>
+  </data>
+  <data name="Floor.SprungDanceFloor" xml:space="preserve">
+    <value>Ελαστικό δάπεδο χορού</value>
+  </data>
+  <data name="Floor.Stage" xml:space="preserve">
+    <value>Σκηνή</value>
+  </data>
+  <data name="Floor.Carpet" xml:space="preserve">
+    <value>Μοκέτα</value>
+  </data>
+  <data name="Floor.Concrete" xml:space="preserve">
+    <value>Τσιμεντένιο δάπεδο</value>
+  </data>
+  <data name="Feature.Piano" xml:space="preserve">
+    <value>Πιάνο</value>
+  </data>
+  <data name="Feature.Mirrors" xml:space="preserve">
+    <value>Καθρέφτες</value>
+  </data>
+  <data name="Feature.Barres" xml:space="preserve">
+    <value>Μπάρες</value>
+  </data>
+  <data name="Feature.SoundSystem" xml:space="preserve">
+    <value>Ηχοσύστημα</value>
+  </data>
+  <data name="Feature.Projector" xml:space="preserve">
+    <value>Προβολικό</value>
+  </data>
+  <data name="Feature.Blackout" xml:space="preserve">
+    <value>Συσκότιση</value>
+  </data>
+  <data name="Feature.StageLighting" xml:space="preserve">
+    <value>Φωτισμός σκηνής</value>
+  </data>
+  <data name="Feature.Easels" xml:space="preserve">
+    <value>Καβαλέτα</value>
+  </data>
+  <data name="Feature.Sink" xml:space="preserve">
+    <value>Νεροχύτης</value>
+  </data>
+  <data name="Feature.Soundproofing" xml:space="preserve">
+    <value>Ηχομόνωση</value>
+  </data>
+  <data name="Days.None" xml:space="preserve">
+    <value>Καμία ημέρα</value>
+  </data>
+  <data name="Group.Title" xml:space="preserve">
+    <value>{0} (τμήμα {1})</value>
+  </data>
 </root>

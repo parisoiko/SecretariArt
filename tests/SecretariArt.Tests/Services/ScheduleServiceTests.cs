@@ -44,7 +44,7 @@ public sealed class ScheduleServiceTests : IDisposable
         _courses = new CourseService(_db, _rules, memberships, notifications, _clock);
         _enrolments = new EnrolmentService(_db, memberships, _clock, notifications);
         _schedule = new ScheduleService(_db, _rules, notifications, _clock);
-        _availability = new AvailabilityService(_db, memberships, _rules);
+        _availability = new AvailabilityService(_db, memberships, _rules, TestText.Schedule);
 
         ApplicationUser owner = AddUser("owner");
         _org = AddOrganization("Athens", owner);
@@ -466,7 +466,7 @@ public sealed class ScheduleServiceTests : IDisposable
 
         Assert.Equal(2, week.Count);
         Assert.All(week, p => Assert.NotNull(p.Clash));
-        Assert.Equal("Clashes with Ballet at Patras (11:00–12:00).", week.Single(p => p.Organization.Name == "Athens").Clash);
+        Assert.Equal("Clashes with Ballet at Patras (11:00–12:00).", week.Single(p => p.Organization.Name == "Athens").Clash!.Words());
         PersonalSession taught = Assert.Single(await _schedule.GetPersonalAsync(_teacher.Id));
         Assert.True(taught.Teaching);
         Assert.Null(taught.Clash);

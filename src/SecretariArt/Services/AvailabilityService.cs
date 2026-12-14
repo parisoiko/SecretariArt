@@ -1,6 +1,9 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -16,9 +19,14 @@ public interface IAvailabilityService
     Task<ServiceResult> RemoveAsync(string teacherId, int availabilityId);
 }
 
-public class AvailabilityService(SecretariArtDbContext db, IMembershipService memberships, IRulesService rules) : IAvailabilityService
+// Its answers go to the teacher on their own page: worded in its language (Greek step 3).
+public class AvailabilityService(
+    SecretariArtDbContext db, IMembershipService memberships, IRulesService rules, IStringLocalizer<ScheduleText> T) : IAvailabilityService
 {
-    public const string NotATeacher = "You can post availability only where you're an approved teacher.";
+    // The key of the refusal to someone who isn't an approved teacher there (the endpoint says it too).
+    public const string NotATeacher = "Availability.NotATeacher";
+
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
 
     public async Task<List<TeachingPlace>> GetForTeacherAsync(string teacherId)
     {
@@ -42,11 +50,11 @@ public class AvailabilityService(SecretariArtDbContext db, IMembershipService me
     {
         if (!await memberships.HasActiveRoleAsync(teacherId, input.OrganizationId, MembershipRole.Teacher))
         {
-            return ServiceResult.Fail(NotATeacher);
+            return ServiceResult.Fail(T[NotATeacher]);
         }
         if (input.To <= input.From)
         {
-            return ServiceResult.Fail("The end time must be after the start time.", nameof(AvailabilityInput.To));
+            return ServiceResult.Fail(T["Availability.EndBeforeStart"], nameof(AvailabilityInput.To));
         }
 
         OrganizationRules organizationRules = await rules.GetAsync(input.OrganizationId);
@@ -64,13 +72,13 @@ public class AvailabilityService(SecretariArtDbContext db, IMembershipService me
         });
         await db.SaveChangesAsync();
 
-        string message = touching.Count > 0
-            ? $"Saved: {DisplayNames.TimeRange(input.Day, from, to)} (joined with what you'd already posted)."
-            : $"Saved: {DisplayNames.TimeRange(input.Day, from, to)}.";
+        string range = DisplayNames.TimeRange(input.Day, from, to, Culture);
+        string message = touching.Count > 0 ? T["Availability.Saved.Joined", range] : T["Availability.Saved", range];
         bool outside = !organizationRules.TeachingDays.HasFlag(input.Day.ToTeachingDay()) ||
                        from < organizationRules.DayStarts || to > organizationRules.DayEnds;
         return ServiceResult.Ok(outside
-            ? FormattableString.Invariant($"{message} Note: classes there are only {organizationRules.TeachingDays.Display()}, {organizationRules.DayStarts:HH:mm}–{organizationRules.DayEnds:HH:mm}.")
+            ? $"{message} {T["Availability.Outside", organizationRules.TeachingDays.Display(Culture),
+                organizationRules.DayStarts.ToString("HH:mm", CultureInfo.InvariantCulture), organizationRules.DayEnds.ToString("HH:mm", CultureInfo.InvariantCulture)]}"
             : message);
     }
 
@@ -79,11 +87,11 @@ public class AvailabilityService(SecretariArtDbContext db, IMembershipService me
         TeacherAvailability? slot = await db.TeacherAvailability.FirstOrDefaultAsync(a => a.Id == availabilityId && a.TeacherId == teacherId);
         if (slot == null)
         {
-            return ServiceResult.Fail("We couldn't find that time.");
+            return ServiceResult.Fail(T["Availability.SlotNotFound"]);
         }
 
         db.TeacherAvailability.Remove(slot);
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"Removed {DisplayNames.TimeRange(slot.Day, slot.From, slot.To)}. Classes already there stay; the admin sees them flagged.");
+        return ServiceResult.Ok(T["Availability.Removed", DisplayNames.TimeRange(slot.Day, slot.From, slot.To, Culture)]);
     }
 }

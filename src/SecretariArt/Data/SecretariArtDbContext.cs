@@ -178,6 +178,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             charge.Property(c => c.Kind).HasConversion<string>().HasMaxLength(20);
             charge.Property(c => c.Key).HasMaxLength(100);
             charge.Property(c => c.Description).HasMaxLength(200);
+            charge.Property(c => c.ItemName).HasMaxLength(200);
             charge.Property(c => c.DiscountNote).HasMaxLength(300);
             charge.Property(c => c.CancelReason).HasMaxLength(RejectionReasons.MaxLength);
             charge.Property(c => c.BaseAmount).HasPrecision(10, 2);

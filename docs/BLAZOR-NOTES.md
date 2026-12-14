@@ -2476,3 +2476,69 @@ uses exists in both languages, and that the Greek account emails have no English
 every field's message is Greek. Type `abc` as the password: "Ο κωδικός πρόσβασης πρέπει να έχει…". Then, still in
 Greek, use Forgot password for `giorgos@demo.secretariart.app` and open the newest `.html` in
 `src/SecretariArt/App_Data/mail`.
+
+## 27. After milestone 7: store the facts, word them when shown (Greek step 3)
+Step 3 translates the pages a student and a teacher use: Home, My schedule (the week grid, check-ins, Who's coming
+with its roster, availability), My payments and the bell's page. Most of it is section 25 again (`@T["Mine.Title"]`).
+The new idea is about what we keep in the database.
+
+**The concept: store the facts, not the sentence.** Until now billing wrote each fee's words into the database:
+`Description = "Acting I, December 2026"`. A stored sentence is in one language for ever, and Giorgos (Greek) and
+Eleni (English) read the *same* row. So the row now keeps only the facts: the kind of charge, the course's name as
+billed (the new `ItemName`), the month, the number of classes and the amount. The sentence is built each time the
+charge is shown, in the reader's language. The same row reads "Year 1 – Acting (πακέτο μαθημάτων), Δεκέμβριος 2026"
+on Giorgos' My payments and "Year 1 – Acting (bundle), December 2026" on Eleni's books.
+
+**Where it is in our code.**
+- `Models/ChargeText.cs:17`, one extension method:
+  ```csharp
+  public static string Describe(this Charge charge, CultureInfo? culture = null)
+  ```
+  A one-off charge (`Kind == Other`) returns its `Description` as the admin typed it: that's the school's own text,
+  the same in every language. Otherwise it fills a `.resx` pattern (`Charge.Monthly`, `Charge.Bundle`,
+  `Charge.PerClass` in `PaymentsText`) with the name, the month in that culture and, per class, the count and price.
+- A page passes its own culture: `@charge.Describe(Culture)` (`Components/Pages/MyPayments.razor:68`). Code wording
+  for someone else (a notice, an admin page not yet translated) passes nothing and gets English, never the thread's
+  (section 25's rule). So: **never read `charge.Description` to show a charge; always call `Describe()`.**
+- `Services/BillingService.cs` no longer builds the sentence at all: it stores `ItemName = enrolment.Course!.Name`.
+  Keeping the name *as billed* matters: renaming a course later mustn't rewrite last month's books.
+- The clash warning works the same way. It used to be a stored string; now `PersonalClash` (`Services/ScheduleService
+  .cs:29`) keeps four facts (course, school, start, end) and `Words(culture)` makes "Clashes with Ballet at Patras
+  Dance Studio (18:00–19:30)." or "Συγκρούεται με ώρα του μαθήματος Ballet στη σχολή Patras Dance Studio
+  (18:00–19:30).". Same facts, so the Greek reveals exactly what the English did, nothing more.
+- Enum labels follow suit: `floor.Display(culture)`, `group.Title(culture)`, `discount.Label(culture)` (formerly
+  properties, now methods, because a property can't take an argument).
+
+**The old rows: a migration that converts only what it can read back.** Charges billed before this step have the
+English sentence and no `ItemName`. `Data/Migrations/20261214161429_ChargeItemName.cs:45` rebuilds, in SQL, the exact
+English the old code would have written for each row (`English()`, line 21), and copies the course's name into
+`ItemName` only where the stored text matches it letter for letter (case-sensitive, even on SQL Server, whose default
+comparison ignores case). Then it empties `Description`. A course renamed since doesn't match, so that charge keeps
+its English: better old words than wrong ones. `Down` rebuilds the sentences, so the step can be undone.
+
+**Sorting: by the facts too.** A statement (My payments, and a student's page in the books) lists charges by
+state, then date, and used to break ties by `Description`. Sorting by the *worded* text would put fees in a different order for Giorgos and Eleni ("Δεκέμβριος"
+and "December" don't sort alike). So the tie-break is by stored values, compared the same way everywhere
+(`BillingService.cs:795`):
+```csharp
+.ThenBy(c => c.Month).ThenBy(c => c.ItemName ?? c.Description, StringComparer.Ordinal).ThenBy(c => c.Id)
+```
+`StringComparer.Ordinal` compares character codes, ignoring the culture; the final `Id` makes the order total, so two
+equal rows can't swap places between page loads.
+
+**Text we haven't translated yet says so.** Bell notices are stored sentences, English until step 6. On a Greek page
+`Notifications.razor:36` marks each one `lang="en"`, so a screen reader reads it with English pronunciation rather than
+Greek.
+
+**What it replaced.** Nothing Blazor-specific: MVC would have the same stored sentence and the same cure. In MVC the
+`Describe` call would sit in a view or a display template; here it's an extension method any component can call.
+
+**Tests.** `Integration/GreekStudentTeacherPagesTests.cs` reads 30 page states as Giorgos, Dimitra, Petros and Elena
+in Greek and fails on any English word not typed by a school or person (whole words only; only one-off charges' text
+is allowed through). It compares Dimitra's clash in both languages and one fee read by Giorgos and Eleni, and a last
+test proves the check still catches an English role badge. `Services/ChargeTextTests.cs` covers `Describe()` and the
+migration on SQLite, including a course renamed since (even only in case) left alone.
+
+**Try it:** run the app, sign in as Giorgos, press **Ελληνικά** and open Πληρωμές: the bundle fee reads in Greek.
+Sign in as Eleni (English) and open Giorgos in the books: the same fee in English. Then, as Dimitra in Greek, open
+Πρόγραμμα: her Tuesday 18:00 clash is in Greek.

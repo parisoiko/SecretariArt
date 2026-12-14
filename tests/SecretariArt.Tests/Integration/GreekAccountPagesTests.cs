@@ -121,9 +121,12 @@ public partial class GreekAccountPagesTests(SecretariArtFactory factory)
 
     // What a reader sees or hears: the text between tags, and the attributes read out or shown (aria-label, title,
     // placeholder, data-confirm, alt); not scripts, styles, comments (Blazor's markers) or hidden values.
-    internal static List<string> EnglishWords(string html)
+    // typed: more of what people typed, shown as typed in every language (step 3: the demo schools' courses, rooms, …).
+    // Text marked lang="en" is English on purpose (the bell's notices, stored in English until Greek step 6).
+    internal static List<string> EnglishWords(string html, IEnumerable<string>? typed = null)
     {
         html = Regex.Replace(html, "<!--.*?-->", " ", RegexOptions.Singleline);
+        html = Regex.Replace(html, @"<(\w+)\b[^>]*\slang=""en""[^>]*>.*?</\1>", " ", RegexOptions.Singleline);
         // Words split by markup but read as one: an address broken for wrapping (EmailText's <wbr />), the logo's
         // two-coloured "Secretari" + "Art".
         html = Regex.Replace(html, @"<wbr\s*/?>|</span><span class=""brand-art"">", "");
@@ -133,9 +136,10 @@ public partial class GreekAccountPagesTests(SecretariArtFactory factory)
         string text = WebUtility.HtmlDecode(Regex.Replace(html, "<[^>]+>", " ") + " " + string.Join(" ", attributes));
         // Addresses aren't words.
         text = Regex.Replace(text, @"\S+@\S+|https?://\S+", " ");
-        foreach (string allowed in Allowed.OrderByDescending(a => a.Length))
+        // Whole words only: "Admin" allowed inside a name mustn't hide an "Admin" badge, nor "Acting" a stray "Actings".
+        foreach (string allowed in Allowed.Concat(typed ?? []).OrderByDescending(a => a.Length))
         {
-            text = text.Replace(allowed, " ");
+            text = Regex.Replace(text, $@"(?<!\p{{L}}){Regex.Escape(allowed)}(?!\p{{L}})", " ");
         }
         // Two letters or more: "A–Z" and "a–z" in the password rules are the letters themselves.
         return Regex.Matches(text, @"(?<![\p{L}\p{N}])[A-Za-z]{2,}(?![\p{L}\p{N}])").Select(m => m.Value).Distinct().ToList();
@@ -147,6 +151,9 @@ public partial class GreekAccountPagesTests(SecretariArtFactory factory)
         Assert.Equal(["Sign", "in"], EnglishWords("<html><body><h1>Sign in</h1><!--Blazor:{\"x\":\"English\"}--></body></html>"));
         Assert.Equal(["Close"], EnglishWords("<button aria-label=\"Close\">×</button><input type=\"hidden\" value=\"Hidden\" />"));
         Assert.Empty(EnglishWords("<p>Γράψτε το email σας, π.χ. name@example.com (A–Z). Ελληνικά | English · SecretariArt</p>"));
+        // Step 3: text marked English on purpose (a stored notice), and what a school typed, aren't forgotten words.
+        Assert.Empty(EnglishWords("<li><span class=\"notification-text\" lang=\"en\">Your class moved.</span> 8 Δεκ</li>"));
+        Assert.Equal(["Monday"], EnglishWords("<p>Acting I · Studio 1 · Monday</p>", ["Acting I", "Studio 1"]));
     }
 
     // ---- Register answers the same in both languages ----

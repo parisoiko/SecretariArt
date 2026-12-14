@@ -41,7 +41,7 @@ public sealed class PaymentServiceTests : IDisposable
         var notifications = TestEmail.Notifications(_db, _clock);
         _billing = new BillingService(_db, notifications, _clock);
         _setup = new PaymentSetupService(_db, memberships, _billing, _clock);
-        _bookings = new BookingService(_db, _clock);
+        _bookings = new BookingService(_db, _clock, TestText.Schedule);
         _enrolments = new EnrolmentService(_db, memberships, _clock, notifications);
         var rules = new RulesService(_db, _clock);
         _schedule = new ScheduleService(_db, rules, notifications, _clock);
@@ -147,7 +147,7 @@ public sealed class PaymentServiceTests : IDisposable
 
         // 25% then 10% off €100: €75, then €67.50. Per-class courses aren't billed by the month.
         Charge fee = Assert.Single(Charges());
-        Assert.Equal("Acting, September 2026", fee.Description);
+        Assert.Equal("Acting, September 2026", fee.Describe());
         Assert.Equal(100m, fee.BaseAmount);
         Assert.Equal(67.50m, fee.Amount);
         Assert.Equal("Siblings 25%, Early enrolment 10%", fee.DiscountNote);
@@ -155,7 +155,21 @@ public sealed class PaymentServiceTests : IDisposable
 
         SetSchoolTime(10, 1, 9);
         await _billing.EnsureChargesAsync(_org);
-        Assert.Equal(["Acting, September 2026", "Acting, October 2026"], Charges().Select(c => c.Description));
+        Assert.Equal(["Acting, September 2026", "Acting, October 2026"], Charges().Select(c => c.Describe()));
+    }
+
+    // Greek step 3: an automatic fee stores no words of its own (Description is empty), yet the Books still find it by
+    // its course's name and its month, as worded.
+    [Fact]
+    public async Task TheBooksSearch_FindsAnAutomaticFee_ByItsCourseAndMonth()
+    {
+        await _billing.EnsureChargesAsync(_org);
+        Charge fee = Assert.Single(Charges());
+        Assert.Equal("", fee.Description);
+
+        Assert.Equal([fee.Id], (await _billing.GetBooksAsync(_org, BooksFilter.All, "Acting")).Charges.Select(c => c.Id));
+        Assert.Equal([fee.Id], (await _billing.GetBooksAsync(_org, BooksFilter.All, "september")).Charges.Select(c => c.Id));
+        Assert.Empty((await _billing.GetBooksAsync(_org, BooksFilter.All, "Ballet")).Charges);
     }
 
     [Fact]
@@ -185,7 +199,7 @@ public sealed class PaymentServiceTests : IDisposable
 
         Charge fee = Assert.Single(Charges(other));
         Assert.Equal(ChargeKind.Bundle, fee.Kind);
-        Assert.Equal("Year 1 (bundle), September 2026", fee.Description);
+        Assert.Equal("Year 1 (bundle), September 2026", fee.Describe());
         Assert.Equal(150m, fee.Amount);
     }
 
@@ -224,10 +238,10 @@ public sealed class PaymentServiceTests : IDisposable
         ServiceResult priced = await _setup.SavePricesAsync(_org, [], [new BundlePriceInput(bundle.Id, 150)]);
 
         Assert.Contains("payer Test already paid part of this month's course fees, so their bundle price starts next month.", priced.Message);
-        Assert.Equal(["Acting, September 2026"], Charges(payer).Select(c => c.Description));
+        Assert.Equal(["Acting, September 2026"], Charges(payer).Select(c => c.Describe()));
         SetSchoolTime(10, 1, 9);
         await _billing.EnsureChargesAsync(_org);
-        Assert.Equal(["Acting, September 2026", "Year 1 (bundle), October 2026"], Charges(payer).Select(c => c.Description));
+        Assert.Equal(["Acting, September 2026", "Year 1 (bundle), October 2026"], Charges(payer).Select(c => c.Describe()));
     }
 
     [Fact]
@@ -272,7 +286,7 @@ public sealed class PaymentServiceTests : IDisposable
         await _billing.EnsureChargesAsync(_org);
 
         Charge fee = Charges(partial).Single();
-        Assert.Equal(("Acting, September 2026", 100m), (fee.Description, fee.Amount));
+        Assert.Equal(("Acting, September 2026", 100m), (fee.Describe(), fee.Amount));
     }
 
     [Fact]
@@ -656,7 +670,7 @@ public sealed class PaymentServiceTests : IDisposable
         SetSchoolTime(10, 1, 9);
         await _billing.EnsureChargesAsync(_org);
         Charge classes = Charges().Single(c => c.Kind == ChargeKind.PerClass);
-        Assert.Equal("Life drawing, September 2026: 3 classes × €15.00", classes.Description);
+        Assert.Equal("Life drawing, September 2026: 3 classes × €15.00", classes.Describe());
         Assert.Equal(45m, classes.Amount);
         Assert.Equal(new DateOnly(2026, 10, 5), classes.DueOn);
 
@@ -680,11 +694,11 @@ public sealed class PaymentServiceTests : IDisposable
 
         SetSchoolTime(10, 1, 9);
         await _billing.EnsureChargesAsync(_org);
-        Assert.Equal("Life drawing, September 2026: 1 class × €15.00", Charges().Single(c => c.Kind == ChargeKind.PerClass).Description);
+        Assert.Equal("Life drawing, September 2026: 1 class × €15.00", Charges().Single(c => c.Kind == ChargeKind.PerClass).Describe());
         SetSchoolTime(11, 1, 9);
         await _billing.EnsureChargesAsync(_org);
         Assert.Equal(["Life drawing, September 2026: 1 class × €15.00", "Life drawing, October 2026: 1 class × €15.00"],
-            Charges().Where(c => c.Kind == ChargeKind.PerClass).Select(c => c.Description));
+            Charges().Where(c => c.Kind == ChargeKind.PerClass).Select(c => c.Describe()));
     }
 
     [Fact]
@@ -746,7 +760,7 @@ public sealed class PaymentServiceTests : IDisposable
         // The class that did happen is billed at the end of the month, though its weekly class is gone.
         SetSchoolTime(10, 1, 9);
         await _billing.EnsureChargesAsync(_org);
-        Assert.Equal("Life drawing, September 2026: 1 class × €15.00", Charges().Single(c => c.Kind == ChargeKind.PerClass).Description);
+        Assert.Equal("Life drawing, September 2026: 1 class × €15.00", Charges().Single(c => c.Kind == ChargeKind.PerClass).Describe());
     }
 
     [Fact]
