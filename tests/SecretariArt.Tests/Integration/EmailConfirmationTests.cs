@@ -83,8 +83,8 @@ public class EmailConfirmationTests(SecretariArtFactory factory)
         Assert.DoesNotContain("Stranger", message.Body + message.HtmlBody);
         Assert.DoesNotContain("confirm-email", message.Body);
         // The link sent to the first registration no longer works, even with its password.
-        Assert.Contains("This link doesn't work", await factory.CreateBrowser().GetStringAsync(strangersLink));
-        Assert.Contains("This link doesn't work", await (await factory.CreateBrowser().ConfirmAsync(strangersLink, OtherForm)).Content.ReadAsStringAsync());
+        Assert.Contains("This link doesn't work", WebUtility.HtmlDecode(await factory.CreateBrowser().GetStringAsync(strangersLink)));
+        Assert.Contains("This link doesn't work", WebUtility.HtmlDecode(await (await factory.CreateBrowser().ConfirmAsync(strangersLink, OtherForm)).Content.ReadAsStringAsync()));
 
         string reset = new Uri(Regex.Match(message.Body, @"http\S+/account/reset-password\S+").Value).PathAndQuery;
         HttpClient owner = factory.CreateBrowser();
@@ -207,18 +207,18 @@ public class EmailConfirmationTests(SecretariArtFactory factory)
 
         foreach (string bad in new[] { otherAccount, tampered, missing })
         {
-            Assert.Contains("This link doesn't work", await factory.CreateBrowser().GetStringAsync(bad));
+            Assert.Contains("This link doesn't work", WebUtility.HtmlDecode(await factory.CreateBrowser().GetStringAsync(bad)));
             // A post with the bad link's fields (as a crafted form would send) changes nothing either.
             HttpResponseMessage posted = await factory.CreateBrowser().ConfirmAsync(bad, OtherForm);
             Assert.Equal(HttpStatusCode.OK, posted.StatusCode);
-            Assert.Contains("This link doesn't work", await posted.Content.ReadAsStringAsync());
+            Assert.Contains("This link doesn't work", WebUtility.HtmlDecode(await posted.Content.ReadAsStringAsync()));
         }
         // A post to the good page carrying another account's id: refused too.
         HttpResponseMessage crafted = await factory.CreateBrowser().SubmitFormAsync(link, link, new()
         {
             ["_handler"] = "confirm-email", ["Input.UserId"] = secondId, ["Input.Code"] = code, ["Input.Password"] = DbInitializer.DemoPassword,
         });
-        Assert.Contains("This link doesn't work", await crafted.Content.ReadAsStringAsync());
+        Assert.Contains("This link doesn't work", WebUtility.HtmlDecode(await crafted.Content.ReadAsStringAsync()));
 
         Assert.False(factory.Query(db => db.Users.Single(u => u.Email == first).EmailConfirmed));
         Assert.False(factory.Query(db => db.Users.Single(u => u.Email == second).EmailConfirmed));
@@ -363,13 +363,13 @@ public sealed class EmailConfirmationExpiryTests : IDisposable
         ApplicationUser user = (await users.FindByEmailAsync(email))!;
         string resetToken = await users.GeneratePasswordResetTokenAsync(user);
         string resetAsConfirm = $"/account/confirm-email?userId={Uri.EscapeDataString(user.Id)}&code={PasswordResetService.EncodeCode(resetToken)}";
-        Assert.Contains("This link doesn't work", await _factory.CreateBrowser().GetStringAsync(resetAsConfirm));
+        Assert.Contains("This link doesn't work", WebUtility.HtmlDecode(await _factory.CreateBrowser().GetStringAsync(resetAsConfirm)));
 
         string confirmToken = PasswordResetService.DecodeCode(Regex.Match(link, "code=([^&]+)").Groups[1].Value);
         Assert.False((await users.ResetPasswordAsync(user, confirmToken, "Other!Pass2026")).Succeeded);
 
         Assert.True((await users.ResetPasswordAsync(user, resetToken, "Other!Pass2026")).Succeeded);
-        Assert.Contains("This link doesn't work", await _factory.CreateBrowser().GetStringAsync(link));
+        Assert.Contains("This link doesn't work", WebUtility.HtmlDecode(await _factory.CreateBrowser().GetStringAsync(link)));
     }
 
     [Fact]

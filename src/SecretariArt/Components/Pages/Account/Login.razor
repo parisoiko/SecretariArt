@@ -6,16 +6,17 @@
 @using Microsoft.AspNetCore.RateLimiting
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
+@inject IStringLocalizer<AccountText> T
 @inject SignInManager<ApplicationUser> SignIn
 @inject IRegistrationService Registration
 @inject NavigationManager Navigation
 
 @* Sign in. Replaces AccountController.Login (GET and POST) and Views/Account/Login.cshtml. *@
 
-<PageTitle>Sign in · SecretariArt</PageTitle>
+<PageTitle>@T["SignIn.Title"] · SecretariArt</PageTitle>
 
-<h2>Welcome back</h2>
-<p class="text-muted">Sign in with your email and password.</p>
+<h2>@T["SignIn.Heading"]</h2>
+<p class="text-muted">@T["SignIn.Intro"]</p>
 <FlashMessages />
 
 <EditForm Model="Input" FormName="login" OnValidSubmit="SignInAsync" OnInvalidSubmit="ForgetPassword" method="post" novalidate>
@@ -24,32 +25,32 @@
     <FormAlert Message="@problem" />
     @if (notConfirmed)
     {
-        <p><a href="@WithReturnUrl($"account/resend-confirmation?email={Uri.EscapeDataString(Input!.Email.Trim())}")">Send the link again</a></p>
+        <p><a href="@WithReturnUrl($"account/resend-confirmation?email={Uri.EscapeDataString(Input!.Email.Trim())}")">@T["SignIn.SendAgain"]</a></p>
     }
 
     <div class="mb-3">
-        <label for="email" class="form-label">Email</label>
+        <label for="email" class="form-label">@T["Field.Email"]</label>
         <InputText id="email" aria-describedby="email-error" @bind-Value="Input!.Email" class="form-control" autocomplete="username" autofocus />
         <FieldMessage For="() => Input!.Email" Id="email-error" />
     </div>
     <div class="mb-3">
         <div class="d-flex justify-content-between align-items-baseline">
-            <label for="password" class="form-label">Password</label>
-            <a class="small" href="@($"account/forgot-password?email={Uri.EscapeDataString(Input!.Email)}")">Forgot your password?</a>
+            <label for="password" class="form-label">@T["Field.Password"]</label>
+            <a class="small" href="@($"account/forgot-password?email={Uri.EscapeDataString(Input!.Email)}")">@T["SignIn.Forgot"]</a>
         </div>
         <InputText id="password" aria-describedby="password-error" type="password" @bind-Value="Input!.Password" class="form-control" autocomplete="current-password" />
         <FieldMessage For="() => Input!.Password" Id="password-error" />
     </div>
     <div class="form-check mb-4">
         <InputCheckbox id="remember" @bind-Value="Input!.RememberMe" class="form-check-input" />
-        <label for="remember" class="form-check-label">Keep me signed in</label>
+        <label for="remember" class="form-check-label">@T["SignIn.Remember"]</label>
     </div>
 
-    <button type="submit" class="btn btn-primary w-100">Sign in</button>
+    <button type="submit" class="btn btn-primary w-100">@T["SignIn.Submit"]</button>
 </EditForm>
 
 <p class="mt-4 mb-0 text-center">
-    New here? <a href="@WithReturnUrl("account/register")">Create an account</a>
+    @T["SignIn.New"] <a href="@WithReturnUrl("account/register")">@T["SignIn.CreateAccount"]</a>
 </p>
 
 @code {
@@ -94,9 +95,9 @@
         notConfirmed = refusal == SignInRefusal.NotConfirmed;
         problem = refusal switch
         {
-            SignInRefusal.LockedOut => "Too many failed attempts. Try again in a few minutes.",
-            SignInRefusal.NotConfirmed => "Confirm your email address first: open the link we sent you when you created your account.",
-            _ => "Wrong email or password.",
+            SignInRefusal.LockedOut => T["SignIn.LockedOut"],
+            SignInRefusal.NotConfirmed => T["SignIn.NotConfirmed"],
+            _ => T["SignIn.Wrong"],
         };
         ForgetPassword();
     }

@@ -16,7 +16,7 @@
       the link goes before opening it.
 *@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="@Content.Culture.Name">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -37,7 +37,7 @@
     </style>
 </head>
 <body class="sa-page" style="margin: 0; padding: 0; background: #f3f4f6;">
-        <div role="article" aria-roledescription="email" aria-label="@Content.Subject" lang="en-GB" dir="ltr">
+        <div role="article" aria-roledescription="email" aria-label="@Content.Subject" lang="@Content.Culture.Name" dir="ltr">
         <table role="presentation" class="sa-page" width="100%" cellspacing="0" cellpadding="0" border="0" style="background: #f3f4f6;">
             <tr>
                 <td align="center" style="padding: 24px 12px;">
@@ -56,7 +56,7 @@
                                         <a href="@link.Url" style="display: inline-block; background: #0b5ed7; color: #ffffff; padding: 12px 20px; border-radius: 6px; font-weight: 600; text-decoration: none;">@link.Label</a>
                                     </p>
                                     <p style="margin: 0 0 16px; font-size: 14px; word-break: break-all;">
-                                        Or open this address: <a class="sa-link" href="@link.Url" style="color: #0b5ed7;">@link.Url</a>
+                                        @Content.OpenAddressText <a class="sa-link" href="@link.Url" style="color: #0b5ed7;">@link.Url</a>
                                     </p>
                                 }
                                 @if (Content.OtherLink is { } other)

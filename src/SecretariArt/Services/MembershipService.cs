@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Options;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -49,7 +51,7 @@ public interface IMembershipService
 
 public class MembershipService(
     SecretariArtDbContext db, TimeProvider clock, INotificationService notifications, IBillingService billing,
-    IOptions<EmailSettings> emailSettings) : IMembershipService
+    IOptions<EmailSettings> emailSettings, IStringLocalizer<AccountText> text) : IMembershipService
 {
     public Task<Organization?> FindByInviteCodeAsync(string code)
     {
@@ -67,32 +69,32 @@ public class MembershipService(
         // Admins are appointed, never self-requested.
         if (role == MembershipRole.Admin)
         {
-            return ServiceResult.Fail("You can join as a student or a teacher.", RoleField);
+            return ServiceResult.Fail(text["Join.Refused.AdminRole"], RoleField);
         }
 
         Organization? organization = await FindByInviteCodeAsync(inviteCode);
         if (organization == null)
         {
-            return ServiceResult.Fail("That invite code doesn't match any organisation. Check it with the organisation.", InviteCodeField);
+            return ServiceResult.Fail(text["Join.Refused.UnknownCode"], InviteCodeField);
         }
 
         Membership? existing = await db.Memberships.FirstOrDefaultAsync(m =>
             m.UserId == userId && m.OrganizationId == organization.Id && m.Role == role);
 
-        string roleName = role.LowerName();
+        // In the language of the person asking (their page's, Greek step 2). One sentence per role rather than a role
+        // word put into one: Greek names the role as its label, in quotes (owner, Q6 A).
         switch (existing?.Status)
         {
             case MembershipStatus.Active:
-                return ServiceResult.Fail($"You're already a {roleName} at {organization.Name}.");
+                return ServiceResult.Fail(text[$"Join.Refused.Already.{role}", organization.Name]);
             case MembershipStatus.Pending:
-                return ServiceResult.Fail($"Your request to join {organization.Name} as a {roleName} is already waiting for approval.");
+                return ServiceResult.Fail(text[$"Join.Refused.Waiting.{role}", organization.Name]);
             case MembershipStatus.Rejected:
                 TimeSpan wait = (existing.LastRejectedAt ?? existing.DecidedAt ?? DateTime.MinValue) + RejectionReasons.RejoinWait - Now;
                 if (wait > TimeSpan.Zero)
                 {
                     int minutes = (int)Math.Ceiling(wait.TotalMinutes);
-                    return ServiceResult.Fail(
-                        $"{organization.Name} turned down your request a moment ago. You can ask again in {minutes} minute{(minutes == 1 ? "" : "s")}.");
+                    return ServiceResult.Fail(text[minutes == 1 ? "Join.Refused.Wait.One" : "Join.Refused.Wait.Other", organization.Name, minutes]);
                 }
 
                 // Asking again re-opens the old request instead of adding a duplicate. LastRejectedAt, the reason and

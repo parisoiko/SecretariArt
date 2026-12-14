@@ -12,4 +12,172 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>Enter a valid email address, e.g. name@example.com.</value>
+  </data>
+  <data name="InvalidPhone" xml:space="preserve">
+    <value>Enter a phone number with 7 to 20 digits, e.g. +30 690 123 4567.</value>
+  </data>
+  <data name="InvalidContactPhone" xml:space="preserve">
+    <value>Enter a phone number with 7 to 20 digits, e.g. +30 210 123 4567.</value>
+  </data>
+  <data name="UpTo" xml:space="preserve">
+    <value>Use up to {1} characters.</value>
+  </data>
+  <data name="Between" xml:space="preserve">
+    <value>Use between {2} and {1} characters.</value>
+  </data>
+  <data name="PasswordsDontMatch" xml:space="preserve">
+    <value>The passwords don't match.</value>
+  </data>
+  <data name="ChooseAnOption" xml:space="preserve">
+    <value>Choose one of the options.</value>
+  </data>
+  <data name="EnterFirstName" xml:space="preserve">
+    <value>Enter your first name.</value>
+  </data>
+  <data name="EnterLastName" xml:space="preserve">
+    <value>Enter your last name.</value>
+  </data>
+  <data name="EnterEmail" xml:space="preserve">
+    <value>Enter your email address.</value>
+  </data>
+  <data name="EnterPhone" xml:space="preserve">
+    <value>Enter your phone number.</value>
+  </data>
+  <data name="EnterPassword" xml:space="preserve">
+    <value>Enter your password.</value>
+  </data>
+  <data name="ChoosePassword" xml:space="preserve">
+    <value>Choose a password.</value>
+  </data>
+  <data name="TypePasswordAgain" xml:space="preserve">
+    <value>Type the password again.</value>
+  </data>
+  <data name="ChooseNewPassword" xml:space="preserve">
+    <value>Choose a new password.</value>
+  </data>
+  <data name="TypeNewPasswordAgain" xml:space="preserve">
+    <value>Type the new password again.</value>
+  </data>
+  <data name="EnterCurrentPassword" xml:space="preserve">
+    <value>Enter your current password.</value>
+  </data>
+  <data name="EnterAccountPassword" xml:space="preserve">
+    <value>Enter the password you chose for this account.</value>
+  </data>
+  <data name="LinkIncomplete" xml:space="preserve">
+    <value>This link is incomplete. Copy the whole link from the email, or ask for a new one.</value>
+  </data>
+  <data name="EnterOrganizationName" xml:space="preserve">
+    <value>Enter the name of your organisation.</value>
+  </data>
+  <data name="ChooseOrganizationType" xml:space="preserve">
+    <value>Choose the kind of organisation.</value>
+  </data>
+  <data name="EnterCity" xml:space="preserve">
+    <value>Enter the city.</value>
+  </data>
+  <data name="EnterContactEmail" xml:space="preserve">
+    <value>Enter an email address we can reach you at.</value>
+  </data>
+  <data name="EnterInviteCode" xml:space="preserve">
+    <value>Enter the invite code your organisation gave you.</value>
+  </data>
+  <data name="ChooseJoinRole" xml:space="preserve">
+    <value>Choose whether you're joining as a student or a teacher.</value>
+  </data>
+  <data name="EnterWholeNumber" xml:space="preserve">
+    <value>Enter a whole number.</value>
+  </data>
+  <data name="EnterNumber" xml:space="preserve">
+    <value>Enter a number.</value>
+  </data>
+  <data name="EnterDate" xml:space="preserve">
+    <value>Enter a date.</value>
+  </data>
+  <data name="EnterTime" xml:space="preserve">
+    <value>Enter a time.</value>
+  </data>
+  <data name="CheckWhatYouTyped" xml:space="preserve">
+    <value>Check what you typed here.</value>
+  </data>
+  <data name="Password.Needs" xml:space="preserve">
+    <value>Your password needs {0}.</value>
+  </data>
+  <data name="Password.Hint.AtLeast" xml:space="preserve">
+    <value>At least {0}</value>
+  </data>
+  <data name="Password.Hint.Length" xml:space="preserve">
+    <value>{0}.</value>
+  </data>
+  <data name="Password.Hint.With" xml:space="preserve">
+    <value>{0}, with {1}.</value>
+  </data>
+  <data name="Password.AtLeast" xml:space="preserve">
+    <value>at least {0}</value>
+  </data>
+  <data name="Password.Capital" xml:space="preserve">
+    <value>a capital Latin letter (A–Z)</value>
+  </data>
+  <data name="Password.Small" xml:space="preserve">
+    <value>a small Latin letter (a–z)</value>
+  </data>
+  <data name="Password.BothCases" xml:space="preserve">
+    <value>a capital and a small Latin letter (A–Z, a–z)</value>
+  </data>
+  <data name="Password.Digit" xml:space="preserve">
+    <value>a number</value>
+  </data>
+  <data name="Password.Symbol" xml:space="preserve">
+    <value>a symbol such as ! or #</value>
+  </data>
+  <data name="Password.Unique" xml:space="preserve">
+    <value>at least {0} different characters</value>
+  </data>
+  <data name="Password.Characters.One" xml:space="preserve">
+    <value>{0} character</value>
+  </data>
+  <data name="Password.Characters.Other" xml:space="preserve">
+    <value>{0} characters</value>
+  </data>
+  <data name="Identity.DefaultError" xml:space="preserve">
+    <value>Something went wrong. Please try again.</value>
+  </data>
+  <data name="Identity.ConcurrencyFailure" xml:space="preserve">
+    <value>Someone else changed this account at the same time. Please try again.</value>
+  </data>
+  <data name="Identity.PasswordMismatch" xml:space="preserve">
+    <value>That isn't your current password.</value>
+  </data>
+  <data name="Identity.InvalidToken" xml:space="preserve">
+    <value>This link has expired or has already been used. Ask for a new one.</value>
+  </data>
+  <data name="Identity.RecoveryCodeRedemptionFailed" xml:space="preserve">
+    <value>That recovery code didn't work.</value>
+  </data>
+  <data name="Identity.LoginAlreadyAssociated" xml:space="preserve">
+    <value>That sign-in is already linked to another account.</value>
+  </data>
+  <data name="Identity.DuplicateEmail" xml:space="preserve">
+    <value>There's already an account with this email.</value>
+  </data>
+  <data name="Identity.InvalidRoleName" xml:space="preserve">
+    <value>That isn't a valid role name.</value>
+  </data>
+  <data name="Identity.DuplicateRoleName" xml:space="preserve">
+    <value>That role already exists.</value>
+  </data>
+  <data name="Identity.UserAlreadyHasPassword" xml:space="preserve">
+    <value>This account already has a password.</value>
+  </data>
+  <data name="Identity.UserLockoutNotEnabled" xml:space="preserve">
+    <value>This account can't be locked.</value>
+  </data>
+  <data name="Identity.UserAlreadyInRole" xml:space="preserve">
+    <value>This account already has that role.</value>
+  </data>
+  <data name="Identity.UserNotInRole" xml:space="preserve">
+    <value>This account doesn't have that role.</value>
+  </data>
 </root>

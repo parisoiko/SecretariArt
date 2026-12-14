@@ -3,6 +3,7 @@
 @attribute [EnableRateLimiting(RateLimitPolicies.InviteCodes)]
 @using Microsoft.AspNetCore.RateLimiting
 @using SecretariArt.Extensions
+@inject IStringLocalizer<AccountText> T
 @inject IMembershipService Memberships
 @inject NavigationManager Navigation
 
@@ -13,12 +14,12 @@
     Every visit counts towards the invite-code limit: links are how codes would be guessed.
 *@
 
-<PageTitle>@(organization != null ? $"Join {organization.Name}" : "Join an organisation") · SecretariArt</PageTitle>
+<PageTitle>@(organization != null ? T["Join.TitleNamed", organization.Name] : T["Join.Title"]) · SecretariArt</PageTitle>
 
 @if (checkedCode)
 {
     <JoinForm InviteCode="@InviteCodeGenerator.Normalize(Code)" OrganizationName="@organization?.Name"
-              LinkProblem="@(organization == null ? "This invite link isn't valid any more. Ask the organisation for a new one." : null)" />
+              LinkProblem="@(organization == null ? T["Join.LinkInvalid"].Value : null)" />
 }
 
 @code {

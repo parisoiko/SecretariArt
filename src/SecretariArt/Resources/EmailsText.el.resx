@@ -12,4 +12,232 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Greeting.Plain" xml:space="preserve">
+    <value>Γεια σας,</value>
+  </data>
+  <data name="Greeting.Name" xml:space="preserve">
+    <value>Γεια σας, {0},</value>
+  </data>
+  <data name="Link.ChooseNewPassword" xml:space="preserve">
+    <value>Επιλογή νέου κωδικού πρόσβασης</value>
+  </data>
+  <data name="Reset.Subject" xml:space="preserve">
+    <value>Επαναφορά του κωδικού πρόσβασης στο SecretariArt</value>
+  </data>
+  <data name="Reset.Text" xml:space="preserve">
+    <value>Κάποιος (ελπίζουμε εσείς) ζήτησε την επαναφορά του κωδικού πρόσβασης του λογαριασμού σας στο SecretariArt.</value>
+  </data>
+  <data name="Reset.Lead" xml:space="preserve">
+    <value>Για να επιλέξετε νέο κωδικό πρόσβασης, ανοίξτε αυτόν τον σύνδεσμο μέσα σε δύο ώρες</value>
+  </data>
+  <data name="Reset.After" xml:space="preserve">
+    <value>Αν δεν το ζητήσατε εσείς, αγνοήστε αυτό το email: ο κωδικός πρόσβασής σας μένει ως έχει.</value>
+  </data>
+  <data name="Reset.Why" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή κάποιος ζήτησε νέο κωδικό πρόσβασης για τον λογαριασμό SecretariArt με αυτή τη διεύθυνση.</value>
+  </data>
+  <data name="Confirm.Subject" xml:space="preserve">
+    <value>Επιβεβαιώστε τη διεύθυνση email σας για το SecretariArt</value>
+  </data>
+  <data name="Confirm.Text" xml:space="preserve">
+    <value>Σας ευχαριστούμε που δημιουργήσατε λογαριασμό στο SecretariArt. Ένα τελευταίο βήμα: επιβεβαιώστε ότι αυτή η διεύθυνση email είναι δική σας.</value>
+  </data>
+  <data name="Confirm.Lead" xml:space="preserve">
+    <value>Για να την επιβεβαιώσετε, ανοίξτε αυτόν τον σύνδεσμο μέσα σε 24 ώρες και γράψτε τον κωδικό πρόσβασης που επιλέξατε</value>
+  </data>
+  <data name="Confirm.Button" xml:space="preserve">
+    <value>Επιβεβαίωση της διεύθυνσης email μου</value>
+  </data>
+  <data name="Confirm.OtherLead" xml:space="preserve">
+    <value>Δεν δημιουργήσατε εσείς αυτόν τον λογαριασμό ή δεν ξέρετε τον κωδικό πρόσβασης; Επιλέξτε νέο εδώ</value>
+  </data>
+  <data name="Confirm.After" xml:space="preserve">
+    <value>Αν δεν δημιουργήσατε λογαριασμό και δεν θέλετε να δημιουργήσετε, αγνοήστε αυτό το email: χωρίς τον σύνδεσμο δεν γίνεται τίποτα.</value>
+  </data>
+  <data name="Confirm.Why" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή κάποιος δημιούργησε λογαριασμό στο SecretariArt με αυτή τη διεύθυνση.</value>
+  </data>
+  <data name="Already.Subject" xml:space="preserve">
+    <value>Έχετε ήδη λογαριασμό στο SecretariArt</value>
+  </data>
+  <data name="Already.Text" xml:space="preserve">
+    <value>Κάποιος (ελπίζουμε εσείς) προσπάθησε να δημιουργήσει λογαριασμό στο SecretariArt με αυτή τη διεύθυνση email. Έχετε ήδη λογαριασμό, οπότε δεν δημιουργήθηκε νέος και δεν άλλαξε τίποτα.</value>
+  </data>
+  <data name="Already.Lead" xml:space="preserve">
+    <value>Για να συνδεθείτε με τον κωδικό πρόσβασης που είχατε επιλέξει, ανοίξτε αυτόν τον σύνδεσμο</value>
+  </data>
+  <data name="Already.Button" xml:space="preserve">
+    <value>Σύνδεση</value>
+  </data>
+  <data name="Already.OtherLead" xml:space="preserve">
+    <value>Ξεχάσατε τον κωδικό πρόσβασης; Για να επιλέξετε νέο, ανοίξτε αυτόν τον σύνδεσμο μέσα σε δύο ώρες</value>
+  </data>
+  <data name="Already.After" xml:space="preserve">
+    <value>Αν δεν ήσασταν εσείς, αγνοήστε αυτό το email: ο λογαριασμός σας μένει ως έχει.</value>
+  </data>
+  <data name="Already.Why" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή κάποιος προσπάθησε να δημιουργήσει λογαριασμό στο SecretariArt με αυτή τη διεύθυνση.</value>
+  </data>
+  <data name="NotYet.Text" xml:space="preserve">
+    <value>Κάποιος (ελπίζουμε εσείς) προσπάθησε να δημιουργήσει λογαριασμό στο SecretariArt με αυτή τη διεύθυνση email. Ένας λογαριασμός με αυτήν είχε ξεκινήσει παλαιότερα, αλλά η διεύθυνση δεν επιβεβαιώθηκε ποτέ, οπότε δεν δημιουργήθηκε νέος λογαριασμός.</value>
+  </data>
+  <data name="NotYet.Lead" xml:space="preserve">
+    <value>Για να τον ολοκληρώσετε, επιλέξτε κωδικό πρόσβασης με αυτόν τον σύνδεσμο μέσα σε δύο ώρες</value>
+  </data>
+  <data name="NotYet.Button" xml:space="preserve">
+    <value>Επιλογή κωδικού πρόσβασης</value>
+  </data>
+  <data name="NotYet.After" xml:space="preserve">
+    <value>Με την επιλογή κωδικού πρόσβασης επιβεβαιώνεται και η διεύθυνσή σας, και μετά μπορείτε να συνδεθείτε. Αν δεν ήσασταν εσείς, αγνοήστε αυτό το email.</value>
+  </data>
+  <data name="Footer.SentBy" xml:space="preserve">
+    <value>Στάλθηκε από το SecretariArt.</value>
+  </data>
+  <data name="Footer.SentByFor" xml:space="preserve">
+    <value>Στάλθηκε από το SecretariArt για τη σχολή {0}.</value>
+  </data>
+  <data name="Footer.RepliesTo" xml:space="preserve">
+    <value>Οι απαντήσεις σε αυτό το email πηγαίνουν στη γραμματεία, στη διεύθυνση {0}.</value>
+  </data>
+  <data name="Footer.RepliesNotRead" xml:space="preserve">
+    <value>Οι απαντήσεις σε αυτό το email δεν διαβάζονται: επικοινωνήστε απευθείας με τη σχολή {0}.</value>
+  </data>
+  <data name="Footer.TurnOff" xml:space="preserve">
+    <value>Απενεργοποίηση των email για {0}</value>
+  </data>
+  <data name="Footer.Settings" xml:space="preserve">
+    <value>Ρυθμίσεις email</value>
+  </data>
+  <data name="Footer.ManageSettings" xml:space="preserve">
+    <value>Διαχείριση των ρυθμίσεων email</value>
+  </data>
+  <data name="Footer.OpenAddress" xml:space="preserve">
+    <value>Ή ανοίξτε αυτή τη διεύθυνση:</value>
+  </data>
+  <data name="Setting.ClassChanges.Label" xml:space="preserve">
+    <value>Αλλαγές στις ώρες μαθημάτων</value>
+  </data>
+  <data name="Setting.ClassChanges.Topic" xml:space="preserve">
+    <value>αλλαγές στις ώρες μαθημάτων</value>
+  </data>
+  <data name="Setting.ClassChanges.Note" xml:space="preserve">
+    <value>Μια ώρα μαθήματός σας προστίθεται, μετακινείται ή αφαιρείται από το ωρολόγιο πρόγραμμα.</value>
+  </data>
+  <data name="Setting.TeachingChanges.Label" xml:space="preserve">
+    <value>Τμήματα που διδάσκετε</value>
+  </data>
+  <data name="Setting.TeachingChanges.Topic" xml:space="preserve">
+    <value>τα τμήματα που διδάσκετε</value>
+  </data>
+  <data name="Setting.TeachingChanges.Note" xml:space="preserve">
+    <value>Σας ανατίθεται ένα τμήμα για διδασκαλία ή αφαιρείται από εσάς.</value>
+  </data>
+  <data name="Setting.CheckInsCancelled.Label" xml:space="preserve">
+    <value>Ακυρωμένες δηλώσεις παρουσίας</value>
+  </data>
+  <data name="Setting.CheckInsCancelled.Topic" xml:space="preserve">
+    <value>ακυρωμένες δηλώσεις παρουσίας</value>
+  </data>
+  <data name="Setting.CheckInsCancelled.Note" xml:space="preserve">
+    <value>Μια ώρα μαθήματος για την οποία δηλώσατε παρουσία μετακινείται ή ακυρώνεται.</value>
+  </data>
+  <data name="Setting.PaymentReminders.Label" xml:space="preserve">
+    <value>Υπενθυμίσεις πληρωμών</value>
+  </data>
+  <data name="Setting.PaymentReminders.Topic" xml:space="preserve">
+    <value>πληρωμές με προθεσμία που πλησιάζει</value>
+  </data>
+  <data name="Setting.PaymentReminders.Note" xml:space="preserve">
+    <value>Λίγες μέρες πριν από την προθεσμία πληρωμής διδάκτρων σας.</value>
+  </data>
+  <data name="Setting.OverduePayments.Label" xml:space="preserve">
+    <value>Ληξιπρόθεσμες πληρωμές</value>
+  </data>
+  <data name="Setting.OverduePayments.Topic" xml:space="preserve">
+    <value>ληξιπρόθεσμες πληρωμές</value>
+  </data>
+  <data name="Setting.OverduePayments.Note" xml:space="preserve">
+    <value>Το πρωί μετά την προθεσμία πληρωμής διδάκτρων σας, αν δεν έχουν πληρωθεί ακόμη.</value>
+  </data>
+  <data name="Setting.NewCharges.Label" xml:space="preserve">
+    <value>Νέες χρεώσεις</value>
+  </data>
+  <data name="Setting.NewCharges.Topic" xml:space="preserve">
+    <value>νέες χρεώσεις</value>
+  </data>
+  <data name="Setting.NewCharges.Note" xml:space="preserve">
+    <value>Προστίθεται μια έκτακτη χρέωση στον λογαριασμό σας.</value>
+  </data>
+  <data name="Setting.Receipts.Label" xml:space="preserve">
+    <value>Αποδείξεις</value>
+  </data>
+  <data name="Setting.Receipts.Topic" xml:space="preserve">
+    <value>πληρωμές που καταχωρίστηκαν</value>
+  </data>
+  <data name="Setting.Receipts.Note" xml:space="preserve">
+    <value>Καταχωρίζεται μια πληρωμή σας.</value>
+  </data>
+  <data name="Setting.RemovedPayments.Label" xml:space="preserve">
+    <value>Πληρωμές που αφαιρέθηκαν</value>
+  </data>
+  <data name="Setting.RemovedPayments.Topic" xml:space="preserve">
+    <value>πληρωμές που αφαιρέθηκαν</value>
+  </data>
+  <data name="Setting.RemovedPayments.Note" xml:space="preserve">
+    <value>Αφαιρείται μια πληρωμή σας, οπότε τα δίδακτρα οφείλονται ξανά.</value>
+  </data>
+  <data name="Setting.WaivedCharges.Label" xml:space="preserve">
+    <value>Απαλλαγές από χρεώσεις</value>
+  </data>
+  <data name="Setting.WaivedCharges.Topic" xml:space="preserve">
+    <value>απαλλαγές από χρεώσεις</value>
+  </data>
+  <data name="Setting.WaivedCharges.Note" xml:space="preserve">
+    <value>Απαλλάσσεστε από μια χρέωση.</value>
+  </data>
+  <data name="Setting.LeavingSchool.Label" xml:space="preserve">
+    <value>Αποχώρηση από σχολή</value>
+  </data>
+  <data name="Setting.LeavingSchool.Topic" xml:space="preserve">
+    <value>την αποχώρηση από σχολή</value>
+  </data>
+  <data name="Setting.LeavingSchool.Note" xml:space="preserve">
+    <value>Αφαιρείται ένας ρόλος σας σε μια σχολή.</value>
+  </data>
+  <data name="Setting.BecomingAdmin.Label" xml:space="preserve">
+    <value>Δικαιώματα διαχείρισης</value>
+  </data>
+  <data name="Setting.BecomingAdmin.Topic" xml:space="preserve">
+    <value>δικαιώματα διαχείρισης</value>
+  </data>
+  <data name="Setting.BecomingAdmin.Note" xml:space="preserve">
+    <value>Αποκτάτε δικαιώματα διαχείρισης σε μια σχολή.</value>
+  </data>
+  <data name="Setting.OfficeEmailChanges.Label" xml:space="preserve">
+    <value>Αλλαγές στο email γραμματείας</value>
+  </data>
+  <data name="Setting.OfficeEmailChanges.Topic" xml:space="preserve">
+    <value>αλλαγές στο email γραμματείας</value>
+  </data>
+  <data name="Setting.OfficeEmailChanges.Note" xml:space="preserve">
+    <value>Αλλάζει η διεύθυνση στην οποία πηγαίνουν οι απαντήσεις στα email της σχολής σας.</value>
+  </data>
+  <data name="Setting.JoinRequests.Label" xml:space="preserve">
+    <value>Αιτήματα ένταξης σε σχολή</value>
+  </data>
+  <data name="Setting.JoinRequests.Topic" xml:space="preserve">
+    <value>αιτήματα ένταξης σε σχολή</value>
+  </data>
+  <data name="Setting.JoinRequests.Note" xml:space="preserve">
+    <value>Το αίτημά σας για ένταξη σε μια σχολή εγκρίνεται ή απορρίπτεται.</value>
+  </data>
+  <data name="Setting.OrganizationRequests.Label" xml:space="preserve">
+    <value>Αιτήματα καταχώρισης οργανισμού</value>
+  </data>
+  <data name="Setting.OrganizationRequests.Topic" xml:space="preserve">
+    <value>αιτήματα καταχώρισης οργανισμού</value>
+  </data>
+  <data name="Setting.OrganizationRequests.Note" xml:space="preserve">
+    <value>Το αίτημά σας για καταχώριση οργανισμού εγκρίνεται ή απορρίπτεται.</value>
+  </data>
 </root>

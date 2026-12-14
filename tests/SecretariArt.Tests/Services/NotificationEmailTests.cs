@@ -37,7 +37,7 @@ public sealed class NotificationEmailTests : IDisposable
 
         _notifications = TestEmail.Notifications(_db, _clock);
         _billing = new BillingService(_db, _notifications, _clock);
-        _memberships = new MembershipService(_db, _clock, _notifications, _billing, TestEmail.Settings());
+        _memberships = new MembershipService(_db, _clock, _notifications, _billing, TestEmail.Settings(), TestText.Account);
         var rules = new RulesService(_db, _clock);
         _schedule = new ScheduleService(_db, rules, _notifications, _clock);
         _courses = new CourseService(_db, rules, _memberships, _notifications, _clock);

@@ -10,6 +10,7 @@
 @inject IRegistrationService Registration
 @inject Microsoft.Extensions.Options.IOptions<SecretariArt.Extensions.LocalizationSettings> Localization
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AccountText> T
 
 @*
     Create an account. Replaces AccountController.Register (GET and POST) and Views/Account/Register.cshtml.
@@ -20,22 +21,21 @@
 
 @if (sentTo != null)
 {
-    <PageTitle>Check your email · SecretariArt</PageTitle>
+    <PageTitle>@T["CheckEmail.Title"] · SecretariArt</PageTitle>
 
-    <h2>Check your email</h2>
-    <p>We've sent a link to <strong><EmailText Value="@sentTo" /></strong>. Open it within 24 hours to confirm your
-       email address, then sign in.</p>
-    <p class="text-muted">Nothing arrived? Check your spam folder, or
-       <a href="@WithReturnUrl($"account/resend-confirmation?email={Uri.EscapeDataString(sentTo)}")">send the link again</a>.</p>
+    <h2>@T["CheckEmail.Title"]</h2>
+    <p>@T["Register.Sent.Before"] <strong><EmailText Value="@sentTo" /></strong>@T["Register.Sent.After"]</p>
+    <p class="text-muted">@T["Register.NothingArrived"]
+       <a href="@WithReturnUrl($"account/resend-confirmation?email={Uri.EscapeDataString(sentTo)}")">@T["Register.SendAgain"]</a>.</p>
 
-    <a class="btn btn-primary w-100 mt-2" href="@WithReturnUrl($"account/login?email={Uri.EscapeDataString(sentTo)}")">Go to sign in</a>
+    <a class="btn btn-primary w-100 mt-2" href="@WithReturnUrl($"account/login?email={Uri.EscapeDataString(sentTo)}")">@T["Common.GoToSignIn"]</a>
     return;
 }
 
-<PageTitle>Create your account · SecretariArt</PageTitle>
+<PageTitle>@T["Register.Title"] · SecretariArt</PageTitle>
 
-<h2>Create your account</h2>
-<p class="text-muted">One account for every school you work or study at.</p>
+<h2>@T["Register.Title"]</h2>
+<p class="text-muted">@T["Register.Intro"]</p>
 
 @* EditContext instead of Model: the page keeps the form's state itself, so it can add the errors Identity reports
    (a password rule, an address it can't use) next to their fields. A taken address is no error here (step 9). *@
@@ -46,43 +46,43 @@
 
     <div class="row g-3">
         <div class="col-sm-6">
-            <label for="first-name" class="form-label">First name</label>
+            <label for="first-name" class="form-label">@T["Field.FirstName"]</label>
             <InputText id="first-name" aria-describedby="first-name-error" @bind-Value="Input!.FirstName" class="form-control" autocomplete="given-name" autofocus />
             <FieldMessage For="() => Input!.FirstName" Id="first-name-error" />
         </div>
         <div class="col-sm-6">
-            <label for="last-name" class="form-label">Last name</label>
+            <label for="last-name" class="form-label">@T["Field.LastName"]</label>
             <InputText id="last-name" aria-describedby="last-name-error" @bind-Value="Input!.LastName" class="form-control" autocomplete="family-name" />
             <FieldMessage For="() => Input!.LastName" Id="last-name-error" />
         </div>
         <div class="col-12">
-            <label for="email" class="form-label">Email</label>
+            <label for="email" class="form-label">@T["Field.Email"]</label>
             <InputText id="email" aria-describedby="email-error" @bind-Value="Input!.Email" class="form-control" autocomplete="email" />
             <FieldMessage For="() => Input!.Email" Id="email-error" />
         </div>
         <div class="col-12">
-            <label for="phone" class="form-label">Phone number</label>
+            <label for="phone" class="form-label">@T["Field.Phone"]</label>
             <InputText id="phone" aria-describedby="phone-error" type="tel" @bind-Value="Input!.PhoneNumber" class="form-control" autocomplete="tel" placeholder="+30 690 123 4567" />
             <FieldMessage For="() => Input!.PhoneNumber" Id="phone-error" />
         </div>
         <div class="col-sm-6">
-            <label for="password" class="form-label">Password</label>
+            <label for="password" class="form-label">@T["Field.Password"]</label>
             <InputText id="password" aria-describedby="password-error password-hint" type="password" @bind-Value="Input!.Password" class="form-control" autocomplete="new-password" />
             <FieldMessage For="() => Input!.Password" Id="password-error" />
         </div>
         <div class="col-sm-6">
-            <label for="confirm-password" class="form-label">Confirm password</label>
+            <label for="confirm-password" class="form-label">@T["Field.ConfirmPassword"]</label>
             <InputText id="confirm-password" aria-describedby="confirm-password-error" type="password" @bind-Value="Input!.ConfirmPassword" class="form-control" autocomplete="new-password" />
             <FieldMessage For="() => Input!.ConfirmPassword" Id="confirm-password-error" />
         </div>
         <div class="col-12 form-text mt-1" id="password-hint">@PasswordRules.Hint(Users.Options.Password)</div>
     </div>
 
-    <button type="submit" class="btn btn-primary w-100 mt-4">Create account</button>
+    <button type="submit" class="btn btn-primary w-100 mt-4">@T["Register.Submit"]</button>
 </EditForm>
 
 <p class="mt-4 mb-0 text-center">
-    Already have an account? <a href="@WithReturnUrl("account/login")">Sign in</a>
+    @T["Register.HaveAccount"] <a href="@WithReturnUrl("account/login")">@T["SignIn.Link"]</a>
 </p>
 
 @code {
@@ -124,8 +124,10 @@
             Language = Localization.Value.Greek ? Languages.Of(System.Globalization.CultureInfo.CurrentUICulture) : null,
         };
 
-        // The confirmation email (or "you already have an account") leaves after this page has answered.
-        IdentityResult result = await Registration.RegisterAsync(user, Input.Password, Navigation.BaseUri, LocalUrls.IsLocal(ReturnUrl) ? ReturnUrl : null);
+        // The confirmation email (or "you already have an account") leaves after this page has answered, in this
+        // page's language (Greek step 2), whether or not the address has an account.
+        IdentityResult result = await Registration.RegisterAsync(user, Input.Password, Navigation.BaseUri, LocalUrls.IsLocal(ReturnUrl) ? ReturnUrl : null,
+            Languages.Of(System.Globalization.CultureInfo.CurrentUICulture));
         if (result.Succeeded)
         {
             sentTo = user.Email;

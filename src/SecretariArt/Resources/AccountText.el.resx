@@ -12,4 +12,403 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Field.FirstName" xml:space="preserve">
+    <value>Όνομα</value>
+  </data>
+  <data name="Field.LastName" xml:space="preserve">
+    <value>Επώνυμο</value>
+  </data>
+  <data name="Field.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Field.Phone" xml:space="preserve">
+    <value>Αριθμός τηλεφώνου</value>
+  </data>
+  <data name="Field.Password" xml:space="preserve">
+    <value>Κωδικός πρόσβασης</value>
+  </data>
+  <data name="Field.ConfirmPassword" xml:space="preserve">
+    <value>Επιβεβαίωση κωδικού πρόσβασης</value>
+  </data>
+  <data name="Field.NewPassword" xml:space="preserve">
+    <value>Νέος κωδικός πρόσβασης</value>
+  </data>
+  <data name="Field.ConfirmNewPassword" xml:space="preserve">
+    <value>Επιβεβαίωση νέου κωδικού πρόσβασης</value>
+  </data>
+  <data name="Field.CurrentPassword" xml:space="preserve">
+    <value>Τρέχων κωδικός πρόσβασης</value>
+  </data>
+  <data name="CheckEmail.Title" xml:space="preserve">
+    <value>Ελέγξτε το email σας</value>
+  </data>
+  <data name="Common.GoToSignIn" xml:space="preserve">
+    <value>Μετάβαση στη σύνδεση</value>
+  </data>
+  <data name="Common.BackToSignIn" xml:space="preserve">
+    <value>Επιστροφή στη σύνδεση</value>
+  </data>
+  <data name="Common.SendLink" xml:space="preserve">
+    <value>Αποστολή συνδέσμου</value>
+  </data>
+  <data name="Common.SendRequest" xml:space="preserve">
+    <value>Αποστολή αιτήματος</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>Ακύρωση</value>
+  </data>
+  <data name="Common.Choose" xml:space="preserve">
+    <value>Επιλέξτε…</value>
+  </data>
+  <data name="ChangePassword.Submit" xml:space="preserve">
+    <value>Αλλαγή κωδικού πρόσβασης</value>
+  </data>
+  <data name="Register.Title" xml:space="preserve">
+    <value>Δημιουργία λογαριασμού</value>
+  </data>
+  <data name="Register.Intro" xml:space="preserve">
+    <value>Ένας λογαριασμός για κάθε σχολή όπου εργάζεστε ή σπουδάζετε.</value>
+  </data>
+  <data name="Register.Submit" xml:space="preserve">
+    <value>Δημιουργία λογαριασμού</value>
+  </data>
+  <data name="Register.HaveAccount" xml:space="preserve">
+    <value>Έχετε ήδη λογαριασμό;</value>
+  </data>
+  <data name="Register.Sent.Before" xml:space="preserve">
+    <value>Στείλαμε έναν σύνδεσμο στη διεύθυνση</value>
+  </data>
+  <data name="Register.Sent.After" xml:space="preserve">
+    <value>. Ανοίξτε τον μέσα σε 24 ώρες για να επιβεβαιώσετε τη διεύθυνση email σας και, στη συνέχεια, συνδεθείτε.</value>
+  </data>
+  <data name="Register.NothingArrived" xml:space="preserve">
+    <value>Δεν ήρθε τίποτα; Ελέγξτε τον φάκελο ανεπιθύμητης αλληλογραφίας ή</value>
+  </data>
+  <data name="Register.SendAgain" xml:space="preserve">
+    <value>στείλτε ξανά τον σύνδεσμο</value>
+  </data>
+  <data name="SignIn.Title" xml:space="preserve">
+    <value>Σύνδεση</value>
+  </data>
+  <data name="SignIn.Heading" xml:space="preserve">
+    <value>Καλώς ήρθατε ξανά</value>
+  </data>
+  <data name="SignIn.Intro" xml:space="preserve">
+    <value>Συνδεθείτε με το email και τον κωδικό πρόσβασής σας.</value>
+  </data>
+  <data name="SignIn.SendAgain" xml:space="preserve">
+    <value>Στείλτε ξανά τον σύνδεσμο</value>
+  </data>
+  <data name="SignIn.Forgot" xml:space="preserve">
+    <value>Ξεχάσατε τον κωδικό πρόσβασης;</value>
+  </data>
+  <data name="SignIn.Remember" xml:space="preserve">
+    <value>Διατήρηση της σύνδεσης</value>
+  </data>
+  <data name="SignIn.Submit" xml:space="preserve">
+    <value>Σύνδεση</value>
+  </data>
+  <data name="SignIn.Link" xml:space="preserve">
+    <value>Σύνδεση</value>
+  </data>
+  <data name="SignIn.New" xml:space="preserve">
+    <value>Πρώτη φορά εδώ;</value>
+  </data>
+  <data name="SignIn.CreateAccount" xml:space="preserve">
+    <value>Δημιουργία λογαριασμού</value>
+  </data>
+  <data name="SignIn.LockedOut" xml:space="preserve">
+    <value>Πάρα πολλές αποτυχημένες προσπάθειες. Δοκιμάστε ξανά σε λίγα λεπτά.</value>
+  </data>
+  <data name="SignIn.NotConfirmed" xml:space="preserve">
+    <value>Επιβεβαιώστε πρώτα τη διεύθυνση email σας: ανοίξτε τον σύνδεσμο που σας στείλαμε όταν δημιουργήσατε τον λογαριασμό σας.</value>
+  </data>
+  <data name="SignIn.Wrong" xml:space="preserve">
+    <value>Λάθος email ή κωδικός πρόσβασης.</value>
+  </data>
+  <data name="Forgot.Title" xml:space="preserve">
+    <value>Ξεχάσατε τον κωδικό πρόσβασης;</value>
+  </data>
+  <data name="Forgot.Intro" xml:space="preserve">
+    <value>Γράψτε το email με το οποίο δημιουργήσατε τον λογαριασμό σας και θα σας στείλουμε έναν σύνδεσμο για να επιλέξετε νέο κωδικό πρόσβασης.</value>
+  </data>
+  <data name="Forgot.Remembered" xml:space="preserve">
+    <value>Τον θυμηθήκατε;</value>
+  </data>
+  <data name="Forgot.Sent.Before" xml:space="preserve">
+    <value>Αν η διεύθυνση</value>
+  </data>
+  <data name="Forgot.Sent.After" xml:space="preserve">
+    <value> αντιστοιχεί σε λογαριασμό, στείλαμε εκεί έναν σύνδεσμο για να επιλέξετε νέο κωδικό πρόσβασης. Ο σύνδεσμος ισχύει για δύο ώρες.</value>
+  </data>
+  <data name="Forgot.NothingArrived" xml:space="preserve">
+    <value>Δεν ήρθε τίποτα; Ελέγξτε τον φάκελο ανεπιθύμητης αλληλογραφίας ή</value>
+  </data>
+  <data name="Forgot.AskAgain" xml:space="preserve">
+    <value>ζητήστε τον ξανά</value>
+  </data>
+  <data name="Resend.Title" xml:space="preserve">
+    <value>Νέα αποστολή του συνδέσμου</value>
+  </data>
+  <data name="Resend.Intro" xml:space="preserve">
+    <value>Γράψτε το email με το οποίο δημιουργήσατε τον λογαριασμό σας και θα σας στείλουμε νέο σύνδεσμο για να το επιβεβαιώσετε.</value>
+  </data>
+  <data name="Resend.AlreadyConfirmed" xml:space="preserve">
+    <value>Το έχετε ήδη επιβεβαιώσει;</value>
+  </data>
+  <data name="Resend.Sent.Before" xml:space="preserve">
+    <value>Αν η διεύθυνση</value>
+  </data>
+  <data name="Resend.Sent.After" xml:space="preserve">
+    <value> αντιστοιχεί σε λογαριασμό που δεν έχει επιβεβαιωθεί ακόμη, στείλαμε εκεί νέο σύνδεσμο. Ο σύνδεσμος ισχύει για 24 ώρες.</value>
+  </data>
+  <data name="Resend.NothingArrived" xml:space="preserve">
+    <value>Δεν ήρθε τίποτα; Ελέγξτε τον φάκελο ανεπιθύμητης αλληλογραφίας. Αν η διεύθυνσή σας έχει ήδη επιβεβαιωθεί, απλώς συνδεθείτε· αν ξεχάσατε τον κωδικό πρόσβασης,</value>
+  </data>
+  <data name="Resend.ChooseNew" xml:space="preserve">
+    <value>επιλέξτε νέο</value>
+  </data>
+  <data name="Confirm.Title" xml:space="preserve">
+    <value>Επιβεβαίωση της διεύθυνσης email</value>
+  </data>
+  <data name="Confirm.Intro" xml:space="preserve">
+    <value>Γράψτε τον κωδικό πρόσβασης που επιλέξατε για αυτόν τον λογαριασμό, για να επιβεβαιώσετε ότι είναι δικός σας. Μετά μπορείτε να συνδεθείτε.</value>
+  </data>
+  <data name="Confirm.Submit" xml:space="preserve">
+    <value>Επιβεβαίωση της διεύθυνσης email μου</value>
+  </data>
+  <data name="Confirm.NotYours" xml:space="preserve">
+    <value>Δεν δημιουργήσατε εσείς αυτόν τον λογαριασμό ή δεν ξέρετε τον κωδικό πρόσβασης;</value>
+  </data>
+  <data name="Confirm.ChooseNew" xml:space="preserve">
+    <value>Επιλέξτε νέο</value>
+  </data>
+  <data name="Confirm.Done.Title" xml:space="preserve">
+    <value>Η διεύθυνση email σας επιβεβαιώθηκε</value>
+  </data>
+  <data name="Confirm.Done.Text" xml:space="preserve">
+    <value>Ο λογαριασμός σας είναι έτοιμος: συνδεθείτε με το email και τον κωδικό πρόσβασής σας.</value>
+  </data>
+  <data name="Confirm.Expired.Title" xml:space="preserve">
+    <value>Ο σύνδεσμος έχει λήξει</value>
+  </data>
+  <data name="Confirm.Expired.Text" xml:space="preserve">
+    <value>Ένας σύνδεσμος επιβεβαίωσης ισχύει για 24 ώρες. Ζητήστε νέο και θα τον στείλουμε στην ίδια διεύθυνση.</value>
+  </data>
+  <data name="Confirm.Broken.Title" xml:space="preserve">
+    <value>Αυτός ο σύνδεσμος δεν λειτουργεί</value>
+  </data>
+  <data name="Confirm.Broken.Text" xml:space="preserve">
+    <value>Ίσως κόπηκε όταν αντιγράφηκε ή τον αντικατέστησε ένα νεότερο email. Ζητήστε νέο σύνδεσμο και θα τον στείλουμε στη διεύθυνσή σας.</value>
+  </data>
+  <data name="Confirm.NewLink" xml:space="preserve">
+    <value>Αποστολή νέου συνδέσμου</value>
+  </data>
+  <data name="Confirm.Flash" xml:space="preserve">
+    <value>Η διεύθυνση email σας επιβεβαιώθηκε. Συνδεθείτε για να ξεκινήσετε.</value>
+  </data>
+  <data name="Confirm.WrongPassword" xml:space="preserve">
+    <value>Αυτός δεν είναι ο κωδικός πρόσβασης αυτού του λογαριασμού.</value>
+  </data>
+  <data name="Reset.Title" xml:space="preserve">
+    <value>Επιλογή νέου κωδικού πρόσβασης</value>
+  </data>
+  <data name="Reset.For" xml:space="preserve">
+    <value>Για τη διεύθυνση</value>
+  </data>
+  <data name="Reset.Expired" xml:space="preserve">
+    <value>Ο σύνδεσμος επαναφοράς έχει λήξει ή έχει ήδη χρησιμοποιηθεί. Ζητήστε νέο.</value>
+  </data>
+  <data name="Reset.NewLink" xml:space="preserve">
+    <value>Στείλτε μου νέο σύνδεσμο</value>
+  </data>
+  <data name="Reset.Flash.Confirmed" xml:space="preserve">
+    <value>Ο κωδικός πρόσβασης ορίστηκε και η διεύθυνση email σας επιβεβαιώθηκε. Ελέγξτε το όνομα και τον αριθμό τηλεφώνου σας: συμπληρώθηκαν όταν ξεκίνησε αυτός ο λογαριασμός.</value>
+  </data>
+  <data name="Reset.Flash.Changed" xml:space="preserve">
+    <value>Ο κωδικός πρόσβασής σας άλλαξε. Συνδεθείτε με τον νέο.</value>
+  </data>
+  <data name="MyAccount.Title" xml:space="preserve">
+    <value>Ο λογαριασμός μου</value>
+  </data>
+  <data name="MyAccount.SignedInAs" xml:space="preserve">
+    <value>Έχετε συνδεθεί ως</value>
+  </data>
+  <data name="MyAccount.SameEverywhere" xml:space="preserve">
+    <value>. Τα στοιχεία σας είναι ίδια σε κάθε οργανισμό στον οποίο ανήκετε.</value>
+  </data>
+  <data name="MyAccount.Details" xml:space="preserve">
+    <value>Τα στοιχεία σας</value>
+  </data>
+  <data name="MyAccount.SaveDetails" xml:space="preserve">
+    <value>Αποθήκευση στοιχείων</value>
+  </data>
+  <data name="MyAccount.ChangePassword" xml:space="preserve">
+    <value>Αλλαγή κωδικού πρόσβασης</value>
+  </data>
+  <data name="MyAccount.OtherDevices" xml:space="preserve">
+    <value>Οι άλλες συσκευές θα αποσυνδεθούν.</value>
+  </data>
+  <data name="MyAccount.Emails" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="MyAccount.Emails.Intro" xml:space="preserve">
+    <value>Οι ρυθμίσεις αυτές ισχύουν για όλες τις σχολές σας. Ό,τι κι αν επιλέξετε, θα βρίσκετε τα πάντα στις ειδοποιήσεις όταν συνδέεστε.</value>
+  </data>
+  <data name="MyAccount.Emails.Legend" xml:space="preserve">
+    <value>Στείλτε μου email για</value>
+  </data>
+  <data name="MyAccount.Emails.Always" xml:space="preserve">
+    <value>Στέλνονται πάντα</value>
+  </data>
+  <data name="MyAccount.Emails.Always.Intro" xml:space="preserve">
+    <value>Τα email για ποσά που οφείλετε και για τη θέση σας σε μια σχολή δεν απενεργοποιούνται: η σχολή σας βασίζεται στο ότι θα σας φτάνουν.</value>
+  </data>
+  <data name="MyAccount.Emails.Save" xml:space="preserve">
+    <value>Αποθήκευση ρυθμίσεων email</value>
+  </data>
+  <data name="MyAccount.Flash.Details" xml:space="preserve">
+    <value>Τα στοιχεία σας αποθηκεύτηκαν.</value>
+  </data>
+  <data name="MyAccount.Flash.Password" xml:space="preserve">
+    <value>Ο κωδικός πρόσβασής σας άλλαξε.</value>
+  </data>
+  <data name="Emails.Saved" xml:space="preserve">
+    <value>Οι ρυθμίσεις email σας αποθηκεύτηκαν.</value>
+  </data>
+  <data name="TurnOff.Title" xml:space="preserve">
+    <value>Απενεργοποίηση email</value>
+  </data>
+  <data name="TurnOff.Broken.Title" xml:space="preserve">
+    <value>Αυτός ο σύνδεσμος δεν λειτουργεί</value>
+  </data>
+  <data name="TurnOff.Broken.Text" xml:space="preserve">
+    <value>Ίσως κόπηκε όταν αντιγράφηκε. Για να επιλέξετε ποια email λαμβάνετε, συνδεθείτε και ανοίξτε την ενότητα «Email» στη σελίδα «Ο λογαριασμός μου».</value>
+  </data>
+  <data name="TurnOff.OpenMyAccount" xml:space="preserve">
+    <value>Άνοιγμα της σελίδας «Ο λογαριασμός μου»</value>
+  </data>
+  <data name="TurnOff.Off.Title" xml:space="preserve">
+    <value>Τα email για {0} είναι απενεργοποιημένα</value>
+  </data>
+  <data name="TurnOff.Off.Text" xml:space="preserve">
+    <value>Δεν θα λαμβάνετε email για {0} από καμία σχολή σας. Θα τα βρίσκετε στις ειδοποιήσεις όταν συνδέεστε.</value>
+  </data>
+  <data name="TurnOff.Off.Back" xml:space="preserve">
+    <value>Για να τα ενεργοποιήσετε ξανά ή για να επιλέξετε άλλα email, συνδεθείτε και ανοίξτε την ενότητα «Email» στη σελίδα «Ο λογαριασμός μου».</value>
+  </data>
+  <data name="TurnOff.Ask.Title" xml:space="preserve">
+    <value>Απενεργοποίηση των email για {0};</value>
+  </data>
+  <data name="TurnOff.Ask.Text" xml:space="preserve">
+    <value>Θα σταματήσετε να λαμβάνετε αυτά τα email από όλες τις σχολές σας. Θα τα βρίσκετε στις ειδοποιήσεις όταν συνδέεστε.</value>
+  </data>
+  <data name="TurnOff.Submit" xml:space="preserve">
+    <value>Απενεργοποίηση</value>
+  </data>
+  <data name="TurnOff.ChooseOthers" xml:space="preserve">
+    <value>Για να επιλέξετε άλλα email, συνδεθείτε και ανοίξτε την ενότητα «Email» στη σελίδα «Ο λογαριασμός μου».</value>
+  </data>
+  <data name="Join.Title" xml:space="preserve">
+    <value>Ένταξη σε οργανισμό</value>
+  </data>
+  <data name="Join.TitleNamed" xml:space="preserve">
+    <value>Ένταξη στον οργανισμό {0}</value>
+  </data>
+  <data name="Join.Intro" xml:space="preserve">
+    <value>Γράψτε τον κωδικό πρόσκλησης που σας έδωσε η σχολή ή το στούντιό σας. Η διαχείριση του οργανισμού θα επιβεβαιώσει την ένταξή σας.</value>
+  </data>
+  <data name="Join.Named.Intro" xml:space="preserve">
+    <value>Επιλέξτε τον ρόλο σας. Η διαχείριση του οργανισμού θα επιβεβαιώσει την ένταξή σας.</value>
+  </data>
+  <data name="Join.Code" xml:space="preserve">
+    <value>Κωδικός πρόσκλησης</value>
+  </data>
+  <data name="Join.Code.Example" xml:space="preserve">
+    <value>π.χ. ATHENS26</value>
+  </data>
+  <data name="Join.Role" xml:space="preserve">
+    <value>Ρόλος</value>
+  </data>
+  <data name="Join.LinkInvalid" xml:space="preserve">
+    <value>Αυτός ο σύνδεσμος πρόσκλησης δεν ισχύει πλέον. Ζητήστε νέο από τον οργανισμό.</value>
+  </data>
+  <data name="Join.Flash" xml:space="preserve">
+    <value>Το αίτημα στάλθηκε. Ο οργανισμός {0} θα επιβεβαιώσει την ένταξή σας.</value>
+  </data>
+  <data name="Join.Refused.AdminRole" xml:space="preserve">
+    <value>Μπορείτε να ζητήσετε ένταξη με ρόλο «Σπουδαστής» ή «Εκπαιδευτικός».</value>
+  </data>
+  <data name="Join.Refused.UnknownCode" xml:space="preserve">
+    <value>Αυτός ο κωδικός πρόσκλησης δεν αντιστοιχεί σε κανέναν οργανισμό. Ελέγξτε τον με τον οργανισμό.</value>
+  </data>
+  <data name="Join.Refused.Already.Student" xml:space="preserve">
+    <value>Έχετε ήδη τον ρόλο «Σπουδαστής» στον οργανισμό {0}.</value>
+  </data>
+  <data name="Join.Refused.Already.Teacher" xml:space="preserve">
+    <value>Έχετε ήδη τον ρόλο «Εκπαιδευτικός» στον οργανισμό {0}.</value>
+  </data>
+  <data name="Join.Refused.Already.Admin" xml:space="preserve">
+    <value>Έχετε ήδη τον ρόλο «Διαχειριστής» στον οργανισμό {0}.</value>
+  </data>
+  <data name="Join.Refused.Waiting.Student" xml:space="preserve">
+    <value>Το αίτημά σας για ένταξη στον οργανισμό {0} με ρόλο «Σπουδαστής» περιμένει ήδη έγκριση.</value>
+  </data>
+  <data name="Join.Refused.Waiting.Teacher" xml:space="preserve">
+    <value>Το αίτημά σας για ένταξη στον οργανισμό {0} με ρόλο «Εκπαιδευτικός» περιμένει ήδη έγκριση.</value>
+  </data>
+  <data name="Join.Refused.Waiting.Admin" xml:space="preserve">
+    <value>Το αίτημά σας για ένταξη στον οργανισμό {0} με ρόλο «Διαχειριστής» περιμένει ήδη έγκριση.</value>
+  </data>
+  <data name="Join.Refused.Wait.One" xml:space="preserve">
+    <value>Ο οργανισμός {0} απέρριψε το αίτημά σας πριν από λίγο. Μπορείτε να το ζητήσετε ξανά σε {1} λεπτό.</value>
+  </data>
+  <data name="Join.Refused.Wait.Other" xml:space="preserve">
+    <value>Ο οργανισμός {0} απέρριψε το αίτημά σας πριν από λίγο. Μπορείτε να το ζητήσετε ξανά σε {1} λεπτά.</value>
+  </data>
+  <data name="Request.Title" xml:space="preserve">
+    <value>Καταχώριση οργανισμού</value>
+  </data>
+  <data name="Request.Intro" xml:space="preserve">
+    <value>Εξετάζουμε κάθε αίτημα, συνήθως μέσα σε μία εργάσιμη ημέρα. Μόλις εγκριθεί, θα έχετε δικαιώματα διαχείρισης του οργανισμού και θα μπορείτε να προσκαλέσετε τους εκπαιδευτικούς και τους σπουδαστές σας.</value>
+  </data>
+  <data name="Request.Name" xml:space="preserve">
+    <value>Όνομα οργανισμού</value>
+  </data>
+  <data name="Request.Name.Example" xml:space="preserve">
+    <value>π.χ. Σχολή Δραματικής Τέχνης Αθηνών</value>
+  </data>
+  <data name="Request.Type" xml:space="preserve">
+    <value>Είδος</value>
+  </data>
+  <data name="Request.City" xml:space="preserve">
+    <value>Πόλη</value>
+  </data>
+  <data name="Request.ContactEmail" xml:space="preserve">
+    <value>Email επικοινωνίας</value>
+  </data>
+  <data name="Request.ContactPhone" xml:space="preserve">
+    <value>Τηλέφωνο επικοινωνίας (προαιρετικό)</value>
+  </data>
+  <data name="Request.Flash" xml:space="preserve">
+    <value>Ευχαριστούμε! Λάβαμε το αίτημά σας για τον οργανισμό {0} και θα το εξετάσουμε σύντομα.</value>
+  </data>
+  <data name="Request.Refused.TooMany.One" xml:space="preserve">
+    <value>Έχετε ήδη {0} αίτημα σε αναμονή έγκρισης.</value>
+  </data>
+  <data name="Request.Refused.TooMany.Other" xml:space="preserve">
+    <value>Έχετε ήδη {0} αιτήματα σε αναμονή έγκρισης.</value>
+  </data>
+  <data name="Request.Refused.Invisible" xml:space="preserve">
+    <value>Το όνομα περιέχει αόρατους χαρακτήρες. Πληκτρολογήστε το ξανά αντί να το επικολλήσετε.</value>
+  </data>
+  <data name="Request.Refused.Taken" xml:space="preserve">
+    <value>Υπάρχει ήδη οργανισμός με αυτό το όνομα ή περιμένει έγκριση.</value>
+  </data>
+  <data name="TurnOff.Refused" xml:space="preserve">
+    <value>Αυτός ο σύνδεσμος δεν λειτουργεί. Για να επιλέξετε ποια email λαμβάνετε, συνδεθείτε και ανοίξτε την ενότητα «Email» στη σελίδα «Ο λογαριασμός μου».</value>
+  </data>
+  <data name="TurnOff.Done" xml:space="preserve">
+    <value>Δεν θα λαμβάνετε πλέον email για {0}. Θα τα βρίσκετε στις ειδοποιήσεις όταν συνδέεστε.</value>
+  </data>
 </root>

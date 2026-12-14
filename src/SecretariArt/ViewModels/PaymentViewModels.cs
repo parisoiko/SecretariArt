@@ -10,7 +10,7 @@ namespace SecretariArt.ViewModels;
 public class ChargeFormViewModel
 {
     [Required(ErrorMessage = "Say what the charge is for.")]
-    [StringLength(200, ErrorMessage = Messages.UpTo)]
+    [StringLength(200, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     public string Description { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the amount.")]
@@ -28,7 +28,7 @@ public class GiveDiscountViewModel : IValidatableObject
 
     public string? Percent { get; set; }
 
-    [StringLength(StudentDiscount.ReasonMaxLength, ErrorMessage = Messages.UpTo)]
+    [StringLength(StudentDiscount.ReasonMaxLength, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     public string? Reason { get; set; }
 
     // "all", "course-5" or "bundle-3".
@@ -136,7 +136,7 @@ public class PaymentSettingsViewModel
 public class DiscountFormViewModel
 {
     [Required(ErrorMessage = "Enter a name, e.g. Siblings.")]
-    [StringLength(100, ErrorMessage = Messages.UpTo)]
+    [StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     public string Name { get; set; } = "";
 
     [Required(ErrorMessage = "Enter the percentage.")]

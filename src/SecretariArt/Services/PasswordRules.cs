@@ -1,4 +1,6 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -7,6 +9,7 @@ namespace SecretariArt.Services;
 // fix one rule, try again, and meet the next. Now the form checks every rule at once ([PasswordRules] on the view
 // models) and lists only what's missing: "Your password needs at least 8 characters, a capital Latin letter (A–Z) and a number."
 // The checks copy Identity's PasswordValidator exactly (ASCII letters and digits), so the form and Identity agree.
+// The words are the request's language (Greek step 2): "Ο κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 8 χαρακτήρες και έναν αριθμό."
 public static class PasswordRules
 {
     // The rules themselves (Identity's defaults, except no symbol needed). AddSecretariArtIdentity applies them.
@@ -61,12 +64,13 @@ public static class PasswordRules
     }
 
     // The sentence for a typed password, or null when it meets every rule.
-    public static string? Message(string password, PasswordOptions options) => Message(Missing(password, options), options);
+    public static string? Message(string password, PasswordOptions options, CultureInfo? culture = null) =>
+        Message(Missing(password, options), options, culture);
 
     // The sentence for Identity's errors: only the password rules count (PasswordMismatch is a wrong current password,
     // not a rule). Null when none of them failed.
-    public static string? Message(IEnumerable<IdentityError> errors, PasswordOptions options) =>
-        Message(errors.Select(e => e.Code).Where(IsRule).ToList(), options);
+    public static string? Message(IEnumerable<IdentityError> errors, PasswordOptions options, CultureInfo? culture = null) =>
+        Message(errors.Select(e => e.Code).Where(IsRule).ToList(), options, culture);
 
     public static bool IsRule(IdentityError error) => IsRule(error.Code);
 
@@ -74,20 +78,22 @@ public static class PasswordRules
 
     // "Your password needs a number." / "…at least 8 characters and a capital Latin letter (A–Z)." / "…, … and …".
     // Identity counts only A–Z and a–z as letters, so the words say Latin (the owner's decision: a Greek capital
-    // doesn't count, and people should know why).
-    public static string? Message(IReadOnlyCollection<string> codes, PasswordOptions options)
+    // doesn't count, and people should know why). In the request's language (Greek step 2), or the one given.
+    public static string? Message(IReadOnlyCollection<string> codes, PasswordOptions options, CultureInfo? culture = null)
     {
-        List<string> needs = Needs(Order.Where(codes.Contains).Where(code => Applies(code, options)), options);
-        return needs.Count == 0 ? null : $"Your password needs {List(needs)}.";
+        List<string> needs = Needs(Order.Where(codes.Contains).Where(code => Applies(code, options)), options, culture);
+        return needs.Count == 0 ? null : Words.Format("Password.Needs", culture, ResourceText.AndList(needs, culture));
     }
 
     // The hint under the field, before anything is typed: "At least 8 characters, with a capital and a small Latin
     // letter (A–Z, a–z) and a number."
-    public static string Hint(PasswordOptions options)
+    public static string Hint(PasswordOptions options, CultureInfo? culture = null)
     {
-        List<string> with = Needs(Order.Skip(1).Where(code => Applies(code, options)), options);
-        string length = $"At least {Characters(options.RequiredLength)}";
-        return with.Count == 0 ? length + "." : $"{length}, with {List(with)}.";
+        List<string> with = Needs(Order.Skip(1).Where(code => Applies(code, options)), options, culture);
+        string length = Words.Format("Password.Hint.AtLeast", culture, Characters(options.RequiredLength, culture));
+        return with.Count == 0
+            ? Words.Format("Password.Hint.Length", culture, length)
+            : Words.Format("Password.Hint.With", culture, length, ResourceText.AndList(with, culture));
     }
 
     // Whether a rule is worth a word. One different character is what any non-empty password has, so Identity's
@@ -103,37 +109,46 @@ public static class PasswordRules
     };
 
     // The words for these rules, in order; a capital and a small letter both missing read as one.
-    private static List<string> Needs(IEnumerable<string> codes, PasswordOptions options)
+    private static List<string> Needs(IEnumerable<string> codes, PasswordOptions options, CultureInfo? culture)
     {
         List<string> list = codes.ToList();
         bool bothCases = list.Contains(nameof(IdentityErrorDescriber.PasswordRequiresUpper))
                          && list.Contains(nameof(IdentityErrorDescriber.PasswordRequiresLower));
         return list
             .Where(code => !(bothCases && code == nameof(IdentityErrorDescriber.PasswordRequiresLower)))
-            .Select(code => bothCases && code == nameof(IdentityErrorDescriber.PasswordRequiresUpper) ? BothCases : Need(code, options))
+            .Select(code => bothCases && code == nameof(IdentityErrorDescriber.PasswordRequiresUpper)
+                ? Words.Get("Password.BothCases", culture)
+                : Need(code, options, culture))
             .ToList();
     }
 
-    public const string Capital = "a capital Latin letter (A–Z)";
-    public const string Small = "a small Latin letter (a–z)";
-    private const string BothCases = "a capital and a small Latin letter (A–Z, a–z)";
+    // "a capital Latin letter (A–Z)", "a small Latin letter (a–z)": also what PlainIdentityErrors says for each alone.
+    public static string Capital(CultureInfo? culture = null) => Words.Get("Password.Capital", culture);
+    public static string Small(CultureInfo? culture = null) => Words.Get("Password.Small", culture);
 
-    private static string Need(string code, PasswordOptions options) => code switch
+    // One rule's words, as they go after "Your password needs" (alone in PlainIdentityErrors, or in the list).
+    public static string Need(string code, PasswordOptions options, CultureInfo? culture = null) => code switch
     {
-        nameof(IdentityErrorDescriber.PasswordTooShort) => $"at least {Characters(options.RequiredLength)}",
-        nameof(IdentityErrorDescriber.PasswordRequiresUpper) => Capital,
-        nameof(IdentityErrorDescriber.PasswordRequiresLower) => Small,
-        nameof(IdentityErrorDescriber.PasswordRequiresDigit) => "a number",
-        nameof(IdentityErrorDescriber.PasswordRequiresNonAlphanumeric) => "a symbol such as ! or #",
-        nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars) => $"at least {options.RequiredUniqueChars} different characters",
+        nameof(IdentityErrorDescriber.PasswordTooShort) => Words.Format("Password.AtLeast", culture, Characters(options.RequiredLength, culture)),
+        nameof(IdentityErrorDescriber.PasswordRequiresUpper) => Capital(culture),
+        nameof(IdentityErrorDescriber.PasswordRequiresLower) => Small(culture),
+        nameof(IdentityErrorDescriber.PasswordRequiresDigit) => Words.Get("Password.Digit", culture),
+        nameof(IdentityErrorDescriber.PasswordRequiresNonAlphanumeric) => Words.Get("Password.Symbol", culture),
+        nameof(IdentityErrorDescriber.PasswordRequiresUniqueChars) => Words.Format("Password.Unique", culture, options.RequiredUniqueChars),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Not a password rule."),
     };
 
-    public static string Characters(int count) => count == 1 ? "1 character" : $"{count} characters";
+    // "1 character", "8 characters" / "1 χαρακτήρα", "8 χαρακτήρες".
+    public static string Characters(int count, CultureInfo? culture = null) =>
+        Words.Format(count == 1 ? "Password.Characters.One" : "Password.Characters.Other", culture, count);
 
-    // British lists: "a, b and c" (no comma before "and").
-    private static string List(IReadOnlyList<string> items) =>
-        items.Count == 1 ? items[0] : $"{string.Join(", ", items.Take(items.Count - 1))} and {items[^1]}";
+    // The words live in ValidationText, with the form's other messages.
+    private static class Words
+    {
+        public static string Get(string key, CultureInfo? culture) => ResourceText.Get<ValidationText>(key, culture);
+
+        public static string Format(string key, CultureInfo? culture, params object?[] args) => ResourceText.Format<ValidationText>(key, culture, args);
+    }
 
     // As Identity's PasswordValidator: ASCII only.
     private static bool IsDigit(char c) => c is >= '0' and <= '9';

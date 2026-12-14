@@ -174,4 +174,37 @@
   <data name="Flash.Close" xml:space="preserve">
     <value>Close</value>
   </data>
+  <data name="List.And" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
+  <data name="OrganizationType.DramaSchool.Label" xml:space="preserve">
+    <value>Drama school</value>
+  </data>
+  <data name="OrganizationType.Conservatoire.Label" xml:space="preserve">
+    <value>Conservatoire</value>
+  </data>
+  <data name="OrganizationType.DanceSchool.Label" xml:space="preserve">
+    <value>Dance school</value>
+  </data>
+  <data name="OrganizationType.MusicSchool.Label" xml:space="preserve">
+    <value>Music school</value>
+  </data>
+  <data name="OrganizationType.Atelier.Label" xml:space="preserve">
+    <value>Atelier</value>
+  </data>
+  <data name="OrganizationType.RehearsalSpace.Label" xml:space="preserve">
+    <value>Rehearsal space</value>
+  </data>
+  <data name="OrganizationType.Other.Label" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="Role.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Role.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Role.Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
 </root>

@@ -174,4 +174,37 @@
   <data name="Flash.Close" xml:space="preserve">
     <value>Κλείσιμο</value>
   </data>
+  <data name="List.And" xml:space="preserve">
+    <value>{0} και {1}</value>
+  </data>
+  <data name="OrganizationType.DramaSchool.Label" xml:space="preserve">
+    <value>Σχολή δραματικής τέχνης</value>
+  </data>
+  <data name="OrganizationType.Conservatoire.Label" xml:space="preserve">
+    <value>Ωδείο</value>
+  </data>
+  <data name="OrganizationType.DanceSchool.Label" xml:space="preserve">
+    <value>Σχολή χορού</value>
+  </data>
+  <data name="OrganizationType.MusicSchool.Label" xml:space="preserve">
+    <value>Μουσική σχολή</value>
+  </data>
+  <data name="OrganizationType.Atelier.Label" xml:space="preserve">
+    <value>Εργαστήρι τέχνης</value>
+  </data>
+  <data name="OrganizationType.RehearsalSpace.Label" xml:space="preserve">
+    <value>Χώρος πρόβας</value>
+  </data>
+  <data name="OrganizationType.Other.Label" xml:space="preserve">
+    <value>Άλλο</value>
+  </data>
+  <data name="Role.Student" xml:space="preserve">
+    <value>Σπουδαστής</value>
+  </data>
+  <data name="Role.Teacher" xml:space="preserve">
+    <value>Εκπαιδευτικός</value>
+  </data>
+  <data name="Role.Admin" xml:space="preserve">
+    <value>Διαχειριστής</value>
+  </data>
 </root>

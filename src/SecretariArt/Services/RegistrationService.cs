@@ -31,11 +31,12 @@ public interface IRegistrationService
     // the page then says the same for both, so it can't be used to find out who has an account (owner, Q5 A).
     // Any other refusal (a password rule Identity still finds) comes back as Identity's errors, for the page to put
     // under their fields: the same whether or not the address is taken.
-    Task<IdentityResult> RegisterAsync(ApplicationUser user, string password, string siteUrl, string? returnUrl);
+    // language: the page's ("el" or "en", Languages), for the email (Greek step 2): the same for a new and a taken address.
+    Task<IdentityResult> RegisterAsync(ApplicationUser user, string password, string siteUrl, string? returnUrl, string language = Languages.English);
 
     // "Send the link again": queues a new confirmation email if the address has an account still to confirm; nothing
     // otherwise. The page answers the same either way.
-    void SendConfirmationAgain(string email, string siteUrl, string? returnUrl);
+    void SendConfirmationAgain(string email, string siteUrl, string? returnUrl, string language = Languages.English);
 
     // Why Sign in refused, after PasswordSignInAsync failed:
     // - NotAllowed (RequireConfirmedEmail): Identity says so before it even checks the password, so on its own it would
@@ -65,14 +66,14 @@ public class RegistrationService(
 
     private static bool IsTaken(IdentityError error) => error.Code is "DuplicateEmail" or "DuplicateUserName";
 
-    public async Task<IdentityResult> RegisterAsync(ApplicationUser user, string password, string siteUrl, string? returnUrl)
+    public async Task<IdentityResult> RegisterAsync(ApplicationUser user, string password, string siteUrl, string? returnUrl, string language = Languages.English)
     {
         // The work is the same for a new and a taken address up to the very end: Identity checks and hashes the password
         // first, then finds the address taken (or saves the account). Only the saving differs, a single insert.
         IdentityResult result = await users.CreateAsync(user, password);
         if (result.Succeeded)
         {
-            queue.Enqueue(new AccountEmailRequest(AccountEmailKind.Confirmation, user.Email!, siteUrl, returnUrl));
+            queue.Enqueue(new AccountEmailRequest(AccountEmailKind.Confirmation, user.Email!, siteUrl, returnUrl, language));
             return result;
         }
 
@@ -81,12 +82,12 @@ public class RegistrationService(
         {
             return IdentityResult.Failed([.. others]);
         }
-        queue.Enqueue(new AccountEmailRequest(AccountEmailKind.AlreadyRegistered, user.Email!, siteUrl, returnUrl));
+        queue.Enqueue(new AccountEmailRequest(AccountEmailKind.AlreadyRegistered, user.Email!, siteUrl, returnUrl, language));
         return IdentityResult.Success;
     }
 
-    public void SendConfirmationAgain(string email, string siteUrl, string? returnUrl) =>
-        queue.Enqueue(new AccountEmailRequest(AccountEmailKind.Confirmation, email.Trim(), siteUrl, returnUrl));
+    public void SendConfirmationAgain(string email, string siteUrl, string? returnUrl, string language = Languages.English) =>
+        queue.Enqueue(new AccountEmailRequest(AccountEmailKind.Confirmation, email.Trim(), siteUrl, returnUrl, language));
 
     public async Task<SignInRefusal> WhyRefusedAsync(string email, string password, SignInResult result)
     {

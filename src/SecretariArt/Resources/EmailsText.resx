@@ -12,4 +12,232 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Greeting.Plain" xml:space="preserve">
+    <value>Hello,</value>
+  </data>
+  <data name="Greeting.Name" xml:space="preserve">
+    <value>Hello {0},</value>
+  </data>
+  <data name="Link.ChooseNewPassword" xml:space="preserve">
+    <value>Choose a new password</value>
+  </data>
+  <data name="Reset.Subject" xml:space="preserve">
+    <value>Reset your SecretariArt password</value>
+  </data>
+  <data name="Reset.Text" xml:space="preserve">
+    <value>Someone (hopefully you) asked to reset the password of your SecretariArt account.</value>
+  </data>
+  <data name="Reset.Lead" xml:space="preserve">
+    <value>To choose a new password, open this link within two hours</value>
+  </data>
+  <data name="Reset.After" xml:space="preserve">
+    <value>If you didn't ask for this, ignore this email: your password stays as it is.</value>
+  </data>
+  <data name="Reset.Why" xml:space="preserve">
+    <value>You get this email because someone asked for a new password for the SecretariArt account with this address.</value>
+  </data>
+  <data name="Confirm.Subject" xml:space="preserve">
+    <value>Confirm your email address for SecretariArt</value>
+  </data>
+  <data name="Confirm.Text" xml:space="preserve">
+    <value>Thank you for creating a SecretariArt account. One last step: confirm that this email address is yours.</value>
+  </data>
+  <data name="Confirm.Lead" xml:space="preserve">
+    <value>To confirm it, open this link within 24 hours and enter the password you chose</value>
+  </data>
+  <data name="Confirm.Button" xml:space="preserve">
+    <value>Confirm my email address</value>
+  </data>
+  <data name="Confirm.OtherLead" xml:space="preserve">
+    <value>Didn't create this account, or don't know the password? Choose a new one here</value>
+  </data>
+  <data name="Confirm.After" xml:space="preserve">
+    <value>If you didn't create an account and don't want one, ignore this email: without the link, nothing happens.</value>
+  </data>
+  <data name="Confirm.Why" xml:space="preserve">
+    <value>You get this email because someone created a SecretariArt account with this address.</value>
+  </data>
+  <data name="Already.Subject" xml:space="preserve">
+    <value>You already have a SecretariArt account</value>
+  </data>
+  <data name="Already.Text" xml:space="preserve">
+    <value>Someone (hopefully you) tried to create a SecretariArt account with this email address. You already have one, so no new account was made and nothing has changed.</value>
+  </data>
+  <data name="Already.Lead" xml:space="preserve">
+    <value>To sign in with the password you chose before, open this link</value>
+  </data>
+  <data name="Already.Button" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Already.OtherLead" xml:space="preserve">
+    <value>Forgotten your password? To choose a new one, open this link within two hours</value>
+  </data>
+  <data name="Already.After" xml:space="preserve">
+    <value>If it wasn't you, ignore this email: your account stays as it is.</value>
+  </data>
+  <data name="Already.Why" xml:space="preserve">
+    <value>You get this email because someone tried to create a SecretariArt account with this address.</value>
+  </data>
+  <data name="NotYet.Text" xml:space="preserve">
+    <value>Someone (hopefully you) tried to create a SecretariArt account with this email address. An account with it was started before but its address was never confirmed, so no new account was made.</value>
+  </data>
+  <data name="NotYet.Lead" xml:space="preserve">
+    <value>To finish it, choose a password with this link within two hours</value>
+  </data>
+  <data name="NotYet.Button" xml:space="preserve">
+    <value>Choose a password</value>
+  </data>
+  <data name="NotYet.After" xml:space="preserve">
+    <value>Choosing a password also confirms your address, and then you can sign in. If it wasn't you, ignore this email.</value>
+  </data>
+  <data name="Footer.SentBy" xml:space="preserve">
+    <value>Sent by SecretariArt.</value>
+  </data>
+  <data name="Footer.SentByFor" xml:space="preserve">
+    <value>Sent by SecretariArt for {0}.</value>
+  </data>
+  <data name="Footer.RepliesTo" xml:space="preserve">
+    <value>Replies to this email go to the office at {0}.</value>
+  </data>
+  <data name="Footer.RepliesNotRead" xml:space="preserve">
+    <value>Replies to this email aren't read: please contact {0} directly.</value>
+  </data>
+  <data name="Footer.TurnOff" xml:space="preserve">
+    <value>Turn off emails about {0}</value>
+  </data>
+  <data name="Footer.Settings" xml:space="preserve">
+    <value>Email settings</value>
+  </data>
+  <data name="Footer.ManageSettings" xml:space="preserve">
+    <value>Manage your email settings</value>
+  </data>
+  <data name="Footer.OpenAddress" xml:space="preserve">
+    <value>Or open this address:</value>
+  </data>
+  <data name="Setting.ClassChanges.Label" xml:space="preserve">
+    <value>Class changes</value>
+  </data>
+  <data name="Setting.ClassChanges.Topic" xml:space="preserve">
+    <value>class changes</value>
+  </data>
+  <data name="Setting.ClassChanges.Note" xml:space="preserve">
+    <value>A class of yours is added, moved or taken off the timetable.</value>
+  </data>
+  <data name="Setting.TeachingChanges.Label" xml:space="preserve">
+    <value>Groups you teach</value>
+  </data>
+  <data name="Setting.TeachingChanges.Topic" xml:space="preserve">
+    <value>the groups you teach</value>
+  </data>
+  <data name="Setting.TeachingChanges.Note" xml:space="preserve">
+    <value>You're given a group to teach, or taken off one.</value>
+  </data>
+  <data name="Setting.CheckInsCancelled.Label" xml:space="preserve">
+    <value>Cancelled check-ins</value>
+  </data>
+  <data name="Setting.CheckInsCancelled.Topic" xml:space="preserve">
+    <value>cancelled check-ins</value>
+  </data>
+  <data name="Setting.CheckInsCancelled.Note" xml:space="preserve">
+    <value>A class you checked in to is moved or cancelled.</value>
+  </data>
+  <data name="Setting.PaymentReminders.Label" xml:space="preserve">
+    <value>Payment reminders</value>
+  </data>
+  <data name="Setting.PaymentReminders.Topic" xml:space="preserve">
+    <value>payments due soon</value>
+  </data>
+  <data name="Setting.PaymentReminders.Note" xml:space="preserve">
+    <value>A few days before a fee of yours is due.</value>
+  </data>
+  <data name="Setting.OverduePayments.Label" xml:space="preserve">
+    <value>Overdue payments</value>
+  </data>
+  <data name="Setting.OverduePayments.Topic" xml:space="preserve">
+    <value>overdue payments</value>
+  </data>
+  <data name="Setting.OverduePayments.Note" xml:space="preserve">
+    <value>The morning after a fee of yours was due, if it's still unpaid.</value>
+  </data>
+  <data name="Setting.NewCharges.Label" xml:space="preserve">
+    <value>New charges</value>
+  </data>
+  <data name="Setting.NewCharges.Topic" xml:space="preserve">
+    <value>new charges</value>
+  </data>
+  <data name="Setting.NewCharges.Note" xml:space="preserve">
+    <value>A one-off charge is added to your account.</value>
+  </data>
+  <data name="Setting.Receipts.Label" xml:space="preserve">
+    <value>Receipts</value>
+  </data>
+  <data name="Setting.Receipts.Topic" xml:space="preserve">
+    <value>payments received</value>
+  </data>
+  <data name="Setting.Receipts.Note" xml:space="preserve">
+    <value>A payment of yours is recorded.</value>
+  </data>
+  <data name="Setting.RemovedPayments.Label" xml:space="preserve">
+    <value>Removed payments</value>
+  </data>
+  <data name="Setting.RemovedPayments.Topic" xml:space="preserve">
+    <value>removed payments</value>
+  </data>
+  <data name="Setting.RemovedPayments.Note" xml:space="preserve">
+    <value>A payment of yours is taken off, so the fee is owed again.</value>
+  </data>
+  <data name="Setting.WaivedCharges.Label" xml:space="preserve">
+    <value>Waived charges</value>
+  </data>
+  <data name="Setting.WaivedCharges.Topic" xml:space="preserve">
+    <value>waived charges</value>
+  </data>
+  <data name="Setting.WaivedCharges.Note" xml:space="preserve">
+    <value>A charge of yours is waived.</value>
+  </data>
+  <data name="Setting.LeavingSchool.Label" xml:space="preserve">
+    <value>Leaving a school</value>
+  </data>
+  <data name="Setting.LeavingSchool.Topic" xml:space="preserve">
+    <value>leaving a school</value>
+  </data>
+  <data name="Setting.LeavingSchool.Note" xml:space="preserve">
+    <value>You're no longer a student, teacher or admin at a school.</value>
+  </data>
+  <data name="Setting.BecomingAdmin.Label" xml:space="preserve">
+    <value>Becoming an admin</value>
+  </data>
+  <data name="Setting.BecomingAdmin.Topic" xml:space="preserve">
+    <value>becoming an admin</value>
+  </data>
+  <data name="Setting.BecomingAdmin.Note" xml:space="preserve">
+    <value>You're made an admin at a school.</value>
+  </data>
+  <data name="Setting.OfficeEmailChanges.Label" xml:space="preserve">
+    <value>Office email changes</value>
+  </data>
+  <data name="Setting.OfficeEmailChanges.Topic" xml:space="preserve">
+    <value>office email changes</value>
+  </data>
+  <data name="Setting.OfficeEmailChanges.Note" xml:space="preserve">
+    <value>Another admin of your school changes where replies to its emails go.</value>
+  </data>
+  <data name="Setting.JoinRequests.Label" xml:space="preserve">
+    <value>Requests to join a school</value>
+  </data>
+  <data name="Setting.JoinRequests.Topic" xml:space="preserve">
+    <value>requests to join a school</value>
+  </data>
+  <data name="Setting.JoinRequests.Note" xml:space="preserve">
+    <value>Your request to join a school is approved or turned down.</value>
+  </data>
+  <data name="Setting.OrganizationRequests.Label" xml:space="preserve">
+    <value>Organisation requests</value>
+  </data>
+  <data name="Setting.OrganizationRequests.Topic" xml:space="preserve">
+    <value>organisation requests</value>
+  </data>
+  <data name="Setting.OrganizationRequests.Note" xml:space="preserve">
+    <value>Your request to register an organisation is approved or turned down.</value>
+  </data>
 </root>

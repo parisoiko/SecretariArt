@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 using SecretariArt.ViewModels;
 
 namespace SecretariArt.Services;
@@ -36,10 +38,8 @@ public interface IEmailPreferenceService
     Task<ServiceResult> TurnOffAsync(string? token);
 }
 
-public class EmailPreferenceService(SecretariArtDbContext db, TimeProvider clock, EmailTurnOffTokens tokens) : IEmailPreferenceService
+public class EmailPreferenceService(SecretariArtDbContext db, TimeProvider clock, EmailTurnOffTokens tokens, IStringLocalizer<AccountText> text) : IEmailPreferenceService
 {
-    public const string LinkDoesntWork =
-        "This link doesn't work. To choose which emails you get, sign in and open Emails on My account.";
 
     public async Task<IReadOnlySet<NotificationKind>> TurnedOffAsync(string userId) =>
         (await db.EmailPreferences.AsNoTracking().Where(p => p.UserId == userId).Select(p => p.Kind).ToListAsync())
@@ -72,7 +72,7 @@ public class EmailPreferenceService(SecretariArtDbContext db, TimeProvider clock
             .Concat((await TurnedOffAsync(userId)).Where(k => !offered.Contains(k))).ToHashSet();
 
         await SetAsync(userId, off, replace: true);
-        return ServiceResult.Ok("Your email settings have been saved.");
+        return ServiceResult.Ok(text["Emails.Saved"]);
     }
 
     public async Task<TurnOffLink?> ReadLinkAsync(string? token)
@@ -90,13 +90,14 @@ public class EmailPreferenceService(SecretariArtDbContext db, TimeProvider clock
     {
         if (await ReadLinkAsync(token) is not TurnOffLink link)
         {
-            return ServiceResult.Fail(LinkDoesntWork);
+            return ServiceResult.Fail(text["TurnOff.Refused"]);
         }
         if (!link.AlreadyOff)
         {
             await SetAsync(link.UserId, new HashSet<NotificationKind> { link.Kind }, replace: false);
         }
-        return ServiceResult.Ok($"You won't get emails about {link.Setting.Topic} any more. They'll still be under the bell when you sign in.");
+        // In the reader's language (the one-click endpoint shows no words; the page says it itself).
+        return ServiceResult.Ok(text["TurnOff.Done", link.Setting.Words(System.Globalization.CultureInfo.CurrentUICulture).Topic]);
     }
 
     // Stores `off` for the person: with replace, exactly those kinds (others turned back on); without, adds them.

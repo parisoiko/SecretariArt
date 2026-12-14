@@ -33,6 +33,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
         _connection.Open();
         Services.AddDbContext<SecretariArtDbContext>(o => o.UseSqlite(_connection));
         Services.AddSingleton<TimeProvider>(new MovableClock());
+        Services.AddLocalization();
         Services.AddScoped<IMembershipService, MembershipService>();
         Services.AddScoped<IRulesService, RulesService>();
         Services.AddScoped<INotificationService, NotificationService>();
@@ -251,7 +252,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
             var clock = new MovableClock();
             var notifications = TestEmail.Notifications(db, clock);
             var memberships = new MembershipService(db, clock, notifications, new BillingService(db, notifications, clock),
-                TestEmail.Settings());
+                TestEmail.Settings(), TestText.Account);
             ServiceResult removed = await memberships.RemoveAsync(_org, _admin.Id, [MembershipRole.Admin], second.Id);
             Assert.True(removed.Succeeded, removed.Error);
         }

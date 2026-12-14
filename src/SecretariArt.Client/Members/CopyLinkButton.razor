@@ -1,5 +1,6 @@
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
+@inject TimeProvider Clock
 @inject IStringLocalizer<MembersText> T
 
 @*
@@ -31,7 +32,8 @@
             return;
         }
         StateHasChanged();
-        await Task.Delay(2000);
+        // Through TimeProvider, so a test moves time on itself rather than waiting on a busy machine.
+        await Task.Delay(TimeSpan.FromSeconds(2), Clock);
         copied = false;
     }
 }

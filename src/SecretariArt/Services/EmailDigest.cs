@@ -66,7 +66,7 @@ public static class EmailDigest
         // Each change's own sentence, then anything said after it (the page named when there's no link), once.
         List<string> paragraphs = [.. changes.Where(c => c.Paragraphs.Count > 0).Select(c => c.Paragraphs[0])];
         paragraphs.AddRange(changes.SelectMany(c => c.Paragraphs.Skip(1)).Distinct());
-        EmailTurnOff? turnOff = changes.All(c => c.TurnOff != null) && changes.Select(c => c.TurnOff!.Topic).Distinct().Count() == 1
+        EmailTurnOff? turnOff = changes.All(c => c.TurnOff != null) && changes.Select(c => c.TurnOff!.SettingKey).Distinct().Count() == 1
             ? newest.TurnOff
             : null;
         return newest with

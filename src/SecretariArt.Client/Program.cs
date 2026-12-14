@@ -5,4 +5,6 @@ using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
 // culture of <html lang>, so CultureInfo.CurrentUICulture here is the page's, and IStringLocalizer reads it.
 var builder = WebAssemblyHostBuilder.CreateDefault(args);
 builder.Services.AddLocalization();
+// "Now" and waits (CopyLinkButton's two seconds), as on the server: tests put their own clock in.
+builder.Services.AddSingleton(TimeProvider.System);
 await builder.Build().RunAsync();

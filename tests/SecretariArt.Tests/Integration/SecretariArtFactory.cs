@@ -224,13 +224,14 @@ public static class BrowserExtensions
             ["Input.Password"] = DbInitializer.DemoPassword,
             ["Input.ConfirmPassword"] = DbInitializer.DemoPassword,
         });
-        Assert.Contains("Check your email", await response.Content.ReadAsStringAsync());
+        // In the page's language (Greek step 2): a browser asking for Greek gets Greek.
+        Assert.Matches("Check your email|Ελέγξτε το email σας", WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync()));
 
         await app!.AccountEmailsSentAsync();
         string link;
         if (app.CapturesEmails)
         {
-            EmailMessage confirmation = Assert.Single(app.Emails.To(email), m => m.Subject == "Confirm your email address for SecretariArt");
+            EmailMessage confirmation = Assert.Single(app.Emails.To(email), m => m.Subject is "Confirm your email address for SecretariArt" or "Επιβεβαιώστε τη διεύθυνση email σας για το SecretariArt");
             app.Emails.Remove(confirmation);
             link = ConfirmationLink(confirmation);
         }

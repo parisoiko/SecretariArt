@@ -44,6 +44,7 @@ had moved (step 16), and MVC was removed in step 17.
 23. [After milestone 7: a component rendered to a string (the email layout)](#23-after-milestone-7-a-component-rendered-to-a-string-the-email-layout)
 24. [After milestone 7: which form was posted (email settings)](#24-after-milestone-7-which-form-was-posted-email-settings)
 25. [After milestone 7: two languages (Greek step 1)](#25-after-milestone-7-two-languages-greek-step-1)
+26. [After milestone 7: messages in the reader's language (Greek step 2)](#26-after-milestone-7-messages-in-the-readers-language-greek-step-2)
 
 ---
 
@@ -2399,3 +2400,79 @@ covers the order of providers, the switch signed in and out, sign-in and the mar
 **Try it:** run the app, open Sign in and press **Ελληνικά** at the top. The tagline and blurb turn Greek (the form
 itself is step 2). Sign in as Dimitra: the navigation and account menu are Greek. Sign out, switch to English, sign in
 as Eleni: English. Then open `/nowhere` in each language.
+
+## 26. After milestone 7: messages in the reader's language (Greek step 2)
+Step 2 translates the account pages (Register, Sign in, confirm, the password pages, My account, the turn-off page,
+Join, Register an organisation), their field messages and the account emails. Most of it is section 25 again:
+`@inject IStringLocalizer<AccountText> T`, then `@T["Register.Title"]`. Two parts are new, and both are about *when*
+the words are chosen.
+
+**The concept, part 1: a validation message is chosen when it's shown.** A validation attribute is written once, in
+the class, but it words its message each time a form is checked. Until now we gave it a fixed sentence:
+```csharp
+[Required(ErrorMessage = "Enter your city.")]
+```
+A C# attribute can only hold constants, so that's English for ever. The attribute has a second way in: tell it a
+*type* and the *name of a static property* on it, and it reads that property every time it needs the message:
+```csharp
+[Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterCity))]
+```
+(`ViewModels/OrganizationViewModels.cs:15`). The property reads our `.resx` in the current request's culture
+(`ViewModels/Messages.cs:20` and `:56`):
+```csharp
+private static string Text(string key) => ResourceText.Get<ValidationText>(key);
+public static string EnterCity => Text(nameof(EnterCity));
+```
+So a Greek page's check gets "Γράψτε την πόλη.", an English page's "Enter your city.", from the same attribute.
+`UpTo` and `Between` keep their `{1}` and `{2}`: the attribute fills in the numbers after reading the words.
+
+**Why not the usual ASP.NET Core way?** MVC has `AddDataAnnotationsLocalization()`: you keep `ErrorMessage = "Key"`
+and MVC looks the key up in an `IStringLocalizer` as it validates. But that lookup is part of MVC's model binding.
+Blazor's `<DataAnnotationsValidator />` calls the attributes itself and never goes through it, so with Blazor the
+message would stay the key (or the English). `ErrorMessageResourceType` is plain .NET (`System.ComponentModel
+.DataAnnotations`), so it works in Blazor, MVC, minimal APIs and tests alike. The Greek and English text behind each
+name lives in `Resources/ValidationText.resx` and `.el.resx`.
+
+**Where else: `ResourceText`, for code that can't have a localizer injected.** An attribute isn't made by dependency
+injection, so it can't `@inject` anything. Neither can static helpers such as `PasswordRules` (the form and
+Identity share it). `Resources/ResourceText.cs` reads the same `.resx` files by the same keys, either in the request's
+culture or in one you pass: `ResourceText.Get<EmailsText>("Greeting.Plain", culture)`. It also builds lists in a
+sentence (`AndList`: "8 characters and a number" / "8 χαρακτήρες και έναν αριθμό"). Services that run inside a
+request, like `MembershipService`'s join refusals, inject `IStringLocalizer<AccountText>` as a page does.
+
+**The concept, part 2: the culture doesn't travel to background work.** The request's culture lives on the thread
+that handles the request. An account email (a reset link, "confirm your address") is made *later*, in
+`AccountEmailSender`, a background service that runs after the page has answered (section 23, and email notifications
+step 9: so the answer takes the same time whether or not the address has an account). By then there's no request,
+and `CultureInfo.CurrentUICulture` is just the server's default. So the language has to be carried by hand:
+- The page writes its language into the request for the email: `Register.razor:130` passes
+  `Languages.Of(CultureInfo.CurrentUICulture)` ("el" or "en"); `ForgotPassword` and `ResendConfirmation` do the same.
+  It travels in `AccountEmailRequest.Language` (`Services/AccountEmails.cs:25`).
+- The worker decides (`AccountEmails.cs:156`):
+  ```csharp
+  string language = Languages.IsKnown(user.Language) ? user.Language! : request.Language;
+  ```
+  The account's saved language first (the owner's decision, 14 Dec), else the page's. It's decided here, in the
+  background, so looking the account up never slows the page's answer.
+- Every word is then read with that culture passed in explicitly (`new Words(language)`, line 264, a small helper
+  over `ResourceText`), never from the thread. `EmailContent.Language` carries it on to the footer and to
+  `<html lang="@Content.Culture.Name">` in `Components/Email/EmailLayout.razor:19`. Greek emails open "Γεια σας,"
+  with no name (`EmailContent.Greet`).
+
+**What it replaced.** In MVC you'd have kept `ErrorMessage = "Key"` and turned on `AddDataAnnotationsLocalization`;
+in Blazor that switch does nothing, hence the resource type and name. Background emails are the same in both: a
+background service never has a request culture, in MVC or Blazor.
+
+**One trap: apostrophes.** `@T["…"]` is HTML-encoded like any `@value`, and the encoder writes `'` as `&#x27;`. So the
+raw HTML of an English page says `don&#x27;t`. A test or script that searches the HTML for "don't" must decode it
+first (`WebUtility.HtmlDecode`). Browsers show it normally.
+
+**Tests.** `tests/.../Integration/GreekAccountPagesTests.cs` opens 32 states of these pages in Greek and fails on any
+word in Latin letters not on a short allowed list: it catches text nobody keyed. `PlainWordingGreekTests` posts every
+account form empty and wrong from a Greek page. `Services/GreekResourcesStep2Tests.cs` checks every name an attribute
+uses exists in both languages, and that the Greek account emails have no English or key left.
+
+**Try it:** run the app, press **Ελληνικά** on Register and press **Δημιουργία λογαριασμού** with nothing filled in:
+every field's message is Greek. Type `abc` as the password: "Ο κωδικός πρόσβασης πρέπει να έχει…". Then, still in
+Greek, use Forgot password for `giorgos@demo.secretariart.app` and open the newest `.html` in
+`src/SecretariArt/App_Data/mail`.

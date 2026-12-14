@@ -86,7 +86,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `HasApprovedAsync`) and `Membership.IsLive` for "who counts here"; `PaymentQueries` (settings or defaults, per-class
   courses); `DisplayNames` (`group.Title()`, `session.When()`, `TimeRange`, `WeekIndex`, `ToneClass`, `Truncate`,
   `Plural` for every count in a message); `User.UserId()`; `ChargeKeys` (stored formats, never change them); `PaymentDefaults` for payment constants.
-- Primary constructors for injection; `TimeProvider` for "now" (testable).
+- Primary constructors for injection; `TimeProvider` for "now" and for waits (`Task.Delay(…, clock)`; the client
+  registers it too), so tests move time themselves (`ManualClock`).
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
   sliding windows on sign-in (My account shares it), registration and password recovery (per IP; confirm and resend
@@ -111,7 +112,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `.html` beside each `.eml`. Notifications: every one has a `NotificationKind`; add them only with
   `INotificationService.AddAsync` / `AddEachAsync` (each person their own words), which also queue the email in the
   same save when `NotificationEmails.For(kind)` says so (a new kind throws there until decided, and must also choose
-  `EmailSetting.CanTurnOff`: class emails and receipts yes; money owed and your place at a school no). A turned-off
+  an `EmailSetting(Key, CanTurnOff)`, words in `EmailsText` `Setting.{Key}.*`: class emails and receipts can be
+  turned off; money owed and your place at a school no; grouped emails merge by that key). A turned-off
   kind (`EmailPreference`: user + kind, one list per person, no `OrganizationId`) still rings the bell, just no email.
   Optional emails carry a signed turn-off link (`EmailTurnOffTokens`) and List-Unsubscribe one-click
   (`Extensions/EmailEndpoints.cs`: anonymous, no antiforgery, the token is the only authority). Under it,
@@ -176,7 +178,13 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `DisplayNames` dates, days and money take an optional culture: the page passes its own, code wording for someone
   else passes theirs; the default is en-GB, never the thread's. Stored or machine text uses
   `FormattableString.Invariant`. UTC times shown go through `ToSchoolTime()`, never `ToLocalTime()`. Tests run in
-  en-GB (`TestCulture`).
+  en-GB (`TestCulture`). Validation messages: `Messages` properties read from `ValidationText`, named in attributes
+  with `ErrorMessageResourceType = typeof(Messages)` + `ErrorMessageResourceName` (never a constant `ErrorMessage`:
+  Blazor's validator ignores DataAnnotations localisation). Code that can't inject a localizer, or words for
+  someone else, uses `Resources/ResourceText` (`Get`/`Format` with an explicit culture, `AndList`). Account emails
+  take the account's saved language, else the page's, chosen in `AccountEmailSender` after the response (timing);
+  `EmailContent.Language` sets the footer and `lang`; Greek greets "Γεια σας," with no name. Localised text
+  HTML-encodes apostrophes (`&#x27;`): decode before searching raw HTML.
 - Comments explain *why*. UI text is British English ("organisation").
 - Package versions: Microsoft.AspNetCore.* (WebAssembly ones included) and Microsoft.Extensions.Localization 10.0.16,
   EF Core 10.0.16 (and the dotnet-ef tool). 10.0.16 because earlier ones carry known vulnerabilities: GHSA-rqwp-67g9-2w53

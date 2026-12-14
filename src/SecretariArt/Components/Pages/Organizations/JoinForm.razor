@@ -1,5 +1,7 @@
+@using System.Globalization
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
+@inject IStringLocalizer<AccountText> T
 @inject IMembershipService Memberships
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
@@ -12,13 +14,13 @@
     <header class="page-header">
         @if (OrganizationName != null)
         {
-            <h1>Join @OrganizationName</h1>
-            <p>Choose your role. The organisation's admins will confirm your membership.</p>
+            <h1>@T["Join.TitleNamed", OrganizationName]</h1>
+            <p>@T["Join.Named.Intro"]</p>
         }
         else
         {
-            <h1>Join an organisation</h1>
-            <p>Enter the invite code your school or studio gave you. Its admins will confirm your membership.</p>
+            <h1>@T["Join.Title"]</h1>
+            <p>@T["Join.Intro"]</p>
         }
     </header>
 
@@ -29,32 +31,32 @@
         <FormAlert Message="@problem" />
 
         <div class="mb-3">
-            <label for="invite-code" class="form-label">Invite code</label>
-            <InputText id="invite-code" aria-describedby="invite-code-error" @bind-Value="Input!.InviteCode" class="form-control code-input" placeholder="e.g. ATHENS26" autocomplete="off" />
+            <label for="invite-code" class="form-label">@T["Join.Code"]</label>
+            <InputText id="invite-code" aria-describedby="invite-code-error" @bind-Value="Input!.InviteCode" class="form-control code-input" placeholder="@T["Join.Code.Example"]" autocomplete="off" />
             <FieldMessage For="() => Input!.InviteCode" Id="invite-code-error" />
         </div>
 
         <fieldset class="mb-4">
-            <legend class="form-label fs-6">I'm joining as</legend>
+            <legend class="form-label fs-6">@T["Join.Role"]</legend>
             @* One field, "Input.Role", with a radio per value: what asp-for on each radio did. InputRadio doesn't set
                aria-invalid as other inputs do, so each radio says it and names the message itself. *@
             <InputRadioGroup TValue="MembershipRole?" @bind-Value="Input!.Role">
                 <div class="role-options">
                     <label class="role-option">
                         <InputRadio TValue="MembershipRole?" Value="MembershipRole.Student" aria-invalid="@RoleInvalid" aria-describedby="role-error" />
-                        <span><i class="bi bi-mortarboard" aria-hidden="true"></i> Student</span>
+                        <span><i class="bi bi-mortarboard" aria-hidden="true"></i> @MembershipRole.Student.Label(CultureInfo.CurrentUICulture)</span>
                     </label>
                     <label class="role-option">
                         <InputRadio TValue="MembershipRole?" Value="MembershipRole.Teacher" aria-invalid="@RoleInvalid" aria-describedby="role-error" />
-                        <span><i class="bi bi-easel" aria-hidden="true"></i> Teacher</span>
+                        <span><i class="bi bi-easel" aria-hidden="true"></i> @MembershipRole.Teacher.Label(CultureInfo.CurrentUICulture)</span>
                     </label>
                 </div>
             </InputRadioGroup>
             <FieldMessage For="() => Input!.Role" Id="role-error" />
         </fieldset>
 
-        <button type="submit" class="btn btn-primary">Send request</button>
-        <a class="btn btn-link" href="">Cancel</a>
+        <button type="submit" class="btn btn-primary">@T["Common.SendRequest"]</button>
+        <a class="btn btn-link" href="">@T["Common.Cancel"]</a>
     </EditForm>
 </div>
 
@@ -101,7 +103,7 @@
         }
 
         Organization organization = (await Memberships.FindByInviteCodeAsync(Input.InviteCode))!;
-        Flash.Success(HttpContext, $"Request sent. {organization.Name} will confirm your membership.");
+        Flash.Success(HttpContext, T["Join.Flash", organization.Name]);
         Navigation.NavigateTo("/");
     }
 }

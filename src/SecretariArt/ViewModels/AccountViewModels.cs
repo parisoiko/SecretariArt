@@ -6,34 +6,34 @@ public class RegisterViewModel
 {
     // [Required] is explicit everywhere: the implicit "non-nullable means required" rule is skipped
     // when a field is missing from the posted form.
-    [Required(ErrorMessage = "Enter your first name."), StringLength(100, ErrorMessage = Messages.UpTo), Display(Name = "First name")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterFirstName)), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), Display(Name = "First name")]
     public string FirstName { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter your last name."), StringLength(100, ErrorMessage = Messages.UpTo), Display(Name = "Last name")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterLastName)), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), Display(Name = "Last name")]
     public string LastName { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter your email address."), EmailAddress(ErrorMessage = Messages.InvalidEmail), StringLength(256, ErrorMessage = Messages.UpTo)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterEmail)), EmailAddress(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.InvalidEmail)), StringLength(256, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     public string Email { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter your phone number."), Display(Name = "Phone number")]
-    [RegularExpression(Messages.PhonePattern, ErrorMessage = Messages.InvalidPhone)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterPhone)), Display(Name = "Phone number")]
+    [RegularExpression(Messages.PhonePattern, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.InvalidPhone))]
     public string PhoneNumber { get; set; } = "";
 
     // Every rule at once, in one sentence (B15).
-    [Required(ErrorMessage = "Choose a password."), DataType(DataType.Password), StringLength(100, ErrorMessage = Messages.UpTo), PasswordRules]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChoosePassword)), DataType(DataType.Password), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), PasswordRules]
     public string Password { get; set; } = "";
 
-    [Required(ErrorMessage = "Type the password again."), DataType(DataType.Password), Display(Name = "Confirm password")]
-    [Compare(nameof(Password), ErrorMessage = Messages.PasswordsDontMatch)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.TypePasswordAgain)), DataType(DataType.Password), Display(Name = "Confirm password")]
+    [Compare(nameof(Password), ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.PasswordsDontMatch))]
     public string ConfirmPassword { get; set; } = "";
 }
 
 public class LoginViewModel
 {
-    [Required(ErrorMessage = "Enter your email address."), EmailAddress(ErrorMessage = Messages.InvalidEmail)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterEmail)), EmailAddress(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.InvalidEmail))]
     public string Email { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter your password."), DataType(DataType.Password)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterPassword)), DataType(DataType.Password)]
     public string Password { get; set; } = "";
 
     [Display(Name = "Keep me signed in")]
@@ -42,56 +42,54 @@ public class LoginViewModel
 
 public class ForgotPasswordViewModel
 {
-    [Required(ErrorMessage = "Enter your email address."), EmailAddress(ErrorMessage = Messages.InvalidEmail)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterEmail)), EmailAddress(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.InvalidEmail))]
     public string Email { get; set; } = "";
 }
 
 public class ResetPasswordViewModel
 {
     // The link's email and code travel as hidden fields: missing only when the link was cut short.
-    [Required(ErrorMessage = LinkIncomplete)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.LinkIncomplete))]
     public string Email { get; set; } = "";
 
     // The token from the emailed link, Base64Url-encoded so it survives the query string.
-    [Required(ErrorMessage = LinkIncomplete)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.LinkIncomplete))]
     public string Code { get; set; } = "";
 
-    [Required(ErrorMessage = "Choose a new password."), DataType(DataType.Password), StringLength(100, ErrorMessage = Messages.UpTo), PasswordRules]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseNewPassword)), DataType(DataType.Password), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), PasswordRules]
     [Display(Name = "New password")]
     public string Password { get; set; } = "";
 
-    [Required(ErrorMessage = "Type the new password again."), DataType(DataType.Password), Display(Name = "Confirm new password")]
-    [Compare(nameof(Password), ErrorMessage = Messages.PasswordsDontMatch)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.TypeNewPasswordAgain)), DataType(DataType.Password), Display(Name = "Confirm new password")]
+    [Compare(nameof(Password), ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.PasswordsDontMatch))]
     public string ConfirmPassword { get; set; } = "";
-
-    public const string LinkIncomplete = "This link is incomplete. Copy the whole link from the email, or ask for a new one.";
 }
 
 // "My account" (Components/Pages/Account/MyAccount.razor) has two forms: the details and the password.
 public class ProfileViewModel
 {
-    [Required(ErrorMessage = "Enter your first name."), StringLength(100, ErrorMessage = Messages.UpTo), Display(Name = "First name")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterFirstName)), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), Display(Name = "First name")]
     public string FirstName { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter your last name."), StringLength(100, ErrorMessage = Messages.UpTo), Display(Name = "Last name")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterLastName)), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), Display(Name = "Last name")]
     public string LastName { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter your phone number."), Display(Name = "Phone number")]
-    [RegularExpression(Messages.PhonePattern, ErrorMessage = Messages.InvalidPhone)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterPhone)), Display(Name = "Phone number")]
+    [RegularExpression(Messages.PhonePattern, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.InvalidPhone))]
     public string PhoneNumber { get; set; } = "";
 }
 
 public class ChangePasswordViewModel
 {
-    [Required(ErrorMessage = "Enter your current password."), DataType(DataType.Password), Display(Name = "Current password")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterCurrentPassword)), DataType(DataType.Password), Display(Name = "Current password")]
     public string CurrentPassword { get; set; } = "";
 
-    [Required(ErrorMessage = "Choose a new password."), DataType(DataType.Password), StringLength(100, ErrorMessage = Messages.UpTo), PasswordRules]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseNewPassword)), DataType(DataType.Password), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), PasswordRules]
     [Display(Name = "New password")]
     public string NewPassword { get; set; } = "";
 
-    [Required(ErrorMessage = "Type the new password again."), DataType(DataType.Password), Display(Name = "Confirm new password")]
-    [Compare(nameof(NewPassword), ErrorMessage = Messages.PasswordsDontMatch)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.TypeNewPasswordAgain)), DataType(DataType.Password), Display(Name = "Confirm new password")]
+    [Compare(nameof(NewPassword), ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.PasswordsDontMatch))]
     public string ConfirmPassword { get; set; } = "";
 }
 
@@ -120,13 +118,13 @@ public class ConfirmEmailViewModel
     public string? Code { get; set; }
     public string? ReturnUrl { get; set; }
 
-    [Required(ErrorMessage = "Enter the password you chose for this account."), DataType(DataType.Password)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterAccountPassword)), DataType(DataType.Password)]
     public string Password { get; set; } = "";
 }
 
 // "Send the link again" (step 9).
 public class ResendConfirmationViewModel
 {
-    [Required(ErrorMessage = "Enter your email address."), EmailAddress(ErrorMessage = Messages.InvalidEmail)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterEmail)), EmailAddress(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.InvalidEmail))]
     public string Email { get; set; } = "";
 }

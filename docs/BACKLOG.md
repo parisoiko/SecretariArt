@@ -1,11 +1,15 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 11 Dec 2026 (Greek step 1 done).
+records them. Updated 14 Dec 2026 (Greek step 2 done).
 
 ## Now
-- **Greek alongside English** (in progress; glossary agreed 11 Dec; step 1, groundwork and the switch, done 11 Dec,
-  for the owner to read in Greek on QA before it's committed; step 2 next). Most staff and families at a Greek school work and read in Greek; today every page, bell notice and email is English, so parents phone the office to
+- **Greek alongside English** (in progress; glossary agreed 11 Dec; step 1, groundwork and the switch, done 11 Dec;
+  step 2, account pages and form messages, done 14 Dec, for the owner to read in Greek on QA before it's committed;
+  step 3 next). Owner's decision in step 2 (14 Dec): an email to an existing account (already registered, password
+  reset, the link sent again) is in the account's saved language, otherwise the page's; still to confirm on QA:
+  "κωδικός πρόσβασης", "Διατήρηση της σύνδεσης", roles as quoted labels («Σπουδαστής»), "δικαιώματα διαχείρισης" and
+  the organisation types' Greek names. Most staff and families at a Greek school work and read in Greek; today every page, bell notice and email is English, so parents phone the office to
   ask what a fee reminder means and some teachers won't use the app at all. Everyone chooses Ελληνικά or English;
   pages, messages, notices and emails follow; dates and amounts read the Greek way; what a school typed stays as
   typed. Eight steps: groundwork and the switch, account pages and form messages, student and teacher pages, admin

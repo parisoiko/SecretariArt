@@ -1,7 +1,10 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SecretariArt.Client.Text;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -25,7 +28,7 @@ public interface IOrganizationService
 
 public partial class OrganizationService(
     SecretariArtDbContext db, IInviteCodeGenerator codes, TimeProvider clock, INotificationService notifications,
-    IEmailOutbox outbox) : IOrganizationService
+    IEmailOutbox outbox, IStringLocalizer<AccountText> text) : IOrganizationService
 {
     // Enough for a real person; stops one account from flooding the platform admins with requests.
     public const int MaxPendingRequestsPerUser = 3;
@@ -36,7 +39,7 @@ public partial class OrganizationService(
             .CountAsync(o => o.RequestedById == userId && o.Status == OrganizationStatus.Pending);
         if (pending >= MaxPendingRequestsPerUser)
         {
-            return ServiceResult.Fail($"You already have {DisplayNames.Plural(pending, "request")} waiting for approval.");
+            return ServiceResult.Fail(text.Plural("Request.Refused.TooMany", pending));
         }
 
         string name = request.Name.Trim();
@@ -45,12 +48,12 @@ public partial class OrganizationService(
         // reverse how the sender reads, and line breaks have no place in a name.
         if (InvisibleCharacters().IsMatch(name))
         {
-            return ServiceResult.Fail(InvisibleInName, nameof(OrganizationRequest.Name));
+            return ServiceResult.Fail(text["Request.Refused.Invisible"], nameof(OrganizationRequest.Name));
         }
         var taken = await db.Organizations.Where(o => o.Status != OrganizationStatus.Rejected).Select(o => o.Name).ToListAsync();
         if (taken.Any(n => TextMatch.SameName(n, name)))
         {
-            return ServiceResult.Fail("An organisation with this name already exists or is waiting for approval.", nameof(OrganizationRequest.Name));
+            return ServiceResult.Fail(text["Request.Refused.Taken"], nameof(OrganizationRequest.Name));
         }
 
         db.Organizations.Add(new Organization
@@ -238,8 +241,6 @@ public partial class OrganizationService(
             ? "Settings saved. Your emails now say that replies aren't read."
             : $"Settings saved. Replies to your emails now go to {address}.");
     }
-
-    public const string InvisibleInName = "The name has invisible characters in it. Type it again rather than pasting it.";
 
     [System.Text.RegularExpressions.GeneratedRegex(@"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]")]
     private static partial System.Text.RegularExpressions.Regex InvisibleCharacters();

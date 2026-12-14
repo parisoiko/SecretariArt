@@ -177,7 +177,7 @@ public class NotificationService(
         if (setting.CanTurnOff)
         {
             string token = turnOffTokens.Create(userId, kind);
-            turnOff = new EmailTurnOff(setting.Topic, EmailLinks.TurnOff(site, token), EmailLinks.OneClick(site, token));
+            turnOff = new EmailTurnOff(setting.Topic, EmailLinks.TurnOff(site, token), EmailLinks.OneClick(site, token), setting.Key);
         }
         return content with { SettingsUrl = site + EmailLinks.SettingsPath, TurnOff = turnOff };
     }

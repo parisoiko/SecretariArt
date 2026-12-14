@@ -6,30 +6,29 @@ namespace SecretariArt.ViewModels;
 
 public class OrganizationRequestViewModel
 {
-    [Required(ErrorMessage = "Enter the name of your organisation."), StringLength(150, MinimumLength = 2, ErrorMessage = Messages.Between), Display(Name = "Organisation name")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterOrganizationName)), StringLength(150, MinimumLength = 2, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.Between)), Display(Name = "Organisation name")]
     public string Name { get; set; } = "";
 
-    [Required(ErrorMessage = "Choose the kind of organisation."), Display(Name = "Type")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseOrganizationType)), Display(Name = "Type")]
     public OrganizationType? Type { get; set; }
 
-    [Required(ErrorMessage = "Enter the city."), StringLength(100, ErrorMessage = Messages.UpTo)]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterCity)), StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     public string City { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter an email address we can reach you at."), EmailAddress(ErrorMessage = Messages.InvalidEmail), StringLength(256, ErrorMessage = Messages.UpTo), Display(Name = "Contact email")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterContactEmail)), EmailAddress(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.InvalidEmail)), StringLength(256, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), Display(Name = "Contact email")]
     public string ContactEmail { get; set; } = "";
 
     [Display(Name = "Contact phone (optional)")]
-    [RegularExpression(Messages.PhonePattern,
-        ErrorMessage = "Enter a phone number with 7 to 20 digits, e.g. +30 210 123 4567.")]
+    [RegularExpression(Messages.PhonePattern, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.InvalidContactPhone))]
     public string? ContactPhone { get; set; }
 }
 
 public class JoinViewModel
 {
-    [Required(ErrorMessage = "Enter the invite code your organisation gave you."), StringLength(20, ErrorMessage = Messages.UpTo), Display(Name = "Invite code")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterInviteCode)), StringLength(20, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo)), Display(Name = "Invite code")]
     public string InviteCode { get; set; } = "";
 
-    [Required(ErrorMessage = "Choose whether you're joining as a student or a teacher."), Display(Name = "I'm joining as")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseJoinRole)), Display(Name = "I'm joining as")]
     public MembershipRole? Role { get; set; }
 }
 
@@ -132,7 +131,7 @@ public record SetupStep(bool Done, string Label, string Section);
 // The reject page, for a join request or an organisation request: the reason is shown to the person turned down.
 public class RejectViewModel
 {
-    [Required(ErrorMessage = "Give a reason, so they know why."), StringLength(RejectionReasons.MaxLength, ErrorMessage = Messages.UpTo)]
+    [Required(ErrorMessage = "Give a reason, so they know why."), StringLength(RejectionReasons.MaxLength, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     [Display(Name = "Reason")]
     public string Reason { get; set; } = "";
 
@@ -146,7 +145,7 @@ public class RejectViewModel
 // [Required]: an empty office email means replies to the school's emails aren't read (the footer says so).
 public class OrganizationSettingsViewModel
 {
-    [EmailAddress(ErrorMessage = Messages.InvalidEmail), StringLength(Organization.OfficeEmailMaxLength, ErrorMessage = Messages.UpTo)]
+    [EmailAddress(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.InvalidEmail)), StringLength(Organization.OfficeEmailMaxLength, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     [Display(Name = "Office email (optional)")]
     // An empty box posts "", which [EmailAddress] would refuse: empty means none. Trimmed here as the service trims
     // it, so the length checked on the form is the length saved.

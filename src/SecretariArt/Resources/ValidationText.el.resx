@@ -12,4 +12,172 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="InvalidEmail" xml:space="preserve">
+    <value>Γράψτε μια έγκυρη διεύθυνση email, π.χ. name@example.com.</value>
+  </data>
+  <data name="InvalidPhone" xml:space="preserve">
+    <value>Γράψτε έναν αριθμό τηλεφώνου με 7 έως 20 ψηφία, π.χ. +30 690 123 4567.</value>
+  </data>
+  <data name="InvalidContactPhone" xml:space="preserve">
+    <value>Γράψτε έναν αριθμό τηλεφώνου με 7 έως 20 ψηφία, π.χ. +30 210 123 4567.</value>
+  </data>
+  <data name="UpTo" xml:space="preserve">
+    <value>Χρησιμοποιήστε έως {1} χαρακτήρες.</value>
+  </data>
+  <data name="Between" xml:space="preserve">
+    <value>Χρησιμοποιήστε από {2} έως {1} χαρακτήρες.</value>
+  </data>
+  <data name="PasswordsDontMatch" xml:space="preserve">
+    <value>Οι κωδικοί πρόσβασης δεν ταιριάζουν.</value>
+  </data>
+  <data name="ChooseAnOption" xml:space="preserve">
+    <value>Επιλέξτε μία από τις επιλογές.</value>
+  </data>
+  <data name="EnterFirstName" xml:space="preserve">
+    <value>Γράψτε το όνομά σας.</value>
+  </data>
+  <data name="EnterLastName" xml:space="preserve">
+    <value>Γράψτε το επώνυμό σας.</value>
+  </data>
+  <data name="EnterEmail" xml:space="preserve">
+    <value>Γράψτε τη διεύθυνση email σας.</value>
+  </data>
+  <data name="EnterPhone" xml:space="preserve">
+    <value>Γράψτε τον αριθμό τηλεφώνου σας.</value>
+  </data>
+  <data name="EnterPassword" xml:space="preserve">
+    <value>Γράψτε τον κωδικό πρόσβασής σας.</value>
+  </data>
+  <data name="ChoosePassword" xml:space="preserve">
+    <value>Επιλέξτε κωδικό πρόσβασης.</value>
+  </data>
+  <data name="TypePasswordAgain" xml:space="preserve">
+    <value>Γράψτε ξανά τον κωδικό πρόσβασης.</value>
+  </data>
+  <data name="ChooseNewPassword" xml:space="preserve">
+    <value>Επιλέξτε νέο κωδικό πρόσβασης.</value>
+  </data>
+  <data name="TypeNewPasswordAgain" xml:space="preserve">
+    <value>Γράψτε ξανά τον νέο κωδικό πρόσβασης.</value>
+  </data>
+  <data name="EnterCurrentPassword" xml:space="preserve">
+    <value>Γράψτε τον τρέχοντα κωδικό πρόσβασής σας.</value>
+  </data>
+  <data name="EnterAccountPassword" xml:space="preserve">
+    <value>Γράψτε τον κωδικό πρόσβασης που επιλέξατε για αυτόν τον λογαριασμό.</value>
+  </data>
+  <data name="LinkIncomplete" xml:space="preserve">
+    <value>Ο σύνδεσμος είναι ελλιπής. Αντιγράψτε ολόκληρο τον σύνδεσμο από το email ή ζητήστε νέο.</value>
+  </data>
+  <data name="EnterOrganizationName" xml:space="preserve">
+    <value>Γράψτε το όνομα του οργανισμού σας.</value>
+  </data>
+  <data name="ChooseOrganizationType" xml:space="preserve">
+    <value>Επιλέξτε το είδος του οργανισμού.</value>
+  </data>
+  <data name="EnterCity" xml:space="preserve">
+    <value>Γράψτε την πόλη.</value>
+  </data>
+  <data name="EnterContactEmail" xml:space="preserve">
+    <value>Γράψτε μια διεύθυνση email στην οποία μπορούμε να επικοινωνήσουμε μαζί σας.</value>
+  </data>
+  <data name="EnterInviteCode" xml:space="preserve">
+    <value>Γράψτε τον κωδικό πρόσκλησης που σας έδωσε ο οργανισμός σας.</value>
+  </data>
+  <data name="ChooseJoinRole" xml:space="preserve">
+    <value>Επιλέξτε ρόλο: «Σπουδαστής» ή «Εκπαιδευτικός».</value>
+  </data>
+  <data name="EnterWholeNumber" xml:space="preserve">
+    <value>Γράψτε έναν ακέραιο αριθμό.</value>
+  </data>
+  <data name="EnterNumber" xml:space="preserve">
+    <value>Γράψτε έναν αριθμό.</value>
+  </data>
+  <data name="EnterDate" xml:space="preserve">
+    <value>Γράψτε μια ημερομηνία.</value>
+  </data>
+  <data name="EnterTime" xml:space="preserve">
+    <value>Γράψτε μια ώρα.</value>
+  </data>
+  <data name="CheckWhatYouTyped" xml:space="preserve">
+    <value>Ελέγξτε τι γράψατε εδώ.</value>
+  </data>
+  <data name="Password.Needs" xml:space="preserve">
+    <value>Ο κωδικός πρόσβασης πρέπει να έχει {0}.</value>
+  </data>
+  <data name="Password.Hint.AtLeast" xml:space="preserve">
+    <value>Τουλάχιστον {0}</value>
+  </data>
+  <data name="Password.Hint.Length" xml:space="preserve">
+    <value>{0}.</value>
+  </data>
+  <data name="Password.Hint.With" xml:space="preserve">
+    <value>{0}, με {1}.</value>
+  </data>
+  <data name="Password.AtLeast" xml:space="preserve">
+    <value>τουλάχιστον {0}</value>
+  </data>
+  <data name="Password.Capital" xml:space="preserve">
+    <value>ένα κεφαλαίο λατινικό γράμμα (A–Z)</value>
+  </data>
+  <data name="Password.Small" xml:space="preserve">
+    <value>ένα πεζό λατινικό γράμμα (a–z)</value>
+  </data>
+  <data name="Password.BothCases" xml:space="preserve">
+    <value>ένα κεφαλαίο και ένα πεζό λατινικό γράμμα (A–Z, a–z)</value>
+  </data>
+  <data name="Password.Digit" xml:space="preserve">
+    <value>έναν αριθμό</value>
+  </data>
+  <data name="Password.Symbol" xml:space="preserve">
+    <value>ένα σύμβολο, όπως ! ή #</value>
+  </data>
+  <data name="Password.Unique" xml:space="preserve">
+    <value>τουλάχιστον {0} διαφορετικούς χαρακτήρες</value>
+  </data>
+  <data name="Password.Characters.One" xml:space="preserve">
+    <value>{0} χαρακτήρα</value>
+  </data>
+  <data name="Password.Characters.Other" xml:space="preserve">
+    <value>{0} χαρακτήρες</value>
+  </data>
+  <data name="Identity.DefaultError" xml:space="preserve">
+    <value>Κάτι πήγε στραβά. Δοκιμάστε ξανά.</value>
+  </data>
+  <data name="Identity.ConcurrencyFailure" xml:space="preserve">
+    <value>Κάποιος άλλος άλλαξε αυτόν τον λογαριασμό την ίδια στιγμή. Δοκιμάστε ξανά.</value>
+  </data>
+  <data name="Identity.PasswordMismatch" xml:space="preserve">
+    <value>Αυτός δεν είναι ο τρέχων κωδικός πρόσβασής σας.</value>
+  </data>
+  <data name="Identity.InvalidToken" xml:space="preserve">
+    <value>Ο σύνδεσμος έχει λήξει ή έχει ήδη χρησιμοποιηθεί. Ζητήστε νέο.</value>
+  </data>
+  <data name="Identity.RecoveryCodeRedemptionFailed" xml:space="preserve">
+    <value>Ο κωδικός ανάκτησης δεν λειτούργησε.</value>
+  </data>
+  <data name="Identity.LoginAlreadyAssociated" xml:space="preserve">
+    <value>Αυτός ο τρόπος σύνδεσης χρησιμοποιείται ήδη από άλλον λογαριασμό.</value>
+  </data>
+  <data name="Identity.DuplicateEmail" xml:space="preserve">
+    <value>Υπάρχει ήδη λογαριασμός με αυτό το email.</value>
+  </data>
+  <data name="Identity.InvalidRoleName" xml:space="preserve">
+    <value>Αυτό δεν είναι έγκυρο όνομα ρόλου.</value>
+  </data>
+  <data name="Identity.DuplicateRoleName" xml:space="preserve">
+    <value>Αυτός ο ρόλος υπάρχει ήδη.</value>
+  </data>
+  <data name="Identity.UserAlreadyHasPassword" xml:space="preserve">
+    <value>Αυτός ο λογαριασμός έχει ήδη κωδικό πρόσβασης.</value>
+  </data>
+  <data name="Identity.UserLockoutNotEnabled" xml:space="preserve">
+    <value>Αυτός ο λογαριασμός δεν μπορεί να κλειδωθεί.</value>
+  </data>
+  <data name="Identity.UserAlreadyInRole" xml:space="preserve">
+    <value>Αυτός ο λογαριασμός έχει ήδη αυτόν τον ρόλο.</value>
+  </data>
+  <data name="Identity.UserNotInRole" xml:space="preserve">
+    <value>Αυτός ο λογαριασμός δεν έχει αυτόν τον ρόλο.</value>
+  </data>
 </root>

@@ -2,13 +2,14 @@
 @attribute [EnableRateLimiting(RateLimitPolicies.InviteCodes)]
 @using Microsoft.AspNetCore.RateLimiting
 @using SecretariArt.Extensions
+@inject IStringLocalizer<AccountText> T
 
 @*
     "Join an organisation": type the invite code. Replaces OrganizationsController.Join (GET and POST). Opening the page
     isn't counted by the invite-code limit; sending the form is (Extensions/RateLimiting.cs).
 *@
 
-<PageTitle>Join an organisation · SecretariArt</PageTitle>
+<PageTitle>@T["Join.Title"] · SecretariArt</PageTitle>
 
 <JoinForm InviteCode="@InviteCode" />
 

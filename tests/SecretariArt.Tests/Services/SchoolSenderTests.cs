@@ -32,7 +32,7 @@ public sealed class SchoolSenderTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
         _notifications = TestEmail.Notifications(_db, _clock);
-        _organizations = new OrganizationService(_db, new InviteCodeGenerator(), _clock, _notifications, TestEmail.Outbox(_db, _clock));
+        _organizations = new OrganizationService(_db, new InviteCodeGenerator(), _clock, _notifications, TestEmail.Outbox(_db, _clock), TestText.Account);
 
         _eleni = AddUser("Eleni");
         _dimitra = AddUser("Dimitra");
@@ -213,7 +213,7 @@ public sealed class SchoolSenderTests : IDisposable
     [Fact]
     public async Task ARemovalEmail_InItsOwnWords_AlsoComesFromTheSchool()
     {
-        var memberships = new MembershipService(_db, _clock, _notifications, new BillingService(_db, _notifications, _clock), TestEmail.Settings());
+        var memberships = new MembershipService(_db, _clock, _notifications, new BillingService(_db, _notifications, _clock), TestEmail.Settings(), TestText.Account);
         Assert.True((await memberships.RemoveAsync(_athens, _giorgos.Id, [MembershipRole.Student], _eleni.Id)).Succeeded);
         await Worker().SendDueAsync();
 
@@ -374,7 +374,7 @@ public sealed class SchoolSenderTests : IDisposable
             new OrganizationRequest("Volos" + (char)character + " Studio", OrganizationType.DanceSchool, "Volos", "owner@test.example", null));
 
         Assert.False(refused.Succeeded);
-        Assert.Equal((OrganizationService.InvisibleInName, nameof(OrganizationRequest.Name)), (refused.Error, refused.Field));
+        Assert.Equal(("The name has invisible characters in it. Type it again rather than pasting it.", nameof(OrganizationRequest.Name)), (refused.Error, refused.Field));
         Assert.False(_db.Organizations.Any(o => o.City == "Volos"));
     }
 

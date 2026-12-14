@@ -1,11 +1,13 @@
 @page "/account/profile"
 @* Guessing the current password is guessing a password: it shares sign-in's limit (per address, posts only). *@
 @attribute [EnableRateLimiting(RateLimitPolicies.SignIn)]
+@using System.Globalization
 @using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.AspNetCore.Identity
 @using Microsoft.AspNetCore.RateLimiting
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
+@inject IStringLocalizer<AccountText> T
 @inject UserManager<ApplicationUser> Users
 @inject IEmailPreferenceService EmailPreferences
 @inject SignInManager<ApplicationUser> SignIn
@@ -18,7 +20,7 @@
     a property with its own name; the property Profile is what names the fields "Profile.FirstName".)
 *@
 
-<PageTitle>My account · SecretariArt</PageTitle>
+<PageTitle>@T["MyAccount.Title"] · SecretariArt</PageTitle>
 
 @if (user == null)
 {
@@ -27,61 +29,61 @@
 
 <div class="narrow">
     <header class="page-header">
-        <h1>My account</h1>
-        <p>Signed in as <span><EmailText Value="@user.Email" /></span>. Your details are the same in every organisation you belong to.</p>
+        <h1>@T["MyAccount.Title"]</h1>
+        <p>@T["MyAccount.SignedInAs"] <span><EmailText Value="@user.Email" /></span>@T["MyAccount.SameEverywhere"]</p>
     </header>
 
     <section class="mb-4" aria-labelledby="details-heading">
-        <h2 id="details-heading" class="h5">Your details</h2>
+        <h2 id="details-heading" class="h5">@T["MyAccount.Details"]</h2>
         @* Two forms on one page: each has its own FormName, and a post binds only the model of the form it came from. *@
         <EditForm Model="Profile" FormName="profile" OnValidSubmit="SaveDetailsAsync" method="post" class="form-card" novalidate>
             <DataAnnotationsValidator />
             <div class="row g-3 mb-3">
                 <div class="col-sm-6">
-                    <label for="Profile_FirstName" class="form-label">First name</label>
+                    <label for="Profile_FirstName" class="form-label">@T["Field.FirstName"]</label>
                     <InputText id="Profile_FirstName" aria-describedby="Profile_FirstName-error" @bind-Value="Profile!.FirstName" class="form-control" autocomplete="given-name" />
                     <FieldMessage For="() => Profile!.FirstName" Id="Profile_FirstName-error" />
                 </div>
                 <div class="col-sm-6">
-                    <label for="Profile_LastName" class="form-label">Last name</label>
+                    <label for="Profile_LastName" class="form-label">@T["Field.LastName"]</label>
                     <InputText id="Profile_LastName" aria-describedby="Profile_LastName-error" @bind-Value="Profile!.LastName" class="form-control" autocomplete="family-name" />
                     <FieldMessage For="() => Profile!.LastName" Id="Profile_LastName-error" />
                 </div>
             </div>
             <div class="mb-4">
-                <label for="Profile_PhoneNumber" class="form-label">Phone number</label>
+                <label for="Profile_PhoneNumber" class="form-label">@T["Field.Phone"]</label>
                 <InputText id="Profile_PhoneNumber" aria-describedby="Profile_PhoneNumber-error" type="tel" @bind-Value="Profile!.PhoneNumber" class="form-control" autocomplete="tel" />
                 <FieldMessage For="() => Profile!.PhoneNumber" Id="Profile_PhoneNumber-error" />
             </div>
-            <button type="submit" class="btn btn-primary">Save details</button>
+            <button type="submit" class="btn btn-primary">@T["MyAccount.SaveDetails"]</button>
         </EditForm>
     </section>
 
     <section aria-labelledby="password-heading">
-        <h2 id="password-heading" class="h5">Change password</h2>
+        <h2 id="password-heading" class="h5">@T["MyAccount.ChangePassword"]</h2>
         <EditForm EditContext="passwordContext" FormName="password" OnValidSubmit="ChangePasswordAsync" OnInvalidSubmit="ForgetPasswords"
                   method="post" class="form-card" novalidate>
             <DataAnnotationsValidator />
             @* Lets password managers save the new password against the right account. *@
             <input type="hidden" autocomplete="username" value="@user.Email" />
             <div class="mb-3">
-                <label for="Password_CurrentPassword" class="form-label">Current password</label>
+                <label for="Password_CurrentPassword" class="form-label">@T["Field.CurrentPassword"]</label>
                 <InputText id="Password_CurrentPassword" aria-describedby="Password_CurrentPassword-error" type="password" @bind-Value="Password!.CurrentPassword" class="form-control" autocomplete="current-password" />
                 <FieldMessage For="() => Password!.CurrentPassword" Id="Password_CurrentPassword-error" />
             </div>
             <div class="mb-3">
-                <label for="Password_NewPassword" class="form-label">New password</label>
+                <label for="Password_NewPassword" class="form-label">@T["Field.NewPassword"]</label>
                 <InputText id="Password_NewPassword" type="password" @bind-Value="Password!.NewPassword" class="form-control" autocomplete="new-password"
                            aria-describedby="Password_NewPassword-error password-hint" />
-                <div id="password-hint" class="form-text">@PasswordRules.Hint(Users.Options.Password) Other devices will be signed out.</div>
+                <div id="password-hint" class="form-text">@PasswordRules.Hint(Users.Options.Password) @T["MyAccount.OtherDevices"]</div>
                 <FieldMessage For="() => Password!.NewPassword" Id="Password_NewPassword-error" />
             </div>
             <div class="mb-4">
-                <label for="Password_ConfirmPassword" class="form-label">Confirm new password</label>
+                <label for="Password_ConfirmPassword" class="form-label">@T["Field.ConfirmNewPassword"]</label>
                 <InputText id="Password_ConfirmPassword" aria-describedby="Password_ConfirmPassword-error" type="password" @bind-Value="Password!.ConfirmPassword" class="form-control" autocomplete="new-password" />
                 <FieldMessage For="() => Password!.ConfirmPassword" Id="Password_ConfirmPassword-error" />
             </div>
-            <button type="submit" class="btn btn-primary">Change password</button>
+            <button type="submit" class="btn btn-primary">@T["ChangePassword.Submit"]</button>
         </EditForm>
     </section>
 
@@ -91,33 +93,35 @@
         The bell keeps everything either way. The footer of every notification email links here (#emails).
     *@
     <section id="emails" class="mt-4" aria-labelledby="emails-heading">
-        <h2 id="emails-heading" class="h5">Emails</h2>
-        <p class="text-muted">These settings are the same for all your schools. Whatever you choose, everything is still under the bell when you sign in.</p>
+        <h2 id="emails-heading" class="h5">@T["MyAccount.Emails"]</h2>
+        <p class="text-muted">@T["MyAccount.Emails.Intro"]</p>
         <EditForm EditContext="emailsContext" FormName="emails" OnValidSubmit="SaveEmailsAsync" method="post" class="form-card" novalidate>
             <fieldset class="mb-3">
-                <legend class="form-label fw-semibold">Email me about</legend>
+                <legend class="form-label fw-semibold">@T["MyAccount.Emails.Legend"]</legend>
                 @foreach ((NotificationKind kind, EmailSetting setting) in NotificationEmails.Settings.Where(s => choices.Contains(s.Kind)))
                 {
                     string id = $"email-{kind}";
+                    var words = setting.Words(CultureInfo.CurrentUICulture);
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="checkbox" id="@id" name="Emails.Receive" value="@kind"
                                checked="@Emails!.Receive.Contains(kind.ToString())" aria-invalid="@emailsContext.Invalid(() => Emails!.Receive)"
                                aria-describedby="@($"Emails_Receive-error {id}-hint")" />
-                        <label class="form-check-label" for="@id">@setting.Label</label>
-                        <div id="@($"{id}-hint")" class="form-text mt-0">@setting.Note</div>
+                        <label class="form-check-label" for="@id">@words.Label</label>
+                        <div id="@($"{id}-hint")" class="form-text mt-0">@words.Note</div>
                     </div>
                 }
                 <FieldMessage For="() => Emails!.Receive" Id="Emails_Receive-error" />
             </fieldset>
-            <h3 class="h6">Always sent</h3>
-            <p class="form-text mt-0">Emails about money you owe and your place at a school can't be turned off: your school counts on them reaching you.</p>
+            <h3 class="h6">@T["MyAccount.Emails.Always"]</h3>
+            <p class="form-text mt-0">@T["MyAccount.Emails.Always.Intro"]</p>
             <ul class="mb-4">
                 @foreach ((NotificationKind _, EmailSetting setting) in NotificationEmails.Settings.Where(s => !s.Setting.CanTurnOff).DistinctBy(s => s.Setting))
                 {
-                    <li>@setting.Label <span class="text-muted">· @setting.Note</span></li>
+                    var words = setting.Words(CultureInfo.CurrentUICulture);
+                    <li>@words.Label <span class="text-muted">· @words.Note</span></li>
                 }
             </ul>
-            <button type="submit" class="btn btn-primary">Save email settings</button>
+            <button type="submit" class="btn btn-primary">@T["MyAccount.Emails.Save"]</button>
         </EditForm>
     </section>
 </div>
@@ -191,7 +195,7 @@
         // only on the next request, since this one was signed in with the old cookie, hence the redirect.
         await SignIn.RefreshSignInAsync(user);
 
-        Flash.Success(HttpContext, "Your details have been saved.");
+        Flash.Success(HttpContext, T["MyAccount.Flash.Details"]);
         Navigation.NavigateTo("account/profile");
     }
 
@@ -203,7 +207,7 @@
             // Changing the password changes the security stamp, which signs out every other device within the
             // validation interval; this one gets a fresh cookie and stays signed in.
             await SignIn.RefreshSignInAsync(user!);
-            Flash.Success(HttpContext, "Your password has been changed.");
+            Flash.Success(HttpContext, T["MyAccount.Flash.Password"]);
             Navigation.NavigateTo("account/profile");
             return;
         }

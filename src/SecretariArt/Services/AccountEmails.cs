@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using SecretariArt.Extensions;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -19,7 +20,9 @@ public enum AccountEmailKind
 // One account email to send. Only the address typed on the form, never the link: the link (and its code) is made when
 // the email is sent, so no live link waits anywhere. SiteUrl: the request's own address, for links only when
 // Email:PublicUrl isn't set (Development). ReturnUrl: where to go after signing in (a /join/{code} link), local only.
-public record AccountEmailRequest(AccountEmailKind Kind, string Email, string SiteUrl, string? ReturnUrl = null);
+// Language: the page's when it was asked for ("el" or "en", Greek step 2), taken there because the email is worded
+// later, in the worker, with no request: used when the account has no language of its own.
+public record AccountEmailRequest(AccountEmailKind Kind, string Email, string SiteUrl, string? ReturnUrl = null, string Language = Languages.English);
 
 // Account emails leave after the page has answered (security check, step 1). Register and Forgot password answer the
 // same whether or not the address has an account; sending inline would still give it away, because the answer would
@@ -147,17 +150,21 @@ public class AccountEmailSender(
         string site = (emailSettings.Value.PublicUrl is { Length: > 0 } publicUrl ? publicUrl : request.SiteUrl).TrimEnd('/');
         string? returnUrl = LocalUrls.IsLocal(request.ReturnUrl) ? LocalUrls.OrHome(request.ReturnUrl) : null;
 
+        // The account's own language when it has one (owner, Greek step 2 review), else the page's it was asked from.
+        // Looked up here, after the page has answered, so the answer and its timing stay the same for every address.
+        // A new account's confirmation follows its page either way: its saved language is that page's.
+        string language = Languages.IsKnown(user.Language) ? user.Language! : request.Language;
         EmailContent? content = request.Kind switch
         {
             AccountEmailKind.PasswordReset =>
-                PasswordResetService.ResetEmail(user.EmailConfirmed ? user.FirstName : null, await ResetLinkAsync(user, site)),
+                PasswordResetService.ResetEmail(user.EmailConfirmed ? user.FirstName : null, await ResetLinkAsync(user, site), language),
             // Already confirmed (asked twice, or confirmed in between): nothing to send.
             AccountEmailKind.Confirmation when !user.EmailConfirmed =>
-                ConfirmationEmail(await ConfirmLinkAsync(user, site, returnUrl), ForgotPasswordLink(site, user.Email)),
+                ConfirmationEmail(await ConfirmLinkAsync(user, site, returnUrl), ForgotPasswordLink(site, user.Email), language),
             AccountEmailKind.Confirmation => null,
             AccountEmailKind.AlreadyRegistered => user.EmailConfirmed
-                ? AlreadyRegisteredEmail(user.FirstName, SignInLink(site, user.Email, returnUrl), await ResetLinkAsync(user, site))
-                : NotYetConfirmedEmail(await NewStampThenResetLinkAsync(user, site)),
+                ? AlreadyRegisteredEmail(user.FirstName, SignInLink(site, user.Email, returnUrl), await ResetLinkAsync(user, site), language)
+                : NotYetConfirmedEmail(await NewStampThenResetLinkAsync(user, site), language),
             _ => throw new ArgumentOutOfRangeException(nameof(request)),
         };
         if (content != null)
@@ -199,40 +206,65 @@ public class AccountEmailSender(
     // into an email we send to a stranger's inbox.
     // forgotPasswordLink: confirming asks for the account's password (review, step 9), so the email says where to go
     // without it, for someone who didn't start this account or has forgotten what they chose.
-    public static EmailContent ConfirmationEmail(string link, string forgotPasswordLink) => new()
+    // language: "el" or "en" (Greek step 2); the words are EmailsText's Confirm.* keys.
+    public static EmailContent ConfirmationEmail(string link, string forgotPasswordLink, string language = Languages.English)
     {
-        Subject = "Confirm your email address for SecretariArt",
-        Greeting = "Hello,",
-        Paragraphs = ["Thank you for creating a SecretariArt account. One last step: confirm that this email address is yours."],
-        Link = new EmailLink("To confirm it, open this link within 24 hours and enter the password you chose", "Confirm my email address", link),
-        OtherLink = new EmailLink("Didn't create this account, or don't know the password? Choose a new one here", "Choose a new password", forgotPasswordLink),
-        After = ["If you didn't create an account and don't want one, ignore this email: without the link, nothing happens."],
-        Why = "You get this email because someone created a SecretariArt account with this address.",
-    };
+        var words = new Words(language);
+        return new()
+        {
+            Language = words.Language,
+            Subject = words["Confirm.Subject"],
+            Greeting = EmailContent.Greet(null, words.Language),
+            Paragraphs = [words["Confirm.Text"]],
+            Link = new EmailLink(words["Confirm.Lead"], words["Confirm.Button"], link),
+            OtherLink = new EmailLink(words["Confirm.OtherLead"], words["Link.ChooseNewPassword"], forgotPasswordLink),
+            After = [words["Confirm.After"]],
+            Why = words["Confirm.Why"],
+        };
+    }
 
     // Register, for an address that already has a confirmed account. Nothing was changed; the person most likely forgot
     // they had one, so: sign in, or choose a new password.
-    public static EmailContent AlreadyRegisteredEmail(string firstName, string signInLink, string resetLink) => new()
+    public static EmailContent AlreadyRegisteredEmail(string firstName, string signInLink, string resetLink, string language = Languages.English)
     {
-        Subject = "You already have a SecretariArt account",
-        Greeting = $"Hello {firstName},",
-        Paragraphs = ["Someone (hopefully you) tried to create a SecretariArt account with this email address. You already have one, so no new account was made and nothing has changed."],
-        Link = new EmailLink("To sign in with the password you chose before, open this link", "Sign in", signInLink),
-        OtherLink = new EmailLink("Forgotten your password? To choose a new one, open this link within two hours", "Choose a new password", resetLink),
-        After = ["If it wasn't you, ignore this email: your account stays as it is."],
-        Why = "You get this email because someone tried to create a SecretariArt account with this address.",
-    };
+        var words = new Words(language);
+        return new()
+        {
+            Language = words.Language,
+            Subject = words["Already.Subject"],
+            Greeting = EmailContent.Greet(firstName, words.Language),
+            Paragraphs = [words["Already.Text"]],
+            Link = new EmailLink(words["Already.Lead"], words["Already.Button"], signInLink),
+            OtherLink = new EmailLink(words["Already.OtherLead"], words["Link.ChooseNewPassword"], resetLink),
+            After = [words["Already.After"]],
+            Why = words["Already.Why"],
+        };
+    }
 
     // Register, for an address whose account was started but never confirmed. Not a new confirmation link: whoever
     // started that account chose its password, and it may not have been this address's owner. Choosing a new password
     // with this link confirms the address (ResetPassword), and only the inbox's owner can open it.
-    public static EmailContent NotYetConfirmedEmail(string resetLink) => new()
+    public static EmailContent NotYetConfirmedEmail(string resetLink, string language = Languages.English)
     {
-        Subject = "You already have a SecretariArt account",
-        Greeting = "Hello,",
-        Paragraphs = ["Someone (hopefully you) tried to create a SecretariArt account with this email address. An account with it was started before but its address was never confirmed, so no new account was made."],
-        Link = new EmailLink("To finish it, choose a password with this link within two hours", "Choose a password", resetLink),
-        After = ["Choosing a password also confirms your address, and then you can sign in. If it wasn't you, ignore this email."],
-        Why = "You get this email because someone tried to create a SecretariArt account with this address.",
-    };
+        var words = new Words(language);
+        return new()
+        {
+            Language = words.Language,
+            Subject = words["Already.Subject"],
+            Greeting = EmailContent.Greet(null, words.Language),
+            Paragraphs = [words["NotYet.Text"]],
+            Link = new EmailLink(words["NotYet.Lead"], words["NotYet.Button"], resetLink),
+            After = [words["NotYet.After"]],
+            Why = words["Already.Why"],
+        };
+    }
+
+    // An account email's words (EmailsText) in one language, by key: words["Confirm.Subject"]. Anything but Greek is
+    // English (a request from before the language was kept).
+    internal readonly struct Words(string? language)
+    {
+        public string Language { get; } = language == Languages.Greek ? Languages.Greek : Languages.English;
+
+        public string this[string key] => ResourceText.Get<EmailsText>(key, Languages.Culture(Language));
+    }
 }

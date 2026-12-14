@@ -32,7 +32,7 @@ public static class TestEmail
     public static EmailTurnOffTokens TurnOffTokens() => SharedTokens;
 
     // Which emails people get (step 5), on the test's database.
-    public static EmailPreferenceService Preferences(SecretariArtDbContext db, TimeProvider clock) => new(db, clock, TurnOffTokens());
+    public static EmailPreferenceService Preferences(SecretariArtDbContext db, TimeProvider clock) => new(db, clock, TurnOffTokens(), TestText.Account);
 
     // The email layout's renderer, as the app has it; one for all tests (it keeps no state between renders).
     private static readonly EmailRenderer SharedRenderer = new(NullLoggerFactory.Instance);

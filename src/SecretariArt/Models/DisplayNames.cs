@@ -11,16 +11,13 @@ public static class DisplayNames
 {
     private static CultureInfo Or(CultureInfo? culture) => culture ?? Languages.EnglishCulture;
 
-    public static string Display(this OrganizationType type) => type switch
-    {
-        OrganizationType.DramaSchool => "Drama school",
-        OrganizationType.Conservatoire => "Conservatoire",
-        OrganizationType.DanceSchool => "Dance school",
-        OrganizationType.MusicSchool => "Music school",
-        OrganizationType.Atelier => "Atelier",
-        OrganizationType.RehearsalSpace => "Rehearsal space",
-        _ => "Other",
-    };
+    // "Drama school" / "Σχολή δραματικής τέχνης" (SharedText, OrganizationType.{name}.Label); English without a culture.
+    public static string Display(this OrganizationType type, CultureInfo? culture = null) =>
+        Resources.ResourceText.Get<Resources.SharedText>($"OrganizationType.{(Enum.IsDefined(type) ? type : OrganizationType.Other)}.Label", Or(culture));
+
+    // "Student" / "Σπουδαστής": a role as a label (owner Q6 A: the general form, never in a sentence about the person).
+    public static string Label(this MembershipRole role, CultureInfo? culture = null) =>
+        Resources.ResourceText.Get<Resources.SharedText>($"Role.{role}", Or(culture));
 
     public static string Display(this FloorType floor) => floor switch
     {

@@ -12,4 +12,403 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Field.FirstName" xml:space="preserve">
+    <value>First name</value>
+  </data>
+  <data name="Field.LastName" xml:space="preserve">
+    <value>Last name</value>
+  </data>
+  <data name="Field.Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Field.Phone" xml:space="preserve">
+    <value>Phone number</value>
+  </data>
+  <data name="Field.Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Field.ConfirmPassword" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="Field.NewPassword" xml:space="preserve">
+    <value>New password</value>
+  </data>
+  <data name="Field.ConfirmNewPassword" xml:space="preserve">
+    <value>Confirm new password</value>
+  </data>
+  <data name="Field.CurrentPassword" xml:space="preserve">
+    <value>Current password</value>
+  </data>
+  <data name="CheckEmail.Title" xml:space="preserve">
+    <value>Check your email</value>
+  </data>
+  <data name="Common.GoToSignIn" xml:space="preserve">
+    <value>Go to sign in</value>
+  </data>
+  <data name="Common.BackToSignIn" xml:space="preserve">
+    <value>Back to sign in</value>
+  </data>
+  <data name="Common.SendLink" xml:space="preserve">
+    <value>Send the link</value>
+  </data>
+  <data name="Common.SendRequest" xml:space="preserve">
+    <value>Send request</value>
+  </data>
+  <data name="Common.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common.Choose" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="ChangePassword.Submit" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="Register.Title" xml:space="preserve">
+    <value>Create your account</value>
+  </data>
+  <data name="Register.Intro" xml:space="preserve">
+    <value>One account for every school you work or study at.</value>
+  </data>
+  <data name="Register.Submit" xml:space="preserve">
+    <value>Create account</value>
+  </data>
+  <data name="Register.HaveAccount" xml:space="preserve">
+    <value>Already have an account?</value>
+  </data>
+  <data name="Register.Sent.Before" xml:space="preserve">
+    <value>We've sent a link to</value>
+  </data>
+  <data name="Register.Sent.After" xml:space="preserve">
+    <value>. Open it within 24 hours to confirm your email address, then sign in.</value>
+  </data>
+  <data name="Register.NothingArrived" xml:space="preserve">
+    <value>Nothing arrived? Check your spam folder, or</value>
+  </data>
+  <data name="Register.SendAgain" xml:space="preserve">
+    <value>send the link again</value>
+  </data>
+  <data name="SignIn.Title" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignIn.Heading" xml:space="preserve">
+    <value>Welcome back</value>
+  </data>
+  <data name="SignIn.Intro" xml:space="preserve">
+    <value>Sign in with your email and password.</value>
+  </data>
+  <data name="SignIn.SendAgain" xml:space="preserve">
+    <value>Send the link again</value>
+  </data>
+  <data name="SignIn.Forgot" xml:space="preserve">
+    <value>Forgot your password?</value>
+  </data>
+  <data name="SignIn.Remember" xml:space="preserve">
+    <value>Keep me signed in</value>
+  </data>
+  <data name="SignIn.Submit" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignIn.Link" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="SignIn.New" xml:space="preserve">
+    <value>New here?</value>
+  </data>
+  <data name="SignIn.CreateAccount" xml:space="preserve">
+    <value>Create an account</value>
+  </data>
+  <data name="SignIn.LockedOut" xml:space="preserve">
+    <value>Too many failed attempts. Try again in a few minutes.</value>
+  </data>
+  <data name="SignIn.NotConfirmed" xml:space="preserve">
+    <value>Confirm your email address first: open the link we sent you when you created your account.</value>
+  </data>
+  <data name="SignIn.Wrong" xml:space="preserve">
+    <value>Wrong email or password.</value>
+  </data>
+  <data name="Forgot.Title" xml:space="preserve">
+    <value>Forgot your password?</value>
+  </data>
+  <data name="Forgot.Intro" xml:space="preserve">
+    <value>Enter the email you signed up with and we'll send you a link to choose a new password.</value>
+  </data>
+  <data name="Forgot.Remembered" xml:space="preserve">
+    <value>Remembered it?</value>
+  </data>
+  <data name="Forgot.Sent.Before" xml:space="preserve">
+    <value>If</value>
+  </data>
+  <data name="Forgot.Sent.After" xml:space="preserve">
+    <value> has an account, we've sent it a link to choose a new password. The link works for two hours.</value>
+  </data>
+  <data name="Forgot.NothingArrived" xml:space="preserve">
+    <value>Nothing arrived? Check your spam folder, or</value>
+  </data>
+  <data name="Forgot.AskAgain" xml:space="preserve">
+    <value>ask again</value>
+  </data>
+  <data name="Resend.Title" xml:space="preserve">
+    <value>Send the link again</value>
+  </data>
+  <data name="Resend.Intro" xml:space="preserve">
+    <value>Enter the email you signed up with and we'll send you a new link to confirm it.</value>
+  </data>
+  <data name="Resend.AlreadyConfirmed" xml:space="preserve">
+    <value>Already confirmed?</value>
+  </data>
+  <data name="Resend.Sent.Before" xml:space="preserve">
+    <value>If</value>
+  </data>
+  <data name="Resend.Sent.After" xml:space="preserve">
+    <value> has an account still to be confirmed, we've sent it a new link. The link works for 24 hours.</value>
+  </data>
+  <data name="Resend.NothingArrived" xml:space="preserve">
+    <value>Nothing arrived? Check your spam folder. If your address is already confirmed, just sign in; if you've forgotten your password,</value>
+  </data>
+  <data name="Resend.ChooseNew" xml:space="preserve">
+    <value>choose a new one</value>
+  </data>
+  <data name="Confirm.Title" xml:space="preserve">
+    <value>Confirm your email address</value>
+  </data>
+  <data name="Confirm.Intro" xml:space="preserve">
+    <value>Enter the password you chose for this account to confirm it's yours. Then you can sign in.</value>
+  </data>
+  <data name="Confirm.Submit" xml:space="preserve">
+    <value>Confirm my email address</value>
+  </data>
+  <data name="Confirm.NotYours" xml:space="preserve">
+    <value>Didn't create this account, or don't know the password?</value>
+  </data>
+  <data name="Confirm.ChooseNew" xml:space="preserve">
+    <value>Choose a new one</value>
+  </data>
+  <data name="Confirm.Done.Title" xml:space="preserve">
+    <value>Your email address is confirmed</value>
+  </data>
+  <data name="Confirm.Done.Text" xml:space="preserve">
+    <value>Your account is ready: sign in with your email and password.</value>
+  </data>
+  <data name="Confirm.Expired.Title" xml:space="preserve">
+    <value>This link has expired</value>
+  </data>
+  <data name="Confirm.Expired.Text" xml:space="preserve">
+    <value>A confirmation link works for 24 hours. Ask for a new one and we'll send it to the same address.</value>
+  </data>
+  <data name="Confirm.Broken.Title" xml:space="preserve">
+    <value>This link doesn't work</value>
+  </data>
+  <data name="Confirm.Broken.Text" xml:space="preserve">
+    <value>It may have been cut short when it was copied, or a newer email replaced it. Ask for a new link and we'll send it to your address.</value>
+  </data>
+  <data name="Confirm.NewLink" xml:space="preserve">
+    <value>Send a new link</value>
+  </data>
+  <data name="Confirm.Flash" xml:space="preserve">
+    <value>Your email address is confirmed. Sign in to start.</value>
+  </data>
+  <data name="Confirm.WrongPassword" xml:space="preserve">
+    <value>That isn't the password of this account.</value>
+  </data>
+  <data name="Reset.Title" xml:space="preserve">
+    <value>Choose a new password</value>
+  </data>
+  <data name="Reset.For" xml:space="preserve">
+    <value>For</value>
+  </data>
+  <data name="Reset.Expired" xml:space="preserve">
+    <value>This reset link has expired or has already been used. Ask for a new one.</value>
+  </data>
+  <data name="Reset.NewLink" xml:space="preserve">
+    <value>Send me a new link</value>
+  </data>
+  <data name="Reset.Flash.Confirmed" xml:space="preserve">
+    <value>Your password is set and your email address confirmed. Check your name and phone number: they were typed when this account was started.</value>
+  </data>
+  <data name="Reset.Flash.Changed" xml:space="preserve">
+    <value>Your password has been changed. Sign in with the new one.</value>
+  </data>
+  <data name="MyAccount.Title" xml:space="preserve">
+    <value>My account</value>
+  </data>
+  <data name="MyAccount.SignedInAs" xml:space="preserve">
+    <value>Signed in as</value>
+  </data>
+  <data name="MyAccount.SameEverywhere" xml:space="preserve">
+    <value>. Your details are the same in every organisation you belong to.</value>
+  </data>
+  <data name="MyAccount.Details" xml:space="preserve">
+    <value>Your details</value>
+  </data>
+  <data name="MyAccount.SaveDetails" xml:space="preserve">
+    <value>Save details</value>
+  </data>
+  <data name="MyAccount.ChangePassword" xml:space="preserve">
+    <value>Change password</value>
+  </data>
+  <data name="MyAccount.OtherDevices" xml:space="preserve">
+    <value>Other devices will be signed out.</value>
+  </data>
+  <data name="MyAccount.Emails" xml:space="preserve">
+    <value>Emails</value>
+  </data>
+  <data name="MyAccount.Emails.Intro" xml:space="preserve">
+    <value>These settings are the same for all your schools. Whatever you choose, everything is still under the bell when you sign in.</value>
+  </data>
+  <data name="MyAccount.Emails.Legend" xml:space="preserve">
+    <value>Email me about</value>
+  </data>
+  <data name="MyAccount.Emails.Always" xml:space="preserve">
+    <value>Always sent</value>
+  </data>
+  <data name="MyAccount.Emails.Always.Intro" xml:space="preserve">
+    <value>Emails about money you owe and your place at a school can't be turned off: your school counts on them reaching you.</value>
+  </data>
+  <data name="MyAccount.Emails.Save" xml:space="preserve">
+    <value>Save email settings</value>
+  </data>
+  <data name="MyAccount.Flash.Details" xml:space="preserve">
+    <value>Your details have been saved.</value>
+  </data>
+  <data name="MyAccount.Flash.Password" xml:space="preserve">
+    <value>Your password has been changed.</value>
+  </data>
+  <data name="Emails.Saved" xml:space="preserve">
+    <value>Your email settings have been saved.</value>
+  </data>
+  <data name="TurnOff.Title" xml:space="preserve">
+    <value>Turn off emails</value>
+  </data>
+  <data name="TurnOff.Broken.Title" xml:space="preserve">
+    <value>This link doesn't work</value>
+  </data>
+  <data name="TurnOff.Broken.Text" xml:space="preserve">
+    <value>It may have been cut short when it was copied. To choose which emails you get, sign in and open Emails on My account.</value>
+  </data>
+  <data name="TurnOff.OpenMyAccount" xml:space="preserve">
+    <value>Open My account</value>
+  </data>
+  <data name="TurnOff.Off.Title" xml:space="preserve">
+    <value>Emails about {0} are off</value>
+  </data>
+  <data name="TurnOff.Off.Text" xml:space="preserve">
+    <value>You won't get emails about {0} from any of your schools. They're still under the bell when you sign in.</value>
+  </data>
+  <data name="TurnOff.Off.Back" xml:space="preserve">
+    <value>To turn them back on, or to choose other emails, sign in and open Emails on My account.</value>
+  </data>
+  <data name="TurnOff.Ask.Title" xml:space="preserve">
+    <value>Turn off emails about {0}?</value>
+  </data>
+  <data name="TurnOff.Ask.Text" xml:space="preserve">
+    <value>You'll stop getting these emails from all your schools. They'll still be under the bell when you sign in.</value>
+  </data>
+  <data name="TurnOff.Submit" xml:space="preserve">
+    <value>Turn them off</value>
+  </data>
+  <data name="TurnOff.ChooseOthers" xml:space="preserve">
+    <value>To choose other emails, sign in and open Emails on My account.</value>
+  </data>
+  <data name="Join.Title" xml:space="preserve">
+    <value>Join an organisation</value>
+  </data>
+  <data name="Join.TitleNamed" xml:space="preserve">
+    <value>Join {0}</value>
+  </data>
+  <data name="Join.Intro" xml:space="preserve">
+    <value>Enter the invite code your school or studio gave you. Its admins will confirm your membership.</value>
+  </data>
+  <data name="Join.Named.Intro" xml:space="preserve">
+    <value>Choose your role. The organisation's admins will confirm your membership.</value>
+  </data>
+  <data name="Join.Code" xml:space="preserve">
+    <value>Invite code</value>
+  </data>
+  <data name="Join.Code.Example" xml:space="preserve">
+    <value>e.g. ATHENS26</value>
+  </data>
+  <data name="Join.Role" xml:space="preserve">
+    <value>I'm joining as</value>
+  </data>
+  <data name="Join.LinkInvalid" xml:space="preserve">
+    <value>This invite link isn't valid any more. Ask the organisation for a new one.</value>
+  </data>
+  <data name="Join.Flash" xml:space="preserve">
+    <value>Request sent. {0} will confirm your membership.</value>
+  </data>
+  <data name="Join.Refused.AdminRole" xml:space="preserve">
+    <value>You can join as a student or a teacher.</value>
+  </data>
+  <data name="Join.Refused.UnknownCode" xml:space="preserve">
+    <value>That invite code doesn't match any organisation. Check it with the organisation.</value>
+  </data>
+  <data name="Join.Refused.Already.Student" xml:space="preserve">
+    <value>You're already a student at {0}.</value>
+  </data>
+  <data name="Join.Refused.Already.Teacher" xml:space="preserve">
+    <value>You're already a teacher at {0}.</value>
+  </data>
+  <data name="Join.Refused.Already.Admin" xml:space="preserve">
+    <value>You're already an admin at {0}.</value>
+  </data>
+  <data name="Join.Refused.Waiting.Student" xml:space="preserve">
+    <value>Your request to join {0} as a student is already waiting for approval.</value>
+  </data>
+  <data name="Join.Refused.Waiting.Teacher" xml:space="preserve">
+    <value>Your request to join {0} as a teacher is already waiting for approval.</value>
+  </data>
+  <data name="Join.Refused.Waiting.Admin" xml:space="preserve">
+    <value>Your request to join {0} as an admin is already waiting for approval.</value>
+  </data>
+  <data name="Join.Refused.Wait.One" xml:space="preserve">
+    <value>{0} turned down your request a moment ago. You can ask again in {1} minute.</value>
+  </data>
+  <data name="Join.Refused.Wait.Other" xml:space="preserve">
+    <value>{0} turned down your request a moment ago. You can ask again in {1} minutes.</value>
+  </data>
+  <data name="Request.Title" xml:space="preserve">
+    <value>Register your organisation</value>
+  </data>
+  <data name="Request.Intro" xml:space="preserve">
+    <value>We review every request, usually within a working day. Once it's approved you'll be its first admin and can invite your teachers and students.</value>
+  </data>
+  <data name="Request.Name" xml:space="preserve">
+    <value>Organisation name</value>
+  </data>
+  <data name="Request.Name.Example" xml:space="preserve">
+    <value>e.g. Athens Drama School</value>
+  </data>
+  <data name="Request.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Request.City" xml:space="preserve">
+    <value>City</value>
+  </data>
+  <data name="Request.ContactEmail" xml:space="preserve">
+    <value>Contact email</value>
+  </data>
+  <data name="Request.ContactPhone" xml:space="preserve">
+    <value>Contact phone (optional)</value>
+  </data>
+  <data name="Request.Flash" xml:space="preserve">
+    <value>Thanks! We've received your request for {0} and will review it shortly.</value>
+  </data>
+  <data name="Request.Refused.TooMany.One" xml:space="preserve">
+    <value>You already have {0} request waiting for approval.</value>
+  </data>
+  <data name="Request.Refused.TooMany.Other" xml:space="preserve">
+    <value>You already have {0} requests waiting for approval.</value>
+  </data>
+  <data name="Request.Refused.Invisible" xml:space="preserve">
+    <value>The name has invisible characters in it. Type it again rather than pasting it.</value>
+  </data>
+  <data name="Request.Refused.Taken" xml:space="preserve">
+    <value>An organisation with this name already exists or is waiting for approval.</value>
+  </data>
+  <data name="TurnOff.Refused" xml:space="preserve">
+    <value>This link doesn't work. To choose which emails you get, sign in and open Emails on My account.</value>
+  </data>
+  <data name="TurnOff.Done" xml:space="preserve">
+    <value>You won't get emails about {0} any more. They'll still be under the bell when you sign in.</value>
+  </data>
 </root>

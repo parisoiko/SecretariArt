@@ -13,7 +13,15 @@ public class CopyLinkButtonTests : BunitContext
     private const string Link = "https://secretariart.example/join/ATHENS26";
 
     // Its words come from Resources/MembersText (Greek milestone), as in the browser.
-    public CopyLinkButtonTests() => Services.AddLocalization();
+    // Its two seconds of "Link copied" run on this clock, which only moves when the test moves it: no real waiting,
+    // so a busy machine can't make the label change back before the test has read it.
+    private readonly ManualClock _clock = new();
+
+    public CopyLinkButtonTests()
+    {
+        Services.AddLocalization();
+        Services.AddSingleton<TimeProvider>(_clock);
+    }
 
     private IRenderedComponent<CopyLinkButton> Render(bool interactive = true)
     {
@@ -44,8 +52,11 @@ public class CopyLinkButtonTests : BunitContext
 
         JSInterop.VerifyInvoke("navigator.clipboard.writeText");
         Assert.Equal("Link copied", Label(cut));
-        // Two seconds later it reads as before.
-        cut.WaitForAssertion(() => Assert.Equal("Copy invite link", Label(cut)), TimeSpan.FromSeconds(5));
+        // Still so just before two seconds, then as before.
+        _clock.Advance(TimeSpan.FromMilliseconds(1999));
+        Assert.Equal("Link copied", Label(cut));
+        _clock.Advance(TimeSpan.FromMilliseconds(1));
+        cut.WaitForAssertion(() => Assert.Equal("Copy invite link", Label(cut)));
     }
 
     // In a Greek page the island starts in el-GR (site.js passes <html lang>), and reads its Greek words.

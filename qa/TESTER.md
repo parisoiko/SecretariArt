@@ -1132,6 +1132,77 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     so "the first submit button" on Sign in is the switch. Press Sign in by its name, inside the page's main content;
     scripts must click `main button[type=submit]`.
 
+### Greek alongside English: account pages and form messages (round 50)
+50. **The account pages in Greek** (Greek step 2). Now translated: Register, Sign in, Check your email, the confirm
+    page (all its states), Send the link again, Forgot password, Reset password, My account (details, password, email
+    settings), the turn-off page, Join (with a code and from `/join/{code}`) and Register an organisation; their field
+    messages and refusals; and the three account emails (confirmation, password reset, "you already have an
+    account"). Still English in this step, **not** findings: the bell notices and their emails (steps 6 and 7), Home
+    and every other page (steps 3–5). Do file any English left on the pages listed, Greek that reads wrong, words cut
+    off, and messages not under their field. **For the owner to judge** (note what you see, but these are wording
+    choices, not bugs): "κωδικός πρόσβασης" for password, "Διατήρηση της σύνδεσης" for Keep me signed in, roles named
+    as quoted labels («Σπουδαστής»), "δικαιώματα διαχείρισης" for admin rights, and the organisation types' Greek names.
+    **Reading raw HTML:** apostrophes come as `&#x27;` (English "don&#x27;t"), so decode before you search page source;
+    what the browser shows is normal.
+    - **Every page in Greek, signed out.** Press **Ελληνικά**, then open in turn: Sign in ("Σύνδεση", the box
+      "Διατήρηση της σύνδεσης"), Register ("Δημιουργία λογαριασμού", the password hint under the fields starting
+      "Τουλάχιστον 8 χαρακτήρες"), Forgot password ("Ξεχάσατε τον κωδικό πρόσβασης;"), Send the link again ("Νέα
+      αποστολή του συνδέσμου"), a reset link with its code cut off, a confirmation link with its code cut off ("Αυτός ο
+      σύνδεσμος δεν λειτουργεί"), and an email's turn-off link (use one from an earlier round's `.eml`; "Απενεργοποίηση
+      email"), then press its button and open it again ("Τα email για … είναι απενεργοποιημένα"). On each: every
+      heading, label, button, link and hint is Greek; the tab title too. Only names, addresses, "SecretariArt", "email"
+      and the switch's "English" may be in Latin letters.
+    - **Every page in Greek, signed in.** As a Greek-saved account from round 49 (or press **Ελληνικά**): My account
+      ("Ο λογαριασμός μου": details, **Αλλαγή κωδικού πρόσβασης**, the email settings boxes, for example "Αποδείξεις",
+      and the "always sent" list), Join ("Ένταξη σε οργανισμό"; the role choices read **Σπουδαστής** and
+      **Εκπαιδευτικός**), A's `/join/{code}` page, and Register an organisation ("Καταχώριση οργανισμού"; open the type
+      list: every type in Greek, for example "Σχολή δραματικής τέχνης", "Χώρος πρόβας").
+    - **Refused forms in Greek.** Post each form empty, then wrong: Register (bad address "nope", phone "12", password
+      `abc`, the two passwords different), Sign in (empty; then a wrong password: the alert in Greek), Forgot password
+      and Send the link again (bad address), Reset password (password `abc`; different passwords), My account (empty
+      first name; phone "12"; wrong current password; new password `abc`), Register an organisation (empty; a name
+      pasted with an invisible character, such as a zero-width space, "Το όνομα περιέχει αόρατους χαρακτήρες…"; a name
+      that exists, "Υπάρχει ήδη οργανισμός με αυτό το όνομα…"), Join (empty code; a code that doesn't exist; asking
+      again for a role you already hold: "Έχετε ήδη τον ρόλο «Σπουδαστής» στον οργανισμό …"; again while waiting).
+      Expected each time: Greek messages ("Γράψτε τη διεύθυνση email σας.", "Οι κωδικοί πρόσβασης δεν ταιριάζουν."),
+      each under its own field, linked to it (`aria-describedby`, check with `browser_snapshot`), focus on the first;
+      no English sentence and nothing like "The field … is required" or "is not a valid e-mail address" anywhere. Then
+      the same posts once in English: English messages, as before.
+    - **The password rule message.** In Greek, on Register: password `abc` gives **one** sentence listing everything
+      missing, "Ο κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 8 χαρακτήρες, ένα κεφαλαίο λατινικό γράμμα (A–Z) και
+      έναν αριθμό." (the order and wording of the parts may differ slightly; one sentence, "και" before the last, no
+      comma before it). `abcdefgh` lists only the capital and the number; `Abcdefg1` passes. A Greek capital (`Αbcdefg1`
+      with a Greek Alpha) is still refused for the capital, and the message says "λατινικό". The same on Reset
+      password and My account's password form. In English: "Your password needs …" as before.
+    - **Register → email → confirm, in Greek.** Signed out, press **Ελληνικά**, register a fresh `student-n`. "Ελέγξτε
+      το email σας" and the address. The `.eml` that arrives: subject "Επιβεβαιώστε τη διεύθυνση email σας για το
+      SecretariArt" (encoded `=?utf-8?…?=` in the raw file), opening "Γεια σας," with **no name**, the button
+      "Επιβεβαίωση της διεύθυνσης email μου", "Ή ανοίξτε αυτή τη διεύθυνση:" under it, and a Greek footer; open the
+      `.html` beside it: `<html lang="el-GR">`, Greek letters as letters (not `&#x…;`). The plain-text part says the
+      same in Greek. Open the link: the confirm page is Greek; type a wrong password (Greek refusal under the field),
+      then the right one: "Η διεύθυνση email σας επιβεβαιώθηκε" on Sign in, in Greek. Sign in: Greek (the account
+      saved it, round 49).
+    - **The account's language wins for its emails.** Each case with a fresh address or after the 5-minute wait (see
+      "Identities"):
+      - The Greek `student-n` above: press **English**, sign out, open Forgot password in **English** and ask for a
+        link for that address: the reset email is **Greek** ("Γεια σας,"), because the account is saved as Greek.
+      - An English-saved account (for example `admin-1` if the ledger says English): from a **Greek** page, Forgot
+        password for it: the email is **English** ("Hello {first name},").
+      - Register again with the Greek `student-n`'s address from an English page: the page answers in English,
+        exactly as for a new address ("Check your email"); the "you already have an account" email is **Greek**.
+      - An address with no account, from a Greek page: the page answers the same as for one that has an account, and
+        no email arrives. Time a few presses of each kind roughly: no visible difference.
+      - A new account registered on an English page: its confirmation is English; on a Greek page, Greek (it takes the
+        page's language as its own).
+      - Send the link again for an unconfirmed account, from the other language's page: the email follows the account.
+    - **Emails that aren't translated yet.** A class change or receipt email sent to a Greek-saved account still comes
+      in English in this step (steps 6 and 7). Its turn-off link opens a Greek page when the browser is in Greek.
+    - **At 390×844.** In Greek, at phone width: Register (the longer labels and the password hint wrap, no overflow),
+      Sign in (the switch, the box label and the forgot link fit), the refused Register form with every field showing
+      its message, My account's email settings list, Join's role choice and Register an organisation's type list. Open
+      the Greek confirmation `.html` at the same width: the button and the long address wrap inside the page.
+      `browser_console_messages` on each: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -1264,7 +1335,9 @@ Add a "Greek" section with a **Language** column in the Accounts table: per acco
 (Ελληνικά / English / never chose) and how it got it (registered on a Greek page, the switch signed in, a press on Sign
 in that won), so later rounds know which language each person should see. Note whether you could set
 `Accept-Language` (and to what), whether the app ran with `-RealRateLimits`, and the Athens times you compared on
-Notifications, Members and the platform pages.
+Notifications, Members and the platform pages. From round 50: for each account email you asked for, the page's
+language, the account's saved language (or "no account") and the language the `.eml` came in, with its name; and the
+wording choices you noted for the owner (password, Keep me signed in, role labels, admin rights, organisation types).
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1362,7 +1435,10 @@ email" even for an address that already has an account. Accounts from before ste
 Step 10 (the milestone's QA run and docs) is done: rounds 44–48 above.
 
 Greek alongside English (`docs/plans/2026-12-11-greek.md`, eight steps) is in progress. Step 1 (groundwork and the
-switch) is round 49. From then on, in **every** round: the switch's button comes before each page's form, so press a
+switch) is round 49; step 2 (account pages, form messages and account emails) is round 50. Since step 2, an account
+email follows the **account's** saved language, whatever page asked for it: a `student-n` saved as Greek gets Greek
+confirmation and reset emails in every later round (read them for their links, not their English words). From step 1
+on, in **every** round: the switch's button comes before each page's form, so press a
 page's own buttons by name (Sign in's is inside the main content), and in Greek the frame (navigation, sidebar, error
 pages) is Greek while the pages themselves stay English until their step: step 2 the account pages and form messages,
 3 student and teacher pages (with Greek dates and amounts), 4 and 5 the admin pages, 6 bell notices, 7 emails, each in

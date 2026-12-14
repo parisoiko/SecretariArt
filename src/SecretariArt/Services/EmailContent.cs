@@ -1,4 +1,8 @@
+using System.Globalization;
 using System.Text;
+using System.Text.Json.Serialization;
+using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -41,6 +45,16 @@ public record EmailContent
     public required string Why { get; init; }
     public string? School { get; init; }
 
+    // The language its fixed words are in ("el" or "en", Languages): the footer's lines and "Or open this address"
+    // (Greek step 2). The caller words the rest in the same language. Stored with the outbox row, so an email made
+    // in one language is sent in it; rows from before carry none and stay English.
+    public string Language { get; init; } = Languages.English;
+
+    [JsonIgnore]
+    public CultureInfo Culture => Languages.Culture(Language);
+
+    private string Word(string key, params object?[] args) => ResourceText.Format<EmailsText>(key, Culture, args);
+
     // Step 8 (owner, Q4 A): the school sends it. Its sender is then "Athens Drama School via SecretariArt"
     // (EmailMime.SchoolSender), replies go to the school's office email when it has one (Reply-To), and the footer
     // says where replies go. False for account emails (a password reset) and for the platform's own decisions (an
@@ -55,8 +69,8 @@ public record EmailContent
     // Where replies go, under "Sent by …" (both parts): to the office, or nowhere anyone reads.
     public string? RepliesText => !FromSchool || School == null ? null
         : RepliesNote != null ? RepliesNote
-        : OfficeEmail != null ? $"Replies to this email go to the office at {OfficeEmail}."
-        : $"Replies to this email aren't read: please contact {School} directly.";
+        : OfficeEmail != null ? Word("Footer.RepliesTo", OfficeEmail)
+        : Word("Footer.RepliesNotRead", School);
 
     // Reply-To: the office email, on a school's own emails only.
     public string? ReplyTo => FromSchool ? OfficeEmail : null;
@@ -69,14 +83,25 @@ public record EmailContent
 
     // "for {School}" only on a school's own emails: the platform's decisions about an organisation request come from
     // SecretariArt itself (a turned-down organisation never existed on the site), like the account emails.
-    public string SentBy => !FromSchool || School == null ? "Sent by SecretariArt." : $"Sent by SecretariArt for {School}.";
+    public string SentBy => !FromSchool || School == null ? Word("Footer.SentBy") : Word("Footer.SentByFor", School);
 
     // "Turn off emails about class changes" (the footer's link, both parts).
-    public string? TurnOffText => TurnOff == null ? null : $"Turn off emails about {TurnOff.Topic}";
+    public string? TurnOffText => TurnOff == null ? null : Word("Footer.TurnOff", TurnOff.Topic);
 
     // The settings link's words: beside "Turn off …" a short "Email settings"; alone (an email that can't be turned
     // off) it says what it's for.
-    public string SettingsText => TurnOff == null ? "Manage your email settings" : "Email settings";
+    public string SettingsText => TurnOff == null ? Word("Footer.ManageSettings") : Word("Footer.Settings");
+
+    // Under the button, before its address written out (the HTML part).
+    public string OpenAddressText => Word("Footer.OpenAddress");
+
+    // "Hello Maria," in English; Greek emails open "Γεια σας," with no name (owner, Q5 A: Greek needs the name in the
+    // vocative, which can't be made reliably from what was typed). No name either for an account whose address isn't
+    // confirmed yet (the name is only what someone typed on a public form).
+    public static string Greet(string? firstName, string language) =>
+        language == Languages.Greek || string.IsNullOrEmpty(firstName)
+            ? ResourceText.Get<EmailsText>("Greeting.Plain", Languages.Culture(language))
+            : ResourceText.Format<EmailsText>("Greeting.Name", Languages.Culture(language), firstName);
 
     // The plain-text part. "-- " (with its space) is the usual signature line: mail programs show what follows as the
     // footer. Lines are \n; MimeKit writes them as the message needs.
@@ -115,7 +140,14 @@ public record EmailContent
 // The footer's "turn off these emails" (email notifications step 5). Topic: what they're about ("class changes").
 // PageUrl: the confirmation page the footer's link opens (opening it never changes anything: mail scanners open links).
 // OneClickUrl: where a mail program posts the one-click unsubscribe (RFC 8058, the List-Unsubscribe header).
-public record EmailTurnOff(string Topic, string PageUrl, string OneClickUrl);
+// Key: the setting's (EmailSetting.Key), so emails about the same kind of thing are known as such whatever language
+// their Topic is in (Greek milestone). Rows queued before it was kept have none: their English Topic names it.
+public record EmailTurnOff(string Topic, string PageUrl, string OneClickUrl, string? Key = null)
+{
+    public string SettingKey => Key
+        ?? NotificationEmails.Settings.Select(s => s.Setting).FirstOrDefault(s => s.Topic == Topic)?.Key
+        ?? Topic;
+}
 
 // Lead: the sentence before it, the same in both parts ("To choose a new password, open this link within two hours").
 // Label: the button's words in the HTML part ("Choose a new password"); the text part shows the address instead.

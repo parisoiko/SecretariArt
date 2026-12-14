@@ -352,7 +352,7 @@ public sealed class EmailPreferenceTests : IDisposable
     {
         Assert.Null(await _preferences.ReadLinkAsync(token));
         ServiceResult refused = await _preferences.TurnOffAsync(token);
-        Assert.Equal((false, EmailPreferenceService.LinkDoesntWork), (refused.Succeeded, refused.Error));
+        Assert.Equal((false, "This link doesn't work. To choose which emails you get, sign in and open Emails on My account."), (refused.Succeeded, refused.Error));
         Assert.Empty(_db.EmailPreferences);
     }
 

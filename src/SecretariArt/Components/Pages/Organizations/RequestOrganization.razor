@@ -1,8 +1,10 @@
 @page "/organizations/request"
 @attribute [EnableRateLimiting(RateLimitPolicies.OrganizationRequests)]
 @using Microsoft.AspNetCore.RateLimiting
+@using System.Globalization
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
+@inject IStringLocalizer<AccountText> T
 @inject IOrganizationService Organizations
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
@@ -12,13 +14,12 @@
     OrganizationsController.RequestOrganization (GET and POST) and its view.
 *@
 
-<PageTitle>Register your organisation · SecretariArt</PageTitle>
+<PageTitle>@T["Request.Title"] · SecretariArt</PageTitle>
 
 <div class="narrow">
     <header class="page-header">
-        <h1>Register your organisation</h1>
-        <p>We review every request, usually within a working day. Once it's approved you'll be its first admin
-           and can invite your teachers and students.</p>
+        <h1>@T["Request.Title"]</h1>
+        <p>@T["Request.Intro"]</p>
     </header>
 
     <EditForm Model="Input" FormName="request-organization" OnValidSubmit="SendAsync" method="post" class="form-card" novalidate>
@@ -27,44 +28,44 @@
         <FormAlert Message="@problem" />
 
         <div class="mb-3">
-            <label for="name" class="form-label">Organisation name</label>
-            <InputText id="name" aria-describedby="name-error" @bind-Value="Input!.Name" class="form-control" placeholder="e.g. Athens Drama School" autofocus />
+            <label for="name" class="form-label">@T["Request.Name"]</label>
+            <InputText id="name" aria-describedby="name-error" @bind-Value="Input!.Name" class="form-control" placeholder="@T["Request.Name.Example"]" autofocus />
             <FieldMessage For="() => Input!.Name" Id="name-error" />
         </div>
         <div class="row g-3 mb-3">
             <div class="col-sm-6">
-                <label for="type" class="form-label">Type</label>
+                <label for="type" class="form-label">@T["Request.Type"]</label>
                 @* A nullable enum: the empty option binds to null, which [Required] then refuses. *@
                 <InputSelect id="type" aria-describedby="type-error" @bind-Value="Input!.Type" class="form-select">
-                    <option value="">Choose…</option>
+                    <option value="">@T["Common.Choose"]</option>
                     @foreach (OrganizationType type in Enum.GetValues<OrganizationType>())
                     {
-                        <option value="@type">@type.Display()</option>
+                        <option value="@type">@type.Display(CultureInfo.CurrentUICulture)</option>
                     }
                 </InputSelect>
                 <FieldMessage For="() => Input!.Type" Id="type-error" />
             </div>
             <div class="col-sm-6">
-                <label for="city" class="form-label">City</label>
+                <label for="city" class="form-label">@T["Request.City"]</label>
                 <InputText id="city" aria-describedby="city-error" @bind-Value="Input!.City" class="form-control" />
                 <FieldMessage For="() => Input!.City" Id="city-error" />
             </div>
         </div>
         <div class="row g-3 mb-4">
             <div class="col-sm-6">
-                <label for="contact-email" class="form-label">Contact email</label>
+                <label for="contact-email" class="form-label">@T["Request.ContactEmail"]</label>
                 <InputText id="contact-email" aria-describedby="contact-email-error" @bind-Value="Input!.ContactEmail" class="form-control" />
                 <FieldMessage For="() => Input!.ContactEmail" Id="contact-email-error" />
             </div>
             <div class="col-sm-6">
-                <label for="contact-phone" class="form-label">Contact phone (optional)</label>
+                <label for="contact-phone" class="form-label">@T["Request.ContactPhone"]</label>
                 <InputText id="contact-phone" aria-describedby="contact-phone-error" type="tel" @bind-Value="Input!.ContactPhone" class="form-control" />
                 <FieldMessage For="() => Input!.ContactPhone" Id="contact-phone-error" />
             </div>
         </div>
 
-        <button type="submit" class="btn btn-primary">Send request</button>
-        <a class="btn btn-link" href="">Cancel</a>
+        <button type="submit" class="btn btn-primary">@T["Common.SendRequest"]</button>
+        <a class="btn btn-link" href="">@T["Common.Cancel"]</a>
     </EditForm>
 </div>
 
@@ -89,7 +90,7 @@
             return;
         }
 
-        Flash.Success(HttpContext, $"Thanks! We've received your request for {Input.Name.Trim()} and will review it shortly.");
+        Flash.Success(HttpContext, T["Request.Flash", Input.Name.Trim()]);
         Navigation.NavigateTo("/");
     }
 }

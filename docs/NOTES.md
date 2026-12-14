@@ -725,7 +725,8 @@ field.
 for developers. Since milestone 8 every message a person can reach is ours, and it lives in one of three places:
 
 - **`ViewModels/Messages.cs`:** the wording several forms share ("Use up to {1} characters.", the email and phone
-  messages). Every validation attribute on a view model gives its own `ErrorMessage`. When a post can't be read as the
+  messages). Every validation attribute on a view model gives its own message (since Greek step 2, by name, read from
+  `Resources/ValidationText` in the page's language: see section 10). When a post can't be read as the
   field's type (letters in a number box), Blazor writes its own sentence; `FieldMessages.Joined` swaps it for ours by
   the field's type (`Messages.Unreadable`: "Enter a whole number.", "Enter a date.", "Choose one of the options."), and
   shows only that one, not "required" as well.
@@ -871,3 +872,60 @@ browser doesn't get by default.
 
 **A side effect for browser scripts.** The switch's button comes before the page's own form, so a script that clicks
 "the first submit button" now presses Ελληνικά. Sign-in and crawl scripts click `main button[type=submit]`.
+
+### Step 2: the account pages, form messages and account emails
+
+Register, Sign in, confirm, Forgot and Reset password, Send the link again, My account (with its email settings), the
+turn-off page, Join and Register an organisation are now in both languages, with their refusals and emails.
+
+**Validation messages by name, not as constants.** Until now each attribute carried a constant,
+`[Required(ErrorMessage = "Enter your city.")]`. A constant can't change with the reader. MVC solves this with
+`AddDataAnnotationsLocalization`, which looks each message up as it's shown; but that hook belongs to MVC's model
+binding, and Blazor's `DataAnnotationsValidator` calls the attributes directly, so it never runs. The attributes'
+own route does work everywhere: `ErrorMessageResourceType = typeof(Messages)` plus `ErrorMessageResourceName`, which
+makes the attribute read a static property each time it words a message. `Messages`' properties read
+`Resources/ValidationText(.el).resx` in the current request's culture, so the message follows the page. Rejected: a
+custom validator component that translates after the fact (it would have to recognise English sentences). The admin
+forms keep their English constants until steps 4 and 5.
+
+**`ResourceText` for code that can't be given a localizer.** An attribute is made by the compiler, not by dependency
+injection; `PasswordRules` and `PlainIdentityErrors` are shared by the form and Identity; an account email is worded
+in a background service with no request. `Resources/ResourceText.cs` reads the same `.resx` files by the same keys
+as `IStringLocalizer`, with the culture given or else the request's. It also has `AndList` ("a, b and c" / "α, β
+και γ"), which the password sentence needs. Services that run inside a request (the join and organisation refusals
+in `MembershipService` and `OrganizationService`) inject `IStringLocalizer<AccountText>` as usual.
+
+**The password sentence** is built from parts in either language ("Ο κωδικός πρόσβασης πρέπει να έχει τουλάχιστον 8
+χαρακτήρες και έναν αριθμό."). The rules are unchanged: a Greek capital still doesn't count, and the words still say
+"Latin" so people know why.
+
+**Which language an account email speaks (owner, 14 Dec).** The page asks for the email (Register, Forgot password,
+Send the link again) and passes its own language. When the email is made, if the address has an account with a saved
+language, that wins; otherwise the page's. So Giorgos, saved as Greek, gets a Greek reset link even from an English
+computer at the office, and a stranger who types his address on an English page can't make his inbox switch language.
+The look-up happens in `AccountEmailSender`, after the page has answered, so the answer and its timing are the same
+whether or not the address has an account. A new account's confirmation follows its page either way, as that page's
+language is what it was saved with. `EmailContent.Language` (stored with an outbox row) sets the footer's words and
+the HTML's `lang`; rows queued before it carry none and stay English. Greek emails open "Γεια σας," with no name
+(Q5 A).
+
+**Email settings by key.** `EmailSetting` is now a key and whether it can be turned off; its label, topic and note
+come from `EmailsText` (`Setting.{Key}.Label`, `.Topic`, `.Note`). My account and the turn-off page show them in the
+page's language. Grouped emails used to merge only when their English topic matched; a Greek topic would never match
+an English one, so `EmailTurnOff` now carries the setting's key and the digest compares that (old rows fall back to
+the topic).
+
+**Roles and organisation types.** Join's refusals name the role as its label in quotes ("Έχετε ήδη τον ρόλο
+«Σπουδαστής»…"), one sentence per role, so the Greek never has to inflect a role noun (Q6 A). Organisation types
+and role labels come from `SharedText` (`DisplayNames.Display(culture)`, `Label(culture)`).
+
+**Testing it.** `GreekAccountPagesTests` opens 32 states of these pages in Greek (empty, refused, sent, signed in)
+and fails on any word in Latin letters not on a short list (the site's name, "email", typed names): this finds text
+nobody keyed, which the completeness test can't. `PlainWordingGreekTests` posts every account form empty and wrong
+in Greek; `GreekResourcesStep2Tests` checks the keys built at run time (`Setting.{Key}.*`, `Role.{role}`).
+`EmailDigestTurnOffTests` covers merging by key. One trap for anyone reading raw HTML: the localised text is
+HTML-encoded, so an apostrophe arrives as `&#x27;` ("don&#x27;t"). Tests and browser scripts decode first.
+
+**A test-only change.** `CopyLinkButton` waited two seconds with `Task.Delay(2000)`, and its test waited too, which
+failed on a busy machine. It now waits through `TimeProvider`, which the client registers as on the server, and the
+test moves a `ManualClock` on instead.
