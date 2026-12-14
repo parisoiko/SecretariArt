@@ -532,7 +532,8 @@ public sealed class GreekEmailsTests : IDisposable
         Assert.Equal("Δραματική Σχολή Bcc… μέσω SecretariArt", from.Name);
         // Encoded words in the file itself: the headers are plain ASCII, whatever the language.
         string raw = await File.ReadAllTextAsync(file);
-        string headers = raw[..raw.IndexOf("\r\n\r\n", StringComparison.Ordinal)];
+        // MimeKit writes the platform's line endings (LF on Linux CI, CRLF on Windows).
+        string headers = System.Text.RegularExpressions.Regex.Split(raw, @"\r?\n\r?\n")[0];
         Assert.DoesNotMatch(@"\p{IsGreek}", headers);
         Assert.Contains("=?utf-8?", headers, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("Γεια σας,", saved.TextBody!.Split('\n')[0].TrimEnd('\r'));
