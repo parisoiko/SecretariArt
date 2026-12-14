@@ -14,7 +14,6 @@ namespace SecretariArt.ViewModels;
 // AddDataAnnotationsLocalization does this through IStringLocalizer, but only for MVC: Blazor's DataAnnotationsValidator
 // calls the attributes directly, and an ErrorMessage constant would always be English.) A message with {1} and {2}
 // (UpTo, Between) is filled in by the attribute, in the request's language too.
-// Forms not translated yet (the payment and timetable pages, step 5) still give their own English ErrorMessage.
 public static partial class Messages
 {
     private static string Text(string key) => ResourceText.Get<ValidationText>(key);
@@ -91,6 +90,29 @@ public static partial class Messages
     public static string StudentsBetween => Text(nameof(StudentsBetween));
     public static string NameBundle => Text(nameof(NameBundle));
     public static string ChooseCourse => Text(nameof(ChooseCourse));
+
+    // The timetable and payment forms (Greek step 5). DaysBetween and HoursBetween are for [Range] ({1} to {2}).
+    public static string ChooseGroup => Text(nameof(ChooseGroup));
+    public static string ChooseDay => Text(nameof(ChooseDay));
+    public static string EnterStartTime => Text(nameof(EnterStartTime));
+    public static string ChooseClassroom => Text(nameof(ChooseClassroom));
+    public static string SayChargeFor => Text(nameof(SayChargeFor));
+    public static string EnterAmount => Text(nameof(EnterAmount));
+    public static string EnterDueDate => Text(nameof(EnterDueDate));
+    public static string ChooseDiscount => Text(nameof(ChooseDiscount));
+    public static string ChooseAppliesTo => Text(nameof(ChooseAppliesTo));
+    public static string EnterDueDay => Text(nameof(EnterDueDay));
+    public static string DueDayBetween => Text(nameof(DueDayBetween));
+    public static string EnterReminderDays => Text(nameof(EnterReminderDays));
+    public static string DaysBetween => Text(nameof(DaysBetween));
+    public static string EnterCancelHours => Text(nameof(EnterCancelHours));
+    public static string HoursBetween => Text(nameof(HoursBetween));
+    public static string NameDiscount => Text(nameof(NameDiscount));
+    public static string EnterPercentage => Text(nameof(EnterPercentage));
+    // An amount or a percentage MoneyText couldn't read, with nothing more specific to say.
+    public static string AmountAsNumber => Text(nameof(AmountAsNumber));
+    public static string PercentAsNumber => Text(nameof(PercentAsNumber));
+    public static string NotAnAmount(string typed) => ResourceText.Format<ValidationText>(nameof(NotAnAmount), null, typed);
 
     // The same for a property: one marked [Choice] is a select whose values happen to be numbers (a group or room id),
     // so a crafted "xyz" there is an option that doesn't exist, not a number typed wrong (QA, W6).

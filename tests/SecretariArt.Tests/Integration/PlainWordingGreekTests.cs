@@ -7,8 +7,8 @@ namespace SecretariArt.Tests.Integration;
 // Greek step 2: the account forms (Register, Sign in, the password pages, My account, send the link again, register an
 // organisation, join) posted empty and wrong from a Greek page: none of .NET's or Identity's wording, and every field
 // the model checks says why in Greek, under itself, linked to it (aria-describedby). Step 4 adds the school's set-up
-// forms (rules, classrooms, courses, groups, bundles, rejecting a join request, settings); the timetable and payment
-// forms follow in step 5.
+// forms (rules, classrooms, courses, groups, bundles, rejecting a join request, settings); step 5 the timetable and
+// payment forms and the platform admin's reject form.
 public partial class PlainWordingTests
 {
     [Fact]
@@ -132,6 +132,78 @@ public partial class PlainWordingTests
                 if (shown.Contains("aria-invalid=\"true\""))
                 {
                     FieldErrorAssertions.AssertErrorsLinked(shown);
+                }
+            }
+        }
+    }
+
+    // Greek step 5: the timetable and payment forms, and the platform admin's reject form, posted empty and wrong from a
+    // Greek page.
+    [Fact]
+    public async Task EveryRefusedTimetableAndPaymentForm_SpeaksOurGreek()
+    {
+        int athens = factory.Query(db => db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id);
+        string giorgos = factory.Query(db => db.Users.Single(u => u.Email == "giorgos@demo.secretariart.app").Id);
+        int session = factory.Query(db => db.ClassSessions.Where(s => s.OrganizationId == athens).OrderBy(s => s.Id).Select(s => s.Id).First());
+        int firstPriced = factory.Query(db => db.Courses.Where(c => c.OrganizationId == athens).OrderBy(c => c.Name).Select(c => c.Id).First());
+        string admin = $"/admin/{athens}";
+        // An organisation request of our own, for the platform's reject form (the demo's may have been decided).
+        HttpClient newcomer = factory.CreateBrowser();
+        await newcomer.RegisterNewUserAsync("Plainorg");
+        string orgName = $"Greek Plain {Guid.NewGuid():N}"[..24];
+        await newcomer.SubmitFormAsync("/organizations/request", "/organizations/request", new()
+        {
+            ["Input.Name"] = orgName, ["Input.Type"] = nameof(OrganizationType.DanceSchool), ["Input.City"] = "Volos", ["Input.ContactEmail"] = "office@plain.example",
+        });
+        int request = factory.Query(db => db.Organizations.Single(o => o.Name == orgName).Id);
+
+        Func<Task<string>> At(string url) => () => Task.FromResult(url);
+        Form[] forms =
+        [
+            new("Add a class", Eleni, At($"{admin}/schedule"), "add-class", [("Input.GroupId", Kind.Option), ("Input.Day", Kind.Option),
+                ("Input.Starts", Kind.Time), ("Input.ClassroomId", Kind.Option)]),
+            new("Move a class", Eleni, At($"{admin}/schedule/{session}/edit"), "move", [("Input.Day", Kind.Option), ("Input.Starts", Kind.Time),
+                ("Input.ClassroomId", Kind.Option)]),
+            new("Payment settings", Eleni, At($"{admin}/payments/settings"), "settings", [("Input.DueDay", Kind.WholeNumber),
+                ("Input.ReminderDays", Kind.WholeNumber), ("Input.CancelHours", Kind.WholeNumber)]),
+            new("Named discount", Eleni, At($"{admin}/payments/settings"), "discount", [("NewDiscount.Name", Kind.Text), ("NewDiscount.Percent", Kind.Unchecked)]),
+            new("Give a discount", Eleni, At($"{admin}/payments/students/{giorgos}"), "discount", [("GiveDiscount.Kind", Kind.Unchecked),
+                ("GiveDiscount.Percent", Kind.Unchecked), ("GiveDiscount.Reason", Kind.Text), ("GiveDiscount.Scope", Kind.Unchecked)]),
+            new("Add a charge", Eleni, At($"{admin}/payments/students/{giorgos}"), "charge", [("NewCharge.Description", Kind.Text),
+                ("NewCharge.Amount", Kind.Unchecked), ("NewCharge.DueOn", Kind.Date)]),
+            new("Prices", Eleni, At($"{admin}/payments/prices"), "prices", [("Input.Courses[0].Pricing", Kind.Option),
+                ("Input.Courses[0].Price", Kind.Unchecked)], new() { ["Input.Courses[0].Id"] = firstPriced.ToString() }),
+            new("Reject an organisation", Platform, At($"/platform/organizations/{request}/reject"), "reject", [("Input.Reason", Kind.Text)]),
+        ];
+
+        var browsers = new Dictionary<string, HttpClient>();
+        foreach (Form form in forms)
+        {
+            if (!browsers.TryGetValue(form.User!, out HttpClient? browser))
+            {
+                browsers[form.User!] = browser = GreekVisitor();
+                await browser.SignInAsync(form.User!);
+            }
+            string url = await form.Page();
+            string get = await browser.GetStringAsync(url);
+            Assert.Contains("<html lang=\"el-GR\"", get);
+            AssertPlain(form.Name + " (the page)", get);
+            foreach (bool empty in new[] { true, false })
+            {
+                var fields = form.Fields.Select(f => new KeyValuePair<string, string>(f.Field, empty ? "" : Wrong(f.Kind)))
+                    .Concat(form.Fixed ?? []).ToList();
+                fields.Add(new("_handler", form.Handler!));
+                HttpResponseMessage response = await browser.SubmitFormPairsAsync(url, url, fields);
+                string page = await response.Content.ReadAsStringAsync();
+                string what = $"{form.Name} ({(empty ? "empty" : "wrong")})";
+                Assert.True(response.StatusCode == HttpStatusCode.OK, $"{what}: {response.StatusCode}");
+                Assert.True(page.Contains("invalid-feedback") || page.Contains("form-alert"), $"{what} wasn't refused.");
+                Assert.Contains("<html lang=\"el-GR\"", page);
+                AssertPlain(what, page);
+                AssertEachFieldSaysWhyInGreek(what, form, page);
+                if (page.Contains("aria-invalid=\"true\""))
+                {
+                    FieldErrorAssertions.AssertErrorsLinked(page);
                 }
             }
         }

@@ -19,4 +19,6 @@ internal static class TestText
     public static IStringLocalizer<ScheduleText> Schedule { get; } = For<ScheduleText>();
 
     public static IStringLocalizer<AdminText> Admin { get; } = For<AdminText>();
+
+    public static IStringLocalizer<PaymentsText> Payments { get; } = For<PaymentsText>();
 }

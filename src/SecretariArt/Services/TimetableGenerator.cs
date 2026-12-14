@@ -8,8 +8,8 @@ namespace SecretariArt.Services;
 // A class the generator placed, before it's a ClassSession.
 public record PlannedSession(int GroupId, int ClassroomId, DayOfWeek Day, TimeOnly Starts, TimeOnly Ends);
 
-// Sessions it couldn't place for a group, and why.
-public record PlanGap(int GroupId, int Missing, string Reason);
+// Sessions it couldn't place for a group, and why: a phrase, worded when the draft is shown (Greek step 5, default 9).
+public record PlanGap(int GroupId, int Missing, Phrase Reason);
 
 public record TimetablePlan(IReadOnlyList<PlannedSession> Sessions, IReadOnlyList<PlanGap> Gaps, bool Optimal, int Milliseconds);
 
@@ -110,7 +110,7 @@ public static class TimetableGenerator
             {
                 yield return new PlanGap(group.Key.Id, missing, solved
                     ? Blocked(proposed, group.Key)
-                    : "The generator ran out of time before finding a timetable. Try again, or place a few classes by hand first.");
+                    : Phrase.Of(OutOfTime));
             }
         }
     }
@@ -149,8 +149,8 @@ public static class TimetableGenerator
                 int length = course.SessionMinutes;
                 long[] starts = AllowedStarts(_rules, length);
                 var rooms = SuitableRooms(context, group);
-                string? reason = starts.Length == 0
-                    ? FormattableString.Invariant($"Sessions of {DisplayNames.Minutes(length)} don't fit in the teaching day ({_rules.DayStarts:HH:mm}–{_rules.DayEnds:HH:mm}, see Rules).")
+                Phrase? reason = starts.Length == 0
+                    ? Phrase.Of("Gap.TooLong", PhraseArg.Minutes(length), PhraseArg.Time(_rules.DayStarts), PhraseArg.Time(_rules.DayEnds))
                     : rooms.Count == 0 ? NoRoomReason(context, group) : null;
                 if (reason != null)
                 {
@@ -379,11 +379,12 @@ public static class TimetableGenerator
 
 
     // Why no time works for a group: the editor's refusals for every time and room the rules allow, grouped by kind,
-    // and the commonest kind with an example. A hand placement would be refused for the same reasons.
-    private static string Blocked(ScheduleContext proposed, CourseGroup group)
+    // and the commonest kind with an example. A hand placement would be refused for the same reasons. Sorted by the
+    // problems' keys (ScheduleChecker), so the reason is the same whichever language reads it.
+    private static Phrase Blocked(ScheduleContext proposed, CourseGroup group)
     {
         int length = group.Course!.SessionMinutes;
-        var problems = new List<string>();
+        var problems = new List<Phrase>();
         foreach (long start in AllowedStarts(proposed.Rules, length))
         {
             (DayOfWeek day, TimeOnly from) = FromWeekMinute(start);
@@ -393,26 +394,25 @@ public static class TimetableGenerator
             }
         }
 
-        static string Kind(string problem) =>
-            problem.Contains("teaches at another organisation") ? "teacher-elsewhere"
-            : problem.Contains(" is taken by ") ? "room"
-            : problem.Contains(" also take") ? "students"
-            : problem.Contains(" teaches ") ? "teacher"
-            : problem.Contains("already meets then") ? "group"
-            : "other";
-        var commonest = problems.GroupBy(Kind).OrderByDescending(g => g.Count()).FirstOrDefault();
-        string because = commonest?.Key switch
+        static string Kind(Phrase problem) => problem.Key switch
         {
-            "teacher-elsewhere" => $"{group.Teacher?.FullName} teaches at another organisation at the times left",
-            "teacher" => $"{group.Teacher?.FullName} teaches other classes here at the times left",
-            "room" => "the suitable rooms are taken at the times left",
-            "students" => "its students have other classes at the times left",
-            "group" => "the group's other classes take the times left",
-            _ => "every time left breaks a rule",
+            ScheduleChecker.TeacherElsewhere => "Gap.Because.TeacherElsewhere",
+            ScheduleChecker.RoomTaken or ScheduleChecker.RoomTakenGap => "Gap.Because.Room",
+            ScheduleChecker.StudentAlsoTakes or ScheduleChecker.StudentsAlsoTake => "Gap.Because.Students",
+            ScheduleChecker.TeacherTeaches => "Gap.Because.Teacher",
+            ScheduleChecker.GroupMeets => "Gap.Because.Group",
+            _ => "Gap.Because.AnyRule",
         };
-        return $"No time works: {because}. For example: {commonest?.First() ?? "no time fits the Rules."} " +
-               "Free up the teacher, a room or the students, or change the Rules, then generate again.";
+        var commonest = problems.GroupBy(Kind).OrderByDescending(g => g.Count()).FirstOrDefault();
+        string because = commonest?.Key ?? "Gap.Because.AnyRule";
+        Phrase reason = because is "Gap.Because.TeacherElsewhere" or "Gap.Because.Teacher"
+            ? Phrase.Of(because, PhraseArg.Name(group.Teacher?.FullName))
+            : Phrase.Of(because);
+        return Phrase.Of("Gap.Blocked", PhraseArg.Of(reason), PhraseArg.Of(commonest?.First() ?? Phrase.Of("Gap.NoTimeFits")));
     }
+
+    // The generator ran out of time before it found any timetable.
+    public const string OutOfTime = "Gap.OutOfTime";
 
     // ---- Helpers ----
 
@@ -454,14 +454,17 @@ public static class TimetableGenerator
                                  (group.Course.Pricing == CoursePricing.PerClass || r.Capacity >= group.Enrolments.Count))
             .ToList();
 
-    private static string NoRoomReason(ScheduleContext context, CourseGroup group)
+    private static Phrase NoRoomReason(ScheduleContext context, CourseGroup group)
     {
         RoomFeatures needs = group.Course!.RequiredFeatures;
         bool anyWithFeatures = context.Rooms.Any(r => (needs & ~r.Features) == RoomFeatures.None);
-        return context.Rooms.Count == 0 ? "There are no classrooms yet (see Classrooms)."
-            : !anyWithFeatures ? $"No classroom has {string.Join(", ", needs.Split().Select(f => f.Display().ToLowerInvariant()))}, which {group.Course.Name} needs."
-            : $"No classroom with what {group.Course.Name} needs holds its {DisplayNames.Plural(group.Enrolments.Count, "student")}.";
+        return context.Rooms.Count == 0 ? Phrase.Of(NoRooms)
+            : !anyWithFeatures ? Phrase.Of("Gap.NoRoomWith", PhraseArg.Features(needs), PhraseArg.Name(group.Course.Name))
+            : Phrase.Of("Gap.NoRoomHolds", PhraseArg.Name(group.Course.Name), PhraseArg.Count("Check.Enrolled", group.Enrolments.Count));
     }
+
+    // No classrooms at all.
+    public const string NoRooms = "Gap.NoRooms";
 
     // Starts inside the teacher's posted availability. A teacher who hasn't posted any isn't held to it.
     private static long[] AvailableStarts(ScheduleContext context, CourseGroup group, long[] starts, int length)

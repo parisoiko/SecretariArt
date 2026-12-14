@@ -2,6 +2,7 @@
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
 @inject FlashMessageService Flash
+@inject IStringLocalizer<PaymentsText> T
 
 @*
     One charge on a student's page: amounts, payments, and recording a payment, changing or waiving it. Replaces
@@ -14,29 +15,29 @@
 <article class="charge-card @(Charge.CancelledAt != null ? "waived" : "") @(Charge.IsOverdue(Today) ? "overdue" : "")" id="charge-@Charge.Id">
     <div class="charge-head">
         <div>
-            <h3>@Charge.Describe()</h3>
+            <h3>@Charge.Describe(Culture)</h3>
             <div class="text-muted small">
                 @if (Charge.DiscountAmount > 0)
                 {
-                    @($"{DisplayNames.Money(Charge.BaseAmount)} − {DisplayNames.Money(Charge.DiscountAmount)} ({Charge.DiscountNote}) = ")
+                    @($"{DisplayNames.Money(Charge.BaseAmount, Culture)} − {DisplayNames.Money(Charge.DiscountAmount, Culture)} ({Charge.DiscountNote}) = ")
                 }
-                <strong>@DisplayNames.Money(Charge.Amount)</strong>
+                <strong>@DisplayNames.Money(Charge.Amount, Culture)</strong>
                 @if (Charge.Amount != Charge.BaseAmount - Charge.DiscountAmount)
                 {
-                    <text> (adjusted)</text>
+                    <text> @T["Card.Adjusted"]</text>
                 }
-                · due @DisplayNames.LongDate(Charge.DueOn)
+                · @T["Card.Due", DisplayNames.LongDate(Charge.DueOn, Culture)]
             </div>
             @if (Charge.CancelledAt != null)
             {
-                <div class="small">Waived: @Charge.CancelReason</div>
+                <div class="small">@T["Mine.Waived", Charge.CancelReason ?? ""]</div>
             }
         </div>
         <div class="text-end">
             <span class="status-pill @state.Css">@state.Text</span>
             @if (Charge.Balance > 0 && Charge.Paid > 0)
             {
-                <div class="small mt-1">@DisplayNames.Money(Charge.Balance) to pay</div>
+                <div class="small mt-1">@T["Card.ToPay", DisplayNames.Money(Charge.Balance, Culture)]</div>
             }
         </div>
     </div>
@@ -49,9 +50,9 @@
                 <li>
                     <i class="bi bi-check2-circle text-success" aria-hidden="true"></i>
                     @PaymentLine(payment)
-                    <span class="text-muted small">· recorded by @(payment.RecordedBy?.FullName ?? "an admin")</span>
+                    <span class="text-muted small">· @(payment.RecordedBy?.FullName is string by ? T["Card.RecordedBy", by] : T["Card.RecordedByAdmin"])</span>
                     <button type="submit" form="@DeleteFormId" name="DeletePaymentId" value="@payment.Id" class="btn btn-link btn-sm text-danger p-0 ms-1"
-                            data-confirm="@RemoveQuestion(payment)" aria-label="Remove the payment of @DisplayNames.Money(payment.Amount)"><i class="bi bi-x-circle" aria-hidden="true"></i></button>
+                            data-confirm="@RemoveQuestion(payment)" aria-label="@T["Card.RemovePaymentLabel", DisplayNames.Money(payment.Amount, Culture)]"><i class="bi bi-x-circle" aria-hidden="true"></i></button>
                 </li>
             }
         </ul>
@@ -65,41 +66,41 @@
                 <RecordPayment OrganizationId="OrganizationId" Charge="Charge" Today="Today" ReturnUrl="@ReturnUrl" />
             }
             <details class="inline-form" open="@(changeRefused != null)">
-                <summary class="btn btn-sm btn-outline-secondary" aria-label="Change @Charge.Describe()"><i class="bi bi-pencil" aria-hidden="true"></i> Change</summary>
+                <summary class="btn btn-sm btn-outline-secondary" aria-label="@T["Card.ChangeLabel", Charge.Describe(Culture)]"><i class="bi bi-pencil" aria-hidden="true"></i> @T["Card.Change"]</summary>
                 <form action="@Address" method="post" class="inline-form-body" id="@ChangeFormId(Charge.Id)">
                     <AntiforgeryToken />
                     <div class="mb-2">
-                        <label class="form-label small mb-1" for="amount-@Charge.Id">Amount (€)</label>
+                        <label class="form-label small mb-1" for="amount-@Charge.Id">@T["Card.Amount"]</label>
                         <input class="form-control form-control-sm" id="amount-@Charge.Id" name="Amount" type="text" inputmode="decimal" autocomplete="off"
                                value="@changeRefused.Typed("Amount", MoneyText.Field(Charge.Amount, "0.00"))" required
                                aria-invalid="@changeRefused.Invalid("Amount")" aria-describedby="amount-@Charge.Id-error" />
                         <FieldError Id="@($"amount-{Charge.Id}-error")" Message="@changeRefused.MessageFor("Amount")" />
                     </div>
                     <div class="mb-2">
-                        <label class="form-label small mb-1" for="due-@Charge.Id">Due on</label>
+                        <label class="form-label small mb-1" for="due-@Charge.Id">@T["Card.DueOn"]</label>
                         <input class="form-control form-control-sm" id="due-@Charge.Id" name="DueOn" type="date"
                                value="@changeRefused.Typed("DueOn", Charge.DueOn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))" required
                                aria-invalid="@changeRefused.Invalid("DueOn")" aria-describedby="due-@Charge.Id-error" />
                         <FieldError Id="@($"due-{Charge.Id}-error")" Message="@changeRefused.MessageFor("DueOn")" />
                     </div>
-                    <button type="submit" class="btn btn-sm btn-primary w-100">Save</button>
+                    <button type="submit" class="btn btn-sm btn-primary w-100">@T["Card.Save"]</button>
                 </form>
             </details>
             @if (Charge.Balance > 0)
             {
                 <details class="inline-form" open="@(waiveRefused != null)">
-                    <summary class="btn btn-sm btn-outline-danger" aria-label="Waive @Charge.Describe()"><i class="bi bi-slash-circle" aria-hidden="true"></i> Waive</summary>
+                    <summary class="btn btn-sm btn-outline-danger" aria-label="@T["Card.WaiveLabel", Charge.Describe(Culture)]"><i class="bi bi-slash-circle" aria-hidden="true"></i> @T["Card.Waive"]</summary>
                     <form action="@Address/waive" method="post" class="inline-form-body" id="@WaiveFormId(Charge.Id)">
                         <AntiforgeryToken />
-                        <p class="small mb-2">Waive the @DisplayNames.Money(Charge.Balance) still owed. It stays in the books, crossed out.</p>
+                        <p class="small mb-2">@T["Card.WaiveText", DisplayNames.Money(Charge.Balance, Culture)]</p>
                         <div class="mb-2">
-                            <label class="form-label small mb-1" for="reason-@Charge.Id">Reason (the student sees it)</label>
+                            <label class="form-label small mb-1" for="reason-@Charge.Id">@T["Card.WaiveReason"]</label>
                             <input class="form-control form-control-sm" id="reason-@Charge.Id" name="Reason" maxlength="@RejectionReasons.MaxLength" required
-                                   placeholder="e.g. Missed classes through illness" value="@waiveRefused.Typed("Reason", null)"
+                                   placeholder="@T["Card.WaiveReason.Example"]" value="@waiveRefused.Typed("Reason", null)"
                                    aria-invalid="@waiveRefused.Invalid("Reason")" aria-describedby="reason-@Charge.Id-error" />
                             <FieldError Id="@($"reason-{Charge.Id}-error")" Message="@waiveRefused.MessageFor("Reason")" />
                         </div>
-                        <button type="submit" class="btn btn-sm btn-danger w-100">Waive @DisplayNames.Money(Charge.Balance)</button>
+                        <button type="submit" class="btn btn-sm btn-danger w-100">@T["Card.WaiveButton", DisplayNames.Money(Charge.Balance, Culture)]</button>
                     </form>
                 </details>
             }
@@ -127,6 +128,9 @@
 
     private (string Text, string Css) state;
 
+    // The page's language: an admin page shows the charge as its reader reads it (Greek step 5).
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
     // A refusal left for one of this charge's forms: that form is open, as typed, with the message under its field.
     private FieldRefusal? changeRefused, waiveRefused;
 
@@ -134,15 +138,15 @@
 
     protected override void OnParametersSet()
     {
-        state = PaymentDisplay.State(Charge, Today);
+        state = PaymentDisplay.State(Charge, Today, Culture);
         FieldRefusal? refusal = Flash.TakeRefusal(HttpContext);
         (changeRefused, waiveRefused) = (refusal.For(ChangeFormId(Charge.Id)), refusal.For(WaiveFormId(Charge.Id)));
     }
 
-    private static string PaymentLine(Payment payment) =>
-        $"{DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)}, {payment.Method.Display().ToLowerInvariant()}"
-        + (payment.Reference != null ? $", ref. {payment.Reference}" : "");
+    private string PaymentLine(Payment payment) =>
+        T["Card.PaymentLine", DisplayNames.Money(payment.Amount, Culture), DisplayNames.ShortDate(payment.PaidOn, Culture), payment.Method.Display(Culture).ToLower(Culture)]
+        + (payment.Reference != null ? T["Card.Reference", payment.Reference] : "");
 
-    private static string RemoveQuestion(Payment payment) =>
-        $"Remove the payment of {DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)}? It will be owed again.";
+    private string RemoveQuestion(Payment payment) =>
+        T["Card.RemovePaymentConfirm", DisplayNames.Money(payment.Amount, Culture), DisplayNames.ShortDate(payment.PaidOn, Culture)];
 }

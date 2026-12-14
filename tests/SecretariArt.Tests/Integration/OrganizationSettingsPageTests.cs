@@ -178,7 +178,9 @@ public class OrganizationSettingsPageTests(SecretariArtFactory factory)
             {
                 Assert.Contains("class=\"name-warning", row);
                 Assert.Contains(flag, row);
-                Assert.Contains($"Its emails would come from \"{EmailMime.SchoolSender(unique)}\"", row);
+                // The sender as the emails write it, its " via SecretariArt" marked English (Greek step 5).
+                Assert.Contains($"Its emails would come from \"{EmailMime.SchoolSender(unique)}\"", System.Text.RegularExpressions.Regex.Replace(row, "<[^>]+>", ""));
+                Assert.Contains($"<span lang=\"en\">{EmailMime.SchoolSenderSuffix}</span>", row);
             }
             Assert.Contains($"name=\"ApproveId\" value=\"{id}\"", row);
         }

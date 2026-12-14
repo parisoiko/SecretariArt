@@ -1,11 +1,14 @@
+@using System.Globalization
 @using System.Security.Claims
 @inject IServiceScopeFactory ScopeFactory
+@inject IStringLocalizer<ScheduleText> T
 
 @*
     The class form's fields (group, day, start, room) with a live clash check beside them: the first interactive part of
     the site (step 18). SessionForm renders it with @rendermode="InteractiveServer": it runs on the server, and the
     browser keeps a SignalR connection open to it, so each change is sent there, checked against the timetable with
-    ScheduleChecker (through IScheduleService.CheckAsync), and the answer comes back as a small DOM update.
+    ScheduleChecker (through IScheduleService.CheckAsync), and the answer comes back as a small DOM update. The verdict's
+    problems and notes are phrases, worded here in the culture the circuit started with: the page's (Greek step 5).
 
     It is an island inside a static form. The fields are ordinary inputs named Input.GroupId and so on, so pressing the
     form's button still posts them to the page as before, and the page saves (and checks again) exactly as without this.
@@ -20,13 +23,13 @@
 @if (WithGroup)
 {
     <div class="mb-2">
-        <label for="@($"{FormName}-group")" class="form-label">Group</label>
+        <label for="@($"{FormName}-group")" class="form-label">@T["Form.Group"]</label>
         <select id="@($"{FormName}-group")" name="Input.GroupId" class="form-select" @bind="groupId" @bind:after="CheckAsync"
                 aria-invalid="@(GroupError != null ? "true" : null)" aria-describedby="@($"{FormName}-group-error")">
-            <option value="">Choose…</option>
+            <option value="">@T["Form.Choose"]</option>
             @foreach (var group in groups)
             {
-                <option value="@group.Id">@group.Course!.Name · @group.Name (@DisplayNames.Minutes(group.Course.SessionMinutes))</option>
+                <option value="@group.Id">@group.Course!.Name · @group.Name (@DisplayNames.Minutes(group.Course.SessionMinutes, Culture))</option>
             }
         </select>
         <FieldError Id="@($"{FormName}-group-error")" Message="@GroupError" />
@@ -34,29 +37,29 @@
 }
 <div class="row g-2 mb-2">
     <div class="col-6">
-        <label for="@($"{FormName}-day")" class="form-label">Day</label>
+        <label for="@($"{FormName}-day")" class="form-label">@T["Form.Day"]</label>
         <select id="@($"{FormName}-day")" name="Input.Day" class="form-select" @bind="day" @bind:after="CheckAsync"
                 aria-invalid="@(DayError != null ? "true" : null)" aria-describedby="@($"{FormName}-day-error")">
-            <option value="">Choose…</option>
+            <option value="">@T["Form.Choose"]</option>
             @foreach (var weekday in days)
             {
-                <option value="@weekday">@weekday</option>
+                <option value="@weekday">@weekday.Name(Culture)</option>
             }
         </select>
         <FieldError Id="@($"{FormName}-day-error")" Message="@DayError" />
     </div>
     <div class="col-6">
-        <label for="@($"{FormName}-starts")" class="form-label">Starts at</label>
+        <label for="@($"{FormName}-starts")" class="form-label">@T["Form.Starts"]</label>
         <input type="time" id="@($"{FormName}-starts")" name="Input.Starts" class="form-control" value="@startsText" @onchange="TimeChangedAsync" aria-invalid="@(StartsError != null ? "true" : null)"
                aria-describedby="@($"{FormName}-starts-error")" />
         <FieldError Id="@($"{FormName}-starts-error")" Message="@StartsError" />
     </div>
 </div>
 <div class="mb-3">
-    <label for="@($"{FormName}-room")" class="form-label">Classroom</label>
+    <label for="@($"{FormName}-room")" class="form-label">@T["Form.Room"]</label>
     <select id="@($"{FormName}-room")" name="Input.ClassroomId" class="form-select" @bind="roomId" @bind:after="CheckAsync"
             aria-invalid="@(RoomError != null ? "true" : null)" aria-describedby="@($"{FormName}-room-error")">
-        <option value="">Choose…</option>
+        <option value="">@T["Form.Choose"]</option>
         @foreach (var room in rooms)
         {
             <option value="@room.Id">@room.Name (@room.Capacity)</option>
@@ -71,26 +74,26 @@
 <div class="live-check mb-3" aria-live="polite" data-live="@(RendererInfo.IsInteractive && ready ? "on" : null)">
     @if (check == null)
     {
-        <p class="text-muted small mb-0"><i class="bi bi-lightning" aria-hidden="true"></i> Choose the @(WithGroup ? "group, " : "")day, time and room to check them against the timetable.</p>
+        <p class="text-muted small mb-0"><i class="bi bi-lightning" aria-hidden="true"></i> @(WithGroup ? T["Form.Prompt.Group"] : T["Form.Prompt"])</p>
     }
     else if (check.Problems.Count > 0)
     {
         <div class="live-check-result problem">
-            <strong><i class="bi bi-x-octagon" aria-hidden="true"></i> Can't go here</strong> (ends @check.Ends.ToString("HH:mm"))
-            <ul class="mb-0">@foreach (string problem in check.Problems) { <li>@problem</li> }</ul>
+            <strong><i class="bi bi-x-octagon" aria-hidden="true"></i> @T["Form.CantGo"]</strong> @T["Form.Ends", check.Ends.ToString("HH:mm")]
+            <ul class="mb-0">@foreach (Phrase problem in check.Problems) { <li>@problem.Words(Culture)</li> }</ul>
         </div>
     }
     else if (check.Warnings.Count > 0)
     {
         <div class="live-check-result note">
-            <strong><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Can go here, with a note</strong> (ends @check.Ends.ToString("HH:mm"))
-            <ul class="mb-0">@foreach (string warning in check.Warnings) { <li>@warning</li> }</ul>
+            <strong><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @T["Form.WithNote"]</strong> @T["Form.Ends", check.Ends.ToString("HH:mm")]
+            <ul class="mb-0">@foreach (Phrase warning in check.Warnings) { <li>@warning.Words(Culture)</li> }</ul>
         </div>
     }
     else
     {
         <div class="live-check-result fits">
-            <strong><i class="bi bi-check-circle" aria-hidden="true"></i> It fits</strong>: no clashes, ends @check.Ends.ToString("HH:mm").
+            <strong><i class="bi bi-check-circle" aria-hidden="true"></i> @T["Form.Fits"]</strong>@T["Form.Fits.After", check.Ends.ToString("HH:mm")]
         </div>
     }
 </div>
@@ -117,6 +120,9 @@
     [Parameter] public string? DayError { get; set; }
     [Parameter] public string? StartsError { get; set; }
     [Parameter] public string? RoomError { get; set; }
+
+    // The page's language: on the server, the request's; once live, the circuit's, which started from the same request.
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
 
     private int? groupId, roomId;
     private DayOfWeek? day;

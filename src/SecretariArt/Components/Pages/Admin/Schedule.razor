@@ -1,17 +1,20 @@
 @page "/admin/{OrganizationId:int}/schedule"
 @attribute [EnableRateLimiting(RateLimitPolicies.NotifyingChanges)]
 @inherits OrganizationPage
+@using System.Globalization
 @using SecretariArt.Extensions
 @inject IScheduleService ScheduleService
 @inject ITimetableDraftService Drafts
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<ScheduleText> T
 
 @*
     The timetable editor: a week grid of every class, the groups still to place, and a form that checks for clashes
     before saving (ScheduleChecker). Free slots can be suggested for a group and used with one click. Replaces
     ScheduleController.Index and Create, and Views/Schedule/Index.cshtml.
     Two forms: "add-class" (SessionForm) and "use" (one form for every suggestion's Use button).
+    Problems and notes are phrases (ScheduleChecker), worded here in the page's language (Greek step 5).
 *@
 
 @if (schedule == null)
@@ -19,22 +22,22 @@
     return;
 }
 
-<PageTitle>Schedule · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Editor.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Schedule">
+<AdminHeading Title="@T["Editor.Title"]">
     <div class="d-flex gap-2 flex-wrap">
         @if (hasDraft)
         {
-            <a class="btn btn-outline-secondary" href="@Root/draft"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> Draft waiting</a>
+            <a class="btn btn-outline-secondary" href="@Root/draft"><i class="bi bi-file-earmark-text" aria-hidden="true"></i> @T["Editor.DraftWaiting"]</a>
         }
-        <a class="btn btn-primary" href="@Root/generate"><i class="bi bi-magic" aria-hidden="true"></i> Generate a timetable</a>
+        <a class="btn btn-primary" href="@Root/generate"><i class="bi bi-magic" aria-hidden="true"></i> @T["Editor.Generate"]</a>
     </div>
 </AdminHeading>
 
 <div class="schedule-summary mb-3">
-    <div><strong>@placedCount of @neededCount</strong> <span>weekly classes placed</span></div>
-    <div class="@(problemCount > 0 ? "text-danger" : "")"><strong>@problemCount</strong> <span>with a clash</span></div>
-    <div class="@(warningCount > 0 ? "text-warning-emphasis" : "")"><strong>@warningCount</strong> <span>to check</span></div>
+    <div><strong>@T["Editor.PlacedOf", placedCount, neededCount]</strong> <span>@T["Editor.Placed"]</span></div>
+    <div class="@(problemCount > 0 ? "text-danger" : "")"><strong>@problemCount</strong> <span>@T["Editor.WithClash"]</span></div>
+    <div class="@(warningCount > 0 ? "text-warning-emphasis" : "")"><strong>@warningCount</strong> <span>@T["Editor.ToCheck"]</span></div>
     <div class="text-muted small align-self-center">
         @* One string: Razor drops the whitespace before an @if, which lost the space before "·" (QA, B16). *@
         @RulesSummary()
@@ -46,11 +49,11 @@
         @* A GET form, like the Enrolments search: the choice goes into the address, read by [SupplyParameterFromQuery]. *@
         @* autocomplete="off": on Back, browsers put back what was chosen when the page was left, even if never shown;
            the boxes then disagreed with the grid (QA, B9). This way they always show the address's filter. *@
-        <form method="get" action="@Root" autocomplete="off" class="d-flex flex-wrap gap-2 align-items-end mb-3" aria-label="Show part of the timetable">
+        <form method="get" action="@Root" autocomplete="off" class="d-flex flex-wrap gap-2 align-items-end mb-3" aria-label="@T["Editor.Filter"]">
             <div>
-                <label for="roomId" class="form-label small mb-1">Classroom</label>
+                <label for="roomId" class="form-label small mb-1">@T["Editor.Classroom"]</label>
                 <select id="roomId" name="roomId" class="form-select form-select-sm">
-                    <option value="">All</option>
+                    <option value="">@T["Editor.All"]</option>
                     @foreach (var room in schedule.Rooms.OrderBy(r => r.Name))
                     {
                         <option value="@room.Id" selected="@(RoomId == room.Id)">@room.Name</option>
@@ -58,9 +61,9 @@
                 </select>
             </div>
             <div>
-                <label for="teacherId" class="form-label small mb-1">Teacher</label>
+                <label for="teacherId" class="form-label small mb-1">@T["Editor.Teacher"]</label>
                 <select id="teacherId" name="teacherId" class="form-select form-select-sm">
-                    <option value="">All</option>
+                    <option value="">@T["Editor.All"]</option>
                     @foreach (var teacher in teachers)
                     {
                         <option value="@teacher.Id" selected="@(TeacherId == teacher.Id)">@teacher.FullName</option>
@@ -68,19 +71,19 @@
                 </select>
             </div>
             <div>
-                <label for="groupId" class="form-label small mb-1">Group</label>
+                <label for="groupId" class="form-label small mb-1">@T["Editor.Group"]</label>
                 <select id="groupId" name="groupId" class="form-select form-select-sm">
-                    <option value="">All</option>
+                    <option value="">@T["Editor.All"]</option>
                     @foreach (var progress in schedule.Groups.OrderBy(g => g.Group.Course!.Name).ThenBy(g => g.Group.Name))
                     {
                         <option value="@progress.Group.Id" selected="@(GroupId == progress.Group.Id)">@progress.Group.Course!.Name · @progress.Group.Name</option>
                     }
                 </select>
             </div>
-            <button type="submit" class="btn btn-sm btn-outline-secondary">Show</button>
+            <button type="submit" class="btn btn-sm btn-outline-secondary">@T["Editor.Show"]</button>
             @if (RoomId != null || Teacher != null || GroupId != null)
             {
-                <a class="btn btn-sm btn-link" href="@Root">Show everything</a>
+                <a class="btn btn-sm btn-link" href="@Root">@T["Editor.ShowEverything"]</a>
             }
         </form>
 
@@ -88,8 +91,7 @@
         {
             <div class="empty-state small">
                 <i class="bi bi-calendar-week" aria-hidden="true"></i>
-                <p>No classes in the timetable yet. Add one with the form, or press <strong>Suggest times</strong> next to a group
-                   to see free slots that fit the rules, the rooms and the teacher.</p>
+                <p>@T["Editor.Empty.Before"] <strong>@T["Editor.SuggestTimes"]</strong> @T["Editor.Empty.After"]</p>
             </div>
         }
         else
@@ -100,16 +102,16 @@
         @if (flagged.Count > 0)
         {
             <section class="mt-4" aria-labelledby="flagged-title">
-                <h2 class="section-title" id="flagged-title">Needs attention</h2>
+                <h2 class="section-title" id="flagged-title">@T["Editor.NeedsAttention"]</h2>
                 <ul class="issue-list">
                     @foreach (var view in flagged)
                     {
                         <li class="@(view.Problems.Count > 0 ? "problem" : "warning")">
                             <a href="@EditUrl(view.Session.Id)">
-                                @view.Group.Course!.Name · @view.Group.Name, @view.Session.Day @view.Session.Starts.ToString("HH:mm")
+                                @view.Group.Course!.Name · @view.Group.Name, @view.Session.Day.Name(Culture) @view.Session.Starts.ToString("HH:mm")
                             </a>
-                            <span class="visually-hidden">@(view.Problems.Count > 0 ? "Clash:" : "Check:")</span>
-                            @string.Join(" ", view.Problems.Concat(view.Warnings))
+                            <span class="visually-hidden">@(view.Problems.Count > 0 ? T["Grid.Clash"] : T["Grid.Check"])</span>
+                            @Words(view.Problems.Concat(view.Warnings))
                         </li>
                     }
                 </ul>
@@ -119,23 +121,22 @@
 
     <div class="schedule-side">
         <section class="form-card mb-4" id="add-class" aria-labelledby="add-title">
-            <h2 class="section-title" id="add-title">Add a class</h2>
-            <SessionForm Input="Input" FormName="add-class" OnValidSubmit="AddAsync" SubmitText="Add class" Error="@error"
+            <h2 class="section-title" id="add-title">@T["Editor.AddTitle"]</h2>
+            <SessionForm Input="Input" FormName="add-class" OnValidSubmit="AddAsync" SubmitText="@T["Editor.AddButton"]" Error="@error"
                          OrganizationId="OrganizationId" />
         </section>
 
         @if (suggestionsFor != null)
         {
             <section class="form-card mb-4" id="suggestions" aria-labelledby="suggest-title">
-                <h2 class="section-title" id="suggest-title">Free times for @suggestionsFor.Course!.Name · @suggestionsFor.Name</h2>
+                <h2 class="section-title" id="suggest-title">@(T["Editor.FreeTimes", $"{suggestionsFor.Course!.Name} · {suggestionsFor.Name}"])</h2>
                 @if (suggestions.Count == 0)
                 {
-                    <p class="text-muted mb-0">No free slot fits: every time clashes with a room, the teacher or a student, or there's no
-                       suitable room. Check the Rules and Classrooms tabs.</p>
+                    <p class="text-muted mb-0">@T["Editor.NoFreeSlot"]</p>
                 }
                 else
                 {
-                    <p class="text-muted small">The best times on each teaching day, those without notes first. Days when the group already meets come last. One click adds the class.</p>
+                    <p class="text-muted small">@T["Editor.SuggestionsIntro"]</p>
                     @*
                         One form for every Use button (a page can't have two forms of the same name). Each button sends
                         its own slot as Use=group|day|start|room: the button that's pressed is the one value posted.
@@ -148,13 +149,13 @@
                         {
                             <li>
                                 <button type="submit" form="use-suggestion" name="Use" value="@SuggestionKey(suggestion)" class="btn btn-sm btn-outline-primary"
-                                        aria-label="Use @suggestion.Day @suggestion.Starts.ToString("HH:mm") in @suggestion.Room.Name">Use</button>
+                                        aria-label="@(T["Editor.UseLabel", suggestion.Day.Name(Culture), suggestion.Starts.ToString("HH:mm"), suggestion.Room.Name])">@T["Editor.Use"]</button>
                                 <div>
-                                    <strong>@suggestion.Day.Short() @suggestion.Starts.ToString("HH:mm")–@suggestion.Ends.ToString("HH:mm")</strong>
+                                    <strong>@suggestion.Day.Short(Culture) @suggestion.Starts.ToString("HH:mm")–@suggestion.Ends.ToString("HH:mm")</strong>
                                     <span class="text-muted">· @suggestion.Room.Name</span>
                                     @foreach (var warning in suggestion.Warnings)
                                     {
-                                        <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @warning</div>
+                                        <div class="small text-warning-emphasis"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> @warning.Words(Culture)</div>
                                     }
                                 </div>
                             </li>
@@ -165,10 +166,10 @@
         }
 
         <section aria-labelledby="groups-title">
-            <h2 class="section-title" id="groups-title">Groups</h2>
+            <h2 class="section-title" id="groups-title">@T["Editor.Groups"]</h2>
             @if (schedule.Groups.Count == 0)
             {
-                <p class="text-muted">No groups yet: add them on the <a href="admin/@OrganizationId/courses">Courses</a> tab.</p>
+                <p class="text-muted">@T["Editor.NoGroups.Before"] <a href="admin/@OrganizationId/courses">@T["Editor.NoGroups.Link"]</a>@T["Editor.NoGroups.After"]</p>
             }
             <ul class="group-progress">
                 @foreach (var progress in schedule.Groups)
@@ -176,12 +177,12 @@
                     <li class="@(progress.Done ? "done" : "")">
                         <div>
                             <strong>@progress.Group.Course!.Name · @progress.Group.Name</strong>
-                            <span class="d-block small text-muted">@progress.Placed of @progress.Needed a week @(progress.Done ? "✓" : "")</span>
+                            <span class="d-block small text-muted">@T["Editor.AWeek", progress.Placed, progress.Needed] @(progress.Done ? "✓" : "")</span>
                         </div>
                         @if (!progress.Done)
                         {
                             <a class="btn btn-sm btn-outline-primary" href="@Root?suggest=@progress.Group.Id#suggestions"
-                               aria-label="Suggest times for @progress.Group.Title()">Suggest times</a>
+                               aria-label="@T["Editor.SuggestLabel", progress.Group.Title(Culture)]">@T["Editor.SuggestTimes"]</a>
                         }
                     </li>
                 }
@@ -219,13 +220,18 @@
     private int placedCount, neededCount, problemCount, warningCount;
     private string? error;
 
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
     private string Root => $"admin/{OrganizationId}/schedule";
+
+    // A class's problems and notes, worded in the page's language.
+    private static string Words(IEnumerable<Phrase> phrases) => string.Join(" ", phrases.Select(p => p.Words(Culture)));
 
     // "Mon–Sat, 09:00–21:00", plus " · every week from … to …" when the term has dates.
     private string RulesSummary() =>
-        $"{rules.TeachingDays.Display()}, {rules.DayStarts:HH:mm}–{rules.DayEnds:HH:mm}" +
+        $"{rules.TeachingDays.Display(Culture)}, {rules.DayStarts:HH:mm}–{rules.DayEnds:HH:mm}" +
         (rules.TermStarts is DateOnly from && rules.TermEnds is DateOnly to
-            ? $" · every week from {DisplayNames.DayMonthYear(from)} to {DisplayNames.DayMonthYear(to)}" : "");
+            ? T["Editor.Term", DisplayNames.DayMonthYear(from, Culture), DisplayNames.DayMonthYear(to, Culture)] : "");
     private string EditUrl(int sessionId) => $"{Root}/{sessionId}/edit";
 
     protected override async Task LoadAsync()
@@ -267,19 +273,21 @@
             s.Session.Day, s.Session.Starts, s.Session.Ends,
             $"{s.Group.Course!.Name} · {s.Group.Name}",
             s.Room.Name,
-            s.Group.Teacher?.FullName ?? "No teacher yet",
+            s.Group.Teacher?.FullName ?? T["Editor.NoTeacherYet"],
             EditUrl(s.Session.Id),
             courseTone.GetValueOrDefault(s.Group.CourseId),
             // All of them, not just the first: the hover text and the phone list show every note (QA, S4).
-            s.Problems.Count > 0 ? string.Join(" ", s.Problems) : null,
-            s.Warnings.Count > 0 ? string.Join(" ", s.Warnings) : null,
+            s.Problems.Count > 0 ? Words(s.Problems) : null,
+            s.Warnings.Count > 0 ? Words(s.Warnings) : null,
             // Short blocks: who teaches it first, since that's what's looked for (QA, G6, G10).
-            $"{s.Group.Teacher?.FirstName ?? "No teacher"} · {s.Room.Name}")).ToList();
+            $"{s.Group.Teacher?.FirstName ?? T["Editor.NoTeacher"]} · {s.Room.Name}")).ToList();
 
-        string label = RoomId != null ? $"Timetable of {current.Rooms.FirstOrDefault(r => r.Id == RoomId)?.Name}"
-            : Teacher != null ? $"Timetable of {teachers.FirstOrDefault(t => t.Id == Teacher)?.FullName}"
-            : GroupId != null ? "Timetable of one group" : $"Timetable of {Organization?.Name}";
-        return WeekGridModel.Fit(blocks, current.Rules.TeachingDays.Days(), current.Rules.DayStarts, current.Rules.DayEnds, label);
+        string label = RoomId != null ? T["Editor.TimetableOf", current.Rooms.FirstOrDefault(r => r.Id == RoomId)?.Name ?? ""]
+            : Teacher != null ? T["Editor.TimetableOf", teachers.FirstOrDefault(t => t.Id == Teacher)?.FullName ?? ""]
+            : GroupId != null ? T["Editor.TimetableOfGroup"] : T["Editor.TimetableOf", Organization?.Name ?? ""];
+        var fitted = WeekGridModel.Fit(blocks, current.Rules.TeachingDays.Days(), current.Rules.DayStarts, current.Rules.DayEnds, label);
+        fitted.EmptyText = T["Editor.NothingShown"];
+        return fitted;
     }
 
     private string SuggestionKey(Suggestion s) => $"{suggestionsFor!.Id}|{s.Day}|{s.Starts:HH:mm}|{s.Room.Id}";
@@ -292,13 +300,13 @@
         string[] parts = (Use ?? "").Split('|');
         Input = parts.Length == 4
                 && int.TryParse(parts[0], out int groupId) && Enum.TryParse(parts[1], out DayOfWeek day)
-                && TimeOnly.TryParse(parts[2], out TimeOnly starts) && int.TryParse(parts[3], out int roomId)
+                && TimeOnly.TryParse(parts[2], CultureInfo.InvariantCulture, out TimeOnly starts) && int.TryParse(parts[3], out int roomId)
             ? new SessionFormViewModel { GroupId = groupId, Day = day, Starts = starts, ClassroomId = roomId }
             : null;
         if (Input == null)
         {
             Input = new SessionFormViewModel { GroupId = Suggest };
-            error = "Choose one of the suggested times.";
+            error = T["Editor.ChooseSuggestion"];
             return Task.CompletedTask;
         }
         return SaveAsync(Input);

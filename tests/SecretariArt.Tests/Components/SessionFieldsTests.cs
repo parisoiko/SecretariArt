@@ -251,7 +251,7 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
             AddMembership(db, second, _org, MembershipRole.Admin, MembershipStatus.Active);
             var clock = new MovableClock();
             var notifications = TestEmail.Notifications(db, clock);
-            var memberships = new MembershipService(db, clock, notifications, new BillingService(db, notifications, clock),
+            var memberships = new MembershipService(db, clock, notifications, new BillingService(db, notifications, clock, TestText.Payments),
                 TestEmail.Settings(), TestText.Account, TestText.Admin);
             ServiceResult removed = await memberships.RemoveAsync(_org, _admin.Id, [MembershipRole.Admin], second.Id);
             Assert.True(removed.Succeeded, removed.Error);
@@ -269,5 +269,34 @@ public sealed class SessionFieldsTests : BunitContext, IAsyncLifetime
         {
             _connection.Dispose();
         }
+    }
+
+    // Greek step 5: on a Greek page the fields, the days and the live verdict are Greek; the typed names stay as typed.
+    // The circuit runs in the culture of the request that started it, which the thread's culture stands in for here.
+    [Fact]
+    public void TheFieldsAndTheVerdict_SpeakGreek()
+    {
+        SignIn(_admin);
+        TestCulture.In(TestCulture.Greek, () =>
+        {
+            IRenderedComponent<SessionFields> cut = RenderFilledIn();
+            WaitUntilStarted(cut);
+
+            Assert.Equal("Τμήμα", cut.Find("label[for=add-group]").TextContent);
+            Assert.Equal(["Επιλέξτε…", "Δευτέρα", "Τρίτη"], cut.FindAll("#add-day option").Select(o => o.TextContent));
+            Assert.Equal($"{CourseName} · {GroupName} (1 ώ. 30 λεπ.)", cut.Find("#add-group option[value='" + _group + "']").TextContent);
+            // No teacher yet: it can go here, with a note.
+            string note = cut.Find(".live-check-result").TextContent;
+            Assert.Contains("Μπορεί να μπει εδώ, με σημείωση", note);
+            Assert.Contains("(λήγει στις 11:30)", note);
+            Assert.Contains($"Το τμήμα {GroupName} δεν έχει ακόμη ανάθεση διδασκαλίας.", note);
+
+            // Off the quarter hour: it can't.
+            cut.Find("#add-starts").Change("10:05");
+            cut.WaitForAssertion(() => Assert.Contains("Δεν μπορεί να μπει εδώ", cut.Find(".live-check-result").TextContent));
+            Assert.Contains("Οι ώρες μαθήματος ξεκινούν κάθε 15 λεπτά από τις 09:00 (δείτε τους κανόνες).", cut.Find(".live-check-result").TextContent);
+            Assert.Empty(Integration.GreekAccountPagesTests.EnglishWords(cut.Markup, [RoomName, CourseName, GroupName]));
+            return cut;
+        });
     }
 }

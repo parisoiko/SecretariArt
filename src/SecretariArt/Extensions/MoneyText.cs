@@ -35,7 +35,9 @@ public static class MoneyText
             string whole = text[..separator] + text[(separator + 1)..];
             // As typed ("€ 1.250"), unless padded out with spaces: then without them, so the echo stays short.
             string shown = typed!.Trim() is var trimmed && trimmed.Length <= 2 * MaxLength ? trimmed : text;
-            unclear = $"“{shown}” could mean {whole} or {text[..separator]}.{text[(separator + 1)..(separator + 3)]}. Write whichever you mean, with no thousands separator.";
+            // In the page's language, with its decimal mark: "1,25" in Greek, "1.25" in English (Greek step 5).
+            string small = text[..separator] + CultureInfo.CurrentCulture.NumberFormat.NumberDecimalSeparator + text[(separator + 1)..(separator + 3)];
+            unclear = Resources.ResourceText.Format<Resources.ValidationText>("MoneyUnclear", null, shown, whole, small);
             return false;
         }
 

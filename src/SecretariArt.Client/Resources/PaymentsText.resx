@@ -12,4 +12,55 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Prices.Course" xml:space="preserve">
+    <value>Course</value>
+  </data>
+  <data name="Prices.Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Prices.Price" xml:space="preserve">
+    <value>Price (€)</value>
+  </data>
+  <data name="Prices.HowPaid" xml:space="preserve">
+    <value>How {0} is paid</value>
+  </data>
+  <data name="Prices.PriceOf" xml:space="preserve">
+    <value>Price of {0}</value>
+  </data>
+  <data name="Unit.Month" xml:space="preserve">
+    <value>a month</value>
+  </data>
+  <data name="Unit.Class" xml:space="preserve">
+    <value>a class</value>
+  </data>
+  <data name="Discount.Kind" xml:space="preserve">
+    <value>Discount</value>
+  </data>
+  <data name="Discount.Choose" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="Discount.OneOff" xml:space="preserve">
+    <value>One-off…</value>
+  </data>
+  <data name="Discount.On" xml:space="preserve">
+    <value>On</value>
+  </data>
+  <data name="Discount.PercentOff" xml:space="preserve">
+    <value>Percentage off (%)</value>
+  </data>
+  <data name="Discount.Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Discount.ReasonExample" xml:space="preserve">
+    <value>e.g. Teacher's child</value>
+  </data>
+  <data name="NoShow.Bill" xml:space="preserve">
+    <value>Bill students who check in but don't come</value>
+  </data>
+  <data name="NoShow.Hours" xml:space="preserve">
+    <value>Free cancellation until this many hours before the class</value>
+  </data>
+  <data name="NoShow.Help" xml:space="preserve">
+    <value>Students who cancel later than this, or don't come, are billed for the class. They're told when they check in.</value>
+  </data>
 </root>

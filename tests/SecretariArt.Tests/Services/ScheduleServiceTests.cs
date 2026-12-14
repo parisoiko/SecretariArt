@@ -38,13 +38,13 @@ public sealed class ScheduleServiceTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var memberships = _memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
+        var memberships = _memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock, TestText.Payments), TestEmail.Settings(), TestText.Account, TestText.Admin);
         var notifications = TestEmail.Notifications(_db, _clock);
         _rules = new RulesService(_db, _clock, TestText.Admin);
         _classrooms = new ClassroomService(_db, TestText.Admin);
         _courses = new CourseService(_db, _rules, memberships, notifications, _clock, TestText.Admin);
         _enrolments = new EnrolmentService(_db, memberships, _clock, notifications, TestText.Admin);
-        _schedule = new ScheduleService(_db, _rules, notifications, _clock);
+        _schedule = new ScheduleService(_db, _rules, notifications, _clock, TestText.Schedule);
         _availability = new AvailabilityService(_db, memberships, _rules, TestText.Schedule);
 
         ApplicationUser owner = AddUser("owner");
@@ -347,7 +347,7 @@ public sealed class ScheduleServiceTests : IDisposable
 
         SessionView view = (await _schedule.GetAsync(_org)).Sessions.Single();
 
-        Assert.Contains("It lasts 2 h, but Acting sessions last 1 h 30 min.", view.Warnings);
+        Assert.Contains("It lasts 2 h, but Acting sessions last 1 h 30 min.", view.Warnings.Words());
         Assert.Contains("1 class in the timetable doesn't last 1 h 30 min yet: it's flagged", shorter.Message);
 
         // Putting the length back matches the class again: nothing to flag (QA, S3).
@@ -581,5 +581,116 @@ public sealed class ScheduleServiceTests : IDisposable
     {
         _db.Dispose();
         _connection.Dispose();
+    }
+
+    // ---- Greek step 5: the timetable's answers in the admin's language ----
+
+    // What's left of a sentence once the typed names are taken out: Latin words there are English left over.
+    private static List<string> LatinWords(string text, params string[] typed)
+    {
+        foreach (string name in typed.OrderByDescending(n => n.Length))
+        {
+            text = text.Replace(name, " ");
+        }
+        return System.Text.RegularExpressions.Regex.Matches(text, @"(?<![\p{L}\p{N}])[A-Za-z]{2,}(?![\p{L}\p{N}])").Select(m => m.Value).ToList();
+    }
+
+    // A clash is refused in the admin's language, with the same facts as in English (nothing about another school).
+    [Fact]
+    public async Task AClash_IsRefusedInGreek()
+    {
+        Assert.True((await AddAsync(_actingA, _hall, DayOfWeek.Monday, 10)).Succeeded);
+
+        ServiceResult greek = await TestCulture.In(TestCulture.Greek, () => AddAsync(_actingA, _hall, DayOfWeek.Monday, 11));
+        ServiceResult english = await AddAsync(_actingA, _hall, DayOfWeek.Monday, 11);
+
+        Assert.False(greek.Succeeded);
+        Assert.Null(greek.Field);
+        Assert.Contains("Η αίθουσα Hall είναι κατειλημμένη: Acting (τμήμα A), Δευτέρα 10:00–12:00", greek.Error);
+        Assert.Contains("Το τμήμα A του μαθήματος Acting έχει ήδη ώρα μαθήματος εκείνη την ώρα.", greek.Error);
+        Assert.Empty(LatinWords(greek.Error!, "Hall", "Acting"));
+        Assert.Contains("Hall is taken by Acting (group A) on Monday 10:00–12:00", english.Error);
+        Assert.Contains("Group A of Acting already meets then.", english.Error);
+    }
+
+    // A class with only warnings is saved, and the answer carries the note in the admin's language. Nothing of the note
+    // is stored: the class's page words it again for whoever reads it. The notices to the class's people stay English
+    // (Greek step 6).
+    [Fact]
+    public async Task AWarnedClass_SavesWithAGreekNote_AndNoticesToOthersStayEnglish()
+    {
+        ServiceResult saved = await TestCulture.In(TestCulture.Greek, () => AddAsync(_voiceA, _pianoRoom, DayOfWeek.Tuesday, 10));
+
+        Assert.True(saved.Succeeded, saved.Error);
+        Assert.Equal("Προστέθηκε: Voice (τμήμα A), Τρίτη 10:00–11:00, στην αίθουσα Piano room. Σημείωση: teacher Test: δεν έχει δηλώσει ακόμη διαθεσιμότητα.",
+            saved.Message);
+        SessionView view = (await _schedule.GetAsync(_org)).Sessions.Single();
+        Assert.Equal(["teacher Test hasn't posted their availability yet."], view.Warnings.Words());
+        Assert.Equal(["teacher Test: δεν έχει δηλώσει ακόμη διαθεσιμότητα."], view.Warnings.Select(w => w.Words(TestCulture.Greek)));
+        Assert.Contains("Athens: new class: Voice (group A) on Tuesday 10:00–11:00 in Piano room.", NotificationsOf(_student));
+
+        ServiceResult moved = await TestCulture.In(TestCulture.Greek, () => _schedule.UpdateAsync(_org, view.Session.Id,
+            new SessionInput(_voiceA, _pianoRoom, DayOfWeek.Wednesday, new TimeOnly(10, 0))));
+        Assert.StartsWith("Μεταφέρθηκε: Voice (τμήμα A), τώρα Τετάρτη 10:00–11:00, στην αίθουσα Piano room. Όσοι αφορά ενημερώθηκαν.", moved.Message);
+        Assert.Contains("Athens: Voice (group A) moved from Tuesday 10:00–11:00 in Piano room to Wednesday 10:00–11:00 in Piano room.", NotificationsOf(_student));
+        Assert.All(_db.Notifications.AsNoTracking().ToList(), n => Assert.DoesNotMatch(@"\p{IsGreek}", n.Text));
+    }
+
+    // Every problem and warning the checker can give, as phrases in both languages: the same facts, no key left, and
+    // in Greek no English word but the typed names.
+    [Fact]
+    public async Task TheCheckersWords_ReadInBothLanguages()
+    {
+        AddRole(_teacher, _otherOrg, MembershipRole.Teacher);
+        int patras = AddGroup(_otherOrg, "Secret course", 60, 1, RoomFeatures.None, "A", _teacher);
+        Place(_otherOrg, patras, AddRoom(_otherOrg, "Patras hall", 30), DayOfWeek.Friday, 9, 60);
+        await AddAsync(_actingA, _hall, DayOfWeek.Monday, 10);
+        ScheduleContext context = await _schedule.LoadContextAsync(_org);
+        CourseGroup voice = context.Group(_voiceA)!;
+
+        // Saturday (not a teaching day), a room without a piano and taken, at an off-slot time; Friday, while teaching elsewhere.
+        var checks = new[]
+        {
+            ScheduleChecker.Check(context, voice, context.Room(_hall)!, DayOfWeek.Saturday, new TimeOnly(10, 5), new TimeOnly(11, 5), null),
+            ScheduleChecker.Check(context, voice, context.Room(_hall)!, DayOfWeek.Monday, new TimeOnly(11, 0), new TimeOnly(12, 30), null),
+            ScheduleChecker.Check(context, voice, context.Room(_pianoRoom)!, DayOfWeek.Friday, new TimeOnly(9, 0), new TimeOnly(10, 0), null),
+        };
+        var phrases = checks.SelectMany(c => c.Problems.Concat(c.Warnings)).ToList();
+        Assert.Contains(phrases, p => p.Key == "Check.NotTeachingDay");
+        Assert.Contains(phrases, p => p.Key == "Check.RoomMissing");
+        Assert.Contains(phrases, p => p.Key == ScheduleChecker.TeacherElsewhere);
+        Assert.Contains(phrases, p => p.Key == "Check.Length");
+
+        foreach (Phrase phrase in phrases)
+        {
+            string english = phrase.Words(), greek = phrase.Words(TestCulture.Greek);
+            Assert.DoesNotContain("Check.", english);
+            Assert.Matches(@"\p{IsGreek}", greek);
+            Assert.Empty(LatinWords(greek, "Athens", "Hall", "Piano room", "Acting", "Voice", "teacher Test", "student Test"));
+            // Another school's class: only its time, in either language.
+            Assert.DoesNotContain("Secret", english + greek);
+            Assert.DoesNotContain("Patras", english + greek);
+        }
+        Assert.Contains("Ο οργανισμός Athens δεν κάνει μαθήματα ημέρα Σάββατο (δείτε τους κανόνες).", phrases.Select(p => p.Words(TestCulture.Greek)));
+        Assert.Contains("Athens doesn't teach on Saturdays (see Rules).", phrases.Select(p => p.Words()));
+        Assert.Contains("Η αίθουσα Hall δεν έχει τα εξής, που χρειάζεται το μάθημα Voice: πιάνο.", phrases.Select(p => p.Words(TestCulture.Greek)));
+        Assert.Contains("teacher Test: διδάσκει σε άλλον οργανισμό (Παρασκευή 09:00–10:00).", phrases.Select(p => p.Words(TestCulture.Greek)));
+        Assert.Contains("teacher Test teaches at another organisation on Friday 09:00–10:00.", phrases.Select(p => p.Words()));
+    }
+
+    // Many students in one clash: two names and how many more, in each language.
+    [Fact]
+    public void ManyNames_AreCutShort_InEachLanguage()
+    {
+        PhraseArg names = PhraseArg.Names(["Anna", "Nikos", "Eva", "Maria", "Yannis"]);
+        Assert.Equal("Anna, Nikos and 3 others", names.Words(TestCulture.English));
+        Assert.Equal("Anna, Nikos και 3 ακόμη", names.Words(TestCulture.Greek));
+        Assert.Equal("Anna, Nikos and Eva", PhraseArg.Names(["Anna", "Nikos", "Eva"]).Words(TestCulture.English));
+        Assert.Equal("Anna, Nikos και Eva", PhraseArg.Names(["Anna", "Nikos", "Eva"]).Words(TestCulture.Greek));
+        Assert.Equal("ένα άτομο", PhraseArg.Word("Check.AStudent").Words(TestCulture.Greek));
+        // Someone without a name to show is worded in the reader's language, beside the named ones.
+        Assert.Equal("Anna και ένα άτομο", PhraseArg.Names(["Anna", null]).Words(TestCulture.Greek));
+        Assert.Equal("Anna and a student", PhraseArg.Names(["Anna", null]).Words(TestCulture.English));
+        Assert.Equal("ένα άτομο", PhraseArg.Names([null]).Words(TestCulture.Greek));
     }
 }

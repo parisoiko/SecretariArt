@@ -1272,4 +1272,103 @@
   <data name="Settings.Saved.Replies" xml:space="preserve">
     <value>Settings saved. Replies to your emails now go to {0}.</value>
   </data>
+  <data name="Platform.Title" xml:space="preserve">
+    <value>Organisations</value>
+  </data>
+  <data name="Platform.Intro" xml:space="preserve">
+    <value>Approve a request to create the organisation and make the requester its first admin.</value>
+  </data>
+  <data name="Platform.Tab.Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Platform.Tab.All" xml:space="preserve">
+    <value>All organisations</value>
+  </data>
+  <data name="Platform.WaitingTitle" xml:space="preserve">
+    <value>Organisations waiting</value>
+  </data>
+  <data name="Platform.NoRequests" xml:space="preserve">
+    <value>No requests waiting.</value>
+  </data>
+  <data name="Platform.FilterByStatus" xml:space="preserve">
+    <value>Filter by status</value>
+  </data>
+  <data name="Platform.NoneHere" xml:space="preserve">
+    <value>No organisations here.</value>
+  </data>
+  <data name="Platform.Col.Organization" xml:space="preserve">
+    <value>Organisation</value>
+  </data>
+  <data name="Platform.Col.Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Platform.Col.RequestedBy" xml:space="preserve">
+    <value>Requested by</value>
+  </data>
+  <data name="Platform.Col.Contact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Platform.Col.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Platform.Col.Sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="Platform.Col.Decided" xml:space="preserve">
+    <value>Decided</value>
+  </data>
+  <data name="Platform.Status.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Platform.Status.Pending" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Platform.Status.Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Platform.Status.Rejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="Platform.Approve" xml:space="preserve">
+    <value>Approve</value>
+  </data>
+  <data name="Platform.Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="Platform.Approved" xml:space="preserve">
+    <value>Organisation approved. Its first admin can now set it up.</value>
+  </data>
+  <data name="Platform.NotFoundOrHandled" xml:space="preserve">
+    <value>We couldn't find that request, or it has already been handled.</value>
+  </data>
+  <data name="Platform.RequestNotFound" xml:space="preserve">
+    <value>We couldn't find that request.</value>
+  </data>
+  <data name="Platform.AlreadyHandled" xml:space="preserve">
+    <value>This request has already been handled.</value>
+  </data>
+  <data name="Platform.GiveReason" xml:space="preserve">
+    <value>Give a reason, so the requester knows why.</value>
+  </data>
+  <data name="Platform.Rejected" xml:space="preserve">
+    <value>The request for {0} was rejected.</value>
+  </data>
+  <data name="Platform.RejectHeading" xml:space="preserve">
+    <value>Reject the request for {0}</value>
+  </data>
+  <data name="Platform.RejectDetails" xml:space="preserve">
+    <value>{0} in {1}, requested by {2} ({3}). They'll see your reason on their Home page.</value>
+  </data>
+  <data name="NameCheck.Email" xml:space="preserve">
+    <value>an email address</value>
+  </data>
+  <data name="NameCheck.Web" xml:space="preserve">
+    <value>a web address</value>
+  </data>
+  <data name="NameCheck.Word" xml:space="preserve">
+    <value>the word SecretariArt</value>
+  </data>
+  <data name="NameCheck.Warning" xml:space="preserve">
+    <value>Check this name: it contains {0}. Its emails would come from "{1}", so it could look like a message from SecretariArt or another site.</value>
+  </data>
 </root>

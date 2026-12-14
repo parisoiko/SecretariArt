@@ -11,21 +11,21 @@ namespace SecretariArt.ViewModels;
 // MoneyText; the service checks it's between €0.01 and the most a price can be.
 public class ChargeFormViewModel
 {
-    [Required(ErrorMessage = "Say what the charge is for.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.SayChargeFor))]
     [StringLength(200, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     public string Description { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter the amount.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterAmount))]
     public string Amount { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter the due date.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterDueDate))]
     public DateOnly? DueOn { get; set; }
 }
 
 // Giving a student a discount: a named one, or "custom" with Percent (text, read with MoneyText) and Reason.
 public class GiveDiscountViewModel : IValidatableObject
 {
-    [Required(ErrorMessage = "Choose a discount.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseDiscount))]
     public string Kind { get; set; } = "";
 
     public string? Percent { get; set; }
@@ -34,7 +34,7 @@ public class GiveDiscountViewModel : IValidatableObject
     public string? Reason { get; set; }
 
     // "all", "course-5" or "bundle-3".
-    [Required(ErrorMessage = "Choose what it applies to.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseAppliesTo))]
     public string Scope { get; set; } = "all";
 
     // Also read unvalidated (a post the page no longer has a form for), where Scope can come back empty (null).
@@ -108,21 +108,21 @@ public class BundlePriceRow
 
 public class PaymentSettingsViewModel
 {
-    [Required(ErrorMessage = "Enter the day of the month.")]
-    [Range(1, 28, ErrorMessage = "Choose a day from 1 to 28, so it exists in every month.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterDueDay))]
+    [Range(1, 28, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.DueDayBetween))]
     [Display(Name = "Fees are due on day")]
     public int? DueDay { get; set; }
 
-    [Required(ErrorMessage = "Enter the number of days (0 for no reminders).")]
-    [Range(0, 30, ErrorMessage = "Enter 0 to 30 days.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterReminderDays))]
+    [Range(0, 30, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.DaysBetween))]
     [Display(Name = "Remind students this many days before")]
     public int? ReminderDays { get; set; }
 
     [Display(Name = "Bill students who check in but don't come")]
     public bool BillNoShows { get; set; }
 
-    [Required(ErrorMessage = "Enter the number of hours.")]
-    [Range(0, 72, ErrorMessage = "Enter 0 to 72 hours.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterCancelHours))]
+    [Range(0, 72, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.HoursBetween))]
     [Display(Name = "Free cancellation until this many hours before the class")]
     public int? CancelHours { get; set; }
 
@@ -137,11 +137,11 @@ public class PaymentSettingsViewModel
 // A named discount (Siblings 10%). The percentage is text, read with MoneyText; the service checks it's 1 to 100.
 public class DiscountFormViewModel
 {
-    [Required(ErrorMessage = "Enter a name, e.g. Siblings.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.NameDiscount))]
     [StringLength(100, ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.UpTo))]
     public string Name { get; set; } = "";
 
-    [Required(ErrorMessage = "Enter the percentage.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterPercentage))]
     public string Percent { get; set; } = "";
 }
 
@@ -151,17 +151,14 @@ public static class PaymentDisplay
     public static string Display(this PaymentMethod method, CultureInfo? culture = null) =>
         ResourceText.Get<PaymentsText>($"Method.{(Enum.IsDefined(method) ? method : PaymentMethod.Cash)}", culture ?? Languages.EnglishCulture);
 
-    public static string Display(this CoursePricing pricing) => pricing switch
-    {
-        CoursePricing.Monthly => "Monthly fee",
-        CoursePricing.PerClass => "Per class attended",
-        _ => "No price yet",
-    };
+    // "Monthly fee" / "Μηνιαία δίδακτρα" (PaymentsText, Pricing.{name}); English without a culture.
+    public static string Display(this CoursePricing pricing, CultureInfo? culture = null) =>
+        ResourceText.Get<PaymentsText>($"Pricing.{(Enum.IsDefined(pricing) ? pricing : CoursePricing.NotSet)}", culture ?? Languages.EnglishCulture);
 
     public static readonly PaymentMethod[] DeskMethods = [PaymentMethod.Cash, PaymentMethod.Card, PaymentMethod.BankTransfer];
 
     // The words and colour for a charge's state; never colour alone.
-    // In the culture given (a student's page passes its own); English without one (the admin pages until Greek step 5).
+    // In the culture given (a page passes its own); English without one.
     public static (string Text, string Css) State(Charge charge, DateOnly today, CultureInfo? culture = null)
     {
         CultureInfo c = culture ?? Languages.EnglishCulture;

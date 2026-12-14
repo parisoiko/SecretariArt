@@ -138,12 +138,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-// Generate a timetable: a few seconds of work, so say so, and don't let a second click start it again.
+// Generate a timetable: a few seconds of work, so say so, and don't let a second click start it again. The words come
+// from the button (data-working), worded by the page in its language: this file has none of its own (Greek step 5).
 document.addEventListener('submit', e => {
     const button = e.target.matches?.('.generate-form') && e.target.querySelector('.generate-button');
     if (!button) return;
     button.disabled = true;
-    button.querySelector('span').textContent = 'Working it out…';
+    if (button.dataset.working) {
+        button.querySelector('span').textContent = button.dataset.working;
+    }
 });
 
 // A filter box inside a form (Add students on a course): Enter in it would post the form, adding whoever is ticked.

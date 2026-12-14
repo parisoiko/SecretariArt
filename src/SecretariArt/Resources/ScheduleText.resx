@@ -333,4 +333,655 @@
   <data name="Availability.SlotNotFound" xml:space="preserve">
     <value>We couldn't find that time.</value>
   </data>
+  <data name="Check.NotTeachingDay" xml:space="preserve">
+    <value>{0} doesn't teach on {1}s (see Rules).</value>
+  </data>
+  <data name="Check.OutsideDay" xml:space="preserve">
+    <value>Classes must fit between {0} and {1} (see Rules); this one would end at {2}.</value>
+  </data>
+  <data name="Check.OffSlot" xml:space="preserve">
+    <value>Classes start every {0} minutes from {1} (see Rules).</value>
+  </data>
+  <data name="Check.RoomMissing" xml:space="preserve">
+    <value>{0} doesn't have {1}, which {2} needs.</value>
+  </data>
+  <data name="Check.RoomTooSmall" xml:space="preserve">
+    <value>{0} holds {1}, but group {2} has {3}.</value>
+  </data>
+  <data name="Check.RoomFewerPlaces" xml:space="preserve">
+    <value>{0} holds {1}, fewer than the group's {2}.</value>
+  </data>
+  <data name="Check.RoomTaken" xml:space="preserve">
+    <value>{0} is taken by {1}.</value>
+  </data>
+  <data name="Check.RoomTaken.Gap" xml:space="preserve">
+    <value>{0} is taken by {1}, and the room needs {2} between classes (see Rules).</value>
+  </data>
+  <data name="Check.GroupMeets" xml:space="preserve">
+    <value>Group {0} of {1} already meets then.</value>
+  </data>
+  <data name="Check.NoTeacher" xml:space="preserve">
+    <value>Group {0} has no teacher yet.</value>
+  </data>
+  <data name="Check.TeacherTeaches" xml:space="preserve">
+    <value>{0} teaches {1}.</value>
+  </data>
+  <data name="Check.TeacherElsewhere" xml:space="preserve">
+    <value>{0} teaches at another organisation on {1}.</value>
+  </data>
+  <data name="Check.TeacherStudies" xml:space="preserve">
+    <value>{0} has a class of their own as a student then.</value>
+  </data>
+  <data name="Check.NoAvailability" xml:space="preserve">
+    <value>{0} hasn't posted their availability yet.</value>
+  </data>
+  <data name="Check.OutsideAvailability" xml:space="preserve">
+    <value>It's outside {0}'s availability.</value>
+  </data>
+  <data name="Check.TeacherHours" xml:space="preserve">
+    <value>{0} would teach {1} on {2}, more than the {3} h limit (see Rules).</value>
+  </data>
+  <data name="Check.StudentAlsoTakes" xml:space="preserve">
+    <value>{0} also takes {1}.</value>
+  </data>
+  <data name="Check.StudentsAlsoTake" xml:space="preserve">
+    <value>{0} also take {1}.</value>
+  </data>
+  <data name="Check.AStudent" xml:space="preserve">
+    <value>a student</value>
+  </data>
+  <data name="Check.BusyElsewhere.One" xml:space="preserve">
+    <value>{0} student has a class at another organisation then.</value>
+  </data>
+  <data name="Check.BusyElsewhere.Other" xml:space="preserve">
+    <value>{0} students have a class at another organisation then.</value>
+  </data>
+  <data name="Check.GroupComplete" xml:space="preserve">
+    <value>Group {0} already has its {1} a week.</value>
+  </data>
+  <data name="Check.Length" xml:space="preserve">
+    <value>It lasts {0}, but {1} sessions last {2}.</value>
+  </data>
+  <data name="Check.TooMany" xml:space="preserve">
+    <value>Group {0} has {1} sessions a week; {2} needs {3}.</value>
+  </data>
+  <data name="Check.Session" xml:space="preserve">
+    <value>{0} on {1}</value>
+  </data>
+  <data name="Check.Enrolled.One" xml:space="preserve">
+    <value>{0} student</value>
+  </data>
+  <data name="Check.Enrolled.Other" xml:space="preserve">
+    <value>{0} students</value>
+  </data>
+  <data name="Check.Places.One" xml:space="preserve">
+    <value>{0} place</value>
+  </data>
+  <data name="Check.Places.Other" xml:space="preserve">
+    <value>{0} places</value>
+  </data>
+  <data name="Check.Minutes.One" xml:space="preserve">
+    <value>{0} minute</value>
+  </data>
+  <data name="Check.Minutes.Other" xml:space="preserve">
+    <value>{0} minutes</value>
+  </data>
+  <data name="Check.Sessions.One" xml:space="preserve">
+    <value>{0} session</value>
+  </data>
+  <data name="Check.Sessions.Other" xml:space="preserve">
+    <value>{0} sessions</value>
+  </data>
+  <data name="Names.Others" xml:space="preserve">
+    <value>{0}, {1} and {2} others</value>
+  </data>
+  <data name="Gap.OutOfTime" xml:space="preserve">
+    <value>The generator ran out of time before finding a timetable. Try again, or place a few classes by hand first.</value>
+  </data>
+  <data name="Gap.TooLong" xml:space="preserve">
+    <value>Sessions of {0} don't fit in the teaching day ({1}–{2}, see Rules).</value>
+  </data>
+  <data name="Gap.NoRooms" xml:space="preserve">
+    <value>There are no classrooms yet (see Classrooms).</value>
+  </data>
+  <data name="Gap.NoRoomWith" xml:space="preserve">
+    <value>No classroom has {0}, which {1} needs.</value>
+  </data>
+  <data name="Gap.NoRoomHolds" xml:space="preserve">
+    <value>No classroom with what {0} needs holds its {1}.</value>
+  </data>
+  <data name="Gap.Blocked" xml:space="preserve">
+    <value>No time works: {0}. For example: {1} Free up the teacher, a room or the students, or change the Rules, then generate again.</value>
+  </data>
+  <data name="Gap.Because.TeacherElsewhere" xml:space="preserve">
+    <value>{0} teaches at another organisation at the times left</value>
+  </data>
+  <data name="Gap.Because.Teacher" xml:space="preserve">
+    <value>{0} teaches other classes here at the times left</value>
+  </data>
+  <data name="Gap.Because.Room" xml:space="preserve">
+    <value>the suitable rooms are taken at the times left</value>
+  </data>
+  <data name="Gap.Because.Students" xml:space="preserve">
+    <value>its students have other classes at the times left</value>
+  </data>
+  <data name="Gap.Because.Group" xml:space="preserve">
+    <value>the group's other classes take the times left</value>
+  </data>
+  <data name="Gap.Because.AnyRule" xml:space="preserve">
+    <value>every time left breaks a rule</value>
+  </data>
+  <data name="Gap.NoTimeFits" xml:space="preserve">
+    <value>no time fits the Rules.</value>
+  </data>
+  <data name="Draft.NoGroups" xml:space="preserve">
+    <value>There are no groups to place yet: add courses with groups on the Courses tab first.</value>
+  </data>
+  <data name="Draft.NoRooms" xml:space="preserve">
+    <value>There are no classrooms yet: add them on the Classrooms tab first.</value>
+  </data>
+  <data name="Draft.AllPlaced" xml:space="preserve">
+    <value>Every group already has all its classes. To try a different week, choose “Start over”.</value>
+  </data>
+  <data name="Draft.Busy" xml:space="preserve">
+    <value>Other timetables are being generated right now. Try again in a minute.</value>
+  </data>
+  <data name="Draft.Ready.One" xml:space="preserve">
+    <value>Draft ready in {1} s: {0} class placed</value>
+  </data>
+  <data name="Draft.Ready.Other" xml:space="preserve">
+    <value>Draft ready in {1} s: {0} classes placed</value>
+  </data>
+  <data name="Draft.Ready.Missing.One" xml:space="preserve">
+    <value>, {0} couldn't be (see why below).</value>
+  </data>
+  <data name="Draft.Ready.Missing.Other" xml:space="preserve">
+    <value>, {0} couldn't be (see why below).</value>
+  </data>
+  <data name="Draft.Ready.End" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="Draft.Ready.NothingYet" xml:space="preserve">
+    <value> Nothing has changed yet: look it over, then use it or discard it.</value>
+  </data>
+  <data name="Draft.NoneToUse" xml:space="preserve">
+    <value>There's no draft to use: generate one first.</value>
+  </data>
+  <data name="Draft.OutOfDate" xml:space="preserve">
+    <value>The timetable has changed since this draft was made, so it no longer fits: {0} Generate a new draft.</value>
+  </data>
+  <data name="Draft.NothingToAdd" xml:space="preserve">
+    <value>This draft has no classes to add.</value>
+  </data>
+  <data name="Draft.Used.First.One" xml:space="preserve">
+    <value>The timetable is in place: {0} weekly class. Teachers and students have been told.</value>
+  </data>
+  <data name="Draft.Used.First.Other" xml:space="preserve">
+    <value>The timetable is in place: {0} weekly classes. Teachers and students have been told.</value>
+  </data>
+  <data name="Draft.Used.Replaced.One" xml:space="preserve">
+    <value>The new timetable is in place: {0} weekly class, replacing {1}. Teachers and students have been told.</value>
+  </data>
+  <data name="Draft.Used.Replaced.Other" xml:space="preserve">
+    <value>The new timetable is in place: {0} weekly classes, replacing {1}. Teachers and students have been told.</value>
+  </data>
+  <data name="Draft.Used.Cancelled.One" xml:space="preserve">
+    <value> {0} upcoming check-in to the old classes was cancelled.</value>
+  </data>
+  <data name="Draft.Used.Cancelled.Other" xml:space="preserve">
+    <value> {0} upcoming check-ins to the old classes were cancelled.</value>
+  </data>
+  <data name="Draft.Used.Added.One" xml:space="preserve">
+    <value>{0} weekly class added to the timetable. Their teachers and students have been told.</value>
+  </data>
+  <data name="Draft.Used.Added.Other" xml:space="preserve">
+    <value>{0} weekly classes added to the timetable. Their teachers and students have been told.</value>
+  </data>
+  <data name="Draft.NoneToDiscard" xml:space="preserve">
+    <value>There's no draft to discard.</value>
+  </data>
+  <data name="Draft.Discarded" xml:space="preserve">
+    <value>Draft discarded. The timetable is as it was.</value>
+  </data>
+  <data name="Draft.GroupGone.One" xml:space="preserve">
+    <value>{1} has been deleted since ({0} class in the draft).</value>
+  </data>
+  <data name="Draft.GroupGone.Other" xml:space="preserve">
+    <value>{1} has been deleted since ({0} classes in the draft).</value>
+  </data>
+  <data name="Draft.GroupGoneUnnamed.One" xml:space="preserve">
+    <value>{0} class in it belongs to a group deleted since.</value>
+  </data>
+  <data name="Draft.GroupGoneUnnamed.Other" xml:space="preserve">
+    <value>{0} classes in it belong to a group deleted since.</value>
+  </data>
+  <data name="Draft.RoomGone" xml:space="preserve">
+    <value>The classroom it gives {0} has been deleted since.</value>
+  </data>
+  <data name="Draft.NewClassBreaks" xml:space="preserve">
+    <value>{0} on {1} {2}: {3}</value>
+  </data>
+  <data name="Session.Added" xml:space="preserve">
+    <value>{0} added on {1} in {2}.</value>
+  </data>
+  <data name="Session.Moved" xml:space="preserve">
+    <value>{0} moved to {1} in {2}. Its teacher and students have been told.</value>
+  </data>
+  <data name="Session.Removed" xml:space="preserve">
+    <value>{0} on {1} removed. Its teacher and students have been told.</value>
+  </data>
+  <data name="Session.Unchanged" xml:space="preserve">
+    <value>Nothing changed.</value>
+  </data>
+  <data name="Session.Note" xml:space="preserve">
+    <value>{0} Note: {1}</value>
+  </data>
+  <data name="Session.CheckInsCancelled.One" xml:space="preserve">
+    <value> {0} upcoming check-in was cancelled.</value>
+  </data>
+  <data name="Session.CheckInsCancelled.Other" xml:space="preserve">
+    <value> {0} upcoming check-ins were cancelled.</value>
+  </data>
+  <data name="Session.ChooseGroupAndRoom" xml:space="preserve">
+    <value>Choose a group and a classroom of this organisation.</value>
+  </data>
+  <data name="Session.NotFound" xml:space="preserve">
+    <value>We couldn't find that class in the timetable.</value>
+  </data>
+  <data name="Editor.Title" xml:space="preserve">
+    <value>Schedule</value>
+  </data>
+  <data name="Editor.DraftWaiting" xml:space="preserve">
+    <value>Draft waiting</value>
+  </data>
+  <data name="Editor.Generate" xml:space="preserve">
+    <value>Generate a timetable</value>
+  </data>
+  <data name="Editor.PlacedOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Editor.Placed" xml:space="preserve">
+    <value>weekly classes placed</value>
+  </data>
+  <data name="Editor.WithClash" xml:space="preserve">
+    <value>with a clash</value>
+  </data>
+  <data name="Editor.ToCheck" xml:space="preserve">
+    <value>to check</value>
+  </data>
+  <data name="Editor.Term" xml:space="preserve">
+    <value> · every week from {0} to {1}</value>
+  </data>
+  <data name="Editor.Filter" xml:space="preserve">
+    <value>Show part of the timetable</value>
+  </data>
+  <data name="Editor.Classroom" xml:space="preserve">
+    <value>Classroom</value>
+  </data>
+  <data name="Editor.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Editor.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Editor.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Editor.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Editor.ShowEverything" xml:space="preserve">
+    <value>Show everything</value>
+  </data>
+  <data name="Editor.Empty.Before" xml:space="preserve">
+    <value>No classes in the timetable yet. Add one with the form, or press</value>
+  </data>
+  <data name="Editor.Empty.After" xml:space="preserve">
+    <value>next to a group to see free slots that fit the rules, the rooms and the teacher.</value>
+  </data>
+  <data name="Editor.SuggestTimes" xml:space="preserve">
+    <value>Suggest times</value>
+  </data>
+  <data name="Editor.NeedsAttention" xml:space="preserve">
+    <value>Needs attention</value>
+  </data>
+  <data name="Editor.AddTitle" xml:space="preserve">
+    <value>Add a class</value>
+  </data>
+  <data name="Editor.AddButton" xml:space="preserve">
+    <value>Add class</value>
+  </data>
+  <data name="Editor.FreeTimes" xml:space="preserve">
+    <value>Free times for {0}</value>
+  </data>
+  <data name="Editor.NoFreeSlot" xml:space="preserve">
+    <value>No free slot fits: every time clashes with a room, the teacher or a student, or there's no suitable room. Check the Rules and Classrooms tabs.</value>
+  </data>
+  <data name="Editor.SuggestionsIntro" xml:space="preserve">
+    <value>The best times on each teaching day, those without notes first. Days when the group already meets come last. One click adds the class.</value>
+  </data>
+  <data name="Editor.UseLabel" xml:space="preserve">
+    <value>Use {0} {1} in {2}</value>
+  </data>
+  <data name="Editor.Use" xml:space="preserve">
+    <value>Use</value>
+  </data>
+  <data name="Editor.Groups" xml:space="preserve">
+    <value>Groups</value>
+  </data>
+  <data name="Editor.NoGroups.Before" xml:space="preserve">
+    <value>No groups yet: add them on the</value>
+  </data>
+  <data name="Editor.NoGroups.Link" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Editor.NoGroups.After" xml:space="preserve">
+    <value> tab.</value>
+  </data>
+  <data name="Editor.AWeek" xml:space="preserve">
+    <value>{0} of {1} a week</value>
+  </data>
+  <data name="Editor.SuggestLabel" xml:space="preserve">
+    <value>Suggest times for {0}</value>
+  </data>
+  <data name="Editor.NoTeacherYet" xml:space="preserve">
+    <value>No teacher yet</value>
+  </data>
+  <data name="Editor.NoTeacher" xml:space="preserve">
+    <value>No teacher</value>
+  </data>
+  <data name="Editor.TimetableOf" xml:space="preserve">
+    <value>Timetable of {0}</value>
+  </data>
+  <data name="Editor.TimetableOfGroup" xml:space="preserve">
+    <value>Timetable of one group</value>
+  </data>
+  <data name="Editor.NothingShown" xml:space="preserve">
+    <value>No classes match what you chose.</value>
+  </data>
+  <data name="Editor.ChooseSuggestion" xml:space="preserve">
+    <value>Choose one of the suggested times.</value>
+  </data>
+  <data name="Class.Back" xml:space="preserve">
+    <value>Whole timetable</value>
+  </data>
+  <data name="Class.Title" xml:space="preserve">
+    <value>{0} · group {1}</value>
+  </data>
+  <data name="Class.Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="Class.Room" xml:space="preserve">
+    <value>Room</value>
+  </data>
+  <data name="Class.Teacher" xml:space="preserve">
+    <value>Teacher</value>
+  </data>
+  <data name="Class.NoTeacher" xml:space="preserve">
+    <value>Not decided yet</value>
+  </data>
+  <data name="Class.Students" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="Class.StudentsOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+  </data>
+  <data name="Class.Remove" xml:space="preserve">
+    <value>Remove from timetable</value>
+  </data>
+  <data name="Class.RemoveConfirm" xml:space="preserve">
+    <value>Take {0} on {1} {2} off the timetable? Its teacher and students will be told.</value>
+  </data>
+  <data name="Class.MoveTitle" xml:space="preserve">
+    <value>Move it</value>
+  </data>
+  <data name="Class.MoveButton" xml:space="preserve">
+    <value>Move class</value>
+  </data>
+  <data name="Class.MoveNote" xml:space="preserve">
+    <value>Its teacher and students get a notification when it moves.</value>
+  </data>
+  <data name="Form.Hint" xml:space="preserve">
+    <value>The class lasts as long as its course's sessions. Saving checks again, in case the timetable changed meanwhile.</value>
+  </data>
+  <data name="Form.Group" xml:space="preserve">
+    <value>Group</value>
+  </data>
+  <data name="Form.Day" xml:space="preserve">
+    <value>Day</value>
+  </data>
+  <data name="Form.Starts" xml:space="preserve">
+    <value>Starts at</value>
+  </data>
+  <data name="Form.Room" xml:space="preserve">
+    <value>Classroom</value>
+  </data>
+  <data name="Form.Choose" xml:space="preserve">
+    <value>Choose…</value>
+  </data>
+  <data name="Form.Prompt" xml:space="preserve">
+    <value>Choose the day, time and room to check them against the timetable.</value>
+  </data>
+  <data name="Form.Prompt.Group" xml:space="preserve">
+    <value>Choose the group, day, time and room to check them against the timetable.</value>
+  </data>
+  <data name="Form.CantGo" xml:space="preserve">
+    <value>Can't go here</value>
+  </data>
+  <data name="Form.WithNote" xml:space="preserve">
+    <value>Can go here, with a note</value>
+  </data>
+  <data name="Form.Ends" xml:space="preserve">
+    <value>(ends {0})</value>
+  </data>
+  <data name="Form.Fits" xml:space="preserve">
+    <value>It fits</value>
+  </data>
+  <data name="Form.Fits.After" xml:space="preserve">
+    <value>: no clashes, ends {0}.</value>
+  </data>
+  <data name="Generate.Title" xml:space="preserve">
+    <value>Generate a timetable</value>
+  </data>
+  <data name="Generate.Intro" xml:space="preserve">
+    <value>The generator places every group's weekly classes for you, keeping to your rules. You see a draft first: nothing changes until you use it.</value>
+  </data>
+  <data name="Generate.Waiting.Before" xml:space="preserve">
+    <value>A draft is already waiting.</value>
+  </data>
+  <data name="Generate.Waiting.Link" xml:space="preserve">
+    <value>Look at it</value>
+  </data>
+  <data name="Generate.Waiting.After" xml:space="preserve">
+    <value>, or generate a new one: it replaces the old.</value>
+  </data>
+  <data name="Generate.What" xml:space="preserve">
+    <value>What to plan</value>
+  </data>
+  <data name="Generate.Now" xml:space="preserve">
+    <value>{0} of {1} weekly classes are in the timetable now.</value>
+  </data>
+  <data name="Generate.FillGaps" xml:space="preserve">
+    <value>Fill the gaps</value>
+  </data>
+  <data name="Generate.FillGaps.Text" xml:space="preserve">
+    <value>Keep every class already in the timetable and place only what's missing ({0} to go).</value>
+  </data>
+  <data name="Generate.StartOver" xml:space="preserve">
+    <value>Start over</value>
+  </data>
+  <data name="Generate.StartOver.Text.One" xml:space="preserve">
+    <value>Plan the whole week again. If you use the draft, it replaces today's {0} class, and everyone is told.</value>
+  </data>
+  <data name="Generate.StartOver.Text.Other" xml:space="preserve">
+    <value>Plan the whole week again. If you use the draft, it replaces today's {0} classes, and everyone is told.</value>
+  </data>
+  <data name="Generate.Button" xml:space="preserve">
+    <value>Generate a draft</value>
+  </data>
+  <data name="Generate.Working" xml:space="preserve">
+    <value>Working it out…</value>
+  </data>
+  <data name="Generate.Takes" xml:space="preserve">
+    <value>It takes up to about 20 seconds.</value>
+  </data>
+  <data name="Generate.Keeps" xml:space="preserve">
+    <value>What it keeps to</value>
+  </data>
+  <data name="Generate.Always" xml:space="preserve">
+    <value>Always:</value>
+  </data>
+  <data name="Generate.Always.Text" xml:space="preserve">
+    <value>your Rules (days, hours, start times), the rooms' features and size, the break between classes in a room, and no teacher, group or student in two places at once (also when a teacher teaches elsewhere).</value>
+  </data>
+  <data name="Generate.AsFar" xml:space="preserve">
+    <value>As far as it can, in this order:</value>
+  </data>
+  <data name="Generate.AsFar.Text" xml:space="preserve">
+    <value>teachers' availability, the daily teaching-hours limit, rooms with space for the group's places, a group's classes on different days, starts on the hour, students free of classes at other organisations, and an even week.</value>
+  </data>
+  <data name="Generate.Tells" xml:space="preserve">
+    <value>What it can't place, it tells you, with the reason.</value>
+  </data>
+  <data name="DraftPage.Title" xml:space="preserve">
+    <value>Draft timetable</value>
+  </data>
+  <data name="DraftPage.Intro.StartOver" xml:space="preserve">
+    <value>The whole week, planned again. Nothing has changed yet: use it to replace the timetable, or discard it.</value>
+  </data>
+  <data name="DraftPage.Intro.FillGaps" xml:space="preserve">
+    <value>Your timetable with the missing classes filled in. Nothing has changed yet: use it to add them, or discard it.</value>
+  </data>
+  <data name="DraftPage.Planned.One" xml:space="preserve">
+    <value>class planned</value>
+  </data>
+  <data name="DraftPage.Planned.Other" xml:space="preserve">
+    <value>classes planned</value>
+  </data>
+  <data name="DraftPage.New.One" xml:space="preserve">
+    <value>new class</value>
+  </data>
+  <data name="DraftPage.New.Other" xml:space="preserve">
+    <value>new classes</value>
+  </data>
+  <data name="DraftPage.Kept" xml:space="preserve">
+    <value>kept as they are</value>
+  </data>
+  <data name="DraftPage.Missing" xml:space="preserve">
+    <value>couldn't be placed</value>
+  </data>
+  <data name="DraftPage.WithNote" xml:space="preserve">
+    <value>with a note</value>
+  </data>
+  <data name="DraftPage.WorkedOut" xml:space="preserve">
+    <value>Worked out {0} in {1} s.</value>
+  </data>
+  <data name="DraftPage.Optimal" xml:space="preserve">
+    <value>No noticeably better timetable exists with your rules and the generator's preferences.</value>
+  </data>
+  <data name="DraftPage.Good" xml:space="preserve">
+    <value>Good, though a better one may exist: generating again can find it.</value>
+  </data>
+  <data name="DraftPage.Changed" xml:space="preserve">
+    <value>The timetable has changed since this draft was made</value>
+  </data>
+  <data name="DraftPage.Changed.After" xml:space="preserve">
+    <value>, so it can't be used as it is:</value>
+  </data>
+  <data name="DraftPage.GenerateNew" xml:space="preserve">
+    <value>Generate a new draft.</value>
+  </data>
+  <data name="DraftPage.Cancels.Before" xml:space="preserve">
+    <value>Using this draft cancels</value>
+  </data>
+  <data name="DraftPage.CheckIns.One" xml:space="preserve">
+    <value>{0} upcoming check-in</value>
+  </data>
+  <data name="DraftPage.CheckIns.Other" xml:space="preserve">
+    <value>{0} upcoming check-ins</value>
+  </data>
+  <data name="DraftPage.Cancels.After" xml:space="preserve">
+    <value>to today's classes: they're for classes that go. Each student is told, isn't billed for it, and can check in to the new classes.</value>
+  </data>
+  <data name="DraftPage.Use" xml:space="preserve">
+    <value>Use this timetable</value>
+  </data>
+  <data name="DraftPage.Add.One" xml:space="preserve">
+    <value>Add this class</value>
+  </data>
+  <data name="DraftPage.Add.Other" xml:space="preserve">
+    <value>Add these {0} classes</value>
+  </data>
+  <data name="DraftPage.Again" xml:space="preserve">
+    <value>Generate again</value>
+  </data>
+  <data name="DraftPage.DiscardConfirm" xml:space="preserve">
+    <value>Discard this draft? The timetable stays as it is.</value>
+  </data>
+  <data name="DraftPage.Discard" xml:space="preserve">
+    <value>Discard</value>
+  </data>
+  <data name="DraftPage.Gaps" xml:space="preserve">
+    <value>Couldn't be placed</value>
+  </data>
+  <data name="DraftPage.AWeek.One" xml:space="preserve">
+    <value>{0} class a week.</value>
+  </data>
+  <data name="DraftPage.AWeek.Other" xml:space="preserve">
+    <value>{0} classes a week.</value>
+  </data>
+  <data name="DraftPage.Week" xml:space="preserve">
+    <value>The week</value>
+  </data>
+  <data name="DraftPage.Key" xml:space="preserve">
+    <value>Key</value>
+  </data>
+  <data name="DraftPage.Key.New" xml:space="preserve">
+    <value>New (marked “New:”)</value>
+  </data>
+  <data name="DraftPage.Key.Kept" xml:space="preserve">
+    <value>Kept as it is</value>
+  </data>
+  <data name="DraftPage.NewTitle" xml:space="preserve">
+    <value>New: {0}</value>
+  </data>
+  <data name="DraftPage.Notes" xml:space="preserve">
+    <value>Notes on new classes</value>
+  </data>
+  <data name="DraftPage.None" xml:space="preserve">
+    <value>There's no draft at the moment: generate one.</value>
+  </data>
+  <data name="DraftPage.Empty" xml:space="preserve">
+    <value>The draft has no classes.</value>
+  </data>
+  <data name="DraftPage.Confirm.Add.One" xml:space="preserve">
+    <value>Add {0} class to the timetable? Their teachers and students get a notification.</value>
+  </data>
+  <data name="DraftPage.Confirm.Add.Other" xml:space="preserve">
+    <value>Add {0} classes to the timetable? Their teachers and students get a notification.</value>
+  </data>
+  <data name="DraftPage.Confirm.First.One" xml:space="preserve">
+    <value>Put this timetable in place? {0} class will be added. Every teacher and student concerned gets a notification.</value>
+  </data>
+  <data name="DraftPage.Confirm.First.Other" xml:space="preserve">
+    <value>Put this timetable in place? {0} classes will be added. Every teacher and student concerned gets a notification.</value>
+  </data>
+  <data name="DraftPage.Confirm.Replace" xml:space="preserve">
+    <value>Replace the timetable with this draft? Today's {0} are removed and {1} put in their place. Every teacher and student concerned gets a notification.</value>
+  </data>
+  <data name="DraftPage.Classes.One" xml:space="preserve">
+    <value>{0} class</value>
+  </data>
+  <data name="DraftPage.Classes.Other" xml:space="preserve">
+    <value>{0} classes</value>
+  </data>
+  <data name="DraftPage.Confirm.CheckIns.One" xml:space="preserve">
+    <value>{0} upcoming check-in to today's classes will be cancelled, and the students told.</value>
+  </data>
+  <data name="DraftPage.Confirm.CheckIns.Other" xml:space="preserve">
+    <value>{0} upcoming check-ins to today's classes will be cancelled, and the students told.</value>
+  </data>
+  <data name="DraftPage.GenerateAgain" xml:space="preserve">
+    <value>Generate the draft again to see why.</value>
+  </data>
 </root>

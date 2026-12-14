@@ -213,7 +213,7 @@ public sealed class SchoolSenderTests : IDisposable
     [Fact]
     public async Task ARemovalEmail_InItsOwnWords_AlsoComesFromTheSchool()
     {
-        var memberships = new MembershipService(_db, _clock, _notifications, new BillingService(_db, _notifications, _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
+        var memberships = new MembershipService(_db, _clock, _notifications, new BillingService(_db, _notifications, _clock, TestText.Payments), TestEmail.Settings(), TestText.Account, TestText.Admin);
         Assert.True((await memberships.RemoveAsync(_athens, _giorgos.Id, [MembershipRole.Student], _eleni.Id)).Succeeded);
         await Worker().SendDueAsync();
 

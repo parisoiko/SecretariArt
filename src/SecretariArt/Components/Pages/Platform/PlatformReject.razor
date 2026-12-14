@@ -5,6 +5,7 @@
 @inject IOrganizationService Organizations
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     Rejecting a request for a new organisation, with the reason the requester will see. Replaces PlatformController.Reject
@@ -28,8 +29,8 @@
 }
 else
 {
-    <RejectForm Heading="@($"Reject the request for {request.Name}")"
-                Details="@($"{request.Type.Display()} in {request.City}, requested by {request.RequestedBy!.FullName} ({request.RequestedBy.Email}). They'll see your reason on their Home page.")"
+    <RejectForm Heading="@T["Platform.RejectHeading", request.Name]"
+                Details="@T["Platform.RejectDetails", request.Type.Display(System.Globalization.CultureInfo.CurrentCulture), request.City, request.RequestedBy!.FullName, request.RequestedBy.Email ?? ""]"
                 CancelUrl="platform/organizations"
                 OnReject="RejectAsync" />
 }
@@ -48,7 +49,7 @@ else
         loaded = true;
         if (request == null && !HttpMethods.IsPost(HttpContext.Request.Method))
         {
-            Flash.Problem(HttpContext, "We couldn't find that request, or it has already been handled.");
+            Flash.Problem(HttpContext, T["Platform.NotFoundOrHandled"]);
             Navigation.NavigateTo("platform/organizations");
         }
     }

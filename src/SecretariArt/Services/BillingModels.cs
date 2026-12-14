@@ -26,14 +26,17 @@ public record Statement(
 // What a price or discount change did to this month's unpaid fees.
 public record RepriceResult(int Updated, int Removed, int Added, IReadOnlyList<string> WaitingForBundle)
 {
-    // " This month's unpaid fees were brought up to date: 2 changed, 3 removed, 1 added." or nothing.
-    public string Describe()
+    // " This month's unpaid fees were brought up to date: 2 changed, 3 removed, 1 added." or nothing; in the culture
+    // given (the admin's), English without one.
+    public string Describe(System.Globalization.CultureInfo? culture = null)
     {
-        var parts = new[] { (Updated, "changed"), (Removed, "removed"), (Added, "added") }
-            .Where(p => p.Item1 > 0).Select(p => $"{p.Item1} {p.Item2}").ToList();
+        var c = culture ?? Languages.EnglishCulture;
+        var parts = new[] { (Updated, "Reprice.Changed"), (Removed, "Reprice.Removed"), (Added, "Reprice.Added") }
+            .Where(p => p.Item1 > 0).Select(p => Resources.ResourceText.Plural<Resources.PaymentsText>(p.Item2, p.Item1, c)).ToList();
         string waiting = WaitingForBundle.Count == 0 ? "" :
-            $" {string.Join(", ", WaitingForBundle)} already paid part of this month's course fees, so {(WaitingForBundle.Count == 1 ? "their" : "each one's")} bundle price starts next month.";
-        return (parts.Count == 0 ? "" : $" This month's unpaid fees were brought up to date: {string.Join(", ", parts)}.") + waiting;
+            Resources.ResourceText.Format<Resources.PaymentsText>(WaitingForBundle.Count == 1 ? "Reprice.Waiting.One" : "Reprice.Waiting.Other", c,
+                string.Join(", ", WaitingForBundle));
+        return (parts.Count == 0 ? "" : Resources.ResourceText.Format<Resources.PaymentsText>("Reprice.Updated", c, string.Join(", ", parts))) + waiting;
     }
 }
 

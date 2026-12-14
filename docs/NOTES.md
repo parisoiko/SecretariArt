@@ -1041,3 +1041,44 @@ Admin", would let an untranslated "Admin" through; each detector has a self-test
 `GreekIslandsTests` renders `RulesFields`, `PeopleTable` and `StudentPicker` in Greek with bUnit;
 `GreekResourcesStep4Tests` checks keys built at run time; the key scan now also reads literal `ResourceText` and
 `Words` keys. 999 tests in all.
+
+### Step 5: the timetable, payment and platform admin pages
+
+The schedule editor, Generate and the draft, payment settings, prices, discounts, check-ins, a student's payments,
+the Books, and the platform admin's pages are now in both languages, with their refusals and answers. Only bell
+notices (step 6) and emails (step 7) are left.
+
+**Reasons as phrases.** `ScheduleChecker`'s problems and warnings were English sentences, and a draft stored its
+reasons ("No time works: …") in the database. Two admins of one school may read different languages, so a stored
+sentence can't do. `Models/Phrase.cs` keeps a sentence as its facts: a `ScheduleText` key and a list of `PhraseArg`s
+(a typed name, a time, a day, minutes, a count, room features, a group, a list of names, or another phrase).
+`Words(culture)` builds the sentence for the reader. Rejected: storing both languages' sentences (a third language
+would need a migration, and a fixed wording could never be corrected in old drafts). A phrase says exactly what the
+English did; another school's class is still only a time.
+
+**Old drafts.** A draft's reasons are stored as JSON in `DraftGap.Wording` (migration `DraftGapWording`). Only two
+old reasons are always the same words (ran out of time; no classrooms), so only those are converted; the others carry
+names, times and counts that can't be read back reliably, and keep their English, marked `lang="en"`, until the next
+Generate replaces the draft. A reason that can't be read back says "Generate the draft again to see why.", never a
+key or an error page. New drafts label a group "Course · Group" as typed; old ones keep "(group B)".
+
+**Who reads the answer.** `ScheduleService`, `BillingService`, `PaymentSetupService` (with `RepriceResult.Describe`),
+`OrganizationService`, `PaymentEndpoints` and `MoneyText` answer the admin who pressed in their language; notices
+to others stay English until step 6. `OrganizationNameCheck.Warning` takes the platform admin's culture; the sender's
+" via SecretariArt" stays English (marked) until step 7.
+
+**Smaller things.** Generate's "Working it out…" comes from the button's `data-working`, worded by the page, as
+`data-confirm` is: `site.js` still has no words. The Books search compares a charge's words in both languages, so
+"December" and "Δεκέμβριος" both find December's fees whichever language the admin reads. An unnamed student in a
+list of names is "a student" / «ένα άτομο» in the reader's language.
+
+**For the owner to confirm on QA.** The Books search in both languages; old drafts converted only in part; " via
+SecretariArt" in English on the approval page; and Greek words outside the glossary, listed in
+`docs/plans/2026-12-11-greek.md`, "Decisions during step 5" (for example «Αυτόματη δημιουργία», «Έμειναν εκτός»,
+«Δεν μπορεί να μπει εδώ», «Μηνιαία δίδακτρα», «Εξοφλημένα ή με απαλλαγή»).
+
+**Testing it.** `GreekTimetablePaymentPagesTests` reads the timetable, payment and platform pages as admins in Greek
+with the "no English left" check, including a clash refused, a session saved with a note, refused payment forms and a
+flagged organisation name, and a draft reason that can't be read back. `DraftGapWordingTests` runs the migration's
+SQL on SQLite (the two fixed reasons, the rest left alone, the way back). `GreekResourcesStep5Tests` checks every
+phrase key and the keys built at run time in both languages. 1028 tests in all.

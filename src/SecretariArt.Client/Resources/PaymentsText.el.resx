@@ -12,4 +12,55 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="Prices.Course" xml:space="preserve">
+    <value>Μάθημα</value>
+  </data>
+  <data name="Prices.Paid" xml:space="preserve">
+    <value>Πληρωμή</value>
+  </data>
+  <data name="Prices.Price" xml:space="preserve">
+    <value>Τιμή (€)</value>
+  </data>
+  <data name="Prices.HowPaid" xml:space="preserve">
+    <value>Τρόπος πληρωμής: {0}</value>
+  </data>
+  <data name="Prices.PriceOf" xml:space="preserve">
+    <value>Τιμή: {0}</value>
+  </data>
+  <data name="Unit.Month" xml:space="preserve">
+    <value>ανά μήνα</value>
+  </data>
+  <data name="Unit.Class" xml:space="preserve">
+    <value>ανά ώρα μαθήματος</value>
+  </data>
+  <data name="Discount.Kind" xml:space="preserve">
+    <value>Έκπτωση</value>
+  </data>
+  <data name="Discount.Choose" xml:space="preserve">
+    <value>Επιλέξτε…</value>
+  </data>
+  <data name="Discount.OneOff" xml:space="preserve">
+    <value>Έκτακτη…</value>
+  </data>
+  <data name="Discount.On" xml:space="preserve">
+    <value>Ισχύει για</value>
+  </data>
+  <data name="Discount.PercentOff" xml:space="preserve">
+    <value>Ποσοστό έκπτωσης (%)</value>
+  </data>
+  <data name="Discount.Reason" xml:space="preserve">
+    <value>Αιτιολογία</value>
+  </data>
+  <data name="Discount.ReasonExample" xml:space="preserve">
+    <value>π.χ. Παιδί εκπαιδευτικού</value>
+  </data>
+  <data name="NoShow.Bill" xml:space="preserve">
+    <value>Χρέωση όσων δηλώνουν παρουσία αλλά δεν έρχονται</value>
+  </data>
+  <data name="NoShow.Hours" xml:space="preserve">
+    <value>Δωρεάν ακύρωση έως τόσες ώρες πριν από την ώρα μαθήματος</value>
+  </data>
+  <data name="NoShow.Help" xml:space="preserve">
+    <value>Όσοι ακυρώνουν αργότερα ή δεν έρχονται χρεώνονται την ώρα μαθήματος. Το μαθαίνουν όταν δηλώνουν παρουσία.</value>
+  </data>
 </root>

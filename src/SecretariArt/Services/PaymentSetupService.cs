@@ -1,6 +1,10 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SecretariArt.Client.Text;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -35,9 +39,14 @@ public interface IPaymentSetupService
     Task<ServiceResult> RemoveStudentDiscountAsync(int organizationId, int studentDiscountId);
 }
 
-public class PaymentSetupService(SecretariArtDbContext db, IMembershipService memberships, IBillingService billing, TimeProvider clock)
+// Its answers and refusals are worded for the admin who pressed, in their request's language (Greek step 5).
+public class PaymentSetupService(
+    SecretariArtDbContext db, IMembershipService memberships, IBillingService billing, TimeProvider clock, IStringLocalizer<PaymentsText> T)
     : IPaymentSetupService
 {
+    // The admin's own language: the request's.
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
     public Task<PaymentSettings> GetSettingsAsync(int organizationId) => db.PaymentSettings.ForOrganizationAsync(organizationId);
 
     public async Task<ServiceResult> SaveSettingsAsync(int organizationId, PaymentSettingsInput input)
@@ -54,7 +63,7 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         settings.CancelHours = input.CancelHours;
         settings.UpdatedAt = clock.GetUtcNow().UtcDateTime;
         await db.SaveChangesAsync();
-        return ServiceResult.Ok("Payment settings saved. New charges use them; charges already made keep their due dates.");
+        return ServiceResult.Ok(T["Settings.Saved"]);
     }
 
     public async Task<PriceList> GetPricesAsync(int organizationId) => new(
@@ -85,7 +94,7 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         await db.SaveChangesAsync();
 
         // This month's unpaid fees follow the new prices; anything paid or from earlier months stays as it was.
-        return ServiceResult.Ok("Prices saved." + (await billing.RepriceAsync(organizationId, null)).Describe());
+        return ServiceResult.Ok(T["Prices.Saved"] + (await billing.RepriceAsync(organizationId, null)).Describe(Culture));
     }
 
     // What SavePricesAsync would refuse, without saving anything. Prices also calls it with only the rows whose amounts
@@ -97,13 +106,13 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         var allBundles = await db.Bundles.Where(b => b.OrganizationId == organizationId).ToDictionaryAsync(b => b.Id);
         if (courses.Any(c => !allCourses.ContainsKey(c.CourseId)) || bundles.Any(b => !allBundles.ContainsKey(b.BundleId)))
         {
-            return ServiceResult.Fail("Some of those courses or bundles no longer exist. Reload the page and try again.");
+            return ServiceResult.Fail(T["Prices.Gone"]);
         }
         // The form has one row per course and bundle: the same one twice is a crafted or garbled post, refused whole
         // rather than saved with whichever row came last.
         if (courses.Select(c => c.CourseId).Distinct().Count() != courses.Count || bundles.Select(b => b.BundleId).Distinct().Count() != bundles.Count)
         {
-            return ServiceResult.Fail("Each course and bundle can have only one price. Reload the page and try again.");
+            return ServiceResult.Fail(T["Prices.Twice"]);
         }
 
         // Every problem at once, each under its own box, in words that fit the value (QA, P3; milestone 8); nothing is
@@ -111,19 +120,19 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         // saved as it came, it would be no way to pay at all and wipe the course's price.
         var problems = courses
             .Where(c => !Enum.IsDefined(c.Pricing))
-            .Select(c => (Field: CoursePricingField(c.CourseId), Name: allCourses[c.CourseId].Name, Problem: (string?)ChooseHowItsPaid))
+            .Select(c => (Field: CoursePricingField(c.CourseId), Name: allCourses[c.CourseId].Name, Problem: (string?)T[ChooseHowItsPaid].Value))
             .Concat(courses
                 .Where(c => Enum.IsDefined(c.Pricing) && c.Pricing != CoursePricing.NotSet)
                 .Select(c => (Field: CoursePriceField(c.CourseId), Name: allCourses[c.CourseId].Name, Problem: PriceProblem(c.Price, emptyAllowed: false))))
             .Concat(bundles.Where(b => b.MonthlyPrice != null).Select(b =>
-                (Field: BundlePriceField(b.BundleId), Name: $"{allBundles[b.BundleId].Name} (bundle)", Problem: PriceProblem(b.MonthlyPrice!.Value, emptyAllowed: true))))
+                (Field: BundlePriceField(b.BundleId), Name: T["Prices.BundleName", allBundles[b.BundleId].Name].Value, Problem: PriceProblem(b.MonthlyPrice!.Value, emptyAllowed: true))))
             .Where(p => p.Problem != null)
             .ToList();
         if (problems.Count > 0)
         {
             return ServiceResult.Fail(
                 problems.Select(p => new FieldProblem(p.Field, p.Problem!)).ToList(),
-                string.Join("\n", problems.Select(p => $"{p.Name}: {char.ToLowerInvariant(p.Problem![0])}{p.Problem[1..]}")));
+                string.Join("\n", problems.Select(p => T["Prices.Problem", p.Name, $"{char.ToLower(p.Problem![0], Culture)}{p.Problem[1..]}"].Value)));
         }
         return ServiceResult.Ok("");
     }
@@ -133,17 +142,18 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
 
     public static string CoursePricingField(int courseId) => $"Courses[{courseId}].Pricing";
 
-    public const string ChooseHowItsPaid = "Choose how it's paid.";
+    // The key (PaymentsText) of "Choose how it's paid.", which the page also says under a select it couldn't read.
+    public const string ChooseHowItsPaid = "Prices.ChooseHowPaid";
 
     public static string BundlePriceField(int bundleId) => $"Bundles[{bundleId}].MonthlyPrice";
 
     // What's wrong with one price, as it reads under the price's box (the box's label names the course).
-    private static string? PriceProblem(decimal price, bool emptyAllowed) => price switch
+    private string? PriceProblem(decimal price, bool emptyAllowed) => price switch
     {
-        < 0 => "A price can't be negative.",
-        0 => emptyAllowed ? "Enter a price above €0, or leave it empty to use its courses' prices." : "Enter the price, or choose “No price yet”.",
-        > PaymentDefaults.MaxPrice => $"The most a price can be is {DisplayNames.Money(PaymentDefaults.MaxPrice)}.",
-        _ when price != Math.Round(price, 2) => "Use whole cents, e.g. 12.50.",
+        < 0 => T["Prices.Negative"],
+        0 => emptyAllowed ? T["Prices.ZeroBundle"] : T["Prices.ZeroCourse"],
+        > PaymentDefaults.MaxPrice => T["Prices.TooHigh", DisplayNames.Money(PaymentDefaults.MaxPrice, Culture)],
+        _ when price != Math.Round(price, 2) => T["Prices.Cents"],
         _ => null,
     };
 
@@ -156,16 +166,16 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         var existing = await db.Discounts.Where(d => d.OrganizationId == organizationId).Select(d => d.Name).ToListAsync();
         if (existing.FirstOrDefault(n => TextMatch.SameName(n, name)) is string taken)
         {
-            return ServiceResult.Fail($"There's already a discount called {taken}.", nameof(DiscountInput.Name));
+            return ServiceResult.Fail(T["Discount.Taken", taken], nameof(DiscountInput.Name));
         }
         if (input.Percent is <= 0 or > 100)
         {
-            return ServiceResult.Fail("Enter a percentage between 1 and 100.", nameof(DiscountInput.Percent));
+            return ServiceResult.Fail(T["Discount.PercentRange"], nameof(DiscountInput.Percent));
         }
 
         db.Discounts.Add(new Discount { OrganizationId = organizationId, Name = name, Percent = Math.Round(input.Percent, 2) });
         await db.SaveChangesAsync();
-        return ServiceResult.Ok(FormattableString.Invariant($"{name} ({input.Percent:0.##}%) added. Give it to students from their page in the books."));
+        return ServiceResult.Ok(T["Discount.Added", name, input.Percent.ToString("0.##", Culture)]);
     }
 
     public async Task<ServiceResult> DeleteDiscountAsync(int organizationId, int discountId)
@@ -173,7 +183,7 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         Discount? discount = await db.Discounts.FirstOrDefaultAsync(d => d.Id == discountId && d.OrganizationId == organizationId);
         if (discount == null)
         {
-            return ServiceResult.Fail("That discount doesn't exist any more.");
+            return ServiceResult.Fail(T["Discount.Gone"]);
         }
 
         // Students who had it lose it from now on; charges already made keep the amount they were given.
@@ -182,16 +192,15 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         db.Discounts.Remove(discount);
         await db.SaveChangesAsync();
         RepriceResult repriced = await billing.RepriceAsync(organizationId, null);
-        return ServiceResult.Ok($"{discount.Name} deleted." +
-            (given.Count > 0 ? $" {DisplayNames.Plural(given.Count, "student")} no longer {(given.Count == 1 ? "has" : "have")} it." : "") +
-            repriced.Describe());
+        return ServiceResult.Ok(T["Discount.Deleted", discount.Name] + (given.Count > 0 ? T.Plural("Discount.Deleted.Students", given.Count) : "") +
+            repriced.Describe(Culture));
     }
 
     public async Task<ServiceResult> GiveDiscountAsync(int organizationId, string studentId, StudentDiscountInput input)
     {
         if (!await memberships.HasActiveRoleAsync(studentId, organizationId, MembershipRole.Student))
         {
-            return ServiceResult.Fail("That person isn't an approved student of this organisation.");
+            return ServiceResult.Fail(T["NotAStudent"]);
         }
 
         Discount? named = null;
@@ -201,24 +210,24 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
             if (named == null)
             {
                 // Deleted meanwhile: choosing another one is the fix.
-                return ServiceResult.Fail("That discount doesn't exist any more.", nameof(StudentDiscountInput.DiscountId));
+                return ServiceResult.Fail(T["Discount.Gone"], nameof(StudentDiscountInput.DiscountId));
             }
         }
         // A one-off: each of its two fields says what it lacks (milestone 8).
         else if (input.Percent is not (> 0 and <= 100))
         {
-            return ServiceResult.Fail("Enter a percentage between 1 and 100.", nameof(StudentDiscountInput.Percent));
+            return ServiceResult.Fail(T["Discount.PercentRange"], nameof(StudentDiscountInput.Percent));
         }
         else if (string.IsNullOrWhiteSpace(input.Reason))
         {
-            return ServiceResult.Fail("Enter the reason for this discount.", nameof(StudentDiscountInput.Reason));
+            return ServiceResult.Fail(T["Discount.EnterReason"], nameof(StudentDiscountInput.Reason));
         }
         if (input.CourseId != null && input.BundleId != null)
         {
-            return ServiceResult.Fail("Choose either a course or a bundle, not both.", nameof(StudentDiscountInput.CourseId));
+            return ServiceResult.Fail(T["Discount.NotBoth"], nameof(StudentDiscountInput.CourseId));
         }
 
-        string scope = "everything";
+        string scope = T["Mine.Everything"];
         if (input.CourseId != null)
         {
             scope = await db.Courses.Where(c => c.Id == input.CourseId && c.OrganizationId == organizationId).Select(c => c.Name).FirstOrDefaultAsync()
@@ -231,7 +240,7 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         }
         if (scope == "")
         {
-            return ServiceResult.Fail("That course or bundle doesn't exist any more.",
+            return ServiceResult.Fail(T["Discount.ScopeGone"],
                 input.CourseId != null ? nameof(StudentDiscountInput.CourseId) : nameof(StudentDiscountInput.BundleId));
         }
 
@@ -251,10 +260,10 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
             {
                 string name = await db.Users.Where(u => u.Id == studentId).Select(u => u.FirstName).FirstAsync();
                 bool hasOnEverything = overlap.Course == null && overlap.Bundle == null;
-                string has = overlap.Course ?? overlap.Bundle ?? "everything";
+                string has = overlap.Course ?? overlap.Bundle ?? T["Mine.Everything"];
                 // Giving it on everything over one on a course or bundle: the way forward is to remove that one first.
-                return ServiceResult.Fail($"{name} already has {named.Name} on {has}." +
-                    (everything && !hasOnEverything ? " Remove it there first to give it on everything." : ""));
+                return ServiceResult.Fail(T["Discount.AlreadyHas", name, named.Name, has] +
+                    (everything && !hasOnEverything ? T["Discount.RemoveFirst"] : ""));
             }
         }
 
@@ -269,9 +278,10 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
         await db.SaveChangesAsync();
 
         RepriceResult repriced = await billing.RepriceAsync(organizationId, studentId);
-        string label = named != null ? FormattableString.Invariant($"{named.Name} ({named.Percent:0.##}%)") : FormattableString.Invariant($"{discount.Percent:0.##}% ({discount.Reason})");
-        return ServiceResult.Ok($"Discount {label} given, on {scope}." +
-            repriced.Describe());
+        string label = named != null
+            ? T["Discount.Label.Named", named.Name, named.Percent.ToString("0.##", Culture)]
+            : T["Discount.Label.OneOff", discount.Percent!.Value.ToString("0.##", Culture), discount.Reason!];
+        return ServiceResult.Ok(T["Discount.Given", label, scope] + repriced.Describe(Culture));
     }
 
     public async Task<ServiceResult> RemoveStudentDiscountAsync(int organizationId, int studentDiscountId)
@@ -280,13 +290,12 @@ public class PaymentSetupService(SecretariArtDbContext db, IMembershipService me
             .FirstOrDefaultAsync(d => d.Id == studentDiscountId && d.OrganizationId == organizationId);
         if (discount == null)
         {
-            return ServiceResult.Fail("That discount was already removed.");
+            return ServiceResult.Fail(T["Discount.AlreadyRemoved"]);
         }
 
         db.StudentDiscounts.Remove(discount);
         await db.SaveChangesAsync();
         RepriceResult repriced = await billing.RepriceAsync(organizationId, discount.StudentId);
-        return ServiceResult.Ok($"Discount {discount.Label()} removed." +
-            repriced.Describe());
+        return ServiceResult.Ok(T["Discount.Removed", discount.Label(Culture)] + repriced.Describe(Culture));
     }
 }

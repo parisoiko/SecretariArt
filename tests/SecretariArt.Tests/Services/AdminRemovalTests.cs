@@ -68,7 +68,7 @@ public sealed class AdminRemovalTests : IDisposable
     private MembershipService Service(SecretariArtDbContext db)
     {
         var notifications = TestEmail.Notifications(db, _clock);
-        return new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock),
+        return new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock, TestText.Payments),
             TestEmail.Settings(), TestText.Account, TestText.Admin);
     }
 

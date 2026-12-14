@@ -1,14 +1,15 @@
 @* Shared header for the platform pages, with the tab of the current page marked. Replaces Views/Platform/_Tabs.cshtml. *@
+@inject IStringLocalizer<AdminText> T
 <header class="page-header">
-    <h1>Organisations</h1>
-    <p>Approve a request to create the organisation and make the requester its first admin.</p>
+    <h1>@T["Platform.Title"]</h1>
+    <p>@T["Platform.Intro"]</p>
 </header>
 <ul class="nav nav-tabs mb-4">
     <li class="nav-item">
-        <a class="nav-link @(Active == "waiting" ? "active" : "")" aria-current="@(Active == "waiting" ? "page" : null)" href="platform/organizations"><i class="bi bi-inbox" aria-hidden="true"></i> Waiting</a>
+        <a class="nav-link @(Active == "waiting" ? "active" : "")" aria-current="@(Active == "waiting" ? "page" : null)" href="platform/organizations"><i class="bi bi-inbox" aria-hidden="true"></i> @T["Platform.Tab.Waiting"]</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link @(Active == "all" ? "active" : "")" aria-current="@(Active == "all" ? "page" : null)" href="platform/organizations/all"><i class="bi bi-buildings" aria-hidden="true"></i> All organisations</a>
+        <a class="nav-link @(Active == "all" ? "active" : "")" aria-current="@(Active == "all" ? "page" : null)" href="platform/organizations/all"><i class="bi bi-buildings" aria-hidden="true"></i> @T["Platform.Tab.All"]</a>
     </li>
 </ul>
 

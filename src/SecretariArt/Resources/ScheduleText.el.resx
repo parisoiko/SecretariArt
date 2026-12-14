@@ -333,4 +333,655 @@
   <data name="Availability.SlotNotFound" xml:space="preserve">
     <value>Δεν βρήκαμε αυτό το διάστημα.</value>
   </data>
+  <data name="Check.NotTeachingDay" xml:space="preserve">
+    <value>Ο οργανισμός {0} δεν κάνει μαθήματα ημέρα {1} (δείτε τους κανόνες).</value>
+  </data>
+  <data name="Check.OutsideDay" xml:space="preserve">
+    <value>Οι ώρες μαθήματος πρέπει να χωρούν μεταξύ {0} και {1} (δείτε τους κανόνες)· αυτή θα τελείωνε στις {2}.</value>
+  </data>
+  <data name="Check.OffSlot" xml:space="preserve">
+    <value>Οι ώρες μαθήματος ξεκινούν κάθε {0} λεπτά από τις {1} (δείτε τους κανόνες).</value>
+  </data>
+  <data name="Check.RoomMissing" xml:space="preserve">
+    <value>Η αίθουσα {0} δεν έχει τα εξής, που χρειάζεται το μάθημα {2}: {1}.</value>
+  </data>
+  <data name="Check.RoomTooSmall" xml:space="preserve">
+    <value>Η αίθουσα {0} χωράει {1} άτομα, αλλά το τμήμα {2} έχει {3}.</value>
+  </data>
+  <data name="Check.RoomFewerPlaces" xml:space="preserve">
+    <value>Η αίθουσα {0} χωράει {1} άτομα, λιγότερα από τις θέσεις του τμήματος ({2}).</value>
+  </data>
+  <data name="Check.RoomTaken" xml:space="preserve">
+    <value>Η αίθουσα {0} είναι κατειλημμένη: {1}.</value>
+  </data>
+  <data name="Check.RoomTaken.Gap" xml:space="preserve">
+    <value>Η αίθουσα {0} είναι κατειλημμένη: {1}, και χρειάζεται {2} ανάμεσα στις ώρες μαθήματος (δείτε τους κανόνες).</value>
+  </data>
+  <data name="Check.GroupMeets" xml:space="preserve">
+    <value>Το τμήμα {0} του μαθήματος {1} έχει ήδη ώρα μαθήματος εκείνη την ώρα.</value>
+  </data>
+  <data name="Check.NoTeacher" xml:space="preserve">
+    <value>Το τμήμα {0} δεν έχει ακόμη ανάθεση διδασκαλίας.</value>
+  </data>
+  <data name="Check.TeacherTeaches" xml:space="preserve">
+    <value>{0}: διδάσκει την ίδια ώρα {1}.</value>
+  </data>
+  <data name="Check.TeacherElsewhere" xml:space="preserve">
+    <value>{0}: διδάσκει σε άλλον οργανισμό ({1}).</value>
+  </data>
+  <data name="Check.TeacherStudies" xml:space="preserve">
+    <value>{0}: την ίδια ώρα παρακολουθεί άλλο μάθημα.</value>
+  </data>
+  <data name="Check.NoAvailability" xml:space="preserve">
+    <value>{0}: δεν έχει δηλώσει ακόμη διαθεσιμότητα.</value>
+  </data>
+  <data name="Check.OutsideAvailability" xml:space="preserve">
+    <value>{0}: είναι εκτός της διαθεσιμότητας που έχει δηλώσει.</value>
+  </data>
+  <data name="Check.TeacherHours" xml:space="preserve">
+    <value>{0}: θα δίδασκε {1} ημέρα {2}, πάνω από το ημερήσιο όριο των {3} ώ. (δείτε τους κανόνες).</value>
+  </data>
+  <data name="Check.StudentAlsoTakes" xml:space="preserve">
+    <value>{0}: την ίδια ώρα παρακολουθεί {1}.</value>
+  </data>
+  <data name="Check.StudentsAlsoTake" xml:space="preserve">
+    <value>{0}: την ίδια ώρα παρακολουθούν {1}.</value>
+  </data>
+  <data name="Check.AStudent" xml:space="preserve">
+    <value>ένα άτομο</value>
+  </data>
+  <data name="Check.BusyElsewhere.One" xml:space="preserve">
+    <value>{0} άτομο του τμήματος έχει την ίδια ώρα μάθημα σε άλλον οργανισμό.</value>
+  </data>
+  <data name="Check.BusyElsewhere.Other" xml:space="preserve">
+    <value>{0} άτομα του τμήματος έχουν την ίδια ώρα μάθημα σε άλλον οργανισμό.</value>
+  </data>
+  <data name="Check.GroupComplete" xml:space="preserve">
+    <value>Το τμήμα {0} έχει ήδη όσες ώρες μαθήματος χρειάζεται την εβδομάδα ({1}).</value>
+  </data>
+  <data name="Check.Length" xml:space="preserve">
+    <value>Διαρκεί {0}, ενώ οι ώρες μαθήματος του μαθήματος {1} διαρκούν {2}.</value>
+  </data>
+  <data name="Check.TooMany" xml:space="preserve">
+    <value>Το τμήμα {0} έχει {1} ώρες μαθήματος την εβδομάδα· το μάθημα {2} χρειάζεται {3}.</value>
+  </data>
+  <data name="Check.Session" xml:space="preserve">
+    <value>{0}, {1}</value>
+  </data>
+  <data name="Check.Enrolled.One" xml:space="preserve">
+    <value>{0} εγγραφή</value>
+  </data>
+  <data name="Check.Enrolled.Other" xml:space="preserve">
+    <value>{0} εγγραφές</value>
+  </data>
+  <data name="Check.Places.One" xml:space="preserve">
+    <value>{0} θέση</value>
+  </data>
+  <data name="Check.Places.Other" xml:space="preserve">
+    <value>{0} θέσεις</value>
+  </data>
+  <data name="Check.Minutes.One" xml:space="preserve">
+    <value>{0} λεπτό</value>
+  </data>
+  <data name="Check.Minutes.Other" xml:space="preserve">
+    <value>{0} λεπτά</value>
+  </data>
+  <data name="Check.Sessions.One" xml:space="preserve">
+    <value>{0} ώρα μαθήματος</value>
+  </data>
+  <data name="Check.Sessions.Other" xml:space="preserve">
+    <value>{0} ώρες μαθήματος</value>
+  </data>
+  <data name="Names.Others" xml:space="preserve">
+    <value>{0}, {1} και {2} ακόμη</value>
+  </data>
+  <data name="Gap.OutOfTime" xml:space="preserve">
+    <value>Ο χρόνος της αυτόματης δημιουργίας τελείωσε πριν βρεθεί ωρολόγιο πρόγραμμα. Δοκιμάστε ξανά ή τοποθετήστε πρώτα μερικές ώρες μαθήματος με το χέρι.</value>
+  </data>
+  <data name="Gap.TooLong" xml:space="preserve">
+    <value>Ώρες μαθήματος διάρκειας {0} δεν χωρούν στην ημέρα διδασκαλίας ({1}–{2}, δείτε τους κανόνες).</value>
+  </data>
+  <data name="Gap.NoRooms" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη αίθουσες (δείτε την καρτέλα «Αίθουσες»).</value>
+  </data>
+  <data name="Gap.NoRoomWith" xml:space="preserve">
+    <value>Καμία αίθουσα δεν έχει τα εξής, που χρειάζεται το μάθημα {1}: {0}.</value>
+  </data>
+  <data name="Gap.NoRoomHolds" xml:space="preserve">
+    <value>Καμία αίθουσα με ό,τι χρειάζεται το μάθημα {0} δεν χωράει όλες τις εγγραφές του ({1}).</value>
+  </data>
+  <data name="Gap.Blocked" xml:space="preserve">
+    <value>Καμία ώρα δεν ταιριάζει: {0}. Για παράδειγμα: {1} Ελευθερώστε το άτομο που διδάσκει, μια αίθουσα ή τα άτομα του τμήματος, ή αλλάξτε τους κανόνες, και ξαναδοκιμάστε την αυτόματη δημιουργία.</value>
+  </data>
+  <data name="Gap.Because.TeacherElsewhere" xml:space="preserve">
+    <value>το άτομο που διδάσκει ({0}) διδάσκει σε άλλον οργανισμό τις ώρες που απομένουν</value>
+  </data>
+  <data name="Gap.Because.Teacher" xml:space="preserve">
+    <value>το άτομο που διδάσκει ({0}) διδάσκει άλλα τμήματα εδώ τις ώρες που απομένουν</value>
+  </data>
+  <data name="Gap.Because.Room" xml:space="preserve">
+    <value>οι κατάλληλες αίθουσες είναι κατειλημμένες τις ώρες που απομένουν</value>
+  </data>
+  <data name="Gap.Because.Students" xml:space="preserve">
+    <value>τα άτομα του τμήματος έχουν άλλα μαθήματα τις ώρες που απομένουν</value>
+  </data>
+  <data name="Gap.Because.Group" xml:space="preserve">
+    <value>οι άλλες ώρες μαθήματος του τμήματος πιάνουν τις ώρες που απομένουν</value>
+  </data>
+  <data name="Gap.Because.AnyRule" xml:space="preserve">
+    <value>κάθε ώρα που απομένει παραβιάζει κάποιον κανόνα</value>
+  </data>
+  <data name="Gap.NoTimeFits" xml:space="preserve">
+    <value>καμία ώρα δεν ταιριάζει στους κανόνες.</value>
+  </data>
+  <data name="Draft.NoGroups" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη τμήματα για τοποθέτηση: προσθέστε πρώτα μαθήματα με τμήματα στην καρτέλα «Μαθήματα».</value>
+  </data>
+  <data name="Draft.NoRooms" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη αίθουσες: προσθέστε τις πρώτα στην καρτέλα «Αίθουσες».</value>
+  </data>
+  <data name="Draft.AllPlaced" xml:space="preserve">
+    <value>Όλα τα τμήματα έχουν ήδη όλες τις ώρες μαθήματός τους. Για να δοκιμάσετε διαφορετική εβδομάδα, επιλέξτε «Από την αρχή».</value>
+  </data>
+  <data name="Draft.Busy" xml:space="preserve">
+    <value>Αυτή τη στιγμή δημιουργούνται άλλα ωρολόγια προγράμματα. Δοκιμάστε ξανά σε ένα λεπτό.</value>
+  </data>
+  <data name="Draft.Ready.One" xml:space="preserve">
+    <value>Το πρόχειρο είναι έτοιμο σε {1} δευτ.: τοποθετήθηκε {0} ώρα μαθήματος</value>
+  </data>
+  <data name="Draft.Ready.Other" xml:space="preserve">
+    <value>Το πρόχειρο είναι έτοιμο σε {1} δευτ.: τοποθετήθηκαν {0} ώρες μαθήματος</value>
+  </data>
+  <data name="Draft.Ready.Missing.One" xml:space="preserve">
+    <value>, ενώ {0} έμεινε εκτός (δείτε παρακάτω γιατί).</value>
+  </data>
+  <data name="Draft.Ready.Missing.Other" xml:space="preserve">
+    <value>, ενώ {0} έμειναν εκτός (δείτε παρακάτω γιατί).</value>
+  </data>
+  <data name="Draft.Ready.End" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="Draft.Ready.NothingYet" xml:space="preserve">
+    <value> Τίποτα δεν έχει αλλάξει ακόμη: ελέγξτε το και μετά χρησιμοποιήστε το ή διαγράψτε το.</value>
+  </data>
+  <data name="Draft.NoneToUse" xml:space="preserve">
+    <value>Δεν υπάρχει πρόχειρο για χρήση: δημιουργήστε πρώτα ένα.</value>
+  </data>
+  <data name="Draft.OutOfDate" xml:space="preserve">
+    <value>Το ωρολόγιο πρόγραμμα άλλαξε από τότε που φτιάχτηκε αυτό το πρόχειρο, οπότε δεν ταιριάζει πια: {0} Δημιουργήστε νέο πρόχειρο.</value>
+  </data>
+  <data name="Draft.NothingToAdd" xml:space="preserve">
+    <value>Αυτό το πρόχειρο δεν έχει ώρες μαθήματος για προσθήκη.</value>
+  </data>
+  <data name="Draft.Used.First.One" xml:space="preserve">
+    <value>Το ωρολόγιο πρόγραμμα ισχύει πλέον: {0} εβδομαδιαία ώρα μαθήματος. Όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="Draft.Used.First.Other" xml:space="preserve">
+    <value>Το ωρολόγιο πρόγραμμα ισχύει πλέον: {0} εβδομαδιαίες ώρες μαθήματος. Όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="Draft.Used.Replaced.One" xml:space="preserve">
+    <value>Το νέο ωρολόγιο πρόγραμμα ισχύει πλέον: {0} εβδομαδιαία ώρα μαθήματος, στη θέση των {1} προηγούμενων. Όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="Draft.Used.Replaced.Other" xml:space="preserve">
+    <value>Το νέο ωρολόγιο πρόγραμμα ισχύει πλέον: {0} εβδομαδιαίες ώρες μαθήματος, στη θέση των {1} προηγούμενων. Όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="Draft.Used.Cancelled.One" xml:space="preserve">
+    <value> Ακυρώθηκε {0} επόμενη δήλωση παρουσίας στις παλιές ώρες μαθήματος.</value>
+  </data>
+  <data name="Draft.Used.Cancelled.Other" xml:space="preserve">
+    <value> Ακυρώθηκαν {0} επόμενες δηλώσεις παρουσίας στις παλιές ώρες μαθήματος.</value>
+  </data>
+  <data name="Draft.Used.Added.One" xml:space="preserve">
+    <value>Προστέθηκε {0} εβδομαδιαία ώρα μαθήματος στο ωρολόγιο πρόγραμμα. Όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="Draft.Used.Added.Other" xml:space="preserve">
+    <value>Προστέθηκαν {0} εβδομαδιαίες ώρες μαθήματος στο ωρολόγιο πρόγραμμα. Όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="Draft.NoneToDiscard" xml:space="preserve">
+    <value>Δεν υπάρχει πρόχειρο για διαγραφή.</value>
+  </data>
+  <data name="Draft.Discarded" xml:space="preserve">
+    <value>Το πρόχειρο διαγράφηκε. Το ωρολόγιο πρόγραμμα έμεινε όπως ήταν.</value>
+  </data>
+  <data name="Draft.GroupGone.One" xml:space="preserve">
+    <value>{1}: διαγράφηκε στο μεταξύ ({0} ώρα μαθήματος στο πρόχειρο).</value>
+  </data>
+  <data name="Draft.GroupGone.Other" xml:space="preserve">
+    <value>{1}: διαγράφηκε στο μεταξύ ({0} ώρες μαθήματος στο πρόχειρο).</value>
+  </data>
+  <data name="Draft.GroupGoneUnnamed.One" xml:space="preserve">
+    <value>{0} ώρα μαθήματος του πρόχειρου ανήκει σε τμήμα που διαγράφηκε στο μεταξύ.</value>
+  </data>
+  <data name="Draft.GroupGoneUnnamed.Other" xml:space="preserve">
+    <value>{0} ώρες μαθήματος του πρόχειρου ανήκουν σε τμήμα που διαγράφηκε στο μεταξύ.</value>
+  </data>
+  <data name="Draft.RoomGone" xml:space="preserve">
+    <value>{0}: η αίθουσα του πρόχειρου διαγράφηκε στο μεταξύ.</value>
+  </data>
+  <data name="Draft.NewClassBreaks" xml:space="preserve">
+    <value>{0}, {1} {2}: {3}</value>
+  </data>
+  <data name="Session.Added" xml:space="preserve">
+    <value>Προστέθηκε: {0}, {1}, στην αίθουσα {2}.</value>
+  </data>
+  <data name="Session.Moved" xml:space="preserve">
+    <value>Μεταφέρθηκε: {0}, τώρα {1}, στην αίθουσα {2}. Όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="Session.Removed" xml:space="preserve">
+    <value>Βγήκε από το ωρολόγιο πρόγραμμα: {0}, {1}. Όσοι αφορά ενημερώθηκαν.</value>
+  </data>
+  <data name="Session.Unchanged" xml:space="preserve">
+    <value>Δεν άλλαξε τίποτα.</value>
+  </data>
+  <data name="Session.Note" xml:space="preserve">
+    <value>{0} Σημείωση: {1}</value>
+  </data>
+  <data name="Session.CheckInsCancelled.One" xml:space="preserve">
+    <value> Ακυρώθηκε {0} επόμενη δήλωση παρουσίας.</value>
+  </data>
+  <data name="Session.CheckInsCancelled.Other" xml:space="preserve">
+    <value> Ακυρώθηκαν {0} επόμενες δηλώσεις παρουσίας.</value>
+  </data>
+  <data name="Session.ChooseGroupAndRoom" xml:space="preserve">
+    <value>Επιλέξτε τμήμα και αίθουσα αυτού του οργανισμού.</value>
+  </data>
+  <data name="Session.NotFound" xml:space="preserve">
+    <value>Δεν βρήκαμε αυτή την ώρα μαθήματος στο ωρολόγιο πρόγραμμα.</value>
+  </data>
+  <data name="Editor.Title" xml:space="preserve">
+    <value>Ωρολόγιο πρόγραμμα</value>
+  </data>
+  <data name="Editor.DraftWaiting" xml:space="preserve">
+    <value>Πρόχειρο σε αναμονή</value>
+  </data>
+  <data name="Editor.Generate" xml:space="preserve">
+    <value>Αυτόματη δημιουργία</value>
+  </data>
+  <data name="Editor.PlacedOf" xml:space="preserve">
+    <value>{0} από {1}</value>
+  </data>
+  <data name="Editor.Placed" xml:space="preserve">
+    <value>εβδομαδιαίες ώρες μαθήματος στο πρόγραμμα</value>
+  </data>
+  <data name="Editor.WithClash" xml:space="preserve">
+    <value>με σύγκρουση</value>
+  </data>
+  <data name="Editor.ToCheck" xml:space="preserve">
+    <value>για έλεγχο</value>
+  </data>
+  <data name="Editor.Term" xml:space="preserve">
+    <value> · κάθε εβδομάδα από {0} έως {1}</value>
+  </data>
+  <data name="Editor.Filter" xml:space="preserve">
+    <value>Εμφάνιση μέρους του ωρολογίου προγράμματος</value>
+  </data>
+  <data name="Editor.Classroom" xml:space="preserve">
+    <value>Αίθουσα</value>
+  </data>
+  <data name="Editor.Teacher" xml:space="preserve">
+    <value>Εκπαιδευτικός</value>
+  </data>
+  <data name="Editor.Group" xml:space="preserve">
+    <value>Τμήμα</value>
+  </data>
+  <data name="Editor.All" xml:space="preserve">
+    <value>Όλα</value>
+  </data>
+  <data name="Editor.Show" xml:space="preserve">
+    <value>Εμφάνιση</value>
+  </data>
+  <data name="Editor.ShowEverything" xml:space="preserve">
+    <value>Εμφάνιση όλων</value>
+  </data>
+  <data name="Editor.Empty.Before" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη ώρες μαθήματος στο ωρολόγιο πρόγραμμα. Προσθέστε μία με τη φόρμα ή πατήστε</value>
+  </data>
+  <data name="Editor.Empty.After" xml:space="preserve">
+    <value>δίπλα σε ένα τμήμα για να δείτε ελεύθερες ώρες που ταιριάζουν στους κανόνες, στις αίθουσες και στο άτομο που διδάσκει.</value>
+  </data>
+  <data name="Editor.SuggestTimes" xml:space="preserve">
+    <value>Προτεινόμενες ώρες</value>
+  </data>
+  <data name="Editor.NeedsAttention" xml:space="preserve">
+    <value>Χρειάζεται προσοχή</value>
+  </data>
+  <data name="Editor.AddTitle" xml:space="preserve">
+    <value>Νέα ώρα μαθήματος</value>
+  </data>
+  <data name="Editor.AddButton" xml:space="preserve">
+    <value>Προσθήκη</value>
+  </data>
+  <data name="Editor.FreeTimes" xml:space="preserve">
+    <value>Ελεύθερες ώρες: {0}</value>
+  </data>
+  <data name="Editor.NoFreeSlot" xml:space="preserve">
+    <value>Καμία ελεύθερη ώρα δεν ταιριάζει: κάθε ώρα συγκρούεται με μια αίθουσα, με το άτομο που διδάσκει ή με κάποιο άτομο του τμήματος, ή δεν υπάρχει κατάλληλη αίθουσα. Δείτε τις καρτέλες «Κανόνες» και «Αίθουσες».</value>
+  </data>
+  <data name="Editor.SuggestionsIntro" xml:space="preserve">
+    <value>Οι καλύτερες ώρες κάθε ημέρας διδασκαλίας, πρώτα όσες δεν έχουν σημειώσεις. Οι ημέρες που το τμήμα έχει ήδη μάθημα εμφανίζονται τελευταίες. Με ένα κλικ προστίθεται η ώρα μαθήματος.</value>
+  </data>
+  <data name="Editor.UseLabel" xml:space="preserve">
+    <value>Χρήση: {0} {1}, αίθουσα {2}</value>
+  </data>
+  <data name="Editor.Use" xml:space="preserve">
+    <value>Χρήση</value>
+  </data>
+  <data name="Editor.Groups" xml:space="preserve">
+    <value>Τμήματα</value>
+  </data>
+  <data name="Editor.NoGroups.Before" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη τμήματα: προσθέστε τα στην καρτέλα</value>
+  </data>
+  <data name="Editor.NoGroups.Link" xml:space="preserve">
+    <value>Μαθήματα</value>
+  </data>
+  <data name="Editor.NoGroups.After" xml:space="preserve">
+    <value>.</value>
+  </data>
+  <data name="Editor.AWeek" xml:space="preserve">
+    <value>{0} από {1} την εβδομάδα</value>
+  </data>
+  <data name="Editor.SuggestLabel" xml:space="preserve">
+    <value>Προτεινόμενες ώρες: {0}</value>
+  </data>
+  <data name="Editor.NoTeacherYet" xml:space="preserve">
+    <value>Χωρίς ανάθεση διδασκαλίας ακόμη</value>
+  </data>
+  <data name="Editor.NoTeacher" xml:space="preserve">
+    <value>Χωρίς ανάθεση</value>
+  </data>
+  <data name="Editor.TimetableOf" xml:space="preserve">
+    <value>Ωρολόγιο πρόγραμμα: {0}</value>
+  </data>
+  <data name="Editor.TimetableOfGroup" xml:space="preserve">
+    <value>Ωρολόγιο πρόγραμμα ενός τμήματος</value>
+  </data>
+  <data name="Editor.NothingShown" xml:space="preserve">
+    <value>Καμία ώρα μαθήματος δεν ταιριάζει σε ό,τι επιλέξατε.</value>
+  </data>
+  <data name="Editor.ChooseSuggestion" xml:space="preserve">
+    <value>Επιλέξτε μία από τις προτεινόμενες ώρες.</value>
+  </data>
+  <data name="Class.Back" xml:space="preserve">
+    <value>Όλο το ωρολόγιο πρόγραμμα</value>
+  </data>
+  <data name="Class.Title" xml:space="preserve">
+    <value>{0} · τμήμα {1}</value>
+  </data>
+  <data name="Class.Now" xml:space="preserve">
+    <value>Τώρα</value>
+  </data>
+  <data name="Class.Room" xml:space="preserve">
+    <value>Αίθουσα</value>
+  </data>
+  <data name="Class.Teacher" xml:space="preserve">
+    <value>Εκπαιδευτικός</value>
+  </data>
+  <data name="Class.NoTeacher" xml:space="preserve">
+    <value>Δεν έχει αποφασιστεί ακόμη</value>
+  </data>
+  <data name="Class.Students" xml:space="preserve">
+    <value>Εγγραφές</value>
+  </data>
+  <data name="Class.StudentsOf" xml:space="preserve">
+    <value>{0} από {1}</value>
+  </data>
+  <data name="Class.Remove" xml:space="preserve">
+    <value>Αφαίρεση από το ωρολόγιο πρόγραμμα</value>
+  </data>
+  <data name="Class.RemoveConfirm" xml:space="preserve">
+    <value>Να βγει από το ωρολόγιο πρόγραμμα η ώρα μαθήματος {0}, {1} {2}; Όσοι αφορά θα ενημερωθούν.</value>
+  </data>
+  <data name="Class.MoveTitle" xml:space="preserve">
+    <value>Μεταφορά</value>
+  </data>
+  <data name="Class.MoveButton" xml:space="preserve">
+    <value>Μεταφορά</value>
+  </data>
+  <data name="Class.MoveNote" xml:space="preserve">
+    <value>Όσοι αφορά λαμβάνουν ειδοποίηση όταν γίνει η μεταφορά.</value>
+  </data>
+  <data name="Form.Hint" xml:space="preserve">
+    <value>Η ώρα μαθήματος διαρκεί όσο ορίζει το μάθημα. Η αποθήκευση ελέγχει ξανά, για την περίπτωση που το ωρολόγιο πρόγραμμα άλλαξε στο μεταξύ.</value>
+  </data>
+  <data name="Form.Group" xml:space="preserve">
+    <value>Τμήμα</value>
+  </data>
+  <data name="Form.Day" xml:space="preserve">
+    <value>Ημέρα</value>
+  </data>
+  <data name="Form.Starts" xml:space="preserve">
+    <value>Ώρα έναρξης</value>
+  </data>
+  <data name="Form.Room" xml:space="preserve">
+    <value>Αίθουσα</value>
+  </data>
+  <data name="Form.Choose" xml:space="preserve">
+    <value>Επιλέξτε…</value>
+  </data>
+  <data name="Form.Prompt" xml:space="preserve">
+    <value>Επιλέξτε ημέρα, ώρα και αίθουσα για να ελεγχθούν με το ωρολόγιο πρόγραμμα.</value>
+  </data>
+  <data name="Form.Prompt.Group" xml:space="preserve">
+    <value>Επιλέξτε τμήμα, ημέρα, ώρα και αίθουσα για να ελεγχθούν με το ωρολόγιο πρόγραμμα.</value>
+  </data>
+  <data name="Form.CantGo" xml:space="preserve">
+    <value>Δεν μπορεί να μπει εδώ</value>
+  </data>
+  <data name="Form.WithNote" xml:space="preserve">
+    <value>Μπορεί να μπει εδώ, με σημείωση</value>
+  </data>
+  <data name="Form.Ends" xml:space="preserve">
+    <value>(λήγει στις {0})</value>
+  </data>
+  <data name="Form.Fits" xml:space="preserve">
+    <value>Ταιριάζει</value>
+  </data>
+  <data name="Form.Fits.After" xml:space="preserve">
+    <value>: χωρίς συγκρούσεις, λήγει στις {0}.</value>
+  </data>
+  <data name="Generate.Title" xml:space="preserve">
+    <value>Αυτόματη δημιουργία ωρολογίου προγράμματος</value>
+  </data>
+  <data name="Generate.Intro" xml:space="preserve">
+    <value>Η αυτόματη δημιουργία τοποθετεί για εσάς τις εβδομαδιαίες ώρες μαθήματος κάθε τμήματος, σύμφωνα με τους κανόνες σας. Πρώτα βλέπετε ένα πρόχειρο: τίποτα δεν αλλάζει μέχρι να το χρησιμοποιήσετε.</value>
+  </data>
+  <data name="Generate.Waiting.Before" xml:space="preserve">
+    <value>Υπάρχει ήδη πρόχειρο σε αναμονή.</value>
+  </data>
+  <data name="Generate.Waiting.Link" xml:space="preserve">
+    <value>Δείτε το</value>
+  </data>
+  <data name="Generate.Waiting.After" xml:space="preserve">
+    <value> ή δημιουργήστε νέο: θα αντικαταστήσει το παλιό.</value>
+  </data>
+  <data name="Generate.What" xml:space="preserve">
+    <value>Τι θα σχεδιαστεί</value>
+  </data>
+  <data name="Generate.Now" xml:space="preserve">
+    <value>Στο ωρολόγιο πρόγραμμα υπάρχουν τώρα {0} από {1} εβδομαδιαίες ώρες μαθήματος.</value>
+  </data>
+  <data name="Generate.FillGaps" xml:space="preserve">
+    <value>Συμπλήρωση των κενών</value>
+  </data>
+  <data name="Generate.FillGaps.Text" xml:space="preserve">
+    <value>Μένουν όλες οι ώρες μαθήματος που υπάρχουν ήδη και τοποθετούνται μόνο όσες λείπουν (απομένουν {0}).</value>
+  </data>
+  <data name="Generate.StartOver" xml:space="preserve">
+    <value>Από την αρχή</value>
+  </data>
+  <data name="Generate.StartOver.Text.One" xml:space="preserve">
+    <value>Σχεδιάζεται ξανά όλη η εβδομάδα. Αν χρησιμοποιήσετε το πρόχειρο, αντικαθιστά τη {0} σημερινή ώρα μαθήματος, και όλοι ενημερώνονται.</value>
+  </data>
+  <data name="Generate.StartOver.Text.Other" xml:space="preserve">
+    <value>Σχεδιάζεται ξανά όλη η εβδομάδα. Αν χρησιμοποιήσετε το πρόχειρο, αντικαθιστά τις {0} σημερινές ώρες μαθήματος, και όλοι ενημερώνονται.</value>
+  </data>
+  <data name="Generate.Button" xml:space="preserve">
+    <value>Δημιουργία πρόχειρου</value>
+  </data>
+  <data name="Generate.Working" xml:space="preserve">
+    <value>Γίνεται ο υπολογισμός…</value>
+  </data>
+  <data name="Generate.Takes" xml:space="preserve">
+    <value>Διαρκεί έως περίπου 20 δευτερόλεπτα.</value>
+  </data>
+  <data name="Generate.Keeps" xml:space="preserve">
+    <value>Τι τηρεί</value>
+  </data>
+  <data name="Generate.Always" xml:space="preserve">
+    <value>Πάντα:</value>
+  </data>
+  <data name="Generate.Always.Text" xml:space="preserve">
+    <value>τους κανόνες σας (ημέρες, ώρες, ώρες έναρξης), τον εξοπλισμό και το μέγεθος των αιθουσών, το διάλειμμα ανάμεσα στις ώρες μαθήματος σε μια αίθουσα, και ποτέ το ίδιο άτομο ή τμήμα σε δύο μέρη ταυτόχρονα (και όταν κάποιος διδάσκει και αλλού).</value>
+  </data>
+  <data name="Generate.AsFar" xml:space="preserve">
+    <value>Όσο γίνεται, με αυτή τη σειρά:</value>
+  </data>
+  <data name="Generate.AsFar.Text" xml:space="preserve">
+    <value>τη διαθεσιμότητα όσων διδάσκουν, το ημερήσιο όριο ωρών διδασκαλίας, αίθουσες που χωρούν τις θέσεις του τμήματος, τις ώρες μαθήματος ενός τμήματος σε διαφορετικές ημέρες, έναρξη στην ακέραιη ώρα, άτομα χωρίς μαθήματα σε άλλους οργανισμούς την ίδια ώρα, και ισορροπημένη εβδομάδα.</value>
+  </data>
+  <data name="Generate.Tells" xml:space="preserve">
+    <value>Ό,τι δεν μπορεί να τοποθετήσει, σας το λέει, μαζί με τον λόγο.</value>
+  </data>
+  <data name="DraftPage.Title" xml:space="preserve">
+    <value>Πρόχειρο ωρολόγιο πρόγραμμα</value>
+  </data>
+  <data name="DraftPage.Intro.StartOver" xml:space="preserve">
+    <value>Όλη η εβδομάδα, σχεδιασμένη από την αρχή. Τίποτα δεν έχει αλλάξει ακόμη: χρησιμοποιήστε το για να αντικαταστήσει το ωρολόγιο πρόγραμμα ή διαγράψτε το.</value>
+  </data>
+  <data name="DraftPage.Intro.FillGaps" xml:space="preserve">
+    <value>Το ωρολόγιο πρόγραμμά σας με τις ώρες μαθήματος που έλειπαν. Τίποτα δεν έχει αλλάξει ακόμη: χρησιμοποιήστε το για να προστεθούν ή διαγράψτε το.</value>
+  </data>
+  <data name="DraftPage.Planned.One" xml:space="preserve">
+    <value>ώρα μαθήματος σχεδιάστηκε</value>
+  </data>
+  <data name="DraftPage.Planned.Other" xml:space="preserve">
+    <value>ώρες μαθήματος σχεδιάστηκαν</value>
+  </data>
+  <data name="DraftPage.New.One" xml:space="preserve">
+    <value>νέα ώρα μαθήματος</value>
+  </data>
+  <data name="DraftPage.New.Other" xml:space="preserve">
+    <value>νέες ώρες μαθήματος</value>
+  </data>
+  <data name="DraftPage.Kept" xml:space="preserve">
+    <value>μένουν όπως είναι</value>
+  </data>
+  <data name="DraftPage.Missing" xml:space="preserve">
+    <value>έμειναν εκτός</value>
+  </data>
+  <data name="DraftPage.WithNote" xml:space="preserve">
+    <value>με σημείωση</value>
+  </data>
+  <data name="DraftPage.WorkedOut" xml:space="preserve">
+    <value>Υπολογίστηκε {0} σε {1} δευτ.</value>
+  </data>
+  <data name="DraftPage.Optimal" xml:space="preserve">
+    <value>Με τους κανόνες σας και τις προτιμήσεις της αυτόματης δημιουργίας, δεν υπάρχει αισθητά καλύτερο ωρολόγιο πρόγραμμα.</value>
+  </data>
+  <data name="DraftPage.Good" xml:space="preserve">
+    <value>Καλό, αν και μπορεί να υπάρχει καλύτερο: μια νέα δημιουργία ίσως το βρει.</value>
+  </data>
+  <data name="DraftPage.Changed" xml:space="preserve">
+    <value>Το ωρολόγιο πρόγραμμα άλλαξε από τότε που φτιάχτηκε αυτό το πρόχειρο</value>
+  </data>
+  <data name="DraftPage.Changed.After" xml:space="preserve">
+    <value>, οπότε δεν μπορεί να χρησιμοποιηθεί όπως είναι:</value>
+  </data>
+  <data name="DraftPage.GenerateNew" xml:space="preserve">
+    <value>Δημιουργήστε νέο πρόχειρο.</value>
+  </data>
+  <data name="DraftPage.Cancels.Before" xml:space="preserve">
+    <value>Αν χρησιμοποιήσετε αυτό το πρόχειρο, ακυρώνονται</value>
+  </data>
+  <data name="DraftPage.CheckIns.One" xml:space="preserve">
+    <value>{0} επόμενη δήλωση παρουσίας</value>
+  </data>
+  <data name="DraftPage.CheckIns.Other" xml:space="preserve">
+    <value>{0} επόμενες δηλώσεις παρουσίας</value>
+  </data>
+  <data name="DraftPage.Cancels.After" xml:space="preserve">
+    <value>σε σημερινές ώρες μαθήματος που καταργούνται. Κάθε άτομο ενημερώνεται, δεν χρεώνεται γι' αυτές και μπορεί να δηλώσει παρουσία στις νέες ώρες μαθήματος.</value>
+  </data>
+  <data name="DraftPage.Use" xml:space="preserve">
+    <value>Χρήση αυτού του ωρολογίου προγράμματος</value>
+  </data>
+  <data name="DraftPage.Add.One" xml:space="preserve">
+    <value>Προσθήκη αυτής της ώρας μαθήματος</value>
+  </data>
+  <data name="DraftPage.Add.Other" xml:space="preserve">
+    <value>Προσθήκη αυτών των {0} ωρών μαθήματος</value>
+  </data>
+  <data name="DraftPage.Again" xml:space="preserve">
+    <value>Νέα δημιουργία</value>
+  </data>
+  <data name="DraftPage.DiscardConfirm" xml:space="preserve">
+    <value>Να διαγραφεί αυτό το πρόχειρο; Το ωρολόγιο πρόγραμμα μένει όπως είναι.</value>
+  </data>
+  <data name="DraftPage.Discard" xml:space="preserve">
+    <value>Διαγραφή</value>
+  </data>
+  <data name="DraftPage.Gaps" xml:space="preserve">
+    <value>Έμειναν εκτός</value>
+  </data>
+  <data name="DraftPage.AWeek.One" xml:space="preserve">
+    <value>{0} ώρα μαθήματος την εβδομάδα.</value>
+  </data>
+  <data name="DraftPage.AWeek.Other" xml:space="preserve">
+    <value>{0} ώρες μαθήματος την εβδομάδα.</value>
+  </data>
+  <data name="DraftPage.Week" xml:space="preserve">
+    <value>Η εβδομάδα</value>
+  </data>
+  <data name="DraftPage.Key" xml:space="preserve">
+    <value>Υπόμνημα</value>
+  </data>
+  <data name="DraftPage.Key.New" xml:space="preserve">
+    <value>Νέες (με την ένδειξη «Νέα:»)</value>
+  </data>
+  <data name="DraftPage.Key.Kept" xml:space="preserve">
+    <value>Μένει όπως είναι</value>
+  </data>
+  <data name="DraftPage.NewTitle" xml:space="preserve">
+    <value>Νέα: {0}</value>
+  </data>
+  <data name="DraftPage.Notes" xml:space="preserve">
+    <value>Σημειώσεις για τις νέες ώρες μαθήματος</value>
+  </data>
+  <data name="DraftPage.None" xml:space="preserve">
+    <value>Δεν υπάρχει πρόχειρο αυτή τη στιγμή: δημιουργήστε ένα.</value>
+  </data>
+  <data name="DraftPage.Empty" xml:space="preserve">
+    <value>Το πρόχειρο δεν έχει ώρες μαθήματος.</value>
+  </data>
+  <data name="DraftPage.Confirm.Add.One" xml:space="preserve">
+    <value>Να προστεθεί {0} ώρα μαθήματος στο ωρολόγιο πρόγραμμα; Όσοι αφορά λαμβάνουν ειδοποίηση.</value>
+  </data>
+  <data name="DraftPage.Confirm.Add.Other" xml:space="preserve">
+    <value>Να προστεθούν {0} ώρες μαθήματος στο ωρολόγιο πρόγραμμα; Όσοι αφορά λαμβάνουν ειδοποίηση.</value>
+  </data>
+  <data name="DraftPage.Confirm.First.One" xml:space="preserve">
+    <value>Να τεθεί σε ισχύ αυτό το ωρολόγιο πρόγραμμα; Θα προστεθεί {0} ώρα μαθήματος. Όσοι αφορά λαμβάνουν ειδοποίηση.</value>
+  </data>
+  <data name="DraftPage.Confirm.First.Other" xml:space="preserve">
+    <value>Να τεθεί σε ισχύ αυτό το ωρολόγιο πρόγραμμα; Θα προστεθούν {0} ώρες μαθήματος. Όσοι αφορά λαμβάνουν ειδοποίηση.</value>
+  </data>
+  <data name="DraftPage.Confirm.Replace" xml:space="preserve">
+    <value>Να αντικατασταθεί το ωρολόγιο πρόγραμμα με αυτό το πρόχειρο; Αφαιρούνται οι σημερινές ώρες μαθήματος ({0}) και μπαίνουν στη θέση τους {1}. Όσοι αφορά λαμβάνουν ειδοποίηση.</value>
+  </data>
+  <data name="DraftPage.Classes.One" xml:space="preserve">
+    <value>{0} ώρα μαθήματος</value>
+  </data>
+  <data name="DraftPage.Classes.Other" xml:space="preserve">
+    <value>{0} ώρες μαθήματος</value>
+  </data>
+  <data name="DraftPage.Confirm.CheckIns.One" xml:space="preserve">
+    <value>Θα ακυρωθεί {0} επόμενη δήλωση παρουσίας σε σημερινές ώρες μαθήματος, και τα άτομα θα ενημερωθούν.</value>
+  </data>
+  <data name="DraftPage.Confirm.CheckIns.Other" xml:space="preserve">
+    <value>Θα ακυρωθούν {0} επόμενες δηλώσεις παρουσίας σε σημερινές ώρες μαθήματος, και τα άτομα θα ενημερωθούν.</value>
+  </data>
+  <data name="DraftPage.GenerateAgain" xml:space="preserve">
+    <value>Δημιουργήστε ξανά το πρόχειρο για να δείτε τον λόγο.</value>
+  </data>
 </root>

@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -11,28 +13,32 @@ namespace SecretariArt.Services;
 // so they look twice. "via SecretariArt" stays in the sender whatever the name, so the school still reads as a customer.
 public static partial class OrganizationNameCheck
 {
-    // Why this name deserves a second look, in a sentence for the platform admin; null for an ordinary name.
-    public static string? Warning(string name)
+    // Why this name deserves a second look, in a sentence for the platform admin, in the culture given (their page's;
+    // English without one, Greek step 5); null for an ordinary name. sender: what to put where the emails' sender goes
+    // ("{0}", for a page to put the sender there with its own lang; the sender itself by default).
+    public static string? Warning(string name, CultureInfo? culture = null, string? sender = null)
     {
+        CultureInfo c = culture ?? Languages.EnglishCulture;
+        string Word(string key) => ResourceText.Get<AdminText>(key, c);
         List<string> found = [];
         if (EmailAddress().IsMatch(name))
         {
-            found.Add("an email address");
+            found.Add(Word("NameCheck.Email"));
         }
         else if (WebAddress().IsMatch(name))
         {
-            found.Add("a web address");
+            found.Add(Word("NameCheck.Web"));
         }
         // Spaces, dots, dashes and invisible characters taken out first, so "Secretari Art", "Secretari-Art" and
         // "Secretari" + zero-width space + "Art" count too.
         if (Separators().Replace(name, "").Contains("secretariart", StringComparison.OrdinalIgnoreCase))
         {
-            found.Add("the word SecretariArt");
+            found.Add(Word("NameCheck.Word"));
         }
+        // The sender as the emails write it today ("… via SecretariArt", English until Greek step 7).
         return found.Count == 0
             ? null
-            : $"Check this name: it contains {DisplayNames.AndList(found)}. Its emails would come from " +
-              $"\"{EmailMime.SchoolSender(name)}\", so it could look like a message from SecretariArt or another site.";
+            : ResourceText.Format<AdminText>("NameCheck.Warning", c, ResourceText.AndList(found, c), sender ?? EmailMime.SchoolSender(name));
     }
 
     [GeneratedRegex(@"\S+@\S+\.\S+")]

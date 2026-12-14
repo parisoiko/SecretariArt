@@ -114,4 +114,598 @@
   <data name="Method.Online" xml:space="preserve">
     <value>Online</value>
   </data>
+  <data name="Admin.Title" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Nav.Label" xml:space="preserve">
+    <value>Payments pages</value>
+  </data>
+  <data name="Nav.Books" xml:space="preserve">
+    <value>Books</value>
+  </data>
+  <data name="Nav.CheckIns" xml:space="preserve">
+    <value>Check-ins</value>
+  </data>
+  <data name="Nav.Prices" xml:space="preserve">
+    <value>Prices</value>
+  </data>
+  <data name="Nav.Settings" xml:space="preserve">
+    <value>Settings &amp; discounts</value>
+  </data>
+  <data name="Pricing.NotSet" xml:space="preserve">
+    <value>No price yet</value>
+  </data>
+  <data name="Pricing.Monthly" xml:space="preserve">
+    <value>Monthly fee</value>
+  </data>
+  <data name="Pricing.PerClass" xml:space="preserve">
+    <value>Per class attended</value>
+  </data>
+  <data name="CheckIns.Intro" xml:space="preserve">
+    <value>Classes of per-class courses, from last week to two weeks ahead, with how many students checked in. Open one to see who, and to mark anyone who didn't come. Their teachers can do the same from their Schedule.</value>
+  </data>
+  <data name="CheckIns.AllClasses" xml:space="preserve">
+    <value>All classes</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Payment settings</value>
+  </data>
+  <data name="Settings.DueDates" xml:space="preserve">
+    <value>Due dates and reminders</value>
+  </data>
+  <data name="Settings.DueDay" xml:space="preserve">
+    <value>Fees are due on day</value>
+  </data>
+  <data name="Settings.DueDay.Help" xml:space="preserve">
+    <value>Monthly fees are due on this day of their month; per-class charges on this day of the next month.</value>
+  </data>
+  <data name="Settings.Reminder" xml:space="preserve">
+    <value>Remind students this many days before</value>
+  </data>
+  <data name="Settings.Reminder.Help" xml:space="preserve">
+    <value>Students get a notification before a charge is due. 0: no reminders.</value>
+  </data>
+  <data name="Settings.PerClass" xml:space="preserve">
+    <value>Per-class courses</value>
+  </data>
+  <data name="Settings.Save" xml:space="preserve">
+    <value>Save settings</value>
+  </data>
+  <data name="Settings.Saved" xml:space="preserve">
+    <value>Payment settings saved. New charges use them; charges already made keep their due dates.</value>
+  </data>
+  <data name="Discounts.Title" xml:space="preserve">
+    <value>Discounts</value>
+  </data>
+  <data name="Discounts.Intro" xml:space="preserve">
+    <value>Discounts you give often. Give one to a student from their page in the books; you can also give one-off discounts there.</value>
+  </data>
+  <data name="Discounts.None" xml:space="preserve">
+    <value>None yet.</value>
+  </data>
+  <data name="Discounts.Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Discounts.DeleteLabel" xml:space="preserve">
+    <value>Delete {0}</value>
+  </data>
+  <data name="Discounts.DeleteConfirm" xml:space="preserve">
+    <value>Delete the {0} discount? Students who have it lose it, and this month's unpaid fees are worked out again. Paid and earlier charges keep their amounts.</value>
+  </data>
+  <data name="Discounts.Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Discounts.NameExample" xml:space="preserve">
+    <value>e.g. Siblings</value>
+  </data>
+  <data name="Discounts.PercentOff" xml:space="preserve">
+    <value>Percentage off (%)</value>
+  </data>
+  <data name="Discounts.Add" xml:space="preserve">
+    <value>Add discount</value>
+  </data>
+  <data name="Discount.Taken" xml:space="preserve">
+    <value>There's already a discount called {0}.</value>
+  </data>
+  <data name="Discount.PercentRange" xml:space="preserve">
+    <value>Enter a percentage between 1 and 100.</value>
+  </data>
+  <data name="Discount.Added" xml:space="preserve">
+    <value>{0} ({1}%) added. Give it to students from their page in the books.</value>
+  </data>
+  <data name="Discount.Gone" xml:space="preserve">
+    <value>That discount doesn't exist any more.</value>
+  </data>
+  <data name="Discount.Deleted" xml:space="preserve">
+    <value>{0} deleted.</value>
+  </data>
+  <data name="Discount.Deleted.Students.One" xml:space="preserve">
+    <value> {0} student no longer has it.</value>
+  </data>
+  <data name="Discount.Deleted.Students.Other" xml:space="preserve">
+    <value> {0} students no longer have it.</value>
+  </data>
+  <data name="Discount.EnterReason" xml:space="preserve">
+    <value>Enter the reason for this discount.</value>
+  </data>
+  <data name="Discount.NotBoth" xml:space="preserve">
+    <value>Choose either a course or a bundle, not both.</value>
+  </data>
+  <data name="Discount.ScopeGone" xml:space="preserve">
+    <value>That course or bundle doesn't exist any more.</value>
+  </data>
+  <data name="Discount.AlreadyHas" xml:space="preserve">
+    <value>{0} already has {1} on {2}.</value>
+  </data>
+  <data name="Discount.RemoveFirst" xml:space="preserve">
+    <value> Remove it there first to give it on everything.</value>
+  </data>
+  <data name="Discount.Label.Named" xml:space="preserve">
+    <value>{0} ({1}%)</value>
+  </data>
+  <data name="Discount.Label.OneOff" xml:space="preserve">
+    <value>{0}% ({1})</value>
+  </data>
+  <data name="Discount.Given" xml:space="preserve">
+    <value>Discount {0} given, on {1}.</value>
+  </data>
+  <data name="Discount.AlreadyRemoved" xml:space="preserve">
+    <value>That discount was already removed.</value>
+  </data>
+  <data name="Discount.Removed" xml:space="preserve">
+    <value>Discount {0} removed.</value>
+  </data>
+  <data name="NotAStudent" xml:space="preserve">
+    <value>That person isn't an approved student of this organisation.</value>
+  </data>
+  <data name="Reprice.Updated" xml:space="preserve">
+    <value> This month's unpaid fees were brought up to date: {0}.</value>
+  </data>
+  <data name="Reprice.Changed.One" xml:space="preserve">
+    <value>{0} changed</value>
+  </data>
+  <data name="Reprice.Changed.Other" xml:space="preserve">
+    <value>{0} changed</value>
+  </data>
+  <data name="Reprice.Removed.One" xml:space="preserve">
+    <value>{0} removed</value>
+  </data>
+  <data name="Reprice.Removed.Other" xml:space="preserve">
+    <value>{0} removed</value>
+  </data>
+  <data name="Reprice.Added.One" xml:space="preserve">
+    <value>{0} added</value>
+  </data>
+  <data name="Reprice.Added.Other" xml:space="preserve">
+    <value>{0} added</value>
+  </data>
+  <data name="Reprice.Waiting.One" xml:space="preserve">
+    <value> {0} already paid part of this month's course fees, so their bundle price starts next month.</value>
+  </data>
+  <data name="Reprice.Waiting.Other" xml:space="preserve">
+    <value> {0} already paid part of this month's course fees, so each one's bundle price starts next month.</value>
+  </data>
+  <data name="Prices.Intro.1" xml:space="preserve">
+    <value>A course is paid either with a</value>
+  </data>
+  <data name="Prices.Intro.Monthly" xml:space="preserve">
+    <value>monthly fee</value>
+  </data>
+  <data name="Prices.Intro.2" xml:space="preserve">
+    <value>, billed automatically each month of the term, or</value>
+  </data>
+  <data name="Prices.Intro.PerClass" xml:space="preserve">
+    <value>per class attended</value>
+  </data>
+  <data name="Prices.Intro.3" xml:space="preserve">
+    <value>: students check in to each class beforehand (which also keeps classes within their places) and are billed for them after the month ends. A bundle can have its own monthly price, which replaces its courses' prices for students who take the whole bundle.</value>
+  </data>
+  <data name="Prices.Empty.Before" xml:space="preserve">
+    <value>No courses yet.</value>
+  </data>
+  <data name="Prices.Empty.Link" xml:space="preserve">
+    <value>Add a course</value>
+  </data>
+  <data name="Prices.Empty.After" xml:space="preserve">
+    <value>, then give it a price here.</value>
+  </data>
+  <data name="Prices.Courses" xml:space="preserve">
+    <value>Courses</value>
+  </data>
+  <data name="Prices.Bundles" xml:space="preserve">
+    <value>Bundles</value>
+  </data>
+  <data name="Prices.Bundle" xml:space="preserve">
+    <value>Bundle</value>
+  </data>
+  <data name="Prices.MonthlyPrice" xml:space="preserve">
+    <value>Monthly price (€)</value>
+  </data>
+  <data name="Prices.CoursesOwn" xml:space="preserve">
+    <value>Courses' own prices</value>
+  </data>
+  <data name="Prices.MonthlyPriceOf" xml:space="preserve">
+    <value>Monthly price of {0}</value>
+  </data>
+  <data name="Prices.Save" xml:space="preserve">
+    <value>Save prices</value>
+  </data>
+  <data name="Prices.SaveNote" xml:space="preserve">
+    <value>Unpaid fees for this month follow the new prices. Anything already paid, or from earlier months, stays as it was.</value>
+  </data>
+  <data name="Prices.Saved" xml:space="preserve">
+    <value>Prices saved.</value>
+  </data>
+  <data name="Prices.Gone" xml:space="preserve">
+    <value>Some of those courses or bundles no longer exist. Reload the page and try again.</value>
+  </data>
+  <data name="Prices.Twice" xml:space="preserve">
+    <value>Each course and bundle can have only one price. Reload the page and try again.</value>
+  </data>
+  <data name="Prices.ChooseHowPaid" xml:space="preserve">
+    <value>Choose how it's paid.</value>
+  </data>
+  <data name="Prices.BundleName" xml:space="preserve">
+    <value>{0} (bundle)</value>
+  </data>
+  <data name="Prices.Problem" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Prices.Negative" xml:space="preserve">
+    <value>A price can't be negative.</value>
+  </data>
+  <data name="Prices.ZeroBundle" xml:space="preserve">
+    <value>Enter a price above €0, or leave it empty to use its courses' prices.</value>
+  </data>
+  <data name="Prices.ZeroCourse" xml:space="preserve">
+    <value>Enter the price, or choose “No price yet”.</value>
+  </data>
+  <data name="Prices.TooHigh" xml:space="preserve">
+    <value>The most a price can be is {0}.</value>
+  </data>
+  <data name="Prices.Cents" xml:space="preserve">
+    <value>Use whole cents, e.g. 12.50.</value>
+  </data>
+  <data name="Books.Overdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
+  <data name="Books.Charges.One" xml:space="preserve">
+    <value>{0} charge</value>
+  </data>
+  <data name="Books.Charges.Other" xml:space="preserve">
+    <value>{0} charges</value>
+  </data>
+  <data name="Books.DueSoon" xml:space="preserve">
+    <value>Due in the next 2 weeks</value>
+  </data>
+  <data name="Books.Received" xml:space="preserve">
+    <value>Received in {0}</value>
+  </data>
+  <data name="Books.Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Books.ChargesView" xml:space="preserve">
+    <value>Charges</value>
+  </data>
+  <data name="Books.StudentsView" xml:space="preserve">
+    <value>Students</value>
+  </data>
+  <data name="Books.SearchPlaceholder" xml:space="preserve">
+    <value>Student, email or course</value>
+  </data>
+  <data name="Books.SearchLabel" xml:space="preserve">
+    <value>Search the books</value>
+  </data>
+  <data name="Books.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Books.NoStudents" xml:space="preserve">
+    <value>No approved students yet.</value>
+  </data>
+  <data name="Books.NoStudentMatches" xml:space="preserve">
+    <value>No student matches “{0}”.</value>
+  </data>
+  <data name="Books.Col.Student" xml:space="preserve">
+    <value>Student</value>
+  </data>
+  <data name="Books.Col.ToPay" xml:space="preserve">
+    <value>To pay</value>
+  </data>
+  <data name="Books.Col.NextDue" xml:space="preserve">
+    <value>Next due</value>
+  </data>
+  <data name="Books.Col.Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Books.Col.For" xml:space="preserve">
+    <value>For</value>
+  </data>
+  <data name="Books.Col.Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Books.Col.Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Books.Open" xml:space="preserve">
+    <value>Open</value>
+  </data>
+  <data name="Books.OpenLabel" xml:space="preserve">
+    <value>Open {0}</value>
+  </data>
+  <data name="Books.Filter" xml:space="preserve">
+    <value>Filter charges</value>
+  </data>
+  <data name="Books.NothingMatches" xml:space="preserve">
+    <value>Nothing matches “{0}”.</value>
+  </data>
+  <data name="Books.ShowEverything" xml:space="preserve">
+    <value>Show everything</value>
+  </data>
+  <data name="Books.NothingOverdue" xml:space="preserve">
+    <value>Nothing is overdue.</value>
+  </data>
+  <data name="Books.NothingToPay.Before" xml:space="preserve">
+    <value>Nothing to pay right now. Charges appear here once courses have</value>
+  </data>
+  <data name="Books.NothingToPay.Link" xml:space="preserve">
+    <value>prices</value>
+  </data>
+  <data name="Books.NothingToPay.After" xml:space="preserve">
+    <value>: monthly fees at the start of each month, per-class charges after each month ends.</value>
+  </data>
+  <data name="Books.NoCharges" xml:space="preserve">
+    <value>No charges yet.</value>
+  </data>
+  <data name="Books.OverdueCount" xml:space="preserve">
+    <value>Overdue ({0})</value>
+  </data>
+  <data name="Books.PaidOrWaived" xml:space="preserve">
+    <value>Paid or waived</value>
+  </data>
+  <data name="Books.All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Student.Takes" xml:space="preserve">
+    <value>Takes</value>
+  </data>
+  <data name="Student.NoLonger" xml:space="preserve">
+    <value>No longer a student here</value>
+  </data>
+  <data name="Student.NoCourses" xml:space="preserve">
+    <value>No courses at the moment</value>
+  </data>
+  <data name="Student.SoFar" xml:space="preserve">
+    <value>Classes so far this month</value>
+  </data>
+  <data name="Student.Classes.One" xml:space="preserve">
+    <value>{0} class, {1}</value>
+  </data>
+  <data name="Student.Classes.Other" xml:space="preserve">
+    <value>{0} classes, {1}</value>
+  </data>
+  <data name="Student.BilledAfter" xml:space="preserve">
+    <value>(billed after the month ends)</value>
+  </data>
+  <data name="Student.ChangeEnrolments" xml:space="preserve">
+    <value>Change enrolments</value>
+  </data>
+  <data name="Student.Charges" xml:space="preserve">
+    <value>Charges</value>
+  </data>
+  <data name="Student.NoCharges" xml:space="preserve">
+    <value>No charges yet. Monthly fees appear at the start of each month for courses with a price; per-class charges after each month ends.</value>
+  </data>
+  <data name="Student.NoDiscounts" xml:space="preserve">
+    <value>None.</value>
+  </data>
+  <data name="Student.DiscountOn" xml:space="preserve">
+    <value>on {0}</value>
+  </data>
+  <data name="Student.RemoveDiscount" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Student.RemoveDiscountLabel" xml:space="preserve">
+    <value>Remove the {0} discount on {1}</value>
+  </data>
+  <data name="Student.RemoveDiscountConfirm" xml:space="preserve">
+    <value>Remove the {0} discount on {1} from {2}?</value>
+  </data>
+  <data name="Student.Several" xml:space="preserve">
+    <value>Several discounts apply one after the other: 25% then 10% is 32.5% off.</value>
+  </data>
+  <data name="Student.GiveDiscount" xml:space="preserve">
+    <value>Give discount</value>
+  </data>
+  <data name="Student.NameThem" xml:space="preserve">
+    <value>Discounts you give often (siblings, scholarships) can be named on</value>
+  </data>
+  <data name="Student.AddCharge" xml:space="preserve">
+    <value>Add a one-off charge</value>
+  </data>
+  <data name="Student.AddCharge.Intro" xml:space="preserve">
+    <value>E.g. a registration fee, materials or an exam fee. The student is told.</value>
+  </data>
+  <data name="Student.WhatFor" xml:space="preserve">
+    <value>What for</value>
+  </data>
+  <data name="Student.WhatFor.Example" xml:space="preserve">
+    <value>e.g. Registration fee 2026–27</value>
+  </data>
+  <data name="Student.AddChargeButton" xml:space="preserve">
+    <value>Add charge</value>
+  </data>
+  <data name="Student.Everything" xml:space="preserve">
+    <value>Everything</value>
+  </data>
+  <data name="Student.InBundle" xml:space="preserve">
+    <value>in {0} ({1} a month)</value>
+  </data>
+  <data name="Student.AMonth" xml:space="preserve">
+    <value>{0} a month</value>
+  </data>
+  <data name="Student.AClass" xml:space="preserve">
+    <value>{0} a class attended</value>
+  </data>
+  <data name="Student.NoPrice" xml:space="preserve">
+    <value>no price yet</value>
+  </data>
+  <data name="Card.Adjusted" xml:space="preserve">
+    <value>(adjusted)</value>
+  </data>
+  <data name="Card.Due" xml:space="preserve">
+    <value>due {0}</value>
+  </data>
+  <data name="Card.ToPay" xml:space="preserve">
+    <value>{0} to pay</value>
+  </data>
+  <data name="Card.RecordedBy" xml:space="preserve">
+    <value>recorded by {0}</value>
+  </data>
+  <data name="Card.RecordedByAdmin" xml:space="preserve">
+    <value>recorded by an admin</value>
+  </data>
+  <data name="Card.RemovePaymentLabel" xml:space="preserve">
+    <value>Remove the payment of {0}</value>
+  </data>
+  <data name="Card.RemovePaymentConfirm" xml:space="preserve">
+    <value>Remove the payment of {0} on {1}? It will be owed again.</value>
+  </data>
+  <data name="Card.PaymentLine" xml:space="preserve">
+    <value>{0} on {1}, {2}</value>
+  </data>
+  <data name="Card.Reference" xml:space="preserve">
+    <value>, ref. {0}</value>
+  </data>
+  <data name="Card.Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Card.ChangeLabel" xml:space="preserve">
+    <value>Change {0}</value>
+  </data>
+  <data name="Card.Amount" xml:space="preserve">
+    <value>Amount (€)</value>
+  </data>
+  <data name="Card.DueOn" xml:space="preserve">
+    <value>Due on</value>
+  </data>
+  <data name="Card.Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Card.Waive" xml:space="preserve">
+    <value>Waive</value>
+  </data>
+  <data name="Card.WaiveLabel" xml:space="preserve">
+    <value>Waive {0}</value>
+  </data>
+  <data name="Card.WaiveText" xml:space="preserve">
+    <value>Waive the {0} still owed. It stays in the books, crossed out.</value>
+  </data>
+  <data name="Card.WaiveReason" xml:space="preserve">
+    <value>Reason (the student sees it)</value>
+  </data>
+  <data name="Card.WaiveReason.Example" xml:space="preserve">
+    <value>e.g. Missed classes through illness</value>
+  </data>
+  <data name="Card.WaiveButton" xml:space="preserve">
+    <value>Waive {0}</value>
+  </data>
+  <data name="Card.Record" xml:space="preserve">
+    <value>Record payment</value>
+  </data>
+  <data name="Card.RecordLabel" xml:space="preserve">
+    <value>Record payment for {0}</value>
+  </data>
+  <data name="Card.PaidOn" xml:space="preserve">
+    <value>Paid on</value>
+  </data>
+  <data name="Card.PaidBy" xml:space="preserve">
+    <value>Paid by</value>
+  </data>
+  <data name="Card.Reference.Label" xml:space="preserve">
+    <value>Receipt or reference</value>
+  </data>
+  <data name="Card.Optional" xml:space="preserve">
+    <value>(optional)</value>
+  </data>
+  <data name="Card.SavePayment" xml:space="preserve">
+    <value>Save payment</value>
+  </data>
+  <data name="Pay.Waived" xml:space="preserve">
+    <value>That charge was waived, so there's nothing to pay.</value>
+  </data>
+  <data name="Pay.EnterAmount" xml:space="preserve">
+    <value>Enter the amount received.</value>
+  </data>
+  <data name="Pay.AlreadyPaid" xml:space="preserve">
+    <value>{0} is already paid in full.</value>
+  </data>
+  <data name="Pay.TooMuch" xml:space="preserve">
+    <value>That's more than the {0} still owed for {1}.</value>
+  </data>
+  <data name="Pay.Future" xml:space="preserve">
+    <value>The payment date can't be in the future.</value>
+  </data>
+  <data name="Pay.DeskMethod" xml:space="preserve">
+    <value>Choose how it was paid: cash, card or bank transfer.</value>
+  </data>
+  <data name="Pay.Recorded" xml:space="preserve">
+    <value>{0} from {1} recorded for {2}.</value>
+  </data>
+  <data name="Pay.PaidInFull" xml:space="preserve">
+    <value> Paid in full.</value>
+  </data>
+  <data name="Pay.StillToPay" xml:space="preserve">
+    <value> {0} still to pay.</value>
+  </data>
+  <data name="Pay.AlreadyRemoved" xml:space="preserve">
+    <value>That payment was already removed.</value>
+  </data>
+  <data name="Pay.Removed" xml:space="preserve">
+    <value>Payment of {0} for {1} removed: it's owed again.</value>
+  </data>
+  <data name="Pay.EnterDate" xml:space="preserve">
+    <value>Enter the date it was paid.</value>
+  </data>
+  <data name="Pay.ChooseMethod" xml:space="preserve">
+    <value>Choose how it was paid.</value>
+  </data>
+  <data name="Pay.ReferenceTooLong" xml:space="preserve">
+    <value>Keep the receipt or reference to {0} characters.</value>
+  </data>
+  <data name="Charge.Added" xml:space="preserve">
+    <value>{0} ({1}) added to {2}'s account.</value>
+  </data>
+  <data name="Charge.AmountRange" xml:space="preserve">
+    <value>Enter an amount between {0} and {1}.</value>
+  </data>
+  <data name="Charge.WaivedNoChange" xml:space="preserve">
+    <value>That charge was waived; it can't be changed.</value>
+  </data>
+  <data name="Charge.BelowPaid" xml:space="preserve">
+    <value>The amount can't be less than the {0} already paid.</value>
+  </data>
+  <data name="Charge.AboveZero" xml:space="preserve">
+    <value>Enter an amount above €0. To drop the charge, waive it.</value>
+  </data>
+  <data name="Charge.Saved" xml:space="preserve">
+    <value>{0} saved: {1}, due on {2}.</value>
+  </data>
+  <data name="Charge.AlreadyWaived" xml:space="preserve">
+    <value>That charge was already waived.</value>
+  </data>
+  <data name="Charge.NothingToWaive" xml:space="preserve">
+    <value>That charge is paid in full: there's nothing left to waive.</value>
+  </data>
+  <data name="Charge.Waived" xml:space="preserve">
+    <value>{0} for {1} waived.</value>
+  </data>
+  <data name="Charge.Gone" xml:space="preserve">
+    <value>That charge doesn't exist any more.</value>
+  </data>
+  <data name="Waive.SayWhy" xml:space="preserve">
+    <value>Say why it's waived: the student sees it.</value>
+  </data>
+  <data name="Waive.TooLong" xml:space="preserve">
+    <value>Keep the reason to {0} characters.</value>
+  </data>
 </root>

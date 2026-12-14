@@ -5,6 +5,7 @@
 @inject IPaymentSetupService Setup
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<PaymentsText> T
 
 @*
     Every course's and bundle's price, in one form of indexed rows (Input.Courses[0].Price…). Replaces
@@ -20,23 +21,21 @@
     return;
 }
 
-<PageTitle>Prices · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Nav.Prices"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Payments" />
+<AdminHeading Title="@T["Admin.Title"]" />
 <PaymentsNav OrganizationId="OrganizationId" Current="prices" />
 
 <p class="text-muted">
-    A course is paid either with a <strong>monthly fee</strong>, billed automatically each month of the term, or
-    <strong>per class attended</strong>: students check in to each class beforehand (which also keeps classes within their
-    places) and are billed for them after the month ends. A bundle can have its own monthly price, which replaces its
-    courses' prices for students who take the whole bundle.
+    @T["Prices.Intro.1"] <strong>@T["Prices.Intro.Monthly"]</strong>@T["Prices.Intro.2"]
+    <strong>@T["Prices.Intro.PerClass"]</strong>@T["Prices.Intro.3"]
 </p>
 
 @if (shown.Courses.Count == 0)
 {
     <div class="empty-state small">
         <i class="bi bi-tag" aria-hidden="true"></i>
-        <p>No courses yet. <a href="admin/@OrganizationId/courses/new">Add a course</a>, then give it a price here.</p>
+        <p>@T["Prices.Empty.Before"] <a href="admin/@OrganizationId/courses/new">@T["Prices.Empty.Link"]</a>@T["Prices.Empty.After"]</p>
     </div>
 }
 else
@@ -49,33 +48,33 @@ else
            course deleted meanwhile). *@
         <FormAlert Message="@error" />
 
-        <h2 class="section-title">Courses</h2>
+        <h2 class="section-title">@T["Prices.Courses"]</h2>
         @* A WebAssembly island (SecretariArt.Client): "a month"/"a class" and the price box follow the choice in the
            browser. Its inputs post with this form, which checks and saves on the server as before. *@
         <CoursePrices @rendermode="InteractiveWebAssembly" @key="RenderKey" Rows="CourseFields()" Options="PricingChoices" />
 
         @if (shown.Bundles.Count > 0)
         {
-            <h2 class="section-title">Bundles</h2>
+            <h2 class="section-title">@T["Prices.Bundles"]</h2>
             <div class="table-responsive table-card mb-4">
                 <table class="table align-middle mb-0 table-stack">
-                    <thead><tr><th>Bundle</th><th>Monthly price (€)</th></tr></thead>
+                    <thead><tr><th>@T["Prices.Bundle"]</th><th>@T["Prices.MonthlyPrice"]</th></tr></thead>
                     <tbody>
                         @for (int i = 0; i < shown.Bundles.Count; i++)
                         {
                             var row = shown.Bundles[i];
                             <tr>
-                                <td data-label="Bundle">
+                                <td data-label="@T["Prices.Bundle"]">
                                     <input type="hidden" name="Input.Bundles[@i].Id" value="@row.Id" />
                                     <strong lang="@row.Name.Language()">@row.Name</strong>
                                     <div class="text-muted small">@row.CourseNames</div>
                                 </td>
-                                <td data-label="Monthly price (€)">
+                                <td data-label="@T["Prices.MonthlyPrice"]">
                                     @{ string? problem = fieldProblems.GetValueOrDefault(PaymentSetupService.BundlePriceField(row.Id)); }
                                     <div class="input-group input-group-sm price-input">
                                         <span class="input-group-text">€</span>
                                         <input class="form-control" type="text" inputmode="decimal" autocomplete="off" name="Input.Bundles[@i].MonthlyPrice" id="bundle-price-@i"
-                                               value="@row.MonthlyPrice" placeholder="Courses' own prices" aria-label="Monthly price of @row.Name"
+                                               value="@row.MonthlyPrice" placeholder="@T["Prices.CoursesOwn"]" aria-label="@T["Prices.MonthlyPriceOf", row.Name]"
                                                aria-invalid="@(problem != null ? "true" : null)" aria-describedby="bundle-price-@i-error" />
                                     </div>
                                     <FieldError Id="@($"bundle-price-{i}-error")" Message="@problem" />
@@ -87,15 +86,16 @@ else
             </div>
         }
 
-        <button type="submit" class="btn btn-primary">Save prices</button>
-        <p class="form-text mt-2">Unpaid fees for this month follow the new prices. Anything already paid, or from earlier months, stays as it was.</p>
+        <button type="submit" class="btn btn-primary">@T["Prices.Save"]</button>
+        <p class="form-text mt-2">@T["Prices.SaveNote"]</p>
     </form>
 }
 
 @code {
-    // The ways to pay, as the island gets them: the posted name and the label.
-    private static readonly List<Choice> PricingChoices =
-        new[] { CoursePricing.NotSet, CoursePricing.Monthly, CoursePricing.PerClass }.Select(p => new Choice(p.ToString(), p.Display())).ToList();
+    // The ways to pay, as the island gets them: the posted name and the label, in the page's language.
+    private static List<Choice> PricingChoices =>
+        new[] { CoursePricing.NotSet, CoursePricing.Monthly, CoursePricing.PerClass }
+            .Select(p => new Choice(p.ToString(), p.Display(System.Globalization.CultureInfo.CurrentCulture))).ToList();
 
     [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
 
@@ -146,7 +146,7 @@ else
             if (shownRow && pricing == null)
             {
                 // Not a way to pay (only a crafted post sends one). Never taken as NotSet, which would wipe the price.
-                fieldProblems[PaymentSetupService.CoursePricingField(row.Id)] = PaymentSetupService.ChooseHowItsPaid;
+                fieldProblems[PaymentSetupService.CoursePricingField(row.Id)] = T[PaymentSetupService.ChooseHowItsPaid];
                 continue;
             }
             decimal? price = null;
@@ -202,7 +202,7 @@ else
         {
             return true;
         }
-        fieldProblems[field] = unclear ?? $"“{typed}” isn't an amount. Write it like 45 or 12.50.";
+        fieldProblems[field] = unclear ?? Messages.NotAnAmount(typed ?? "");
         return false;
     }
 

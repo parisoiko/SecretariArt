@@ -36,10 +36,10 @@ public sealed class NotificationEmailTests : IDisposable
         _db.Database.EnsureCreated();
 
         _notifications = TestEmail.Notifications(_db, _clock);
-        _billing = new BillingService(_db, _notifications, _clock);
+        _billing = new BillingService(_db, _notifications, _clock, TestText.Payments);
         _memberships = new MembershipService(_db, _clock, _notifications, _billing, TestEmail.Settings(), TestText.Account, TestText.Admin);
         var rules = new RulesService(_db, _clock, TestText.Admin);
-        _schedule = new ScheduleService(_db, rules, _notifications, _clock);
+        _schedule = new ScheduleService(_db, rules, _notifications, _clock, TestText.Schedule);
         _courses = new CourseService(_db, rules, _memberships, _notifications, _clock, TestText.Admin);
 
         _admin = AddUser("Eleni");
@@ -461,7 +461,7 @@ public sealed class NotificationEmailTests : IDisposable
     {
         Assert.True((await _billing.AddChargeAsync(_athens, _giorgos.Id, new ChargeInput("Costume hire", 35, new DateOnly(2026, 9, 3)))).Succeeded);
         ClearOutbox();
-        var worker = new BillingService(_db, TestEmail.Notifications(_db, _clock, publicUrl: null), _clock);
+        var worker = new BillingService(_db, TestEmail.Notifications(_db, _clock, publicUrl: null), _clock, TestText.Payments);
 
         Assert.Equal(1, await worker.SendRemindersAsync());
 
@@ -482,10 +482,10 @@ public sealed class NotificationEmailTests : IDisposable
         await using var slower = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection)
             .AddInterceptors(new RaceBeforeTransaction(async () =>
             {
-                var first = new BillingService(other, TestEmail.Notifications(other, _clock), _clock);
+                var first = new BillingService(other, TestEmail.Notifications(other, _clock), _clock, TestText.Payments);
                 Assert.Equal(1, await first.SendRemindersAsync());
             })).Options);
-        var second = new BillingService(slower, TestEmail.Notifications(slower, _clock), _clock);
+        var second = new BillingService(slower, TestEmail.Notifications(slower, _clock), _clock, TestText.Payments);
 
         Assert.Equal(0, await second.SendRemindersAsync());
 

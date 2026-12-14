@@ -19,7 +19,7 @@
     @foreach (var organization in administered)
     {
         <a class="org-card org-card-link" href="admin/@organization.Id/members">
-            <div class="org-type">@organization.Type.Display() · @organization.City</div>
+            <div class="org-type">@organization.Type.Display(System.Globalization.CultureInfo.CurrentCulture) · @organization.City</div>
             <h2>@organization.Name</h2>
         </a>
     }

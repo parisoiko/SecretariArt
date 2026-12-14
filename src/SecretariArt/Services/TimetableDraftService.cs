@@ -1,18 +1,24 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SecretariArt.Client.Text;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
 // A class in the draft, with what the checks say about it if the draft were in place.
-public record DraftClass(ClassSession Session, CourseGroup Group, Classroom Room, bool IsNew, IReadOnlyList<string> Problems, IReadOnlyList<string> Warnings);
+// Problems and warnings are phrases, worded by the page in its reader's language (Greek step 5).
+public record DraftClass(ClassSession Session, CourseGroup Group, Classroom Room, bool IsNew, IReadOnlyList<Phrase> Problems, IReadOnlyList<Phrase> Warnings);
 
-public record DraftGapView(CourseGroup Group, int Missing, string Reason);
+// Why: the stored phrase, or (a draft made before Greek step 5) the stored English, OldReason.
+public record DraftGapView(CourseGroup Group, int Missing, Phrase? Reason, string OldReason);
 
 // The draft as the admin sees it: every class of the week it would give (kept and new), what it couldn't place, and
 // whether it still fits the timetable as it is now.
 public record DraftView(ScheduleDraft Draft, ScheduleContext Context, IReadOnlyList<DraftClass> Classes, IReadOnlyList<DraftGapView> Gaps,
-    IReadOnlyList<string> OutOfDate)
+    IReadOnlyList<Phrase> OutOfDate)
 {
     // Start over only: check-ins to today's classes that using the draft would cancel, shown before choosing (QA, G2).
     public int CheckInsCancelled { get; init; }
@@ -34,7 +40,7 @@ public interface ITimetableDraftService
 
 public class TimetableDraftService(
     SecretariArtDbContext db, IScheduleService schedule, INotificationService notifications, TimeProvider clock, IConfiguration configuration,
-    GenerationSlots slots)
+    GenerationSlots slots, IStringLocalizer<ScheduleText> T)
     : ITimetableDraftService
 {
     // Long enough for a school's week; the solver stops sooner when it has proved its answer is the best.
@@ -45,21 +51,21 @@ public class TimetableDraftService(
         ScheduleContext context = await schedule.LoadContextAsync(organizationId);
         if (context.Groups.Count == 0)
         {
-            return ServiceResult.Fail("There are no groups to place yet: add courses with groups on the Courses tab first.");
+            return ServiceResult.Fail(T["Draft.NoGroups"]);
         }
         if (context.Rooms.Count == 0)
         {
-            return ServiceResult.Fail("There are no classrooms yet: add them on the Classrooms tab first.");
+            return ServiceResult.Fail(T["Draft.NoRooms"]);
         }
         if (mode == GenerationMode.FillGaps && context.Groups.All(g => context.Sessions.Count(s => s.GroupId == g.Id) >= g.Course!.SessionsPerWeek))
         {
-            return ServiceResult.Fail("Every group already has all its classes. To try a different week, choose “Start over”.");
+            return ServiceResult.Fail(T["Draft.AllPlaced"]);
         }
 
         // Only a few runs at a time across the whole server (GenerationSlots); the rest wait their turn briefly.
         if (!await slots.WaitAsync(cancellationToken))
         {
-            return ServiceResult.Fail("Other timetables are being generated right now. Try again in a minute.");
+            return ServiceResult.Fail(T["Draft.Busy"]);
         }
         TimetablePlan plan;
         try
@@ -80,21 +86,20 @@ public class TimetableDraftService(
             Sessions = plan.Sessions.Select(p => new DraftSession
             {
                 GroupId = p.GroupId, ClassroomId = p.ClassroomId, Day = p.Day, Starts = p.Starts, Ends = p.Ends,
-                GroupLabel = context.Group(p.GroupId)?.Title() ?? "",
+                GroupLabel = Label(context.Group(p.GroupId)),
             }).ToList(),
             Gaps = plan.Gaps.Select(g => new DraftGap
             {
-                GroupId = g.GroupId, Missing = g.Missing, Reason = DisplayNames.Truncate(g.Reason, TextLimits.Long),
+                GroupId = g.GroupId, Missing = g.Missing, Wording = g.Reason.ToJson(),
             }).ToList(),
         };
         db.ScheduleDrafts.Add(draft);
         await db.SaveChangesAsync();
 
         int missing = plan.Gaps.Sum(g => g.Missing);
-        return ServiceResult.Ok(
-            FormattableString.Invariant($"Draft ready in {plan.Milliseconds / 1000.0:0.#} s: {DisplayNames.Plural(plan.Sessions.Count, "class", "classes")} placed") +
-            (missing > 0 ? $", {missing} couldn't be (see why below)." : ".") +
-            " Nothing has changed yet: look it over, then use it or discard it.");
+        string seconds = (plan.Milliseconds / 1000.0).ToString("0.#", CultureInfo.CurrentCulture);
+        return ServiceResult.Ok(T.Plural("Draft.Ready", plan.Sessions.Count, seconds) +
+            (missing > 0 ? T.Plural("Draft.Ready.Missing", missing) : T["Draft.Ready.End"]) + T["Draft.Ready.NothingYet"]);
     }
 
     public Task<bool> ExistsAsync(int organizationId) => db.ScheduleDrafts.AnyAsync(d => d.OrganizationId == organizationId);
@@ -123,18 +128,17 @@ public class TimetableDraftService(
             .FirstOrDefaultAsync(d => d.OrganizationId == organizationId);
         if (draft == null)
         {
-            return ServiceResult.Fail("There's no draft to use: generate one first.");
+            return ServiceResult.Fail(T["Draft.NoneToUse"]);
         }
         ScheduleContext context = await schedule.LoadContextAsync(organizationId);
         DraftView view = View(draft, context);
         if (view.OutOfDate.Count > 0)
         {
-            return ServiceResult.Fail("The timetable has changed since this draft was made, so it no longer fits: " +
-                                      string.Join(" ", view.OutOfDate.Take(3)) + " Generate a new draft.");
+            return ServiceResult.Fail(T["Draft.OutOfDate", string.Join(" ", view.OutOfDate.Take(3).Select(p => p.Words(CultureInfo.CurrentUICulture)))]);
         }
         if (view.NewCount == 0)
         {
-            return ServiceResult.Fail("This draft has no classes to add.");
+            return ServiceResult.Fail(T["Draft.NothingToAdd"]);
         }
 
         DateTime now = clock.GetUtcNow().UtcDateTime;
@@ -156,18 +160,17 @@ public class TimetableDraftService(
         await NotifyPeopleAsync(context, draft.Mode, before, added);
         await db.SaveChangesAsync();
 
+        // Worded for the admin who pressed (their request's language); the notices above stay English until Greek step 6.
         return ServiceResult.Ok(draft.Mode == GenerationMode.StartOver
-            ? (before.Count == 0
-                  ? $"The timetable is in place: {DisplayNames.Plural(added.Count, "weekly class", "weekly classes")}. Teachers and students have been told."
-                  : $"The new timetable is in place: {DisplayNames.Plural(added.Count, "weekly class", "weekly classes")}, replacing {before.Count}. Teachers and students have been told.") +
-              (cancelled > 0 ? $" {DisplayNames.Plural(cancelled, "upcoming check-in")} to the old classes {(cancelled == 1 ? "was" : "were")} cancelled." : "")
-            : $"{DisplayNames.Plural(added.Count, "weekly class", "weekly classes")} added to the timetable. Their teachers and students have been told.");
+            ? (before.Count == 0 ? T.Plural("Draft.Used.First", added.Count) : T.Plural("Draft.Used.Replaced", added.Count, before.Count)) +
+              (cancelled > 0 ? T.Plural("Draft.Used.Cancelled", cancelled) : "")
+            : T.Plural("Draft.Used.Added", added.Count));
     }
 
     public async Task<ServiceResult> DiscardAsync(int organizationId)
     {
         int deleted = await db.ScheduleDrafts.Where(d => d.OrganizationId == organizationId).ExecuteDeleteAsync();
-        return deleted == 0 ? ServiceResult.Fail("There's no draft to discard.") : ServiceResult.Ok("Draft discarded. The timetable is as it was.");
+        return deleted == 0 ? ServiceResult.Fail(T["Draft.NoneToDiscard"]) : ServiceResult.Ok(T["Draft.Discarded"]);
     }
 
     // ---- Helpers ----
@@ -177,21 +180,21 @@ public class TimetableDraftService(
     private static DraftView View(ScheduleDraft draft, ScheduleContext context)
     {
         var kept = draft.Mode == GenerationMode.FillGaps ? context.Sessions.ToList() : [];
-        var outOfDate = new List<string>();
+        var outOfDate = new List<Phrase>();
         var planned = new List<ClassSession>();
         foreach (var gone in draft.Sessions.Where(s => context.Group(s.GroupId) == null).GroupBy(s => s.GroupId))
         {
             int count = gone.Count();
             string label = gone.First().GroupLabel;
             outOfDate.Add(label.Length > 0
-                ? $"{label} has been deleted since ({DisplayNames.Plural(count, "class", "classes")} in the draft)."
+                ? Phrase.Plural("Draft.GroupGone", count, PhraseArg.Name(label))
                 // Drafts made before groups' names were stored.
-                : $"{DisplayNames.Plural(count, "class", "classes")} in it {(count == 1 ? "belongs" : "belong")} to a group deleted since.");
+                : Phrase.Plural("Draft.GroupGoneUnnamed", count));
         }
         foreach (var room in draft.Sessions.Where(s => context.Group(s.GroupId) != null && context.Room(s.ClassroomId) == null).GroupBy(s => s.ClassroomId))
         {
             var group = context.Group(room.First().GroupId)!;
-            outOfDate.Add($"The classroom it gives {group.Title()} has been deleted since.");
+            outOfDate.Add(Phrase.Of("Draft.RoomGone", PhraseArg.Group(group)));
         }
         foreach (DraftSession s in draft.Sessions)
         {
@@ -219,17 +222,22 @@ public class TimetableDraftService(
             // class breaking a rule means the draft is out of date.
             if (isNew && check.Problems.Count > 0)
             {
-                outOfDate.Add(FormattableString.Invariant($"{group.Title()} on {session.Day} {session.Starts:HH:mm}: {check.Problems[0]}"));
+                outOfDate.Add(Phrase.Of("Draft.NewClassBreaks", PhraseArg.Group(group), PhraseArg.Day(session.Day), PhraseArg.Time(session.Starts),
+                    PhraseArg.Of(check.Problems[0])));
             }
         }
 
         var gaps = draft.Gaps.Select(g => (Gap: g, Group: context.Group(g.GroupId)))
             .Where(x => x.Group != null)
-            .Select(x => new DraftGapView(x.Group!, x.Gap.Missing, x.Gap.Reason)).ToList();
+            .Select(x => new DraftGapView(x.Group!, x.Gap.Missing, x.Gap.Why(), x.Gap.Reason)).ToList();
         return new DraftView(draft, context,
             classes.OrderBy(c => c.Session.Day.WeekIndex()).ThenBy(c => c.Session.Starts).ToList(),
-            gaps, outOfDate.Distinct().ToList());
+            gaps, outOfDate.DistinctBy(p => p.ToJson()).ToList());
     }
+
+    // A group by its names as typed ("Acting I · A"), stored with the draft for a refusal to name it if it's deleted:
+    // nothing in it to translate.
+    private static string Label(CourseGroup? group) => group == null ? "" : $"{group.Course?.Name} · {group.Name}";
 
     // Check-ins to today's classes still to come: what using a Start over draft would cancel.
     private async Task<int> UpcomingCheckInsAsync(ScheduleContext context)

@@ -47,7 +47,7 @@ public sealed class DecisionNoticeTests : IDisposable
     private (MembershipService, OrganizationService) Services(SecretariArtDbContext db)
     {
         NotificationService notifications = TestEmail.Notifications(db, _clock);
-        return (new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock), TestEmail.Settings(), TestText.Account, TestText.Admin),
+        return (new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock, TestText.Payments), TestEmail.Settings(), TestText.Account, TestText.Admin),
                 new OrganizationService(db, new InviteCodeGenerator(), _clock, notifications, TestEmail.Outbox(db, _clock), TestText.Account, TestText.Admin));
     }
 

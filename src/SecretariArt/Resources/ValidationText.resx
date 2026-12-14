@@ -270,4 +270,67 @@
   <data name="ChooseCourse" xml:space="preserve">
     <value>Choose at least one course.</value>
   </data>
+  <data name="ChooseGroup" xml:space="preserve">
+    <value>Choose the group.</value>
+  </data>
+  <data name="ChooseDay" xml:space="preserve">
+    <value>Choose the day.</value>
+  </data>
+  <data name="EnterStartTime" xml:space="preserve">
+    <value>Enter the start time.</value>
+  </data>
+  <data name="ChooseClassroom" xml:space="preserve">
+    <value>Choose the classroom.</value>
+  </data>
+  <data name="SayChargeFor" xml:space="preserve">
+    <value>Say what the charge is for.</value>
+  </data>
+  <data name="EnterAmount" xml:space="preserve">
+    <value>Enter the amount.</value>
+  </data>
+  <data name="EnterDueDate" xml:space="preserve">
+    <value>Enter the due date.</value>
+  </data>
+  <data name="ChooseDiscount" xml:space="preserve">
+    <value>Choose a discount.</value>
+  </data>
+  <data name="ChooseAppliesTo" xml:space="preserve">
+    <value>Choose what it applies to.</value>
+  </data>
+  <data name="EnterDueDay" xml:space="preserve">
+    <value>Enter the day of the month.</value>
+  </data>
+  <data name="DueDayBetween" xml:space="preserve">
+    <value>Choose a day from {1} to {2}, so it exists in every month.</value>
+  </data>
+  <data name="EnterReminderDays" xml:space="preserve">
+    <value>Enter the number of days (0 for no reminders).</value>
+  </data>
+  <data name="DaysBetween" xml:space="preserve">
+    <value>Enter {1} to {2} days.</value>
+  </data>
+  <data name="EnterCancelHours" xml:space="preserve">
+    <value>Enter the number of hours.</value>
+  </data>
+  <data name="HoursBetween" xml:space="preserve">
+    <value>Enter {1} to {2} hours.</value>
+  </data>
+  <data name="NameDiscount" xml:space="preserve">
+    <value>Enter a name, e.g. Siblings.</value>
+  </data>
+  <data name="EnterPercentage" xml:space="preserve">
+    <value>Enter the percentage.</value>
+  </data>
+  <data name="AmountAsNumber" xml:space="preserve">
+    <value>Enter the amount as a number, e.g. 12.50.</value>
+  </data>
+  <data name="PercentAsNumber" xml:space="preserve">
+    <value>Enter the percentage as a number, e.g. 25 or 12.5.</value>
+  </data>
+  <data name="NotAnAmount" xml:space="preserve">
+    <value>“{0}” isn't an amount. Write it like 45 or 12.50.</value>
+  </data>
+  <data name="MoneyUnclear" xml:space="preserve">
+    <value>“{0}” could mean {1} or {2}. Write whichever you mean, with no thousands separator.</value>
+  </data>
 </root>

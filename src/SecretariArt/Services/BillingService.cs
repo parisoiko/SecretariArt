@@ -1,6 +1,9 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -34,7 +37,10 @@ public interface IBillingService
     Task<Charge?> FindChargeAsync(int organizationId, int chargeId);
 }
 
-public class BillingService(SecretariArtDbContext db, INotificationService notifications, TimeProvider clock) : IBillingService
+// Its answers to the admin who pressed (recorded, waived, refused) are worded in their request's language (Greek step 5);
+// the notices it sends the student stay English until Greek step 6.
+public class BillingService(SecretariArtDbContext db, INotificationService notifications, TimeProvider clock, IStringLocalizer<PaymentsText> T)
+    : IBillingService
 {
     public async Task<int> EnsureChargesAsync(int organizationId, string? studentId = null)
     {
@@ -418,7 +424,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
                 BooksFilter.Paid => c.IsPaid || c.CancelledAt != null,
                 _ => true,
             })
-            .Where(c => string.IsNullOrWhiteSpace(search) || Finds(c.Student!, search) || TextMatch.Contains(c.Describe(), search))
+            .Where(c => string.IsNullOrWhiteSpace(search) || Finds(c.Student!, search) || Finds(c, search))
             .ToList();
         // Open and overdue lists: overdue first, then the soonest due. Paid and all: the latest first.
         bool latestFirst = filter is BooksFilter.Paid or BooksFilter.All;
@@ -442,6 +448,11 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
     // TextMatch, so case and accents are ignored as for names.
     private static bool Finds(ApplicationUser student, string search) =>
         TextMatch.Contains(student.FullName, search) || TextMatch.Contains(student.Email, search);
+
+    // A charge by its words in either language, whichever the admin reads: "December" and "Δεκέμβριος" both find
+    // December's fees, and a course's or one-off charge's own words (the same in both) find it too (Greek step 5).
+    private static bool Finds(Charge charge, string search) =>
+        TextMatch.Contains(charge.Describe(Languages.EnglishCulture), search) || TextMatch.Contains(charge.Describe(Languages.GreekCulture), search);
 
     // Each student's totals for the books, the most overdue first.
     private static List<BooksStudent> SummariseStudents(
@@ -507,27 +518,27 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         }
         if (charge.CancelledAt != null)
         {
-            return ServiceResult.Fail("That charge was waived, so there's nothing to pay.");
+            return ServiceResult.Fail(T["Pay.Waived"]);
         }
         if (input.Amount <= 0)
         {
-            return ServiceResult.Fail("Enter the amount received.", nameof(PaymentInput.Amount));
+            return ServiceResult.Fail(T["Pay.EnterAmount"], nameof(PaymentInput.Amount));
         }
         if (charge.Balance == 0)
         {
-            return ServiceResult.Fail($"{charge.Describe()} is already paid in full.");
+            return ServiceResult.Fail(T["Pay.AlreadyPaid", charge.Describe(Culture)]);
         }
         if (input.Amount > charge.Balance)
         {
-            return ServiceResult.Fail($"That's more than the {DisplayNames.Money(charge.Balance)} still owed for {charge.Describe()}.", nameof(PaymentInput.Amount));
+            return ServiceResult.Fail(T["Pay.TooMuch", DisplayNames.Money(charge.Balance, Culture), charge.Describe(Culture)], nameof(PaymentInput.Amount));
         }
         if (input.PaidOn > clock.SchoolToday())
         {
-            return ServiceResult.Fail("The payment date can't be in the future.", nameof(PaymentInput.PaidOn));
+            return ServiceResult.Fail(T["Pay.Future"], nameof(PaymentInput.PaidOn));
         }
         if (input.Method == PaymentMethod.Online)
         {
-            return ServiceResult.Fail("Choose how it was paid: cash, card or bank transfer.", nameof(PaymentInput.Method));
+            return ServiceResult.Fail(T["Pay.DeskMethod"], nameof(PaymentInput.Method));
         }
 
         charge.Payments.Add(new Payment
@@ -541,8 +552,8 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             $"{await OrganizationNameAsync(organizationId)}: payment of {DisplayNames.Money(input.Amount)} received for {charge.Describe()}." +
             (settled ? " It's paid in full." : $" {DisplayNames.Money(charge.Balance)} still to pay."), "/payments");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{DisplayNames.Money(input.Amount)} from {charge.Student!.FullName} recorded for {charge.Describe()}." +
-            (settled ? " Paid in full." : $" {DisplayNames.Money(charge.Balance)} still to pay."));
+        return ServiceResult.Ok(T["Pay.Recorded", DisplayNames.Money(input.Amount, Culture), charge.Student!.FullName, charge.Describe(Culture)] +
+            (settled ? T["Pay.PaidInFull"] : T["Pay.StillToPay", DisplayNames.Money(charge.Balance, Culture)]));
     }
 
     public async Task<ServiceResult> DeletePaymentAsync(int organizationId, int paymentId)
@@ -551,7 +562,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             .FirstOrDefaultAsync(p => p.Id == paymentId && p.OrganizationId == organizationId);
         if (payment == null)
         {
-            return ServiceResult.Fail("That payment was already removed.");
+            return ServiceResult.Fail(T["Pay.AlreadyRemoved"]);
         }
 
         db.Payments.Remove(payment);
@@ -560,7 +571,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             $"{await OrganizationNameAsync(organizationId)}: the payment of {DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)} " +
             $"for {payment.Charge.Describe()} was removed from your account, so it's owed again. Ask the office if you think that's a mistake.", "/payments");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"Payment of {DisplayNames.Money(payment.Amount)} for {payment.Charge!.Describe()} removed: it's owed again.");
+        return ServiceResult.Ok(T["Pay.Removed", DisplayNames.Money(payment.Amount, Culture), payment.Charge!.Describe(Culture)]);
     }
 
     // A current student, or a former one: anyone ever removed as a student here, whatever has happened since (asked to
@@ -574,11 +585,11 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         StudentStanding standing = await StudentStandingAsync(organizationId, studentId);
         if (student == null || !standing.Chargeable)
         {
-            return ServiceResult.Fail("That person isn't an approved student of this organisation.");
+            return ServiceResult.Fail(T["NotAStudent"]);
         }
         if (input.Amount is <= 0 or > PaymentDefaults.MaxPrice)
         {
-            return ServiceResult.Fail($"Enter an amount between €0.01 and {DisplayNames.Money(PaymentDefaults.MaxPrice)}.", nameof(ChargeInput.Amount));
+            return ServiceResult.Fail(AmountRange(), nameof(ChargeInput.Amount));
         }
 
         var charge = new Charge
@@ -598,7 +609,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         await notifications.AddAsync([studentId], organizationId, NotificationKind.NewCharge,
             $"{from}: new charge: {charge.Describe()}, {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.", "/payments");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{charge.Describe()} ({DisplayNames.Money(charge.Amount)}) added to {student.FullName}'s account.", charge.Id);
+        return ServiceResult.Ok(T["Charge.Added", charge.Describe(Culture), DisplayNames.Money(charge.Amount, Culture), student.FullName], charge.Id);
     }
 
     // Where a person stands as a student here: a current one (approved now), and when they were last removed as one
@@ -624,18 +635,18 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         }
         if (charge.CancelledAt != null)
         {
-            return ServiceResult.Fail("That charge was waived; it can't be changed.");
+            return ServiceResult.Fail(T["Charge.WaivedNoChange"]);
         }
         if (amount > PaymentDefaults.MaxPrice)
         {
             // Its own message: "can't be less than what's paid" would be wrong for an amount that's too high.
-            return ServiceResult.Fail($"Enter an amount between €0.01 and {DisplayNames.Money(PaymentDefaults.MaxPrice)}.", nameof(ChargeInput.Amount));
+            return ServiceResult.Fail(AmountRange(), nameof(ChargeInput.Amount));
         }
         if (amount < charge.Paid || amount <= 0)
         {
             return ServiceResult.Fail(charge.Paid > 0
-                ? $"The amount can't be less than the {DisplayNames.Money(charge.Paid)} already paid."
-                : "Enter an amount above €0. To drop the charge, waive it.", nameof(ChargeInput.Amount));
+                ? T["Charge.BelowPaid", DisplayNames.Money(charge.Paid, Culture)]
+                : T["Charge.AboveZero"], nameof(ChargeInput.Amount));
         }
 
         bool dueChanged = charge.DueOn != dueOn;
@@ -650,7 +661,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             charge.OverdueNoticeSentAt = dueOn < clock.SchoolToday() ? clock.GetUtcNow().UtcDateTime : null;
         }
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{charge.Describe()} saved: {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.");
+        return ServiceResult.Ok(T["Charge.Saved", charge.Describe(Culture), DisplayNames.Money(charge.Amount, Culture), DisplayNames.LongDate(charge.DueOn, Culture)]);
     }
 
     public async Task<ServiceResult> WaiveChargeAsync(int organizationId, int chargeId, string reason)
@@ -663,11 +674,11 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         }
         if (charge.CancelledAt != null)
         {
-            return ServiceResult.Fail("That charge was already waived.");
+            return ServiceResult.Fail(T["Charge.AlreadyWaived"]);
         }
         if (charge.Balance == 0)
         {
-            return ServiceResult.Fail("That charge is paid in full: there's nothing left to waive.");
+            return ServiceResult.Fail(T["Charge.NothingToWaive"]);
         }
 
         decimal waived = charge.Balance;
@@ -676,7 +687,7 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         await notifications.AddAsync([charge.StudentId], organizationId, NotificationKind.ChargeWaived,
             $"{await OrganizationNameAsync(organizationId)}: {DisplayNames.Money(waived)} for {charge.Describe()} was waived: you don't need to pay it.", "/payments");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{DisplayNames.Money(waived)} for {charge.Describe()} waived.");
+        return ServiceResult.Ok(T["Charge.Waived", DisplayNames.Money(waived, Culture), charge.Describe(Culture)]);
     }
 
     public Task<Charge?> FindChargeAsync(int organizationId, int chargeId) =>
@@ -828,5 +839,12 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         db.StudentDiscounts.AsNoTracking().Include(d => d.Discount)
             .Where(d => d.OrganizationId == organizationId && (studentId == null || d.StudentId == studentId)).ToListAsync();
 
-    private static readonly ServiceResult ChargeNotFound = ServiceResult.Fail("That charge doesn't exist any more.");
+    private ServiceResult ChargeNotFound => ServiceResult.Fail(T["Charge.Gone"]);
+
+    // The admin's own language (the request's), for the money and charges in an answer to them.
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+    // "Enter an amount between €0.01 and €10,000.00." / "… από 0,01 € έως 10.000,00 €."
+    private string AmountRange() =>
+        T["Charge.AmountRange", DisplayNames.Money(0.01m, Culture), DisplayNames.Money(PaymentDefaults.MaxPrice, Culture)];
 }

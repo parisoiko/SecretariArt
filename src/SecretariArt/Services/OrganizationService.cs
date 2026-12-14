@@ -134,7 +134,7 @@ public partial class OrganizationService(
 
         if (string.IsNullOrWhiteSpace(reason))
         {
-            return ServiceResult.Fail("Give a reason, so the requester knows why.", RejectionReasons.Field);
+            return ServiceResult.Fail(T["Platform.GiveReason"], RejectionReasons.Field);
         }
 
         string reasonGiven = reason.Trim();
@@ -150,7 +150,7 @@ public partial class OrganizationService(
                 TextLimits.Long), "/");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
-        return ServiceResult.Ok($"The request for {organization.Name} was rejected.");
+        return ServiceResult.Ok(T["Platform.Rejected", organization.Name]);
     }
 
     // Decides the request only while it is still Pending; false when another decision got there first.
@@ -176,11 +176,13 @@ public partial class OrganizationService(
         return claimed == 1;
     }
 
-    private static readonly ServiceResult AlreadyHandled = ServiceResult.Fail("This request has already been handled.");
+    // The answers to the platform admin who decided, in their language (Greek step 5); the requester's notice above
+    // stays English until Greek step 6.
+    private ServiceResult AlreadyHandled => ServiceResult.Fail(T["Platform.AlreadyHandled"]);
 
-    private static ServiceResult? CannotDecide(Organization? organization) => organization switch
+    private ServiceResult? CannotDecide(Organization? organization) => organization switch
     {
-        null => ServiceResult.Fail("We couldn't find that request."),
+        null => ServiceResult.Fail(T["Platform.RequestNotFound"]),
         { Status: not OrganizationStatus.Pending } => AlreadyHandled,
         _ => null,
     };

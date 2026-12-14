@@ -48,15 +48,15 @@ public sealed class TeacherRemovalTests : IDisposable
         _db.Database.EnsureCreated();
 
         var notifications = TestEmail.Notifications(_db, _clock);
-        var billing = new BillingService(_db, notifications, _clock);
+        var billing = new BillingService(_db, notifications, _clock, TestText.Payments);
         var rules = new RulesService(_db, _clock, TestText.Admin);
         _memberships = new MembershipService(_db, _clock, notifications, billing, TestEmail.Settings(), TestText.Account, TestText.Admin);
-        _schedule = new ScheduleService(_db, rules, notifications, _clock);
+        _schedule = new ScheduleService(_db, rules, notifications, _clock, TestText.Schedule);
         _bookings = new BookingService(_db, _clock, TestText.Schedule);
         _availability = new AvailabilityService(_db, _memberships, rules, TestText.Schedule);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Generation:TimeLimitSeconds"] = "5" }).Build();
         _slots = new GenerationSlots(configuration);
-        _drafts = new TimetableDraftService(_db, _schedule, notifications, _clock, configuration, _slots);
+        _drafts = new TimetableDraftService(_db, _schedule, notifications, _clock, configuration, _slots, TestText.Schedule);
 
         _admin = AddUser("Eleni");
         _dimitra = AddUser("Dimitra");
@@ -207,7 +207,7 @@ public sealed class TeacherRemovalTests : IDisposable
         SessionView? view = await _schedule.FindAsync(_athens, _actingClass.Id);
         Assert.NotNull(view);
         Assert.Empty(view.Problems);
-        Assert.Contains("Group A has no teacher yet.", view.Warnings);
+        Assert.Contains("Group A has no teacher yet.", view.Warnings.Words());
         Booking booking = await _db.Bookings.AsNoTracking().SingleAsync(b => b.StudentId == _giorgos.Id);
         Assert.Null(booking.CancelledAt);
         Assert.True(await _db.Enrolments.AnyAsync(e => e.GroupId == _actingA.Id && e.StudentId == _giorgos.Id));
@@ -292,7 +292,7 @@ public sealed class TeacherRemovalTests : IDisposable
     public async Task RemovingATeacherAtAthens_ChangesNothingAtTheirOtherSchools_OnlyPatrassWarningGoes()
     {
         SessionView balletBefore = (await _schedule.FindAsync(_patras, _balletClass.Id))!;
-        Assert.Contains("1 student has a class at another organisation then.", balletBefore.Warnings);
+        Assert.Contains("1 student has a class at another organisation then.", balletBefore.Warnings.Words());
 
         Assert.True((await RemoveTeacher(_dimitra)).Succeeded);
 
@@ -300,7 +300,7 @@ public sealed class TeacherRemovalTests : IDisposable
         Assert.Equal(MembershipStatus.Active, MembershipOf(_dimitra, _patras, MembershipRole.Student).Status);
         Assert.True(await _db.Enrolments.AnyAsync(e => e.OrganizationId == _patras && e.StudentId == _dimitra.Id));
         SessionView balletAfter = (await _schedule.FindAsync(_patras, _balletClass.Id))!;
-        Assert.DoesNotContain("1 student has a class at another organisation then.", balletAfter.Warnings);
+        Assert.DoesNotContain("1 student has a class at another organisation then.", balletAfter.Warnings.Words());
         // The Lyceum: still her group, her course, her availability.
         Assert.Equal(MembershipStatus.Active, MembershipOf(_dimitra, _lyceum, MembershipRole.Teacher).Status);
         Assert.Equal(_dimitra.Id, TeacherOf(_mime));
@@ -362,7 +362,7 @@ public sealed class TeacherRemovalTests : IDisposable
         var db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection)
             .AddInterceptors(interceptor).Options);
         var notifications = TestEmail.Notifications(db, _clock);
-        return (new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock), TestEmail.Settings(), TestText.Account, TestText.Admin), db);
+        return (new MembershipService(db, _clock, notifications, new BillingService(db, notifications, _clock, TestText.Payments), TestEmail.Settings(), TestText.Account, TestText.Admin), db);
     }
 
     [Fact]
@@ -428,7 +428,7 @@ public sealed class TeacherRemovalTests : IDisposable
         Assert.Empty(view.OutOfDate);
         Assert.True(view.CanUse);
         DraftClass added = Assert.Single(view.Classes, c => c.IsNew);
-        Assert.Contains("Group B has no teacher yet.", added.Warnings);
+        Assert.Contains("Group B has no teacher yet.", added.Warnings.Words());
         Assert.True((await _drafts.UseAsync(_athens)).Succeeded);
         Assert.True(await _db.ClassSessions.AnyAsync(s => s.GroupId == _actingB.Id && s.Day == DayOfWeek.Thursday));
     }

@@ -8,20 +8,22 @@
     and comes back if the course is given a way to be paid again.
 *@
 
+@inject IStringLocalizer<PaymentsText> T
+
 <div class="table-responsive table-card mb-4" data-live="@(RendererInfo.IsInteractive ? "on" : null)">
     <table class="table align-middle mb-0 table-stack">
-        <thead><tr><th>Course</th><th>Paid</th><th>Price (€)</th></tr></thead>
+        <thead><tr><th>@T["Prices.Course"]</th><th>@T["Prices.Paid"]</th><th>@T["Prices.Price"]</th></tr></thead>
         <tbody>
             @for (int i = 0; i < Rows.Count; i++)
             {
                 CoursePriceField row = Rows[i];
                 <tr>
-                    <td data-label="Course">
+                    <td data-label="@T["Prices.Course"]">
                         <input type="hidden" name="Input.Courses[@i].Id" value="@row.Id" />
                         <strong lang="@row.Lang">@row.Name</strong>
                     </td>
-                    <td data-label="Paid">
-                        <select class="form-select form-select-sm pricing-select" name="Input.Courses[@i].Pricing" id="pricing-@i" aria-label="How @row.Name is paid" @bind="row.Pricing"
+                    <td data-label="@T["Prices.Paid"]">
+                        <select class="form-select form-select-sm pricing-select" name="Input.Courses[@i].Pricing" id="pricing-@i" aria-label="@T["Prices.HowPaid", row.Name]" @bind="row.Pricing"
                                 aria-invalid="@(row.PricingError != null ? "true" : null)" aria-describedby="pricing-@i-error">
                             @foreach (Choice option in Options)
                             {
@@ -30,11 +32,11 @@
                         </select>
                         <FieldError Id="@($"pricing-{i}-error")" Message="@row.PricingError" />
                     </td>
-                    <td data-label="Price (€)">
+                    <td data-label="@T["Prices.Price"]">
                         <div class="input-group input-group-sm price-input">
                             <span class="input-group-text">€</span>
                             <input class="form-control" type="text" inputmode="decimal" autocomplete="off" name="Input.Courses[@i].Price" id="price-@i"
-                                   @bind="row.Price" disabled="@PriceUnit.IsOff(row.Pricing)" aria-label="Price of @row.Name"
+                                   @bind="row.Price" disabled="@PriceUnit.IsOff(row.Pricing)" aria-label="@T["Prices.PriceOf", row.Name]"
                                    aria-invalid="@(row.Error != null ? "true" : null)" aria-describedby="price-@i-error" />
                             <span class="input-group-text price-unit" id="unit-@i">@PriceUnit.For(row.Pricing)</span>
                         </div>

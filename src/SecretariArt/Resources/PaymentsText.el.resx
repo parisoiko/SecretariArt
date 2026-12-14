@@ -114,4 +114,598 @@
   <data name="Method.Online" xml:space="preserve">
     <value>Ηλεκτρονικά</value>
   </data>
+  <data name="Admin.Title" xml:space="preserve">
+    <value>Πληρωμές</value>
+  </data>
+  <data name="Nav.Label" xml:space="preserve">
+    <value>Σελίδες πληρωμών</value>
+  </data>
+  <data name="Nav.Books" xml:space="preserve">
+    <value>Οικονομικά</value>
+  </data>
+  <data name="Nav.CheckIns" xml:space="preserve">
+    <value>Δηλώσεις παρουσίας</value>
+  </data>
+  <data name="Nav.Prices" xml:space="preserve">
+    <value>Τιμές</value>
+  </data>
+  <data name="Nav.Settings" xml:space="preserve">
+    <value>Ρυθμίσεις και εκπτώσεις</value>
+  </data>
+  <data name="Pricing.NotSet" xml:space="preserve">
+    <value>Χωρίς τιμή ακόμη</value>
+  </data>
+  <data name="Pricing.Monthly" xml:space="preserve">
+    <value>Μηνιαία δίδακτρα</value>
+  </data>
+  <data name="Pricing.PerClass" xml:space="preserve">
+    <value>Ανά ώρα μαθήματος που παρακολουθείται</value>
+  </data>
+  <data name="CheckIns.Intro" xml:space="preserve">
+    <value>Ώρες μαθημάτων που πληρώνονται ανά ώρα μαθήματος, από την προηγούμενη εβδομάδα έως δύο εβδομάδες μπροστά, με το πόσα άτομα δήλωσαν παρουσία. Ανοίξτε μία για να δείτε ποια και για να σημειώσετε όποιον δεν ήρθε. Το ίδιο μπορεί να κάνει και το άτομο που διδάσκει, από το «Πρόγραμμα».</value>
+  </data>
+  <data name="CheckIns.AllClasses" xml:space="preserve">
+    <value>Όλες οι ώρες μαθήματος</value>
+  </data>
+  <data name="Settings.Title" xml:space="preserve">
+    <value>Ρυθμίσεις πληρωμών</value>
+  </data>
+  <data name="Settings.DueDates" xml:space="preserve">
+    <value>Προθεσμίες και υπενθυμίσεις</value>
+  </data>
+  <data name="Settings.DueDay" xml:space="preserve">
+    <value>Ημέρα του μήνα για την προθεσμία πληρωμής</value>
+  </data>
+  <data name="Settings.DueDay.Help" xml:space="preserve">
+    <value>Τα μηνιαία δίδακτρα πληρώνονται έως αυτή την ημέρα του μήνα τους· οι χρεώσεις ανά ώρα μαθήματος έως αυτή την ημέρα του επόμενου μήνα.</value>
+  </data>
+  <data name="Settings.Reminder" xml:space="preserve">
+    <value>Υπενθύμιση τόσες ημέρες πριν</value>
+  </data>
+  <data name="Settings.Reminder.Help" xml:space="preserve">
+    <value>Όσοι έχουν χρέωση λαμβάνουν ειδοποίηση πριν από την προθεσμία. 0: καμία υπενθύμιση.</value>
+  </data>
+  <data name="Settings.PerClass" xml:space="preserve">
+    <value>Μαθήματα ανά ώρα μαθήματος</value>
+  </data>
+  <data name="Settings.Save" xml:space="preserve">
+    <value>Αποθήκευση ρυθμίσεων</value>
+  </data>
+  <data name="Settings.Saved" xml:space="preserve">
+    <value>Οι ρυθμίσεις πληρωμών αποθηκεύτηκαν. Ισχύουν για τις νέες χρεώσεις· όσες έχουν ήδη γίνει κρατούν τις προθεσμίες τους.</value>
+  </data>
+  <data name="Discounts.Title" xml:space="preserve">
+    <value>Εκπτώσεις</value>
+  </data>
+  <data name="Discounts.Intro" xml:space="preserve">
+    <value>Εκπτώσεις που δίνετε συχνά. Τις δίνετε από τη σελίδα κάθε ατόμου στα Οικονομικά· εκεί μπορείτε να δώσετε και έκτακτες εκπτώσεις.</value>
+  </data>
+  <data name="Discounts.None" xml:space="preserve">
+    <value>Καμία ακόμη.</value>
+  </data>
+  <data name="Discounts.Delete" xml:space="preserve">
+    <value>Διαγραφή</value>
+  </data>
+  <data name="Discounts.DeleteLabel" xml:space="preserve">
+    <value>Διαγραφή: {0}</value>
+  </data>
+  <data name="Discounts.DeleteConfirm" xml:space="preserve">
+    <value>Να διαγραφεί η έκπτωση {0}; Όσοι την έχουν τη χάνουν, και τα απλήρωτα δίδακτρα αυτού του μήνα υπολογίζονται ξανά. Οι πληρωμένες και οι παλαιότερες χρεώσεις κρατούν τα ποσά τους.</value>
+  </data>
+  <data name="Discounts.Name" xml:space="preserve">
+    <value>Όνομα</value>
+  </data>
+  <data name="Discounts.NameExample" xml:space="preserve">
+    <value>π.χ. Αδέλφια</value>
+  </data>
+  <data name="Discounts.PercentOff" xml:space="preserve">
+    <value>Ποσοστό έκπτωσης (%)</value>
+  </data>
+  <data name="Discounts.Add" xml:space="preserve">
+    <value>Προσθήκη έκπτωσης</value>
+  </data>
+  <data name="Discount.Taken" xml:space="preserve">
+    <value>Υπάρχει ήδη έκπτωση με το όνομα {0}.</value>
+  </data>
+  <data name="Discount.PercentRange" xml:space="preserve">
+    <value>Γράψτε ποσοστό από 1 έως 100.</value>
+  </data>
+  <data name="Discount.Added" xml:space="preserve">
+    <value>Η έκπτωση {0} ({1}%) προστέθηκε. Τη δίνετε από τη σελίδα κάθε ατόμου στα Οικονομικά.</value>
+  </data>
+  <data name="Discount.Gone" xml:space="preserve">
+    <value>Αυτή η έκπτωση δεν υπάρχει πια.</value>
+  </data>
+  <data name="Discount.Deleted" xml:space="preserve">
+    <value>Η έκπτωση {0} διαγράφηκε.</value>
+  </data>
+  <data name="Discount.Deleted.Students.One" xml:space="preserve">
+    <value> Δεν ισχύει πια για {0} άτομο.</value>
+  </data>
+  <data name="Discount.Deleted.Students.Other" xml:space="preserve">
+    <value> Δεν ισχύει πια για {0} άτομα.</value>
+  </data>
+  <data name="Discount.EnterReason" xml:space="preserve">
+    <value>Γράψτε τον λόγο αυτής της έκπτωσης.</value>
+  </data>
+  <data name="Discount.NotBoth" xml:space="preserve">
+    <value>Επιλέξτε μάθημα ή πακέτο μαθημάτων, όχι και τα δύο.</value>
+  </data>
+  <data name="Discount.ScopeGone" xml:space="preserve">
+    <value>Αυτό το μάθημα ή πακέτο μαθημάτων δεν υπάρχει πια.</value>
+  </data>
+  <data name="Discount.AlreadyHas" xml:space="preserve">
+    <value>{0}: έχει ήδη την έκπτωση {1} για: {2}.</value>
+  </data>
+  <data name="Discount.RemoveFirst" xml:space="preserve">
+    <value> Αφαιρέστε την πρώτα από εκεί για να τη δώσετε για όλα.</value>
+  </data>
+  <data name="Discount.Label.Named" xml:space="preserve">
+    <value>{0} ({1}%)</value>
+  </data>
+  <data name="Discount.Label.OneOff" xml:space="preserve">
+    <value>{0}% ({1})</value>
+  </data>
+  <data name="Discount.Given" xml:space="preserve">
+    <value>Δόθηκε η έκπτωση {0}, για: {1}.</value>
+  </data>
+  <data name="Discount.AlreadyRemoved" xml:space="preserve">
+    <value>Αυτή η έκπτωση είχε ήδη αφαιρεθεί.</value>
+  </data>
+  <data name="Discount.Removed" xml:space="preserve">
+    <value>Η έκπτωση {0} αφαιρέθηκε.</value>
+  </data>
+  <data name="NotAStudent" xml:space="preserve">
+    <value>Το άτομο αυτό δεν έχει εγκεκριμένο ρόλο «Σπουδαστής» σε αυτόν τον οργανισμό.</value>
+  </data>
+  <data name="Reprice.Updated" xml:space="preserve">
+    <value> Τα απλήρωτα δίδακτρα αυτού του μήνα ενημερώθηκαν: {0}.</value>
+  </data>
+  <data name="Reprice.Changed.One" xml:space="preserve">
+    <value>{0} άλλαξε</value>
+  </data>
+  <data name="Reprice.Changed.Other" xml:space="preserve">
+    <value>{0} άλλαξαν</value>
+  </data>
+  <data name="Reprice.Removed.One" xml:space="preserve">
+    <value>{0} αφαιρέθηκε</value>
+  </data>
+  <data name="Reprice.Removed.Other" xml:space="preserve">
+    <value>{0} αφαιρέθηκαν</value>
+  </data>
+  <data name="Reprice.Added.One" xml:space="preserve">
+    <value>{0} προστέθηκε</value>
+  </data>
+  <data name="Reprice.Added.Other" xml:space="preserve">
+    <value>{0} προστέθηκαν</value>
+  </data>
+  <data name="Reprice.Waiting.One" xml:space="preserve">
+    <value> {0}: έχει ήδη πληρώσει μέρος των διδάκτρων του μήνα για μαθήματα, οπότε η τιμή του πακέτου μαθημάτων ισχύει από τον επόμενο μήνα.</value>
+  </data>
+  <data name="Reprice.Waiting.Other" xml:space="preserve">
+    <value> {0}: έχουν ήδη πληρώσει μέρος των διδάκτρων του μήνα για μαθήματα, οπότε για τον καθένα η τιμή του πακέτου μαθημάτων ισχύει από τον επόμενο μήνα.</value>
+  </data>
+  <data name="Prices.Intro.1" xml:space="preserve">
+    <value>Ένα μάθημα πληρώνεται είτε με</value>
+  </data>
+  <data name="Prices.Intro.Monthly" xml:space="preserve">
+    <value>μηνιαία δίδακτρα</value>
+  </data>
+  <data name="Prices.Intro.2" xml:space="preserve">
+    <value>, που χρεώνονται αυτόματα κάθε μήνα της περιόδου, είτε</value>
+  </data>
+  <data name="Prices.Intro.PerClass" xml:space="preserve">
+    <value>ανά ώρα μαθήματος που παρακολουθείται</value>
+  </data>
+  <data name="Prices.Intro.3" xml:space="preserve">
+    <value>: κάθε άτομο δηλώνει παρουσία από πριν σε κάθε ώρα μαθήματος (κάτι που κρατά και τις ώρες μαθήματος μέσα στις θέσεις τους) και χρεώνεται γι' αυτές όταν τελειώσει ο μήνας. Ένα πακέτο μαθημάτων μπορεί να έχει δική του μηνιαία τιμή, που αντικαθιστά τις τιμές των μαθημάτων του για όσους παρακολουθούν όλο το πακέτο.</value>
+  </data>
+  <data name="Prices.Empty.Before" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη μαθήματα.</value>
+  </data>
+  <data name="Prices.Empty.Link" xml:space="preserve">
+    <value>Προσθέστε ένα μάθημα</value>
+  </data>
+  <data name="Prices.Empty.After" xml:space="preserve">
+    <value> και μετά δώστε του τιμή εδώ.</value>
+  </data>
+  <data name="Prices.Courses" xml:space="preserve">
+    <value>Μαθήματα</value>
+  </data>
+  <data name="Prices.Bundles" xml:space="preserve">
+    <value>Πακέτα μαθημάτων</value>
+  </data>
+  <data name="Prices.Bundle" xml:space="preserve">
+    <value>Πακέτο μαθημάτων</value>
+  </data>
+  <data name="Prices.MonthlyPrice" xml:space="preserve">
+    <value>Μηνιαία τιμή (€)</value>
+  </data>
+  <data name="Prices.CoursesOwn" xml:space="preserve">
+    <value>Οι τιμές των μαθημάτων</value>
+  </data>
+  <data name="Prices.MonthlyPriceOf" xml:space="preserve">
+    <value>Μηνιαία τιμή: {0}</value>
+  </data>
+  <data name="Prices.Save" xml:space="preserve">
+    <value>Αποθήκευση τιμών</value>
+  </data>
+  <data name="Prices.SaveNote" xml:space="preserve">
+    <value>Τα απλήρωτα δίδακτρα αυτού του μήνα ακολουθούν τις νέες τιμές. Ό,τι έχει ήδη πληρωθεί, ή είναι από προηγούμενους μήνες, μένει όπως ήταν.</value>
+  </data>
+  <data name="Prices.Saved" xml:space="preserve">
+    <value>Οι τιμές αποθηκεύτηκαν.</value>
+  </data>
+  <data name="Prices.Gone" xml:space="preserve">
+    <value>Κάποια από αυτά τα μαθήματα ή πακέτα μαθημάτων δεν υπάρχουν πια. Φορτώστε ξανά τη σελίδα και δοκιμάστε πάλι.</value>
+  </data>
+  <data name="Prices.Twice" xml:space="preserve">
+    <value>Κάθε μάθημα και πακέτο μαθημάτων μπορεί να έχει μόνο μία τιμή. Φορτώστε ξανά τη σελίδα και δοκιμάστε πάλι.</value>
+  </data>
+  <data name="Prices.ChooseHowPaid" xml:space="preserve">
+    <value>Επιλέξτε τρόπο πληρωμής.</value>
+  </data>
+  <data name="Prices.BundleName" xml:space="preserve">
+    <value>{0} (πακέτο μαθημάτων)</value>
+  </data>
+  <data name="Prices.Problem" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Prices.Negative" xml:space="preserve">
+    <value>Η τιμή δεν μπορεί να είναι αρνητική.</value>
+  </data>
+  <data name="Prices.ZeroBundle" xml:space="preserve">
+    <value>Γράψτε τιμή πάνω από 0 € ή αφήστε το κενό, για να ισχύουν οι τιμές των μαθημάτων του.</value>
+  </data>
+  <data name="Prices.ZeroCourse" xml:space="preserve">
+    <value>Γράψτε την τιμή ή επιλέξτε «Χωρίς τιμή ακόμη».</value>
+  </data>
+  <data name="Prices.TooHigh" xml:space="preserve">
+    <value>Η τιμή μπορεί να είναι έως {0}.</value>
+  </data>
+  <data name="Prices.Cents" xml:space="preserve">
+    <value>Γράψτε το πολύ δύο δεκαδικά ψηφία, π.χ. 12,50.</value>
+  </data>
+  <data name="Books.Overdue" xml:space="preserve">
+    <value>Ληξιπρόθεσμα</value>
+  </data>
+  <data name="Books.Charges.One" xml:space="preserve">
+    <value>{0} χρέωση</value>
+  </data>
+  <data name="Books.Charges.Other" xml:space="preserve">
+    <value>{0} χρεώσεις</value>
+  </data>
+  <data name="Books.DueSoon" xml:space="preserve">
+    <value>Με προθεσμία τις επόμενες 2 εβδομάδες</value>
+  </data>
+  <data name="Books.Received" xml:space="preserve">
+    <value>Εισπράξεις: {0}</value>
+  </data>
+  <data name="Books.Show" xml:space="preserve">
+    <value>Εμφάνιση</value>
+  </data>
+  <data name="Books.ChargesView" xml:space="preserve">
+    <value>Χρεώσεις</value>
+  </data>
+  <data name="Books.StudentsView" xml:space="preserve">
+    <value>Σπουδαστές</value>
+  </data>
+  <data name="Books.SearchPlaceholder" xml:space="preserve">
+    <value>Όνομα, email ή μάθημα</value>
+  </data>
+  <data name="Books.SearchLabel" xml:space="preserve">
+    <value>Αναζήτηση στα Οικονομικά</value>
+  </data>
+  <data name="Books.Search" xml:space="preserve">
+    <value>Αναζήτηση</value>
+  </data>
+  <data name="Books.NoStudents" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη εγκεκριμένοι σπουδαστές.</value>
+  </data>
+  <data name="Books.NoStudentMatches" xml:space="preserve">
+    <value>Κανείς δεν ταιριάζει με «{0}».</value>
+  </data>
+  <data name="Books.Col.Student" xml:space="preserve">
+    <value>Σπουδαστής</value>
+  </data>
+  <data name="Books.Col.ToPay" xml:space="preserve">
+    <value>Προς πληρωμή</value>
+  </data>
+  <data name="Books.Col.NextDue" xml:space="preserve">
+    <value>Επόμενη προθεσμία</value>
+  </data>
+  <data name="Books.Col.Actions" xml:space="preserve">
+    <value>Ενέργειες</value>
+  </data>
+  <data name="Books.Col.For" xml:space="preserve">
+    <value>Για</value>
+  </data>
+  <data name="Books.Col.Amount" xml:space="preserve">
+    <value>Ποσό</value>
+  </data>
+  <data name="Books.Col.Status" xml:space="preserve">
+    <value>Κατάσταση</value>
+  </data>
+  <data name="Books.Open" xml:space="preserve">
+    <value>Άνοιγμα</value>
+  </data>
+  <data name="Books.OpenLabel" xml:space="preserve">
+    <value>Άνοιγμα: {0}</value>
+  </data>
+  <data name="Books.Filter" xml:space="preserve">
+    <value>Φίλτρο χρεώσεων</value>
+  </data>
+  <data name="Books.NothingMatches" xml:space="preserve">
+    <value>Τίποτα δεν ταιριάζει με «{0}».</value>
+  </data>
+  <data name="Books.ShowEverything" xml:space="preserve">
+    <value>Εμφάνιση όλων</value>
+  </data>
+  <data name="Books.NothingOverdue" xml:space="preserve">
+    <value>Δεν υπάρχει τίποτα ληξιπρόθεσμο.</value>
+  </data>
+  <data name="Books.NothingToPay.Before" xml:space="preserve">
+    <value>Δεν υπάρχει τίποτα προς πληρωμή αυτή τη στιγμή. Οι χρεώσεις εμφανίζονται εδώ μόλις τα μαθήματα αποκτήσουν</value>
+  </data>
+  <data name="Books.NothingToPay.Link" xml:space="preserve">
+    <value>τιμές</value>
+  </data>
+  <data name="Books.NothingToPay.After" xml:space="preserve">
+    <value>: τα μηνιαία δίδακτρα στην αρχή κάθε μήνα, οι χρεώσεις ανά ώρα μαθήματος μόλις τελειώσει ο μήνας.</value>
+  </data>
+  <data name="Books.NoCharges" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη χρεώσεις.</value>
+  </data>
+  <data name="Books.OverdueCount" xml:space="preserve">
+    <value>Ληξιπρόθεσμα ({0})</value>
+  </data>
+  <data name="Books.PaidOrWaived" xml:space="preserve">
+    <value>Εξοφλημένα ή με απαλλαγή</value>
+  </data>
+  <data name="Books.All" xml:space="preserve">
+    <value>Όλα</value>
+  </data>
+  <data name="Student.Takes" xml:space="preserve">
+    <value>Μαθήματα</value>
+  </data>
+  <data name="Student.NoLonger" xml:space="preserve">
+    <value>Δεν είναι πια μέλος εδώ με ρόλο «Σπουδαστής»</value>
+  </data>
+  <data name="Student.NoCourses" xml:space="preserve">
+    <value>Κανένα μάθημα αυτή τη στιγμή</value>
+  </data>
+  <data name="Student.SoFar" xml:space="preserve">
+    <value>Ώρες μαθήματος αυτόν τον μήνα μέχρι στιγμής</value>
+  </data>
+  <data name="Student.Classes.One" xml:space="preserve">
+    <value>{0} ώρα μαθήματος, {1}</value>
+  </data>
+  <data name="Student.Classes.Other" xml:space="preserve">
+    <value>{0} ώρες μαθήματος, {1}</value>
+  </data>
+  <data name="Student.BilledAfter" xml:space="preserve">
+    <value>(χρεώνονται όταν τελειώσει ο μήνας)</value>
+  </data>
+  <data name="Student.ChangeEnrolments" xml:space="preserve">
+    <value>Αλλαγή εγγραφών</value>
+  </data>
+  <data name="Student.Charges" xml:space="preserve">
+    <value>Χρεώσεις</value>
+  </data>
+  <data name="Student.NoCharges" xml:space="preserve">
+    <value>Δεν υπάρχουν ακόμη χρεώσεις. Τα μηνιαία δίδακτρα εμφανίζονται στην αρχή κάθε μήνα για τα μαθήματα με τιμή· οι χρεώσεις ανά ώρα μαθήματος μόλις τελειώσει ο μήνας.</value>
+  </data>
+  <data name="Student.NoDiscounts" xml:space="preserve">
+    <value>Καμία.</value>
+  </data>
+  <data name="Student.DiscountOn" xml:space="preserve">
+    <value>για: {0}</value>
+  </data>
+  <data name="Student.RemoveDiscount" xml:space="preserve">
+    <value>Αφαίρεση</value>
+  </data>
+  <data name="Student.RemoveDiscountLabel" xml:space="preserve">
+    <value>Αφαίρεση της έκπτωσης {0} για: {1}</value>
+  </data>
+  <data name="Student.RemoveDiscountConfirm" xml:space="preserve">
+    <value>Να αφαιρεθεί η έκπτωση {0} για «{1}»; ({2})</value>
+  </data>
+  <data name="Student.Several" xml:space="preserve">
+    <value>Οι εκπτώσεις εφαρμόζονται η μία μετά την άλλη: 25% και μετά 10% κάνουν έκπτωση 32,5%.</value>
+  </data>
+  <data name="Student.GiveDiscount" xml:space="preserve">
+    <value>Δώστε έκπτωση</value>
+  </data>
+  <data name="Student.NameThem" xml:space="preserve">
+    <value>Τις εκπτώσεις που δίνετε συχνά (αδέλφια, υποτροφίες) μπορείτε να τις ονομάσετε στις</value>
+  </data>
+  <data name="Student.AddCharge" xml:space="preserve">
+    <value>Νέα έκτακτη χρέωση</value>
+  </data>
+  <data name="Student.AddCharge.Intro" xml:space="preserve">
+    <value>Π.χ. τέλος εγγραφής, υλικά ή εξέταστρα. Το άτομο ενημερώνεται.</value>
+  </data>
+  <data name="Student.WhatFor" xml:space="preserve">
+    <value>Για ποιο πράγμα</value>
+  </data>
+  <data name="Student.WhatFor.Example" xml:space="preserve">
+    <value>π.χ. Τέλος εγγραφής 2026–27</value>
+  </data>
+  <data name="Student.AddChargeButton" xml:space="preserve">
+    <value>Προσθήκη χρέωσης</value>
+  </data>
+  <data name="Student.Everything" xml:space="preserve">
+    <value>Όλα</value>
+  </data>
+  <data name="Student.InBundle" xml:space="preserve">
+    <value>στο πακέτο μαθημάτων {0} ({1} ανά μήνα)</value>
+  </data>
+  <data name="Student.AMonth" xml:space="preserve">
+    <value>{0} ανά μήνα</value>
+  </data>
+  <data name="Student.AClass" xml:space="preserve">
+    <value>{0} ανά ώρα μαθήματος που παρακολουθείται</value>
+  </data>
+  <data name="Student.NoPrice" xml:space="preserve">
+    <value>χωρίς τιμή ακόμη</value>
+  </data>
+  <data name="Card.Adjusted" xml:space="preserve">
+    <value>(με προσαρμογή)</value>
+  </data>
+  <data name="Card.Due" xml:space="preserve">
+    <value>προθεσμία πληρωμής: {0}</value>
+  </data>
+  <data name="Card.ToPay" xml:space="preserve">
+    <value>Προς πληρωμή: {0}</value>
+  </data>
+  <data name="Card.RecordedBy" xml:space="preserve">
+    <value>καταχώριση: {0}</value>
+  </data>
+  <data name="Card.RecordedByAdmin" xml:space="preserve">
+    <value>καταχώριση από τη διαχείριση</value>
+  </data>
+  <data name="Card.RemovePaymentLabel" xml:space="preserve">
+    <value>Αφαίρεση της πληρωμής {0}</value>
+  </data>
+  <data name="Card.RemovePaymentConfirm" xml:space="preserve">
+    <value>Να αφαιρεθεί η πληρωμή {0} της {1}; Το ποσό θα οφείλεται ξανά.</value>
+  </data>
+  <data name="Card.PaymentLine" xml:space="preserve">
+    <value>{0} στις {1}, {2}</value>
+  </data>
+  <data name="Card.Reference" xml:space="preserve">
+    <value>, αρ. αναφοράς {0}</value>
+  </data>
+  <data name="Card.Change" xml:space="preserve">
+    <value>Αλλαγή</value>
+  </data>
+  <data name="Card.ChangeLabel" xml:space="preserve">
+    <value>Αλλαγή: {0}</value>
+  </data>
+  <data name="Card.Amount" xml:space="preserve">
+    <value>Ποσό (€)</value>
+  </data>
+  <data name="Card.DueOn" xml:space="preserve">
+    <value>Προθεσμία πληρωμής</value>
+  </data>
+  <data name="Card.Save" xml:space="preserve">
+    <value>Αποθήκευση</value>
+  </data>
+  <data name="Card.Waive" xml:space="preserve">
+    <value>Απαλλαγή</value>
+  </data>
+  <data name="Card.WaiveLabel" xml:space="preserve">
+    <value>Απαλλαγή: {0}</value>
+  </data>
+  <data name="Card.WaiveText" xml:space="preserve">
+    <value>Απαλλαγή από το ποσό {0} που οφείλεται ακόμη. Η χρέωση μένει στα Οικονομικά, διαγραμμένη.</value>
+  </data>
+  <data name="Card.WaiveReason" xml:space="preserve">
+    <value>Αιτιολογία (τη βλέπει το άτομο)</value>
+  </data>
+  <data name="Card.WaiveReason.Example" xml:space="preserve">
+    <value>π.χ. Απουσίες λόγω ασθένειας</value>
+  </data>
+  <data name="Card.WaiveButton" xml:space="preserve">
+    <value>Απαλλαγή από {0}</value>
+  </data>
+  <data name="Card.Record" xml:space="preserve">
+    <value>Καταχώριση πληρωμής</value>
+  </data>
+  <data name="Card.RecordLabel" xml:space="preserve">
+    <value>Καταχώριση πληρωμής για: {0}</value>
+  </data>
+  <data name="Card.PaidOn" xml:space="preserve">
+    <value>Ημερομηνία πληρωμής</value>
+  </data>
+  <data name="Card.PaidBy" xml:space="preserve">
+    <value>Τρόπος πληρωμής</value>
+  </data>
+  <data name="Card.Reference.Label" xml:space="preserve">
+    <value>Απόδειξη ή αριθμός αναφοράς</value>
+  </data>
+  <data name="Card.Optional" xml:space="preserve">
+    <value>(προαιρετικά)</value>
+  </data>
+  <data name="Card.SavePayment" xml:space="preserve">
+    <value>Αποθήκευση πληρωμής</value>
+  </data>
+  <data name="Pay.Waived" xml:space="preserve">
+    <value>Η χρέωση αυτή έχει απαλλαγή, οπότε δεν υπάρχει κάτι προς πληρωμή.</value>
+  </data>
+  <data name="Pay.EnterAmount" xml:space="preserve">
+    <value>Γράψτε το ποσό που εισπράχθηκε.</value>
+  </data>
+  <data name="Pay.AlreadyPaid" xml:space="preserve">
+    <value>{0}: έχει ήδη εξοφληθεί.</value>
+  </data>
+  <data name="Pay.TooMuch" xml:space="preserve">
+    <value>Είναι περισσότερα από τα {0} που οφείλονται ακόμη για: {1}.</value>
+  </data>
+  <data name="Pay.Future" xml:space="preserve">
+    <value>Η ημερομηνία πληρωμής δεν μπορεί να είναι μελλοντική.</value>
+  </data>
+  <data name="Pay.DeskMethod" xml:space="preserve">
+    <value>Επιλέξτε τρόπο πληρωμής: μετρητά, κάρτα ή τραπεζική μεταφορά.</value>
+  </data>
+  <data name="Pay.Recorded" xml:space="preserve">
+    <value>Καταχωρίστηκε πληρωμή {0} ({1}) για: {2}.</value>
+  </data>
+  <data name="Pay.PaidInFull" xml:space="preserve">
+    <value> Εξοφλήθηκε.</value>
+  </data>
+  <data name="Pay.StillToPay" xml:space="preserve">
+    <value> Απομένουν {0}.</value>
+  </data>
+  <data name="Pay.AlreadyRemoved" xml:space="preserve">
+    <value>Αυτή η πληρωμή είχε ήδη αφαιρεθεί.</value>
+  </data>
+  <data name="Pay.Removed" xml:space="preserve">
+    <value>Η πληρωμή {0} για «{1}» αφαιρέθηκε: το ποσό οφείλεται ξανά.</value>
+  </data>
+  <data name="Pay.EnterDate" xml:space="preserve">
+    <value>Γράψτε την ημερομηνία πληρωμής.</value>
+  </data>
+  <data name="Pay.ChooseMethod" xml:space="preserve">
+    <value>Επιλέξτε τρόπο πληρωμής.</value>
+  </data>
+  <data name="Pay.ReferenceTooLong" xml:space="preserve">
+    <value>Η απόδειξη ή ο αριθμός αναφοράς μπορεί να έχει έως {0} χαρακτήρες.</value>
+  </data>
+  <data name="Charge.Added" xml:space="preserve">
+    <value>{2}: προστέθηκε η χρέωση «{0}» ({1}).</value>
+  </data>
+  <data name="Charge.AmountRange" xml:space="preserve">
+    <value>Γράψτε ποσό από {0} έως {1}.</value>
+  </data>
+  <data name="Charge.WaivedNoChange" xml:space="preserve">
+    <value>Η χρέωση αυτή έχει απαλλαγή· δεν μπορεί να αλλάξει.</value>
+  </data>
+  <data name="Charge.BelowPaid" xml:space="preserve">
+    <value>Το ποσό δεν μπορεί να είναι μικρότερο από τα {0} που έχουν ήδη πληρωθεί.</value>
+  </data>
+  <data name="Charge.AboveZero" xml:space="preserve">
+    <value>Γράψτε ποσό πάνω από 0 €. Αν δεν πρέπει να πληρωθεί, δώστε απαλλαγή.</value>
+  </data>
+  <data name="Charge.Saved" xml:space="preserve">
+    <value>Αποθηκεύτηκε η χρέωση «{0}»: {1}, προθεσμία πληρωμής {2}.</value>
+  </data>
+  <data name="Charge.AlreadyWaived" xml:space="preserve">
+    <value>Η χρέωση αυτή έχει ήδη απαλλαγή.</value>
+  </data>
+  <data name="Charge.NothingToWaive" xml:space="preserve">
+    <value>Η χρέωση αυτή έχει εξοφληθεί: δεν απομένει τίποτα για απαλλαγή.</value>
+  </data>
+  <data name="Charge.Waived" xml:space="preserve">
+    <value>Δόθηκε απαλλαγή από {0} για «{1}».</value>
+  </data>
+  <data name="Charge.Gone" xml:space="preserve">
+    <value>Αυτή η χρέωση δεν υπάρχει πια.</value>
+  </data>
+  <data name="Waive.SayWhy" xml:space="preserve">
+    <value>Γράψτε την αιτιολογία της απαλλαγής: τη βλέπει το άτομο.</value>
+  </data>
+  <data name="Waive.TooLong" xml:space="preserve">
+    <value>Η αιτιολογία μπορεί να έχει έως {0} χαρακτήρες.</value>
+  </data>
 </root>

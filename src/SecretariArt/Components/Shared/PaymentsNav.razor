@@ -3,26 +3,29 @@
     Replaces Views/Payments/_PaymentsNav.cshtml. Its inline script (on a phone, scroll the current pill into view) is in
     site.js now.
 *@
-<nav aria-label="Payments pages" class="mb-4">
+@inject IStringLocalizer<PaymentsText> T
+
+<nav aria-label="@T["Nav.Label"]" class="mb-4">
     <ul class="nav nav-pills sub-pills">
         @foreach (var item in Pages)
         {
             bool active = item.Key == Current;
             <li class="nav-item">
                 <a class="nav-link @(active ? "active" : "")" aria-current="@(active ? "page" : null)"
-                   href="admin/@OrganizationId/payments@(item.Path)"><i class="bi @item.Icon" aria-hidden="true"></i> @item.Label</a>
+                   href="admin/@OrganizationId/payments@(item.Path)"><i class="bi @item.Icon" aria-hidden="true"></i> @T[item.Label]</a>
             </li>
         }
     </ul>
 </nav>
 
 @code {
+    // Label: the key of its words (PaymentsText).
     private static readonly (string Key, string Path, string Icon, string Label)[] Pages =
     [
-        ("books", "", "bi-journal-text", "Books"),
-        ("check-ins", "/check-ins", "bi-clipboard-check", "Check-ins"),
-        ("prices", "/prices", "bi-tag", "Prices"),
-        ("settings", "/settings", "bi-gear", "Settings & discounts"),
+        ("books", "", "bi-journal-text", "Nav.Books"),
+        ("check-ins", "/check-ins", "bi-clipboard-check", "Nav.CheckIns"),
+        ("prices", "/prices", "bi-tag", "Nav.Prices"),
+        ("settings", "/settings", "bi-gear", "Nav.Settings"),
     ];
 
     [Parameter, EditorRequired] public int OrganizationId { get; set; }

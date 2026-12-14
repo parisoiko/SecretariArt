@@ -101,20 +101,20 @@ public class WeekGridModel
 
 public class SessionFormViewModel
 {
-    [Required(ErrorMessage = "Choose the group.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseGroup))]
     [Display(Name = "Group")]
     [Choice]
     public int? GroupId { get; set; }
 
-    [Required(ErrorMessage = "Choose the day.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseDay))]
     [Display(Name = "Day")]
     public DayOfWeek? Day { get; set; }
 
-    [Required(ErrorMessage = "Enter the start time.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.EnterStartTime))]
     [Display(Name = "Starts at")]
     public TimeOnly? Starts { get; set; }
 
-    [Required(ErrorMessage = "Choose the classroom.")]
+    [Required(ErrorMessageResourceType = typeof(Messages), ErrorMessageResourceName = nameof(Messages.ChooseClassroom))]
     [Display(Name = "Classroom")]
     [Choice]
     public int? ClassroomId { get; set; }

@@ -2,6 +2,7 @@
 @inherits OrganizationPage
 @inject IBillingService Billing
 @inject NavigationManager Navigation
+@inject IStringLocalizer<PaymentsText> T
 
 @*
     The books: what's owed, overdue and received, as one line per charge or per student, with a filter and a search, all
@@ -15,40 +16,40 @@
     return;
 }
 
-<PageTitle>Payments · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Admin.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Payments" />
+<AdminHeading Title="@T["Admin.Title"]" />
 <PaymentsNav OrganizationId="OrganizationId" Current="books" />
 
 <div class="money-cards mb-4">
     <div class="money-card @(books.Overdue > 0 ? "alert-tone" : "")">
-        <span>Overdue</span>
-        <strong>@DisplayNames.Money(books.Overdue)</strong>
-        <small>@DisplayNames.Plural(books.OverdueCount, "charge")</small>
+        <span>@T["Books.Overdue"]</span>
+        <strong>@DisplayNames.Money(books.Overdue, Culture)</strong>
+        <small>@T.Plural("Books.Charges", books.OverdueCount)</small>
     </div>
     <div class="money-card">
-        <span>Due in the next 2 weeks</span>
-        <strong>@DisplayNames.Money(books.DueSoon)</strong>
+        <span>@T["Books.DueSoon"]</span>
+        <strong>@DisplayNames.Money(books.DueSoon, Culture)</strong>
     </div>
     <div class="money-card">
-        <span>Received in @DisplayNames.MonthName(books.Today.FirstOfMonth())</span>
-        <strong>@DisplayNames.Money(books.CollectedThisMonth)</strong>
+        <span>@T["Books.Received", DisplayNames.MonthName(books.Today.FirstOfMonth(), Culture)]</span>
+        <strong>@DisplayNames.Money(books.CollectedThisMonth, Culture)</strong>
     </div>
 </div>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <div class="btn-group" role="group" aria-label="Show">
+    <div class="btn-group" role="group" aria-label="@T["Books.Show"]">
         <a class="btn btn-sm @(students ? "btn-outline-primary" : "btn-primary")" aria-current="@(students ? null : "page")"
-           href="@Url(filter, Search, "charges")">Charges</a>
+           href="@Url(filter, Search, "charges")">@T["Books.ChargesView"]</a>
         <a class="btn btn-sm @(students ? "btn-primary" : "btn-outline-primary")" aria-current="@(students ? "page" : null)"
-           href="@Url(BooksFilter.Open, Search, "students")">Students</a>
+           href="@Url(BooksFilter.Open, Search, "students")">@T["Books.StudentsView"]</a>
     </div>
     @* A GET form: the search goes into the address with the filter and view kept, and needs no anti-forgery token. *@
     <form method="get" action="admin/@OrganizationId/payments" autocomplete="off" class="d-flex gap-2" role="search">
         <input type="hidden" name="filter" value="@filter" />
         <input type="hidden" name="view" value="@(students ? "students" : "charges")" />
-        <input type="search" name="search" value="@Search" class="form-control form-control-sm" placeholder="Student, email or course" aria-label="Search the books" />
-        <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
+        <input type="search" name="search" value="@Search" class="form-control form-control-sm" placeholder="@T["Books.SearchPlaceholder"]" aria-label="@T["Books.SearchLabel"]" />
+        <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-search" aria-hidden="true"></i><span class="visually-hidden">@T["Books.Search"]</span></button>
     </form>
 </div>
 
@@ -58,28 +59,28 @@
     {
         <div class="empty-state small">
             <i class="bi bi-people" aria-hidden="true"></i>
-            <p>@(string.IsNullOrWhiteSpace(Search) ? "No approved students yet." : $"No student matches “{Search}”.")</p>
+            <p>@(string.IsNullOrWhiteSpace(Search) ? T["Books.NoStudents"] : T["Books.NoStudentMatches", Search])</p>
         </div>
     }
     else
     {
         <div class="table-responsive table-card">
             <table class="table align-middle mb-0 table-stack">
-                <thead><tr><th>Student</th><th class="text-end">To pay</th><th class="text-end">Overdue</th><th>Next due</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <thead><tr><th>@T["Books.Col.Student"]</th><th class="text-end">@T["Books.Col.ToPay"]</th><th class="text-end">@T["Books.Overdue"]</th><th>@T["Books.Col.NextDue"]</th><th><span class="visually-hidden">@T["Books.Col.Actions"]</span></th></tr></thead>
                 <tbody>
                     @foreach (var row in books.Students)
                     {
                         <tr>
-                            <td data-label="Student">
+                            <td data-label="@T["Books.Col.Student"]">
                                 <strong lang="@row.Student.FullName.Language()">@row.Student.FullName</strong>
-                                @if (row.HasDiscount) { <span class="feature-badge ms-1">Discount</span> }
+                                @if (row.HasDiscount) { <span class="feature-badge ms-1">@T["Mine.Discount"]</span> }
                             </td>
-                            <td data-label="To pay" class="text-end money">@DisplayNames.Money(row.Owed)</td>
-                            <td data-label="Overdue" class="text-end money @(row.Overdue > 0 ? "text-danger fw-semibold" : "text-muted")">@(row.Overdue > 0 ? DisplayNames.Money(row.Overdue) : "–")</td>
-                            <td data-label="Next due">@(row.NextDue is DateOnly next ? DisplayNames.ShortDate(next) : "–")</td>
+                            <td data-label="@T["Books.Col.ToPay"]" class="text-end money">@DisplayNames.Money(row.Owed, Culture)</td>
+                            <td data-label="@T["Books.Overdue"]" class="text-end money @(row.Overdue > 0 ? "text-danger fw-semibold" : "text-muted")">@(row.Overdue > 0 ? DisplayNames.Money(row.Overdue, Culture) : "–")</td>
+                            <td data-label="@T["Books.Col.NextDue"]">@(row.NextDue is DateOnly next ? DisplayNames.ShortDate(next, Culture) : "–")</td>
                             <td class="text-end table-actions">
                                 <a class="btn btn-sm btn-outline-primary" href="admin/@OrganizationId/payments/students/@row.Student.Id"
-                                   aria-label="Open @row.Student.FullName">Open</a>
+                                   aria-label="@T["Books.OpenLabel", row.Student.FullName]">@T["Books.Open"]</a>
                             </td>
                         </tr>
                     }
@@ -90,7 +91,7 @@
 }
 else
 {
-    <nav aria-label="Filter charges" class="mb-3">
+    <nav aria-label="@T["Books.Filter"]" class="mb-3">
         <ul class="nav nav-underline small">
             @foreach (var option in Filters())
             {
@@ -108,20 +109,19 @@ else
             <i class="bi bi-journal-check" aria-hidden="true"></i>
             @if (!string.IsNullOrWhiteSpace(Search))
             {
-                <p>Nothing matches “@Search”. <a href="@Url(filter, null, "charges")">Show everything</a></p>
+                <p>@T["Books.NothingMatches", Search] <a href="@Url(filter, null, "charges")">@T["Books.ShowEverything"]</a></p>
             }
             else if (filter == BooksFilter.Overdue)
             {
-                <p>Nothing is overdue.</p>
+                <p>@T["Books.NothingOverdue"]</p>
             }
             else if (filter == BooksFilter.Open)
             {
-                <p>Nothing to pay right now. Charges appear here once courses have <a href="admin/@OrganizationId/payments/prices">prices</a>:
-                   monthly fees at the start of each month, per-class charges after each month ends.</p>
+                <p>@T["Books.NothingToPay.Before"] <a href="admin/@OrganizationId/payments/prices">@T["Books.NothingToPay.Link"]</a>@T["Books.NothingToPay.After"]</p>
             }
             else
             {
-                <p>No charges yet.</p>
+                <p>@T["Books.NoCharges"]</p>
             }
         </div>
     }
@@ -129,22 +129,22 @@ else
     {
         <div class="table-responsive table-card">
             <table class="table align-middle mb-0 table-stack">
-                <thead><tr><th>Student</th><th>For</th><th class="text-end">Amount</th><th class="text-end">To pay</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                <thead><tr><th>@T["Books.Col.Student"]</th><th>@T["Books.Col.For"]</th><th class="text-end">@T["Books.Col.Amount"]</th><th class="text-end">@T["Books.Col.ToPay"]</th><th>@T["Books.Col.Status"]</th><th><span class="visually-hidden">@T["Books.Col.Actions"]</span></th></tr></thead>
                 <tbody>
                     @foreach (var charge in books.Charges)
                     {
-                        var state = PaymentDisplay.State(charge, books.Today);
+                        var state = PaymentDisplay.State(charge, books.Today, Culture);
                         <tr class="@(charge.CancelledAt != null ? "waived" : "")">
-                            <td data-label="Student">
+                            <td data-label="@T["Books.Col.Student"]">
                                 <a href="admin/@OrganizationId/payments/students/@charge.StudentId" lang="@charge.Student!.FullName.Language()">@charge.Student.FullName</a>
                             </td>
-                            <td data-label="For">
-                                @charge.Describe()
+                            <td data-label="@T["Books.Col.For"]">
+                                @charge.Describe(Culture)
                                 @if (charge.DiscountNote != null) { <div class="text-muted small">@charge.DiscountNote</div> }
                             </td>
-                            <td data-label="Amount" class="text-end money">@DisplayNames.Money(charge.Amount)</td>
-                            <td data-label="To pay" class="text-end money">@(charge.Balance > 0 ? DisplayNames.Money(charge.Balance) : "–")</td>
-                            <td data-label="Status"><span class="status-pill @state.Css">@state.Text</span></td>
+                            <td data-label="@T["Books.Col.Amount"]" class="text-end money">@DisplayNames.Money(charge.Amount, Culture)</td>
+                            <td data-label="@T["Books.Col.ToPay"]" class="text-end money">@(charge.Balance > 0 ? DisplayNames.Money(charge.Balance, Culture) : "–")</td>
+                            <td data-label="@T["Books.Col.Status"]"><span class="status-pill @state.Css">@state.Text</span></td>
                             <td class="text-end table-actions">
                                 @if (charge.Balance > 0)
                                 {
@@ -173,6 +173,8 @@ else
     // This page with its query, for "Record payment" to come back to.
     private string here = "";
 
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
+
     protected override async Task LoadAsync()
     {
         filter = Enum.TryParse(FilterText, ignoreCase: true, out BooksFilter parsed) && Enum.IsDefined(parsed) ? parsed : BooksFilter.Open;
@@ -183,7 +185,7 @@ else
 
     private (BooksFilter Filter, string Label)[] Filters() =>
     [
-        (BooksFilter.Open, "To pay"), (BooksFilter.Overdue, $"Overdue ({books!.OverdueCount})"), (BooksFilter.Paid, "Paid or waived"), (BooksFilter.All, "All"),
+        (BooksFilter.Open, T["Books.Col.ToPay"]), (BooksFilter.Overdue, T["Books.OverdueCount", books!.OverdueCount]), (BooksFilter.Paid, T["Books.PaidOrWaived"]), (BooksFilter.All, T["Books.All"]),
     ];
 
     // The books' address with these choices; the defaults are left out.

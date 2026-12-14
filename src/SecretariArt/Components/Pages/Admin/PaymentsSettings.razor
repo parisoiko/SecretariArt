@@ -5,6 +5,7 @@
 @inject IPaymentSetupService Setup
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<PaymentsText> T
 
 @*
     Due dates, reminders and the no-show rule, and the named discounts: two forms on one page (FormName "settings" and
@@ -18,9 +19,9 @@
     return;
 }
 
-<PageTitle>Payment settings · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Settings.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Payments" />
+<AdminHeading Title="@T["Admin.Title"]" />
 <PaymentsNav OrganizationId="OrganizationId" Current="settings" />
 
 <form id="delete-discount" method="post" @formname="delete-discount" @onsubmit="DeleteDiscountAsync">
@@ -32,38 +33,38 @@
         <EditForm Model="Input" FormName="settings" OnValidSubmit="SaveAsync" method="post" class="form-card" novalidate Context="form">
             <DataAnnotationsValidator />
             <PostedValueValidator Prefix="Input" />
-            <h2 class="section-title">Due dates and reminders</h2>
+            <h2 class="section-title">@T["Settings.DueDates"]</h2>
 
             <div class="mb-3">
-                <label for="due-day" class="form-label">Fees are due on day</label>
+                <label for="due-day" class="form-label">@T["Settings.DueDay"]</label>
                 <PostedInputNumber id="due-day" @bind-Value="Input!.DueDay" min="1" max="28" class="form-control w-auto" aria-describedby="due-day-error due-day-help" />
                 <FieldMessage For="() => Input.DueDay" Id="due-day-error" />
-                <div class="form-text" id="due-day-help">Monthly fees are due on this day of their month; per-class charges on this day of the next month.</div>
+                <div class="form-text" id="due-day-help">@T["Settings.DueDay.Help"]</div>
             </div>
             <div class="mb-4">
-                <label for="reminder-days" class="form-label">Remind students this many days before</label>
+                <label for="reminder-days" class="form-label">@T["Settings.Reminder"]</label>
                 <PostedInputNumber id="reminder-days" @bind-Value="Input.ReminderDays" min="0" max="30" class="form-control w-auto" aria-describedby="reminder-days-error reminder-help" />
                 <FieldMessage For="() => Input.ReminderDays" Id="reminder-days-error" />
-                <div class="form-text" id="reminder-help">Students get a notification before a charge is due. 0: no reminders.</div>
+                <div class="form-text" id="reminder-help">@T["Settings.Reminder.Help"]</div>
             </div>
 
-            <h2 class="section-title">Per-class courses</h2>
+            <h2 class="section-title">@T["Settings.PerClass"]</h2>
             @* A WebAssembly island (SecretariArt.Client): the hours show only while the box is ticked, in the browser.
                Its inputs post with this form, which checks and saves on the server as before. *@
             <NoShowFields @rendermode="InteractiveWebAssembly" @key="RenderKey" BillNoShows="Input.BillNoShows" CancelHours="@HoursText"
                           Errors="FieldMessages.Of(form)" />
 
-            <button type="submit" class="btn btn-primary">Save settings</button>
+            <button type="submit" class="btn btn-primary">@T["Settings.Save"]</button>
         </EditForm>
     </div>
 
     <div class="col-lg-5">
         <section class="form-card" id="named-discounts" aria-labelledby="named-title">
-            <h2 class="section-title" id="named-title">Discounts</h2>
-            <p class="text-muted small">Discounts you give often. Give one to a student from their page in the books; you can also give one-off discounts there.</p>
+            <h2 class="section-title" id="named-title">@T["Discounts.Title"]</h2>
+            <p class="text-muted small">@T["Discounts.Intro"]</p>
             @if (discounts.Count == 0)
             {
-                <p><em>None yet.</em></p>
+                <p><em>@T["Discounts.None"]</em></p>
             }
             else
             {
@@ -71,9 +72,9 @@
                     @foreach (var discount in discounts)
                     {
                         <li>
-                            <span><strong>@discount.Name</strong> @discount.Percent.ToString("0.##")%</span>
+                            <span><strong lang="@discount.Name.Language()">@discount.Name</strong> @discount.Percent.ToString("0.##", Culture)%</span>
                             <button type="submit" form="delete-discount" name="DeleteId" value="@discount.Id" class="btn btn-sm btn-link text-danger p-0"
-                                    data-confirm="@DeleteQuestion(discount)" aria-label="Delete @discount.Name"><i class="bi bi-x-circle" aria-hidden="true"></i> Delete</button>
+                                    data-confirm="@T["Discounts.DeleteConfirm", discount.Name]" aria-label="@T["Discounts.DeleteLabel", discount.Name]"><i class="bi bi-x-circle" aria-hidden="true"></i> @T["Discounts.Delete"]</button>
                         </li>
                     }
                 </ul>
@@ -87,18 +88,18 @@
                     <div class="col-12"><FormAlert Message="@discountError" Class="py-2 small mb-0" /></div>
                 }
                 <div class="col-7">
-                    <label class="form-label small mb-1" for="discount-name">Name</label>
-                    <InputText id="discount-name" aria-describedby="discount-name-error" @bind-Value="NewDiscount!.Name" maxlength="100" placeholder="e.g. Siblings" class="form-control form-control-sm" />
+                    <label class="form-label small mb-1" for="discount-name">@T["Discounts.Name"]</label>
+                    <InputText id="discount-name" aria-describedby="discount-name-error" @bind-Value="NewDiscount!.Name" maxlength="100" placeholder="@T["Discounts.NameExample"]" class="form-control form-control-sm" />
                 </div>
                 <div class="col-5">
-                    <label class="form-label small mb-1" for="discount-percent"><span aria-hidden="true">%</span><span class="visually-hidden">Percentage off (%)</span></label>
+                    <label class="form-label small mb-1" for="discount-percent"><span aria-hidden="true">%</span><span class="visually-hidden">@T["Discounts.PercentOff"]</span></label>
                     @* Text, not a number field: "12,5" is how a percentage is written in Greek. *@
                     <InputText id="discount-percent" aria-describedby="discount-percent-error" @bind-Value="NewDiscount.Percent" inputmode="decimal" autocomplete="off" class="form-control form-control-sm" />
                 </div>
                 <div class="col-12">
                     <FieldMessage For="() => NewDiscount.Name" Id="discount-name-error" />
                     <FieldMessage For="() => NewDiscount.Percent" Id="discount-percent-error" />
-                    <button type="submit" class="btn btn-sm btn-primary">Add discount</button>
+                    <button type="submit" class="btn btn-sm btn-primary">@T["Discounts.Add"]</button>
                 </div>
             </EditForm>
         </section>
@@ -117,6 +118,8 @@
     private string? discountError;
 
     private string Address => $"admin/{OrganizationId}/payments/settings";
+
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
 
     // The hours as the island shows them: after a post of this form, exactly what was sent ("1.5" binds to nothing, but
     // must come back as typed, as InputNumber did); otherwise the saved number.
@@ -146,7 +149,7 @@
     {
         if (!MoneyText.TryParse(NewDiscount!.Percent, out decimal? percent, out string? unclear) || percent is null)
         {
-            form.AddMessage(nameof(DiscountFormViewModel.Percent), unclear ?? "Enter the percentage as a number, e.g. 25 or 12.5.");
+            form.AddMessage(nameof(DiscountFormViewModel.Percent), unclear ?? Messages.PercentAsNumber);
             return;
         }
         ServiceResult result = await Setup.AddDiscountAsync(OrganizationId, new DiscountInput(NewDiscount.Name, percent.Value));
@@ -163,11 +166,8 @@
     {
         ServiceResult result = DeleteId is int id
             ? await Setup.DeleteDiscountAsync(OrganizationId, id)
-            : ServiceResult.Fail("That discount doesn't exist any more.");
+            : ServiceResult.Fail(T["Discount.Gone"]);
         Flash.Report(HttpContext, result);
         Navigation.NavigateTo(Address);
     }
-
-    private static string DeleteQuestion(Discount discount) =>
-        $"Delete the {discount.Name} discount? Students who have it lose it, and this month's unpaid fees are worked out again. Paid and earlier charges keep their amounts.";
 }

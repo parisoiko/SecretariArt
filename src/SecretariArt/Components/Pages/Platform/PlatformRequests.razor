@@ -5,13 +5,14 @@
 @inject IOrganizationService Organizations
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     Requests for new organisations, waiting for a decision. Replaces PlatformController.Organizations and Approve, and
     Views/Platform/Organizations.cshtml.
 *@
 
-<PageTitle>Organisations waiting · SecretariArt</PageTitle>
+<PageTitle>@T["Platform.WaitingTitle"] · SecretariArt</PageTitle>
 
 <PlatformTabs Active="waiting" />
 
@@ -30,7 +31,7 @@
 {
     <div class="empty-state small">
         <i class="bi bi-inbox" aria-hidden="true"></i>
-        <p>No requests waiting.</p>
+        <p>@T["Platform.NoRequests"]</p>
     </div>
 }
 else
@@ -38,27 +39,39 @@ else
     <div class="table-responsive table-card">
         <table class="table align-middle mb-0 table-stack">
             <thead>
-                <tr><th>Organisation</th><th>Type</th><th>Requested by</th><th>Contact</th><th>Sent</th><th><span class="visually-hidden">Actions</span></th></tr>
+                <tr><th>@T["Platform.Col.Organization"]</th><th>@T["Platform.Col.Type"]</th><th>@T["Platform.Col.RequestedBy"]</th><th>@T["Platform.Col.Contact"]</th><th>@T["Platform.Col.Sent"]</th><th><span class="visually-hidden">@T["Actions"]</span></th></tr>
             </thead>
             <tbody>
                 @foreach (var organization in pending)
                 {
                     <tr>
-                        <td data-label="Organisation">
-                            <strong>@organization.Name</strong><div class="text-muted small">@organization.City</div>
+                        <td data-label="@T["Platform.Col.Organization"]">
+                            <strong lang="@organization.Name.Language()">@organization.Name</strong><div class="text-muted small">@organization.City</div>
                             @* A name that could pass for SecretariArt or another site in its emails' sender: flagged, never blocked (step 8). *@
-                            @if (OrganizationNameCheck.Warning(organization.Name) is { } warning)
+                            @if (OrganizationNameCheck.Warning(organization.Name, Culture, "{0}") is { } warning)
                             {
-                                <div class="name-warning small mt-1"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @warning</div>
+                                @* The sender as the emails say it: the name as typed, then " via SecretariArt", English until Greek step 7. *@
+                                string sender = EmailMime.SchoolSender(organization.Name);
+                                string school = sender[..^EmailMime.SchoolSenderSuffix.Length];
+                                int at = warning.IndexOf("{0}", StringComparison.Ordinal);
+                                if (at < 0)
+                                {
+                                    @* Wording without a place for the sender: shown as it is. *@
+                                    <div class="name-warning small mt-1"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @warning</div>
+                                }
+                                else
+                                {
+                                    <div class="name-warning small mt-1"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @(warning[..at])<span lang="@school.Language()">@school</span><span lang="en">@EmailMime.SchoolSenderSuffix</span>@(warning[(at + 3)..])</div>
+                                }
                             }
                         </td>
-                        <td data-label="Type">@organization.Type.Display()</td>
-                        <td data-label="Requested by">@organization.RequestedBy!.FullName<div class="text-muted small"><EmailText Value="@organization.RequestedBy.Email" /></div></td>
-                        <td data-label="Contact"><EmailText Value="@organization.ContactEmail" /><div class="text-muted small">@organization.ContactPhone</div></td>
-                        <td data-label="Sent" class="text-nowrap">@DisplayNames.DayMonthYear(organization.RequestedAt.ToSchoolTime())</td>
+                        <td data-label="@T["Platform.Col.Type"]">@organization.Type.Display(Culture)</td>
+                        <td data-label="@T["Platform.Col.RequestedBy"]">@organization.RequestedBy!.FullName<div class="text-muted small"><EmailText Value="@organization.RequestedBy.Email" /></div></td>
+                        <td data-label="@T["Platform.Col.Contact"]"><EmailText Value="@organization.ContactEmail" /><div class="text-muted small">@organization.ContactPhone</div></td>
+                        <td data-label="@T["Platform.Col.Sent"]" class="text-nowrap">@DisplayNames.DayMonthYear(organization.RequestedAt.ToSchoolTime(), Culture)</td>
                         <td class="text-end text-nowrap table-actions">
-                            <button type="submit" form="approve" name="ApproveId" value="@organization.Id" class="btn btn-sm btn-success"><i class="bi bi-check-lg" aria-hidden="true"></i> Approve</button>
-                            <a class="btn btn-sm btn-outline-danger" href="platform/organizations/@organization.Id/reject"><i class="bi bi-x-lg" aria-hidden="true"></i> Reject</a>
+                            <button type="submit" form="approve" name="ApproveId" value="@organization.Id" class="btn btn-sm btn-success"><i class="bi bi-check-lg" aria-hidden="true"></i> @T["Platform.Approve"]</button>
+                            <a class="btn btn-sm btn-outline-danger" href="platform/organizations/@organization.Id/reject"><i class="bi bi-x-lg" aria-hidden="true"></i> @T["Platform.Reject"]</a>
                         </td>
                     </tr>
                 }
@@ -75,14 +88,16 @@ else
 
     private List<Organization> pending = [];
 
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
+
     protected override async Task OnInitializedAsync() => pending = await Organizations.GetPendingAsync();
 
     private async Task ApproveAsync()
     {
         ServiceResult result = ApproveId is int id
             ? await Organizations.ApproveAsync(id)
-            : ServiceResult.Fail("We couldn't find that request, or it has already been handled.");
-        Flash.Report(HttpContext, result, "Organisation approved. Its first admin can now set it up.");
+            : ServiceResult.Fail(T["Platform.NotFoundOrHandled"]);
+        Flash.Report(HttpContext, result, T["Platform.Approved"]);
         // Post-redirect-get, as RedirectToAction did: reloading the page won't post again.
         Navigation.NavigateTo("platform/organizations");
     }

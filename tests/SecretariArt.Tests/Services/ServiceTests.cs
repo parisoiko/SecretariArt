@@ -21,7 +21,7 @@ public sealed class ServiceTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
         _organizations = new OrganizationService(_db, new InviteCodeGenerator(), _clock, TestEmail.Notifications(_db, _clock), TestEmail.Outbox(_db, _clock), TestText.Account, TestText.Admin);
-        _memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
+        _memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock, TestText.Payments), TestEmail.Settings(), TestText.Account, TestText.Admin);
     }
 
     private ApplicationUser AddUser(string name)

@@ -5,19 +5,21 @@
     the page checks them as before.
 *@
 
+@inject IStringLocalizer<PaymentsText> T
+
 <div data-live="@(RendererInfo.IsInteractive ? "on" : null)">
     <div class="form-check mb-2">
         @* value="true": a ticked box posts Input.BillNoShows=true; an unticked one posts nothing, which binds as false. *@
         <input type="checkbox" id="bill-no-shows" name="Input.BillNoShows" value="true" class="form-check-input bill-no-shows" @bind="billNoShows" />
-        <label for="bill-no-shows" class="form-check-label">Bill students who check in but don't come</label>
+        <label for="bill-no-shows" class="form-check-label">@T["NoShow.Bill"]</label>
     </div>
     @* Shown too while the hours carry a message: a refused save mustn't hide the reason it was refused. *@
     <div class="mb-3 cancel-hours" hidden="@(!billNoShows && !Errors.ContainsKey("CancelHours"))">
-        <label for="cancel-hours" class="form-label">Free cancellation until this many hours before the class</label>
+        <label for="cancel-hours" class="form-label">@T["NoShow.Hours"]</label>
         <input type="number" id="cancel-hours" name="Input.CancelHours" min="0" max="72" class="form-control w-auto" aria-describedby="cancel-hours-error cancel-help"
                aria-invalid="@Errors.Invalid("CancelHours")" @bind="cancelHours" />
         <FieldError Id="cancel-hours-error" Message="@Errors.Message("CancelHours")" />
-        <div class="form-text" id="cancel-help">Students who cancel later than this, or don't come, are billed for the class. They're told when they check in.</div>
+        <div class="form-text" id="cancel-help">@T["NoShow.Help"]</div>
     </div>
 </div>
 

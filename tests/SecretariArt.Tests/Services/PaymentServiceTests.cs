@@ -37,14 +37,14 @@ public sealed class PaymentServiceTests : IDisposable
         _db = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         _db.Database.EnsureCreated();
 
-        var memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
+        var memberships = new MembershipService(_db, _clock, TestEmail.Notifications(_db, _clock), new BillingService(_db, TestEmail.Notifications(_db, _clock), _clock, TestText.Payments), TestEmail.Settings(), TestText.Account, TestText.Admin);
         var notifications = TestEmail.Notifications(_db, _clock);
-        _billing = new BillingService(_db, notifications, _clock);
-        _setup = new PaymentSetupService(_db, memberships, _billing, _clock);
+        _billing = new BillingService(_db, notifications, _clock, TestText.Payments);
+        _setup = new PaymentSetupService(_db, memberships, _billing, _clock, TestText.Payments);
         _bookings = new BookingService(_db, _clock, TestText.Schedule);
         _enrolments = new EnrolmentService(_db, memberships, _clock, notifications, TestText.Admin);
         var rules = new RulesService(_db, _clock, TestText.Admin);
-        _schedule = new ScheduleService(_db, rules, notifications, _clock);
+        _schedule = new ScheduleService(_db, rules, notifications, _clock, TestText.Schedule);
         _courses = new CourseService(_db, rules, memberships, notifications, _clock, TestText.Admin);
 
         _admin = AddUser("admin");
@@ -859,5 +859,87 @@ public sealed class PaymentServiceTests : IDisposable
     {
         _db.Dispose();
         _connection.Dispose();
+    }
+
+    // ---- Greek step 5: the payment admin's answers in their language ----
+
+    // Greek money has a no-break space before the euro sign (it never ends a line alone); plain spaces read easier here.
+    private static string? Plain(string? text) => text?.Replace(' ', ' ');
+
+    // Recording, refusing, waiving and giving a discount answer the admin in Greek, with Greek money and dates; the
+    // notices to the student stay English until Greek step 6.
+    [Fact]
+    public async Task PaymentAnswers_AreGreek_ButNoticesToTheStudentStayEnglish()
+    {
+        await _billing.EnsureChargesAsync(_org);
+        Charge fee = Charges().Single();
+
+        ServiceResult tooMuch = await TestCulture.In(TestCulture.Greek, () =>
+            _billing.RecordPaymentAsync(_org, fee.Id, new PaymentInput(500, new DateOnly(2026, 9, 1), PaymentMethod.Cash, null), _admin.Id));
+        ServiceResult recorded = await TestCulture.In(TestCulture.Greek, () =>
+            _billing.RecordPaymentAsync(_org, fee.Id, new PaymentInput(40.5m, new DateOnly(2026, 9, 1), PaymentMethod.Cash, null), _admin.Id));
+        ServiceResult waived = await TestCulture.In(TestCulture.Greek, () => _billing.WaiveChargeAsync(_org, fee.Id, "Οικογενειακοί λόγοι"));
+        ServiceResult added = await TestCulture.In(TestCulture.Greek, () =>
+            _billing.AddChargeAsync(_org, _student.Id, new ChargeInput("Books", 1234.5m, new DateOnly(2026, 9, 30))));
+        ServiceResult discount = await TestCulture.In(TestCulture.Greek, () => _setup.AddDiscountAsync(_org, new DiscountInput("Siblings", 12.5m)));
+
+        Assert.Equal("Είναι περισσότερα από τα 100,00 € που οφείλονται ακόμη για: Acting, Σεπτέμβριος 2026.", Plain(tooMuch.Error));
+        Assert.Equal(nameof(PaymentInput.Amount), tooMuch.Field);
+        Assert.Equal("Καταχωρίστηκε πληρωμή 40,50 € (student Test) για: Acting, Σεπτέμβριος 2026. Απομένουν 59,50 €.", Plain(recorded.Message));
+        Assert.Equal("Δόθηκε απαλλαγή από 59,50 € για «Acting, Σεπτέμβριος 2026».", Plain(waived.Message));
+        Assert.Equal("student Test: προστέθηκε η χρέωση «Books» (1.234,50 €).", Plain(added.Message));
+        Assert.Equal("Η έκπτωση Siblings (12,5%) προστέθηκε. Τη δίνετε από τη σελίδα κάθε ατόμου στα Οικονομικά.", discount.Message);
+        // The same refusal, read in English, is as it was.
+        Assert.Equal("Enter an amount between €0.01 and €100,000.00.",
+            (await _billing.AddChargeAsync(_org, _student.Id, new ChargeInput("Books", 0, new DateOnly(2026, 9, 30)))).Error);
+
+        List<Notification> notices = _db.Notifications.AsNoTracking().Where(n => n.UserId == _student.Id).ToList();
+        Assert.Contains(notices, n => n.Text == "Atelier: payment of €40.50 received for Acting, September 2026. €59.50 still to pay.");
+        Assert.Contains(notices, n => n.Text.StartsWith("Atelier: €59.50 for Acting, September 2026 was waived"));
+        Assert.Contains(notices, n => n.Text.StartsWith("Atelier: new charge: Books, €1,234.50"));
+        Assert.All(notices, n => Assert.DoesNotMatch(@"\p{IsGreek}", n.Text));
+    }
+
+    // Prices refused per box, each problem in the admin's language under its own field.
+    [Fact]
+    public async Task PriceProblems_AreGreek_EachUnderItsBox()
+    {
+        ServiceResult refused = await TestCulture.In(TestCulture.Greek, () => _setup.SavePricesAsync(_org,
+            [new CoursePriceInput(_acting.Id, CoursePricing.Monthly, -5), new CoursePriceInput(_drawing.Id, CoursePricing.PerClass, 12.345m)], []));
+
+        Assert.False(refused.Succeeded);
+        Assert.Equal(
+            [(PaymentSetupService.CoursePriceField(_acting.Id), "Η τιμή δεν μπορεί να είναι αρνητική."),
+             (PaymentSetupService.CoursePriceField(_drawing.Id), "Γράψτε το πολύ δύο δεκαδικά ψηφία, π.χ. 12,50.")],
+            refused.Problems!.Select(p => (p.Field, p.Message)));
+        Assert.Equal("Acting: η τιμή δεν μπορεί να είναι αρνητική.\nLife drawing: γράψτε το πολύ δύο δεκαδικά ψηφία, π.χ. 12,50.", refused.Error);
+    }
+
+    // The fees brought up to date, said in each language (the counted words and the names waiting for a bundle).
+    [Fact]
+    public void FeesBroughtUpToDate_ReadInEachLanguage()
+    {
+        var result = new RepriceResult(1, 2, 0, ["payer Test"]);
+        Assert.Equal(" This month's unpaid fees were brought up to date: 1 changed, 2 removed. payer Test already paid part of this month's " +
+                     "course fees, so their bundle price starts next month.", result.Describe());
+        Assert.Equal(" Τα απλήρωτα δίδακτρα αυτού του μήνα ενημερώθηκαν: 1 άλλαξε, 2 αφαιρέθηκαν. payer Test: έχει ήδη πληρώσει μέρος των " +
+                     "διδάκτρων του μήνα για μαθήματα, οπότε η τιμή του πακέτου μαθημάτων ισχύει από τον επόμενο μήνα.", result.Describe(TestCulture.Greek));
+        Assert.Contains("έχουν ήδη πληρώσει", new RepriceResult(0, 0, 1, ["a", "b"]).Describe(TestCulture.Greek));
+        Assert.Equal("", new RepriceResult(0, 0, 0, []).Describe(TestCulture.Greek));
+    }
+
+    // The books' search finds a charge by its words in either language, whichever the admin reads, and by what was typed.
+    [Theory]
+    [InlineData("September")]
+    [InlineData("Σεπτέμβριος")]
+    [InlineData("σεπτεμβριος")]
+    [InlineData("acting")]
+    public async Task TheBooks_FindAChargeByItsWords_InEitherLanguage(string search)
+    {
+        await _billing.EnsureChargesAsync(_org);
+
+        Books books = await _billing.GetBooksAsync(_org, BooksFilter.All, search);
+
+        Assert.Single(books.Charges);
     }
 }

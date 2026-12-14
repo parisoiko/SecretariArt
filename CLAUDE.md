@@ -193,7 +193,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   take the account's saved language, else the page's, chosen in `AccountEmailSender` after the response (timing);
   `EmailContent.Language` sets the footer and `lang`; Greek greets "Γεια σας," with no name. Localised text
   HTML-encodes apostrophes (`&#x27;`): decode before searching raw HTML. Store facts, word them when shown (charges,
-  clashes). A service answers the person who pressed in the request's language; notices to others stay English until
+  clashes, checker/draft reasons via `Phrase`: a `ScheduleText` key + `PhraseArg`s, JSON in `DraftGap.Wording`;
+  `site.js` words like Generate's come from `data-*` attributes). A service answers the person who pressed in the request's language; notices to others stay English until
   step 6 (shown `lang="en"` on Greek pages). Shared components follow the page's language, admin pages included.
   "No English left" tests (`Greek*PagesTests`) allow only typed text: anyone's full name, first names only for the
   school's own people (never "Admin" through "Platform Admin"); each detector has a self-test that it still fails.
@@ -222,7 +223,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(in progress, 8 steps; steps 1–4 done). Next: see `docs/BACKLOG.md`.
+(in progress, 8 steps; steps 1–5 done). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

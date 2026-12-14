@@ -106,7 +106,8 @@ public class DraftSession
     public TimeOnly Starts { get; set; }
     public TimeOnly Ends { get; set; }
 
-    // "Stage Combat (group B)" when the draft was made, so a refusal can still name a group deleted since.
+    // "Stage Combat · B" when the draft was made, so a refusal can still name a group deleted since: the names as typed,
+    // with nothing to translate (Greek step 5; drafts made before have "Stage Combat (group B)").
     public string GroupLabel { get; set; } = "";
 }
 
@@ -119,5 +120,13 @@ public class DraftGap
 
     public int GroupId { get; set; }
     public int Missing { get; set; }
+
+    // Why, as a phrase (Models/Phrase: a key and its facts, as JSON), worded when the draft is shown, in the reader's
+    // language (Greek step 5, default 9). Reason keeps the English of a draft made before, when the migration couldn't
+    // read it back as a phrase; it's empty otherwise.
+    public string? Wording { get; set; }
     public string Reason { get; set; } = "";
+
+    // The reason as a phrase, or null for an old one kept in English.
+    public Phrase? Why() => Phrase.FromJson(Wording);
 }

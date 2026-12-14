@@ -1,10 +1,12 @@
 @page "/admin/{OrganizationId:int}/schedule/draft"
 @attribute [EnableRateLimiting(RateLimitPolicies.NotifyingChanges)]
 @inherits OrganizationPage
+@using System.Globalization
 @using SecretariArt.Extensions
 @inject ITimetableDraftService Drafts
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<ScheduleText> T
 
 @*
     The generated draft, looked over before anything changes: use it or discard it. Replaces
@@ -17,24 +19,24 @@
     return;
 }
 
-<PageTitle>Draft timetable · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["DraftPage.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Draft timetable" Intro="@Intro()" />
+<AdminHeading Title="@T["DraftPage.Title"]" Intro="@Intro()" />
 
-<a class="back-link" href="@Root"><i class="bi bi-arrow-left" aria-hidden="true"></i> Schedule</a>
+<a class="back-link" href="@Root"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Editor.Title"]</a>
 
 <div class="page-stack">
     <div class="schedule-summary">
-        <div><strong>@draft.NewCount</strong> <span>@(startOver ? (draft.NewCount == 1 ? "class planned" : "classes planned") : (draft.NewCount == 1 ? "new class" : "new classes"))</span></div>
+        <div><strong>@draft.NewCount</strong> <span>@(startOver ? T.Plural("DraftPage.Planned", draft.NewCount) : T.Plural("DraftPage.New", draft.NewCount))</span></div>
         @if (!startOver)
         {
-            <div><strong>@kept</strong> <span>kept as they are</span></div>
+            <div><strong>@kept</strong> <span>@T["DraftPage.Kept"]</span></div>
         }
-        <div class="@(missing > 0 ? "text-danger" : "")"><strong>@missing</strong> <span>couldn't be placed</span></div>
-        <div class="@(notes > 0 ? "text-warning-emphasis" : "")"><strong>@notes</strong> <span>with a note</span></div>
+        <div class="@(missing > 0 ? "text-danger" : "")"><strong>@missing</strong> <span>@T["DraftPage.Missing"]</span></div>
+        <div class="@(notes > 0 ? "text-warning-emphasis" : "")"><strong>@notes</strong> <span>@T["DraftPage.WithNote"]</span></div>
         <div class="text-muted small align-self-center">
-            Worked out @DisplayNames.DayMonthTime(draft.Draft.CreatedAt.ToSchoolTime()) in @((draft.Draft.Milliseconds / 1000.0).ToString("0.#")) s.
-            @(draft.Draft.Optimal ? "No noticeably better timetable exists with your rules and the generator's preferences." : "Good, though a better one may exist: generating again can find it.")
+            @T["DraftPage.WorkedOut", DisplayNames.DayMonthTime(draft.Draft.CreatedAt.ToSchoolTime(), Culture), (draft.Draft.Milliseconds / 1000.0).ToString("0.#", Culture)]
+            @(draft.Draft.Optimal ? T["DraftPage.Optimal"] : T["DraftPage.Good"])
         </div>
     </div>
 
@@ -42,14 +44,14 @@
     {
         <div class="alert alert-danger mb-0" role="alert">
             <i class="bi bi-exclamation-octagon me-2" aria-hidden="true"></i>
-            <strong>The timetable has changed since this draft was made</strong>, so it can't be used as it is:
+            <strong>@T["DraftPage.Changed"]</strong>@T["DraftPage.Changed.After"]
             <ul class="mb-0 mt-2">
                 @foreach (var reason in draft.OutOfDate.Take(5))
                 {
-                    <li>@reason</li>
+                    <li>@Words(reason)</li>
                 }
             </ul>
-            Generate a new draft.
+            @T["DraftPage.GenerateNew"]
         </div>
     }
 
@@ -57,8 +59,7 @@
     {
         <div class="note-amber">
             <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-            <p class="mb-0">Using this draft cancels <strong>@DisplayNames.Plural(draft.CheckInsCancelled, "upcoming check-in")</strong> to today's classes: they're for
-               classes that go. Each student is told, isn't billed for it, and can check in to the new classes.</p>
+            <p class="mb-0">@T["DraftPage.Cancels.Before"] <strong>@T.Plural("DraftPage.CheckIns", draft.CheckInsCancelled)</strong> @T["DraftPage.Cancels.After"]</p>
         </div>
     }
 
@@ -67,13 +68,13 @@
         {
             <form method="post" @formname="use" @onsubmit="UseAsync" data-confirm="@UseConfirmation()">
                 <AntiforgeryToken />
-                <button class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> @(startOver ? "Use this timetable" : (draft.NewCount == 1 ? "Add this class" : $"Add these {draft.NewCount} classes"))</button>
+                <button class="btn btn-primary"><i class="bi bi-check2" aria-hidden="true"></i> @(startOver ? T["DraftPage.Use"] : T.Plural("DraftPage.Add", draft.NewCount))</button>
             </form>
         }
-        <a class="btn btn-outline-secondary" href="@Root/generate"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Generate again</a>
-        <form method="post" @formname="discard" @onsubmit="DiscardAsync" data-confirm="Discard this draft? The timetable stays as it is.">
+        <a class="btn btn-outline-secondary" href="@Root/generate"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> @T["DraftPage.Again"]</a>
+        <form method="post" @formname="discard" @onsubmit="DiscardAsync" data-confirm="@T["DraftPage.DiscardConfirm"]">
             <AntiforgeryToken />
-            <button class="btn btn-outline-danger">Discard</button>
+            <button class="btn btn-outline-danger">@T["DraftPage.Discard"]</button>
         </form>
     </div>
 
@@ -81,26 +82,39 @@
     {
         <section class="panel" aria-labelledby="gaps">
             <div class="panel-head">
-                <h2 id="gaps">Couldn't be placed</h2>
+                <h2 id="gaps">@T["DraftPage.Gaps"]</h2>
                 <span class="count-badge">@missing</span>
             </div>
             @foreach (var gap in draft.Gaps)
             {
                 <div class="request-row">
-                    <p class="mb-0"><strong>@gap.Group.Course!.Name · @gap.Group.Name</strong>: @DisplayNames.Plural(gap.Missing, "class", "classes") a week.</p>
-                    <p class="request-meta mb-0">@gap.Reason</p>
+                    <p class="mb-0"><strong>@gap.Group.Course!.Name · @gap.Group.Name</strong>: @T.Plural("DraftPage.AWeek", gap.Missing)</p>
+                    @if (gap.Reason is Phrase why)
+                    {
+                        <p class="request-meta mb-0">@Words(why)</p>
+                    }
+                    else if (!string.IsNullOrWhiteSpace(gap.OldReason))
+                    {
+                        @* A draft made before Greek step 5 whose reason the migration couldn't read back: its stored English. *@
+                        <p class="request-meta mb-0" lang="en">@gap.OldReason</p>
+                    }
+                    else
+                    {
+                        @* A stored reason that can't be read back (Phrase.FromJson): say how to find out, never a blank. *@
+                        <p class="request-meta mb-0">@T["DraftPage.GenerateAgain"]</p>
+                    }
                 </div>
             }
         </section>
     }
 
     <section aria-labelledby="week">
-        <h2 id="week" class="section-title">The week</h2>
-        <ul class="legend mb-3" aria-label="Key">
-            <li><span class="legend-swatch tone-1" aria-hidden="true"></span> New (marked “New:”)</li>
+        <h2 id="week" class="section-title">@T["DraftPage.Week"]</h2>
+        <ul class="legend mb-3" aria-label="@T["DraftPage.Key"]">
+            <li><span class="legend-swatch tone-1" aria-hidden="true"></span> @T["DraftPage.Key.New"]</li>
             @if (!startOver)
             {
-                <li><span class="legend-swatch tone-0" aria-hidden="true"></span> Kept as it is</li>
+                <li><span class="legend-swatch tone-0" aria-hidden="true"></span> @T["DraftPage.Key.Kept"]</li>
             }
         </ul>
         <WeekGrid Grid="grid" />
@@ -110,14 +124,14 @@
     {
         <section class="panel" aria-labelledby="notes">
             <div class="panel-head">
-                <h2 id="notes">Notes on new classes</h2>
+                <h2 id="notes">@T["DraftPage.Notes"]</h2>
                 <span class="count-badge">@notes</span>
             </div>
             @foreach (var item in draft.Classes.Where(c => c.IsNew && c.Warnings.Count > 0))
             {
                 <div class="request-row">
-                    <p class="mb-0"><strong>@item.Group.Course!.Name · @item.Group.Name</strong>, @item.Session.Day @item.Session.Starts.ToString("HH:mm")–@item.Session.Ends.ToString("HH:mm"), @item.Room.Name</p>
-                    <p class="request-meta mb-0">@string.Join(" ", item.Warnings)</p>
+                    <p class="mb-0"><strong>@item.Group.Course!.Name · @item.Group.Name</strong>, @item.Session.When(Culture), @item.Room.Name</p>
+                    <p class="request-meta mb-0">@Words(item.Warnings)</p>
                 </div>
             }
         </section>
@@ -134,12 +148,17 @@
 
     private string Root => $"admin/{OrganizationId}/schedule";
 
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+    private static string Words(Phrase phrase) => phrase.Words(Culture);
+    private static string Words(IEnumerable<Phrase> phrases) => string.Join(" ", phrases.Select(Words));
+
     protected override async Task LoadAsync()
     {
         draft = await Drafts.GetAsync(OrganizationId);
         if (draft == null)
         {
-            Flash.Report(HttpContext, ServiceResult.Fail("There's no draft at the moment: generate one."));
+            Flash.Report(HttpContext, ServiceResult.Fail(T["DraftPage.None"]));
             Navigation.NavigateTo($"{Root}/generate");
             return;
         }
@@ -151,33 +170,30 @@
         // New classes stand out (tone 1); kept ones are in the usual colour. Every block says it in words too.
         var blocks = draft.Classes.Select(c => new WeekBlock(
             c.Session.Day, c.Session.Starts, c.Session.Ends,
-            $"{(c.IsNew ? "New: " : "")}{c.Group.Course!.Name} · {c.Group.Name}",
-            c.Room.Name, c.Group.Teacher?.FullName ?? "No teacher yet", null,
+            c.IsNew ? T["DraftPage.NewTitle", $"{c.Group.Course!.Name} · {c.Group.Name}"] : $"{c.Group.Course!.Name} · {c.Group.Name}",
+            c.Room.Name, c.Group.Teacher?.FullName ?? T["Editor.NoTeacherYet"], null,
             c.IsNew ? 1 : 0,
-            c.Problems.Count > 0 ? string.Join(" ", c.Problems) : null,
-            c.Warnings.Count > 0 ? string.Join(" ", c.Warnings) : null,
-            $"{c.Group.Teacher?.FirstName ?? "No teacher"} · {c.Room.Name}")).ToList();
+            c.Problems.Count > 0 ? Words(c.Problems) : null,
+            c.Warnings.Count > 0 ? Words(c.Warnings) : null,
+            $"{c.Group.Teacher?.FirstName ?? T["Editor.NoTeacher"]} · {c.Room.Name}")).ToList();
         var rules = draft.Context.Rules;
-        grid = WeekGridModel.Fit(blocks, rules.TeachingDays.Days(), rules.DayStarts, rules.DayEnds, "Draft timetable");
-        grid.EmptyText = "The draft has no classes.";
+        grid = WeekGridModel.Fit(blocks, rules.TeachingDays.Days(), rules.DayStarts, rules.DayEnds, T["DraftPage.Title"]);
+        grid.EmptyText = T["DraftPage.Empty"];
     }
 
-    private string Intro() => startOver
-        ? "The whole week, planned again. Nothing has changed yet: use it to replace the timetable, or discard it."
-        : "Your timetable with the missing classes filled in. Nothing has changed yet: use it to add them, or discard it.";
+    private string Intro() => startOver ? T["DraftPage.Intro.StartOver"] : T["DraftPage.Intro.FillGaps"];
 
     private string UseConfirmation()
     {
-        string plural(int n) => DisplayNames.Plural(n, "class", "classes");
         if (!startOver)
         {
-            return $"Add {plural(draft!.NewCount)} to the timetable? Their teachers and students get a notification.";
+            return T.Plural("DraftPage.Confirm.Add", draft!.NewCount);
         }
         string confirm = draft!.CurrentCount == 0
-            ? $"Put this timetable in place? {plural(draft.NewCount)} will be added. Every teacher and student concerned gets a notification."
-            : $"Replace the timetable with this draft? Today's {plural(draft.CurrentCount)} are removed and {plural(draft.NewCount)} put in their place. Every teacher and student concerned gets a notification.";
+            ? T.Plural("DraftPage.Confirm.First", draft.NewCount)
+            : T["DraftPage.Confirm.Replace", T.Plural("DraftPage.Classes", draft.CurrentCount), T.Plural("DraftPage.Classes", draft.NewCount)];
         return draft.CheckInsCancelled > 0
-            ? $"{confirm} {DisplayNames.Plural(draft.CheckInsCancelled, "upcoming check-in")} to today's classes will be cancelled, and the students told."
+            ? $"{confirm} {T.Plural("DraftPage.Confirm.CheckIns", draft.CheckInsCancelled)}"
             : confirm;
     }
 

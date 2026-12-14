@@ -2,6 +2,7 @@
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
 @inject FlashMessageService Flash
+@inject IStringLocalizer<PaymentsText> T
 
 @*
     "Record payment" on one charge: a small form that opens in place, prefilled with what's still owed and today's date.
@@ -12,42 +13,42 @@
     (milestone 8).
 *@
 <details class="inline-form text-start" open="@(refused != null)">
-    <summary class="btn btn-sm btn-primary" aria-label="@Label"><i class="bi bi-cash-coin" aria-hidden="true"></i> Record payment</summary>
+    <summary class="btn btn-sm btn-primary" aria-label="@Label"><i class="bi bi-cash-coin" aria-hidden="true"></i> @T["Card.Record"]</summary>
     <form action="admin/@OrganizationId/payments/charges/@Charge.Id/payments" method="post" class="inline-form-body" id="@Id">
         <AntiforgeryToken />
         <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
-        <p class="small mb-2"><strong>@Charge.Describe()</strong><br />@DisplayNames.Money(Charge.Balance) to pay</p>
+        <p class="small mb-2"><strong>@Charge.Describe(Culture)</strong><br />@T["Card.ToPay", DisplayNames.Money(Charge.Balance, Culture)]</p>
         <div class="mb-2">
-            <label class="form-label small mb-1" for="@Id-amount">Amount (€)</label>
+            <label class="form-label small mb-1" for="@Id-amount">@T["Card.Amount"]</label>
             <input class="form-control form-control-sm" id="@Id-amount" name="Amount" type="text" inputmode="decimal" autocomplete="off"
                    value="@refused.Typed("Amount", MoneyText.Field(Charge.Balance, "0.00"))" required
                    aria-invalid="@refused.Invalid("Amount")" aria-describedby="@Id-amount-error" />
             <FieldError Id="@($"{Id}-amount-error")" Message="@refused.MessageFor("Amount")" />
         </div>
         <div class="mb-2">
-            <label class="form-label small mb-1" for="@Id-date">Paid on</label>
+            <label class="form-label small mb-1" for="@Id-date">@T["Card.PaidOn"]</label>
             <input class="form-control form-control-sm" id="@Id-date" name="PaidOn" type="date" max="@Day(Today)" value="@refused.Typed("PaidOn", Day(Today))" required
                    aria-invalid="@refused.Invalid("PaidOn")" aria-describedby="@Id-date-error" />
             <FieldError Id="@($"{Id}-date-error")" Message="@refused.MessageFor("PaidOn")" />
         </div>
         <div class="mb-2">
-            <label class="form-label small mb-1" for="@Id-method">Paid by</label>
+            <label class="form-label small mb-1" for="@Id-method">@T["Card.PaidBy"]</label>
             <select class="form-select form-select-sm" id="@Id-method" name="Method" required
                     aria-invalid="@refused.Invalid("Method")" aria-describedby="@Id-method-error">
                 @foreach (var method in PaymentDisplay.DeskMethods)
                 {
-                    <option value="@method" selected="@(method.ToString() == refused.Typed("Method", null))">@method.Display()</option>
+                    <option value="@method" selected="@(method.ToString() == refused.Typed("Method", null))">@method.Display(Culture)</option>
                 }
             </select>
             <FieldError Id="@($"{Id}-method-error")" Message="@refused.MessageFor("Method")" />
         </div>
         <div class="mb-2">
-            <label class="form-label small mb-1" for="@Id-ref">Receipt or reference <span class="text-muted">(optional)</span></label>
+            <label class="form-label small mb-1" for="@Id-ref">@T["Card.Reference.Label"] <span class="text-muted">@T["Card.Optional"]</span></label>
             <input class="form-control form-control-sm" id="@Id-ref" name="Reference" maxlength="100" value="@refused.Typed("Reference", null)"
                    aria-invalid="@refused.Invalid("Reference")" aria-describedby="@Id-ref-error" />
             <FieldError Id="@($"{Id}-ref-error")" Message="@refused.MessageFor("Reference")" />
         </div>
-        <button type="submit" class="btn btn-sm btn-primary w-100">Save payment</button>
+        <button type="submit" class="btn btn-sm btn-primary w-100">@T["Card.SavePayment"]</button>
     </form>
 </details>
 
@@ -68,8 +69,10 @@
 
     private string Id => FormId(Charge.Id);
 
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
     // Names the charge, and on the Books (where monthly fees share a description) its student too (QA, B17).
-    private string Label => $"Record payment for {Charge.Describe()}" + (Charge.Student is { } student ? $", {student.FullName}" : "");
+    private string Label => T["Card.RecordLabel", Charge.Describe(Culture)] + (Charge.Student is { } student ? $", {student.FullName}" : "");
 
     protected override void OnParametersSet() => refused = Flash.TakeRefusal(HttpContext).For(Id);
 

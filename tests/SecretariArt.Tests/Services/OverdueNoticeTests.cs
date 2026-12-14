@@ -42,7 +42,7 @@ public sealed class OverdueNoticeTests : IDisposable
     private SecretariArtDbContext Context(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors) =>
         new(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).AddInterceptors(interceptors).Options);
 
-    private BillingService Billing(SecretariArtDbContext db) => new(db, TestEmail.Notifications(db, _clock), _clock);
+    private BillingService Billing(SecretariArtDbContext db) => new(db, TestEmail.Notifications(db, _clock), _clock, TestText.Payments);
 
     private ApplicationUser AddUser(string name)
     {

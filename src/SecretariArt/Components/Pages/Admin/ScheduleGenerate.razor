@@ -7,6 +7,7 @@
 @inject ITimetableDraftService Drafts
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<ScheduleText> T
 
 @*
     The timetable generator (OR-Tools CP-SAT). The admin chooses what to keep, the generator works out a draft, and the
@@ -21,63 +22,63 @@
     return;
 }
 
-<PageTitle>Generate a timetable · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Generate.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Generate a timetable" Intro="The generator places every group's weekly classes for you, keeping to your rules. You see a draft first: nothing changes until you use it." />
+<AdminHeading Title="@T["Generate.Title"]" Intro="@T["Generate.Intro"]" />
 
-<a class="back-link" href="@Root"><i class="bi bi-arrow-left" aria-hidden="true"></i> Schedule</a>
+<a class="back-link" href="@Root"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Editor.Title"]</a>
 
 @if (hasDraft)
 {
     <div class="note-amber mb-4">
         <i class="bi bi-info-circle" aria-hidden="true"></i>
-        <p class="mb-0">A draft is already waiting. <a href="@Root/draft">Look at it</a>, or generate a new one: it replaces the old.</p>
+        <p class="mb-0">@T["Generate.Waiting.Before"] <a href="@Root/draft">@T["Generate.Waiting.Link"]</a>@T["Generate.Waiting.After"]</p>
     </div>
 }
 
 <div class="rules-layout">
-    @* "Working it out…" on the button while it runs: site.js, on any .generate-form. *@
+    @* "Working it out…" on the button while it runs: site.js, on any .generate-form, with the words of data-working. *@
     <form method="post" @formname="generate" @onsubmit="GenerateAsync" class="rules-sections generate-form">
         <AntiforgeryToken />
         <section class="panel panel-pad" aria-labelledby="what">
             <div class="panel-intro">
-                <h2 id="what">What to plan</h2>
-                <p>@placed of @needed weekly classes are in the timetable now.</p>
+                <h2 id="what">@T["Generate.What"]</h2>
+                <p>@T["Generate.Now", placed, needed]</p>
             </div>
             <fieldset>
-                <legend class="visually-hidden">What to plan</legend>
+                <legend class="visually-hidden">@T["Generate.What"]</legend>
                 <div class="choice-cards">
                     <label class="choice-card">
                         <input type="radio" name="Mode" value="@GenerationMode.FillGaps" checked="@(chosen == GenerationMode.FillGaps)" disabled="@(placed == 0)" />
                         <span>
-                            <strong>Fill the gaps</strong>
-                            Keep every class already in the timetable and place only what's missing (@(needed - placed) to go).
+                            <strong>@T["Generate.FillGaps"]</strong>
+                            @T["Generate.FillGaps.Text", needed - placed]
                         </span>
                     </label>
                     <label class="choice-card">
                         <input type="radio" name="Mode" value="@GenerationMode.StartOver" checked="@(chosen == GenerationMode.StartOver)" />
                         <span>
-                            <strong>Start over</strong>
-                            Plan the whole week again. If you use the draft, it replaces today's @DisplayNames.Plural(schedule.Sessions.Count, "class", "classes"), and everyone is told.
+                            <strong>@T["Generate.StartOver"]</strong>
+                            @T.Plural("Generate.StartOver.Text", schedule.Sessions.Count)
                         </span>
                     </label>
                 </div>
             </fieldset>
             <div>
-                <button type="submit" class="btn btn-primary generate-button">
-                    <i class="bi bi-magic" aria-hidden="true"></i> <span>Generate a draft</span>
+                <button type="submit" class="btn btn-primary generate-button" data-working="@T["Generate.Working"]">
+                    <i class="bi bi-magic" aria-hidden="true"></i> <span>@T["Generate.Button"]</span>
                 </button>
-                <p class="form-text mb-0 mt-2">It takes up to about 20 seconds.</p>
+                <p class="form-text mb-0 mt-2">@T["Generate.Takes"]</p>
             </div>
         </section>
     </form>
 
     <aside class="panel panel-pad rules-summary" aria-labelledby="keeps">
-        <h2 id="keeps">What it keeps to</h2>
+        <h2 id="keeps">@T["Generate.Keeps"]</h2>
         <ul class="summary-list">
-            <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><strong>Always:</strong> your Rules (days, hours, start times), the rooms' features and size, the break between classes in a room, and no teacher, group or student in two places at once (also when a teacher teaches elsewhere).</span></li>
-            <li><i class="bi bi-stars" aria-hidden="true"></i><span><strong>As far as it can, in this order:</strong> teachers' availability, the daily teaching-hours limit, rooms with space for the group's places, a group's classes on different days, starts on the hour, students free of classes at other organisations, and an even week.</span></li>
-            <li><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>What it can't place, it tells you, with the reason.</span></li>
+            <li><i class="bi bi-check2-circle" aria-hidden="true"></i><span><strong>@T["Generate.Always"]</strong> @T["Generate.Always.Text"]</span></li>
+            <li><i class="bi bi-stars" aria-hidden="true"></i><span><strong>@T["Generate.AsFar"]</strong> @T["Generate.AsFar.Text"]</span></li>
+            <li><i class="bi bi-exclamation-triangle" aria-hidden="true"></i><span>@T["Generate.Tells"]</span></li>
         </ul>
     </aside>
 </div>

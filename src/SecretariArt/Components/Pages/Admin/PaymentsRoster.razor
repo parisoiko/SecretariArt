@@ -5,6 +5,8 @@
 @inject IBookingService Bookings
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<PaymentsText> T
+@inject IStringLocalizer<ScheduleText> S
 
 @*
     Who checked in to one dated class, and marking who didn't come. Replaces PaymentsController.Roster and SetNoShow, and
@@ -16,11 +18,11 @@
     return;
 }
 
-<PageTitle>@roster.Class.Session.Group!.Course!.Name, @DisplayNames.LongDate(roster.Class.Date) · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@roster.Class.Session.Group!.Course!.Name, @DisplayNames.LongDate(roster.Class.Date, CultureInfo.CurrentCulture) · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Payments" />
+<AdminHeading Title="@T["Admin.Title"]" />
 <PaymentsNav OrganizationId="OrganizationId" Current="check-ins" />
-<a class="back-link" href="admin/@OrganizationId/payments/check-ins"><i class="bi bi-arrow-left" aria-hidden="true"></i> All classes</a>
+<a class="back-link" href="admin/@OrganizationId/payments/check-ins"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["CheckIns.AllClasses"]</a>
 
 <form id="no-show" method="post" @formname="no-show" @onsubmit="SetNoShowAsync">
     <AntiforgeryToken />
@@ -60,7 +62,7 @@
     {
         ServiceResult result = Roster.Parse(NoShow) is (int bookingId, bool noShow)
             ? await Bookings.SetNoShowAsync(OrganizationId, bookingId, noShow, teacherId: null)
-            : ServiceResult.Fail("We couldn't find that check-in.");
+            : ServiceResult.Fail(S["Book.CheckInNotFound"]);
         Flash.Report(HttpContext, result);
         Navigation.NavigateTo(Address(OrganizationId, SessionId, roster!.Class.Date));
     }

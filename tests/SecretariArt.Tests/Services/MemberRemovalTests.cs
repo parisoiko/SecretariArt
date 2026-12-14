@@ -37,7 +37,7 @@ public sealed class MemberRemovalTests : IDisposable
         _db.Database.EnsureCreated();
 
         var notifications = TestEmail.Notifications(_db, _clock);
-        _billing = new BillingService(_db, notifications, _clock);
+        _billing = new BillingService(_db, notifications, _clock, TestText.Payments);
         _memberships = new MembershipService(_db, _clock, notifications, _billing, TestEmail.Settings(), TestText.Account, TestText.Admin);
         _bookings = new BookingService(_db, _clock, TestText.Schedule);
 
@@ -718,13 +718,13 @@ public sealed class MemberRemovalTests : IDisposable
         // The other admin's removal lands after this one's checks, just before it claims her membership.
         await using var otherDb = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection).Options);
         var otherNotifications = TestEmail.Notifications(otherDb, _clock);
-        var other = new MembershipService(otherDb, _clock, otherNotifications, new BillingService(otherDb, otherNotifications, _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
+        var other = new MembershipService(otherDb, _clock, otherNotifications, new BillingService(otherDb, otherNotifications, _clock, TestText.Payments), TestEmail.Settings(), TestText.Account, TestText.Admin);
         await using var slowerDb = new SecretariArtDbContext(new DbContextOptionsBuilder<SecretariArtDbContext>().UseSqlite(_connection)
             .AddInterceptors(new RaceBeforeTransaction(async () =>
                 Assert.True((await other.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id)).Succeeded)))
             .Options);
         var slowerNotifications = TestEmail.Notifications(slowerDb, _clock);
-        var slower = new MembershipService(slowerDb, _clock, slowerNotifications, new BillingService(slowerDb, slowerNotifications, _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
+        var slower = new MembershipService(slowerDb, _clock, slowerNotifications, new BillingService(slowerDb, slowerNotifications, _clock, TestText.Payments), TestEmail.Settings(), TestText.Account, TestText.Admin);
         DateTime firstAt = _clock.GetUtcNow().UtcDateTime;
 
         ServiceResult result = await slower.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], "second-admin");
@@ -759,7 +759,7 @@ public sealed class MemberRemovalTests : IDisposable
             }))
             .Options);
         var notifications = TestEmail.Notifications(raceDb, _clock);
-        var memberships = new MembershipService(raceDb, _clock, notifications, new BillingService(raceDb, notifications, _clock), TestEmail.Settings(), TestText.Account, TestText.Admin);
+        var memberships = new MembershipService(raceDb, _clock, notifications, new BillingService(raceDb, notifications, _clock, TestText.Payments), TestEmail.Settings(), TestText.Account, TestText.Admin);
         var chargesBefore = ChargesOf(_atelier);
 
         ServiceResult result = await memberships.RemoveAsync(_atelier, _maria.Id, [MembershipRole.Student], _admin.Id);

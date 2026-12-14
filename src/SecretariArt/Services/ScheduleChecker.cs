@@ -1,4 +1,5 @@
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -36,20 +37,23 @@ public class ScheduleContext
     };
 }
 
-public record ScheduleCheck(TimeOnly Ends, IReadOnlyList<string> Problems, IReadOnlyList<string> Warnings)
+// Problems and warnings are phrases (a key and its facts), worded when shown, in the reader's language (Greek step 5).
+public record ScheduleCheck(TimeOnly Ends, IReadOnlyList<Phrase> Problems, IReadOnlyList<Phrase> Warnings)
 {
     public bool Allowed => Problems.Count == 0;
 }
 
 // The rules of a timetable. Problems stop a session being saved; warnings are saved but shown, because the admin may
 // know better (e.g. a teacher who hasn't posted availability yet but agreed by phone).
+// Each is a phrase of ScheduleText ("Check.*") holding the facts the English always gave, so a class at another school
+// is still named only by its time, never its course or school, in either language.
 public static class ScheduleChecker
 {
     public static ScheduleCheck Check(ScheduleContext context, CourseGroup group, Classroom room,
         DayOfWeek day, TimeOnly starts, TimeOnly ends, int? exceptSessionId)
     {
-        var problems = new List<string>();
-        var warnings = new List<string>();
+        var problems = new List<Phrase>();
+        var warnings = new List<Phrase>();
         Course course = group.Course!;
         OrganizationRules rules = context.Rules;
         var others = context.Sessions.Where(s => s.Id != exceptSessionId).ToList();
@@ -57,65 +61,68 @@ public static class ScheduleChecker
         // ---- Rules ----
         if (!rules.TeachingDays.HasFlag(day.ToTeachingDay()))
         {
-            problems.Add($"{context.Organization.Name} doesn't teach on {day}s (see Rules).");
+            problems.Add(Phrase.Of("Check.NotTeachingDay", PhraseArg.Name(context.Organization.Name), PhraseArg.Day(day)));
         }
         if (ends <= starts || starts < rules.DayStarts || ends > rules.DayEnds)
         {
-            problems.Add(FormattableString.Invariant($"Classes must fit between {rules.DayStarts:HH:mm} and {rules.DayEnds:HH:mm} (see Rules); this one would end at {ends:HH:mm}."));
+            problems.Add(Phrase.Of("Check.OutsideDay", PhraseArg.Time(rules.DayStarts), PhraseArg.Time(rules.DayEnds), PhraseArg.Time(ends)));
         }
         else if ((starts.ToTimeSpan() - rules.DayStarts.ToTimeSpan()).TotalMinutes % rules.SlotMinutes != 0)
         {
-            problems.Add(FormattableString.Invariant($"Classes start every {rules.SlotMinutes} minutes from {rules.DayStarts:HH:mm} (see Rules)."));
+            problems.Add(Phrase.Of("Check.OffSlot", PhraseArg.Number(rules.SlotMinutes), PhraseArg.Time(rules.DayStarts)));
         }
 
         // ---- Room ----
         RoomFeatures missing = course.RequiredFeatures & ~room.Features;
         if (missing != RoomFeatures.None)
         {
-            problems.Add($"{room.Name} doesn't have {string.Join(", ", missing.Split().Select(f => f.Display().ToLowerInvariant()))}, which {course.Name} needs.");
+            problems.Add(Phrase.Of("Check.RoomMissing", PhraseArg.Name(room.Name), PhraseArg.Features(missing), PhraseArg.Name(course.Name)));
         }
         // Per-class courses: check-ins never exceed the room (BookingService), so only the places matter.
         if (room.Capacity < group.Enrolments.Count && course.Pricing != CoursePricing.PerClass)
         {
-            problems.Add($"{room.Name} holds {room.Capacity}, but group {group.Name} has {DisplayNames.Plural(group.Enrolments.Count, "student")}.");
+            problems.Add(Phrase.Of("Check.RoomTooSmall", PhraseArg.Name(room.Name), PhraseArg.Number(room.Capacity), PhraseArg.Name(group.Name),
+                PhraseArg.Count("Check.Enrolled", group.Enrolments.Count)));
         }
         else if (room.Capacity < group.Capacity)
         {
-            warnings.Add($"{room.Name} holds {room.Capacity}, fewer than the group's {DisplayNames.Plural(group.Capacity, "place")}.");
+            warnings.Add(Phrase.Of("Check.RoomFewerPlaces", PhraseArg.Name(room.Name), PhraseArg.Number(room.Capacity),
+                PhraseArg.Count("Check.Places", group.Capacity)));
         }
 
         int gap = rules.BreakBetweenSessionsMinutes;
         foreach (ClassSession other in others.Where(s => s.ClassroomId == room.Id && s.Overlaps(day, starts, ends, gap)))
         {
             bool onlyTheGap = !other.Overlaps(day, starts, ends);
-            problems.Add($"{room.Name} is taken by {Describe(context, other)}" +
-                         (onlyTheGap ? $", and the room needs {DisplayNames.Plural(gap, "minute")} between classes (see Rules)." : "."));
+            problems.Add(onlyTheGap
+                ? Phrase.Of(RoomTakenGap, PhraseArg.Name(room.Name), PhraseArg.Of(Describe(context, other)), PhraseArg.Count("Check.Minutes", gap))
+                : Phrase.Of(RoomTaken, PhraseArg.Name(room.Name), PhraseArg.Of(Describe(context, other))));
         }
 
         // ---- The group itself ----
         if (others.Any(s => s.GroupId == group.Id && s.Overlaps(day, starts, ends)))
         {
-            problems.Add($"Group {group.Name} of {course.Name} already meets then.");
+            problems.Add(Phrase.Of(GroupMeets, PhraseArg.Name(group.Name), PhraseArg.Name(course.Name)));
         }
 
         // ---- Teacher ----
         ApplicationUser? teacher = group.Teacher;
         if (teacher == null)
         {
-            warnings.Add($"Group {group.Name} has no teacher yet.");
+            warnings.Add(Phrase.Of("Check.NoTeacher", PhraseArg.Name(group.Name)));
         }
         else
         {
             foreach (ClassSession other in others.Where(s => s.GroupId != group.Id && context.Group(s.GroupId)?.TeacherId == teacher.Id &&
                                                              s.Overlaps(day, starts, ends)))
             {
-                problems.Add($"{teacher.FullName} teaches {Describe(context, other)}.");
+                problems.Add(Phrase.Of(TeacherTeaches, PhraseArg.Name(teacher.FullName), PhraseArg.Of(Describe(context, other))));
             }
             // The other class's own time: that's the one the admin can't see from here (QA, S8).
             if (context.TaughtElsewhere.FirstOrDefault(s => s.Group!.TeacherId == teacher.Id && s.Overlaps(day, starts, ends) &&
                                                             context.SameWeeks(s.OrganizationId)) is ClassSession elsewhere)
             {
-                problems.Add($"{teacher.FullName} teaches at another organisation on {elsewhere.When()}.");
+                problems.Add(Phrase.Of(TeacherElsewhere, PhraseArg.Name(teacher.FullName), PhraseArg.When(elsewhere.Day, elsewhere.Starts, elsewhere.Ends)));
             }
 
             bool studiesThen =
@@ -123,17 +130,17 @@ public static class ScheduleChecker
                 others.Any(s => s.Overlaps(day, starts, ends) && context.Group(s.GroupId)!.Enrolments.Any(e => e.StudentId == teacher.Id));
             if (studiesThen)
             {
-                warnings.Add($"{teacher.FullName} has a class of their own as a student then.");
+                warnings.Add(Phrase.Of("Check.TeacherStudies", PhraseArg.Name(teacher.FullName)));
             }
 
             var posted = context.Availability.Where(a => a.TeacherId == teacher.Id).ToList();
             if (posted.Count == 0)
             {
-                warnings.Add($"{teacher.FullName} hasn't posted their availability yet.");
+                warnings.Add(Phrase.Of("Check.NoAvailability", PhraseArg.Name(teacher.FullName)));
             }
             else if (!posted.Any(a => a.Covers(day, starts, ends)))
             {
-                warnings.Add($"It's outside {teacher.FullName}'s availability.");
+                warnings.Add(Phrase.Of("Check.OutsideAvailability", PhraseArg.Name(teacher.FullName)));
             }
 
             if (rules.MaxTeachingHoursPerDay is int maxHours)
@@ -143,7 +150,8 @@ public static class ScheduleChecker
                     .Sum(s => (s.Ends - s.Starts).TotalMinutes);
                 if (minutes > maxHours * 60)
                 {
-                    warnings.Add($"{teacher.FullName} would teach {DisplayNames.Minutes((int)minutes)} on {day}, more than the {maxHours} h limit (see Rules).");
+                    warnings.Add(Phrase.Of("Check.TeacherHours", PhraseArg.Name(teacher.FullName), PhraseArg.Minutes((int)minutes), PhraseArg.Day(day),
+                        PhraseArg.Number(maxHours)));
                 }
             }
         }
@@ -157,8 +165,10 @@ public static class ScheduleChecker
             .ToList();
         if (clashing.Count > 0)
         {
-            var names = clashing.Select(c => c.Student?.FullName ?? "a student").Distinct().ToList();
-            problems.Add($"{Names(names)} also {(names.Count == 1 ? "takes" : "take")} {Describe(context, clashing[0].Session)}.");
+            // A student whose account wasn't loaded is "a student" ("ένα άτομο"), worded with the rest in the reader's language.
+            var names = clashing.Select(c => c.Student?.FullName).Distinct().ToList();
+            PhraseArg who = PhraseArg.Names(names);
+            problems.Add(Phrase.Of(names.Count == 1 ? StudentAlsoTakes : StudentsAlsoTake, who, PhraseArg.Of(Describe(context, clashing[0].Session))));
         }
 
         // Busy elsewhere either way: a class they take there, or one they teach there.
@@ -171,40 +181,35 @@ public static class ScheduleChecker
             .Distinct().Count();
         if (busyElsewhere > 0)
         {
-            warnings.Add($"{DisplayNames.Plural(busyElsewhere, "student")} {(busyElsewhere == 1 ? "has" : "have")} a class at another organisation then.");
+            warnings.Add(Phrase.Plural("Check.BusyElsewhere", busyElsewhere));
         }
 
         // ---- Completeness ----
         int placed = others.Count(s => s.GroupId == group.Id);
         if (exceptSessionId == null && placed >= course.SessionsPerWeek)
         {
-            warnings.Add($"Group {group.Name} already has its {DisplayNames.Plural(course.SessionsPerWeek, "session")} a week.");
+            warnings.Add(Phrase.Of("Check.GroupComplete", PhraseArg.Name(group.Name), PhraseArg.Count("Check.Sessions", course.SessionsPerWeek)));
         }
         if ((int)(ends - starts).TotalMinutes != course.SessionMinutes)
         {
-            warnings.Add($"It lasts {DisplayNames.Minutes((int)(ends - starts).TotalMinutes)}, but {course.Name} sessions last {DisplayNames.Minutes(course.SessionMinutes)}.");
+            warnings.Add(Phrase.Of("Check.Length", PhraseArg.Minutes((int)(ends - starts).TotalMinutes), PhraseArg.Name(course.Name),
+                PhraseArg.Minutes(course.SessionMinutes)));
         }
 
         return new ScheduleCheck(ends, problems, warnings);
     }
+
+    // The problems' keys the generator sorts its reasons by (TimetableGenerator.Blocked).
+    public const string RoomTaken = "Check.RoomTaken", RoomTakenGap = "Check.RoomTaken.Gap", GroupMeets = "Check.GroupMeets",
+        TeacherTeaches = "Check.TeacherTeaches", TeacherElsewhere = "Check.TeacherElsewhere",
+        StudentAlsoTakes = "Check.StudentAlsoTakes", StudentsAlsoTake = "Check.StudentsAlsoTake";
 
     public static bool TermsOverlap(OrganizationRules? a, OrganizationRules? b) =>
         a?.TermStarts is not DateOnly aStarts || a.TermEnds is not DateOnly aEnds ||
         b?.TermStarts is not DateOnly bStarts || b.TermEnds is not DateOnly bEnds ||
         (aStarts <= bEnds && bStarts <= aEnds);
 
-    public static string Describe(ScheduleContext context, ClassSession session)
-    {
-        CourseGroup? group = context.Group(session.GroupId);
-        return $"{group?.Title()} on {session.When()}";
-    }
-
-    // "Anna", "Anna and Nikos", "Anna, Nikos and 3 others".
-    private static string Names(List<string> names) => names.Count switch
-    {
-        1 => names[0],
-        2 => $"{names[0]} and {names[1]}",
-        3 => $"{names[0]}, {names[1]} and {names[2]}",
-        _ => $"{names[0]}, {names[1]} and {names.Count - 2} others",
-    };
+    // "Acting I (group A) on Tuesday 18:00–19:30" / "Acting I (τμήμα A), Τρίτη 18:00–19:30".
+    public static Phrase Describe(ScheduleContext context, ClassSession session) =>
+        Phrase.Of("Check.Session", PhraseArg.Group(context.Group(session.GroupId)), PhraseArg.When(session.Day, session.Starts, session.Ends));
 }

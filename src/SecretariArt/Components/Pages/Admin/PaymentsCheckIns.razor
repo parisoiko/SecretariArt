@@ -1,19 +1,19 @@
 @page "/admin/{OrganizationId:int}/payments/check-ins"
 @inherits OrganizationPage
 @inject IBookingService Bookings
+@inject IStringLocalizer<PaymentsText> T
 
 @*
     Classes of per-class courses around today, with how many checked in. Replaces PaymentsController.CheckIns and
     Views/Payments/CheckIns.cshtml. Each class opens its roster (PaymentsRoster.razor).
 *@
 
-<PageTitle>Check-ins · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@T["Nav.CheckIns"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Payments" />
+<AdminHeading Title="@T["Admin.Title"]" />
 <PaymentsNav OrganizationId="OrganizationId" Current="check-ins" />
 
-<p class="text-muted">Classes of per-class courses, from last week to two weeks ahead, with how many students checked in.
-   Open one to see who, and to mark anyone who didn't come. Their teachers can do the same from their Schedule.</p>
+<p class="text-muted">@T["CheckIns.Intro"]</p>
 
 <ClassDates Classes="classes" Link="RosterLink" />
 

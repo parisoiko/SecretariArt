@@ -1,10 +1,12 @@
 @page "/admin/{OrganizationId:int}/schedule/{SessionId:int}/edit"
 @attribute [EnableRateLimiting(RateLimitPolicies.NotifyingChanges)]
 @inherits OrganizationPage
+@using System.Globalization
 @using SecretariArt.Extensions
 @inject IScheduleService ScheduleService
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<ScheduleText> T
 
 @*
     One class in the timetable: what's wrong with it, moving it, or taking it off. Replaces ScheduleController.Edit
@@ -17,47 +19,47 @@
     return;
 }
 
-<PageTitle>@title · Schedule · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@title · @T["Editor.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Schedule" />
+<AdminHeading Title="@T["Editor.Title"]" />
 
-<a class="back-link" href="@ScheduleUrl"><i class="bi bi-arrow-left" aria-hidden="true"></i> Whole timetable</a>
+<a class="back-link" href="@ScheduleUrl"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Class.Back"]</a>
 
 <div class="row g-4">
     <div class="col-lg-6">
         <section class="detail-card">
             <h2 class="mb-1">@title</h2>
             <dl class="facts">
-                <div><dt>Now</dt><dd>@current.Session.Day @current.Session.Starts.ToString("HH:mm")–@current.Session.Ends.ToString("HH:mm")</dd></div>
-                <div><dt>Room</dt><dd>@current.Room.Name</dd></div>
-                <div><dt>Teacher</dt><dd>@(current.Group.Teacher?.FullName ?? "Not decided yet")</dd></div>
-                <div><dt>Students</dt><dd>@current.Group.Enrolments.Count of @current.Group.Capacity</dd></div>
+                <div><dt>@T["Class.Now"]</dt><dd>@current.Session.When(Culture)</dd></div>
+                <div><dt>@T["Class.Room"]</dt><dd>@current.Room.Name</dd></div>
+                <div><dt>@T["Class.Teacher"]</dt><dd>@(current.Group.Teacher?.FullName ?? T["Class.NoTeacher"])</dd></div>
+                <div><dt>@T["Class.Students"]</dt><dd>@T["Class.StudentsOf", current.Group.Enrolments.Count, current.Group.Capacity]</dd></div>
             </dl>
             @if (current.Problems.Count > 0 || current.Warnings.Count > 0)
             {
                 <ul class="issue-list mt-3 mb-0">
                     @foreach (var problem in current.Problems)
                     {
-                        <li class="problem"><span class="visually-hidden">Clash:</span> @problem</li>
+                        <li class="problem"><span class="visually-hidden">@T["Grid.Clash"]</span> @problem.Words(Culture)</li>
                     }
                     @foreach (var warning in current.Warnings)
                     {
-                        <li class="warning"><span class="visually-hidden">Check:</span> @warning</li>
+                        <li class="warning"><span class="visually-hidden">@T["Grid.Check"]</span> @warning.Words(Culture)</li>
                     }
                 </ul>
             }
             <form method="post" @formname="delete" @onsubmit="DeleteAsync" class="mt-3" data-confirm="@DeleteConfirmation()">
                 <AntiforgeryToken />
-                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> Remove from timetable</button>
+                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash" aria-hidden="true"></i> @T["Class.Remove"]</button>
             </form>
         </section>
     </div>
     <div class="col-lg-6">
         <section class="form-card">
-            <h2 class="section-title">Move it</h2>
-            <SessionForm Input="Input" FormName="move" OnValidSubmit="MoveAsync" SubmitText="Move class" Error="@error"
+            <h2 class="section-title">@T["Class.MoveTitle"]</h2>
+            <SessionForm Input="Input" FormName="move" OnValidSubmit="MoveAsync" SubmitText="@T["Class.MoveButton"]" Error="@error"
                          OrganizationId="OrganizationId" SessionId="SessionId" MovingGroupId="current!.Group.Id" />
-            <p class="form-text mt-2 mb-0">Its teacher and students get a notification when it moves.</p>
+            <p class="form-text mt-2 mb-0">@T["Class.MoveNote"]</p>
         </section>
     </div>
 </div>
@@ -78,6 +80,8 @@
 
     private string ScheduleUrl => $"admin/{OrganizationId}/schedule";
 
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
     protected override async Task LoadAsync()
     {
         // Only this organisation's classes: another school's (or a removed one) is a 404, for the page and its forms.
@@ -87,7 +91,7 @@
             Navigation.NotFound();
             return;
         }
-        title = $"{current.Group.Course!.Name} · group {current.Group.Name}";
+        title = T["Class.Title", current.Group.Course!.Name, current.Group.Name];
 
         OrganizationSchedule schedule = await ScheduleService.GetAsync(OrganizationId);
         rooms = schedule.Rooms.OrderBy(r => r.Name).ToList();
@@ -100,7 +104,7 @@
     }
 
     private string DeleteConfirmation() =>
-        $"Take {title} on {current!.Session.Day} {current.Session.Starts:HH:mm} off the timetable? Its teacher and students will be told.";
+        T["Class.RemoveConfirm", title, current!.Session.Day.Name(Culture), current.Session.Starts.ToString("HH:mm", CultureInfo.InvariantCulture)];
 
     private async Task MoveAsync()
     {

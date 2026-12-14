@@ -1316,6 +1316,43 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     - **At 390×844.** In Greek, every page above: the longer Greek words and the islands' filters wrap, the table
       stacks with Greek labels, buttons fit, nothing needs side-scrolling. `browser_console_messages`: no errors.
 
+### Greek alongside English: timetable, payments and the platform (round 53)
+53. **The timetable, payment and platform admin pages, in Greek** (Greek step 5). As `admin-1` in Greek, then the
+    platform admin in Greek. Now translated: Πρόγραμμα (the week, the class form and its live check), Generate
+    («Αυτόματη δημιουργία») and the draft, the payment pages (Τιμές with its island, Ρυθμίσεις και εκπτώσεις,
+    Δηλώσεις παρουσίας, the Books, a student's payments, charge cards and Record payment) and the platform pages
+    (requests, all organisations, turn down). Admin pages should now be **all Greek** (step 3's mixed pages are over).
+    Still English, **not** findings: bell notices (step 6) and emails (step 7), and notices your actions send **to
+    other people**; " via SecretariArt" after a school's name on the approval page (marked `lang="en"`, step 7); a
+    draft made before this step whose reason stays English (marked `lang="en"`) until the next Generate, and its
+    group labels "(group B)". Typed names stay as typed. **For the owner to judge** (wording, not bugs): the words
+    listed in `docs/plans/2026-12-11-greek.md`, "Decisions during step 5" («Αυτόματη δημιουργία», «Γίνεται ο
+    υπολογισμός…», «Συμπλήρωση των κενών» / «Από την αρχή», «Έμειναν εκτός», «Δεν μπορεί να μπει εδώ» / «Μπορεί να μπει
+    εδώ, με σημείωση» / «Ταιριάζει», «Μηνιαία δίδακτρα», «Εξοφλημένα ή με απαλλαγή», «ένα άτομο» and the rest).
+    - **Every page, as it opens.** Each page above in Greek: headings, intros, table headings, buttons, empty states,
+      hidden labels (`browser_snapshot`) and placeholders. Note any word in Latin letters that nobody typed. Fees read
+      in Greek ("… Δεκέμβριος 2026"), amounts the Greek way ("180,00 €").
+    - **Clashes, refused and noted.** In the class form, put a class in a room that's in use: the live check says «Δεν
+      μπορεί να μπει εδώ» and "Η αίθουσα {room} είναι κατειλημμένη: …"; save anyway: refused, in Greek. A room with
+      fewer places than the group: «Μπορεί να μπει εδώ, με σημείωση», and the save keeps the note in Greek. A free
+      slot: «Ταιριάζει». Days, times and minutes in the messages read the Greek way. A clash with another school's class
+      names nothing more than the English does. Then press **English** and repeat one: the same facts, in English.
+    - **Generate and the draft.** Press **Generate**: the button reads «Γίνεται ο υπολογισμός…» while it works and
+      can't be pressed twice. On the draft, «Έμειναν εκτός» lists what couldn't be placed, each reason in Greek;
+      groups read "Course · Group" as typed. Press **English**: the same draft's reasons in English. If another admin
+      account of the same school reads English, open the draft as them too: each sees their own language.
+    - **Payments, refused and done.** In Greek: Τιμές with an amount that isn't a number and with a negative one (the
+      message under that row's field); the price unit switch in the island («Μηνιαία δίδακτρα» / «Ανά ώρα μαθήματος
+      που παρακολουθείται»); a discount given twice; Record payment with no amount; waive a charge; change a fee's
+      amount. Each answer in Greek, under its field where it belongs. In the Books, search "Δεκέμβριος" and then
+      "December": both find December's fees; search a course's name and a student's name.
+    - **The platform admin.** As the platform admin in Greek: the requests (an organisation name that could pass for a
+      site is flagged, the explanation in Greek), all organisations, and turning a request down with no reason, then
+      with one (the heading, the refusal under the field, the answer, all Greek). Approving or turning down a request
+      already handled (a second tab) says «Αυτό το αίτημα έχει ήδη διεκπεραιωθεί.».
+    - **At 390×844.** In Greek, the week, the class form, the draft, the Books and a charge card: longer Greek words
+      wrap, tables stack with Greek labels, nothing needs side-scrolling. `browser_console_messages`: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -1458,6 +1495,10 @@ the step 3 wording choices you noted for the owner.
 From round 52: which admin you used and the school; each confirm question you read (page, the Greek words); each
 refused save (form, field, the Greek message, under the field or not); the members you approved, turned down, made
 admin or removed (they change the ledger's Accounts table); and the step 4 wording choices you noted for the owner.
+From round 53: the class and room of each clash you set up (refused or noted) and its Greek and English words; the
+draft you generated (when, by whom) and each reason you compared in both languages; each refused payment form (form,
+field, the Greek message); your Books searches and what they found; the organisation names you flagged or turned
+down; and the step 5 wording choices you noted for the owner.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1557,10 +1598,11 @@ Step 10 (the milestone's QA run and docs) is done: rounds 44–48 above.
 Greek alongside English (`docs/plans/2026-12-11-greek.md`, eight steps) is in progress. Step 1 (groundwork and the
 switch) is round 49; step 2 (account pages, form messages and account emails) is round 50; step 3 (student and
 teacher pages, fees worded in the reader's language) is round 51; step 4 (the school's set-up admin pages and their
-islands) is round 52. Since step 3, a fee's words follow the reader: in
+islands) is round 52; step 5 (timetable, payment and platform admin pages; checker and draft reasons in the reader's
+language) is round 53. Since step 3, a fee's words follow the reader: in
 Greek the same fee reads "… (πακέτο μαθημάτων), Δεκέμβριος 2026", so older rounds that quote fees expect English
-(press **English**). In Greek, the schedule and payment admin pages still mix Greek shared parts (week grid, class
-list, role badges) into English pages until step 5: not a finding. Since step 2, an account
+(press **English**). Since step 5, clash messages and a draft's reasons follow the reader too, so older rounds that
+quote them (rounds 10–14 and 20–23) expect English. Since step 2, an account
 email follows the **account's** saved language, whatever page asked for it: a `student-n` saved as Greek gets Greek
 confirmation and reset emails in every later round (read them for their links, not their English words). From step 1
 on, in **every** round: the switch's button comes before each page's form, so press a

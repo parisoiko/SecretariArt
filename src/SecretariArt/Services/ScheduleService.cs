@@ -1,13 +1,18 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Localization;
+using SecretariArt.Client.Text;
 using SecretariArt.Data;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
 public record SessionInput(int GroupId, int ClassroomId, DayOfWeek Day, TimeOnly Starts);
 
-// A session as the editor shows it: with what's wrong with it now (rules, enrolments or rooms may have changed since).
-public record SessionView(ClassSession Session, CourseGroup Group, Classroom Room, IReadOnlyList<string> Problems, IReadOnlyList<string> Warnings);
+// A session as the editor shows it: with what's wrong with it now (rules, enrolments or rooms may have changed since),
+// as phrases the page words in its reader's language (Greek step 5).
+public record SessionView(ClassSession Session, CourseGroup Group, Classroom Room, IReadOnlyList<Phrase> Problems, IReadOnlyList<Phrase> Warnings);
 
 public record GroupProgress(CourseGroup Group, int Placed)
 {
@@ -15,7 +20,7 @@ public record GroupProgress(CourseGroup Group, int Placed)
     public bool Done => Placed >= Needed;
 }
 
-public record Suggestion(DayOfWeek Day, TimeOnly Starts, TimeOnly Ends, Classroom Room, IReadOnlyList<string> Warnings);
+public record Suggestion(DayOfWeek Day, TimeOnly Starts, TimeOnly Ends, Classroom Room, IReadOnlyList<Phrase> Warnings);
 
 public record OrganizationSchedule(
     OrganizationRules Rules, IReadOnlyList<SessionView> Sessions, IReadOnlyList<GroupProgress> Groups, IReadOnlyList<Classroom> Rooms);
@@ -53,8 +58,11 @@ public interface IScheduleService
     Task<ScheduleContext> LoadContextAsync(int organizationId);
 }
 
+// Its answers (refusals, "added", "moved") are worded for the admin who pressed, in their request's language (Greek
+// step 5); the notices it sends to the group's teacher and students stay English until Greek step 6.
 public class ScheduleService(
-    SecretariArtDbContext db, IRulesService rulesService, INotificationService notifications, TimeProvider clock) : IScheduleService
+    SecretariArtDbContext db, IRulesService rulesService, INotificationService notifications, TimeProvider clock,
+    IStringLocalizer<ScheduleText> T) : IScheduleService
 {
     public async Task<OrganizationSchedule> GetAsync(int organizationId)
     {
@@ -95,11 +103,11 @@ public class ScheduleService(
         ScheduleContext context = await LoadContextAsync(organizationId);
         if (Check(context, input, null) is not ScheduleCheck check)
         {
-            return NotFound;
+            return NotFound();
         }
         if (!check.Allowed)
         {
-            return ServiceResult.Fail(string.Join(" ", check.Problems));
+            return Refused(check);
         }
 
         CourseGroup group = context.Group(input.GroupId)!;
@@ -112,7 +120,7 @@ public class ScheduleService(
         db.ClassSessions.Add(session);
         await NotifyAsync(context, group, $"new class: {group.Title()} on {session.When()} in {room.Name}.");
         await db.SaveChangesAsync();
-        return Saved($"{group.Title()} added on {session.When()} in {room.Name}.", check, session.Id);
+        return Saved(T["Session.Added", group.Title(Culture), session.When(Culture), room.Name], check, session.Id);
     }
 
     // Moves a session (day, time, room). The group stays: a different group is a different session.
@@ -122,17 +130,17 @@ public class ScheduleService(
         ClassSession? session = await db.ClassSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.OrganizationId == organizationId);
         if (session == null)
         {
-            return SessionNotFound;
+            return SessionNotFound();
         }
 
         input = input with { GroupId = session.GroupId };
         if (Check(context, input, sessionId) is not ScheduleCheck check)
         {
-            return NotFound;
+            return NotFound();
         }
         if (!check.Allowed)
         {
-            return ServiceResult.Fail(string.Join(" ", check.Problems));
+            return Refused(check);
         }
 
         CourseGroup group = context.Group(session.GroupId)!;
@@ -151,13 +159,12 @@ public class ScheduleService(
         string after = $"{session.When()} in {room.Name}";
         if (before == after)
         {
-            return ServiceResult.Ok("Nothing changed.");
+            return ServiceResult.Ok(T["Session.Unchanged"]);
         }
 
         await NotifyAsync(context, group, $"{group.Title()} moved from {before} to {after}.");
         await db.SaveChangesAsync();
-        return Saved($"{group.Title()} moved to {after}. Its teacher and students have been told." +
-            (cancelled > 0 ? $" {DisplayNames.Plural(cancelled, "upcoming check-in")} {(cancelled == 1 ? "was" : "were")} cancelled." : ""), check);
+        return Saved(T["Session.Moved", group.Title(Culture), session.When(Culture), room.Name] + Cancelled(cancelled), check);
     }
 
     public async Task<ServiceResult> DeleteAsync(int organizationId, int sessionId)
@@ -166,7 +173,7 @@ public class ScheduleService(
         ClassSession? session = await db.ClassSessions.FirstOrDefaultAsync(s => s.Id == sessionId && s.OrganizationId == organizationId);
         if (session == null)
         {
-            return SessionNotFound;
+            return SessionNotFound();
         }
 
         CourseGroup group = context.Group(session.GroupId)!;
@@ -174,8 +181,7 @@ public class ScheduleService(
         db.ClassSessions.Remove(session);
         await NotifyAsync(context, group, $"{group.Title()} on {session.When()} has been taken off the timetable.");
         await db.SaveChangesAsync();
-        return ServiceResult.Ok($"{group.Title()} on {session.When()} removed. Its teacher and students have been told." +
-            (cancelled > 0 ? $" {DisplayNames.Plural(cancelled, "upcoming check-in")} {(cancelled == 1 ? "was" : "were")} cancelled." : ""));
+        return ServiceResult.Ok(T["Session.Removed", group.Title(Culture), session.When(Culture)] + Cancelled(cancelled));
     }
 
     // Free slots for a group: every teaching day and start time on the grid, in the smallest suitable room that's
@@ -287,7 +293,8 @@ public class ScheduleService(
         var warnings = check.Warnings.ToList();
         if (placed > group.Course!.SessionsPerWeek)
         {
-            warnings.Add($"Group {group.Name} has {placed} sessions a week; {group.Course.Name} needs {group.Course.SessionsPerWeek}.");
+            warnings.Add(Phrase.Of("Check.TooMany", PhraseArg.Name(group.Name), PhraseArg.Number(placed), PhraseArg.Name(group.Course.Name),
+                PhraseArg.Number(group.Course.SessionsPerWeek)));
         }
         return new SessionView(session, group, room, check.Problems, warnings);
     }
@@ -302,8 +309,20 @@ public class ScheduleService(
         return notifications.AddAsync(people, context.Organization.Id, NotificationKind.ClassChanged, $"{context.Organization.Name}: {text}", "/schedule");
     }
 
-    private static ServiceResult Saved(string message, ScheduleCheck check, int? createdId = null) =>
-        ServiceResult.Ok(check.Warnings.Count == 0 ? message : $"{message} Note: {string.Join(" ", check.Warnings)}", createdId);
+    // The admin's own language: the request's.
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+    // "Saved with a note": the warnings, worded now for the admin who saved. Nothing of them is stored: the class's page
+    // works them out again, in its reader's language, each time it's opened.
+    private ServiceResult Saved(string message, ScheduleCheck check, int? createdId = null) =>
+        ServiceResult.Ok(check.Warnings.Count == 0 ? message : T["Session.Note", message, Words(check.Warnings)], createdId);
+
+    // A clash or a rule broken: every problem, worded for the admin, as one refusal of the whole form.
+    private ServiceResult Refused(ScheduleCheck check) => ServiceResult.Fail(Words(check.Problems));
+
+    private static string Words(IEnumerable<Phrase> phrases) => string.Join(" ", phrases.Select(p => p.Words(Culture)));
+
+    private string Cancelled(int count) => count > 0 ? T.Plural("Session.CheckInsCancelled", count) : "";
 
     public async Task<ScheduleContext> LoadContextAsync(int organizationId)
     {
@@ -345,6 +364,6 @@ public class ScheduleService(
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
-    private static readonly ServiceResult NotFound = ServiceResult.Fail("Choose a group and a classroom of this organisation.");
-    private static readonly ServiceResult SessionNotFound = ServiceResult.Fail("We couldn't find that class in the timetable.");
+    private ServiceResult NotFound() => ServiceResult.Fail(T["Session.ChooseGroupAndRoom"]);
+    private ServiceResult SessionNotFound() => ServiceResult.Fail(T["Session.NotFound"]);
 }

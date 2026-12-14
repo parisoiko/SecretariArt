@@ -1,16 +1,17 @@
 @page "/platform/organizations/all"
 @inject IOrganizationService Organizations
+@inject IStringLocalizer<AdminText> T
 
 @*
     Every organisation, with past decisions, filtered by status. Replaces PlatformController.AllOrganizations and
     Views/Platform/AllOrganizations.cshtml.
 *@
 
-<PageTitle>All organisations · SecretariArt</PageTitle>
+<PageTitle>@T["Platform.Tab.All"] · SecretariArt</PageTitle>
 
 <PlatformTabs Active="all" />
 
-<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Filter by status">
+<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="@T["Platform.FilterByStatus"]">
     @foreach (OrganizationStatus? filter in Filters)
     {
         <a class="btn btn-sm @(status == filter ? "btn-primary" : "btn-outline-secondary")"
@@ -23,30 +24,30 @@
 {
     <div class="empty-state small">
         <i class="bi bi-buildings" aria-hidden="true"></i>
-        <p>No organisations here.</p>
+        <p>@T["Platform.NoneHere"]</p>
     </div>
 }
 else
 {
     <div class="table-responsive table-card">
         <table class="table align-middle mb-0 table-stack">
-            <thead><tr><th>Organisation</th><th>Type</th><th>Requested by</th><th>Status</th><th>Sent</th><th>Decided</th></tr></thead>
+            <thead><tr><th>@T["Platform.Col.Organization"]</th><th>@T["Platform.Col.Type"]</th><th>@T["Platform.Col.RequestedBy"]</th><th>@T["Platform.Col.Status"]</th><th>@T["Platform.Col.Sent"]</th><th>@T["Platform.Col.Decided"]</th></tr></thead>
             <tbody>
                 @foreach (var organization in organizations)
                 {
                     <tr>
-                        <td data-label="Organisation"><strong>@organization.Name</strong><div class="text-muted small">@organization.City</div></td>
-                        <td data-label="Type">@organization.Type.Display()</td>
-                        <td data-label="Requested by">@organization.RequestedBy!.FullName<div class="text-muted small"><EmailText Value="@organization.RequestedBy.Email" /></div></td>
-                        <td data-label="Status">
+                        <td data-label="@T["Platform.Col.Organization"]"><strong lang="@organization.Name.Language()">@organization.Name</strong><div class="text-muted small">@organization.City</div></td>
+                        <td data-label="@T["Platform.Col.Type"]">@organization.Type.Display(Culture)</td>
+                        <td data-label="@T["Platform.Col.RequestedBy"]">@organization.RequestedBy!.FullName<div class="text-muted small"><EmailText Value="@organization.RequestedBy.Email" /></div></td>
+                        <td data-label="@T["Platform.Col.Status"]">
                             <span class="status-pill status-@organization.Status.ToString().ToLowerInvariant()">@Label(organization.Status)</span>
                             @if (organization.RejectionReason != null)
                             {
                                 <div class="text-muted small">@organization.RejectionReason</div>
                             }
                         </td>
-                        <td data-label="Sent" class="text-nowrap">@DisplayNames.DayMonthYear(organization.RequestedAt.ToSchoolTime())</td>
-                        <td data-label="Decided" class="text-nowrap">@(organization.ReviewedAt is DateTime reviewedAt ? DisplayNames.DayMonthYear(reviewedAt.ToSchoolTime()) : null)</td>
+                        <td data-label="@T["Platform.Col.Sent"]" class="text-nowrap">@DisplayNames.DayMonthYear(organization.RequestedAt.ToSchoolTime(), Culture)</td>
+                        <td data-label="@T["Platform.Col.Decided"]" class="text-nowrap">@(organization.ReviewedAt is DateTime reviewedAt ? DisplayNames.DayMonthYear(reviewedAt.ToSchoolTime(), Culture) : null)</td>
                     </tr>
                 }
             </tbody>
@@ -70,11 +71,13 @@ else
         organizations = await Organizations.GetAllAsync(status);
     }
 
-    private static string Label(OrganizationStatus? value) => value switch
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
+
+    private string Label(OrganizationStatus? value) => value switch
     {
-        null => "All",
-        OrganizationStatus.Pending => "Waiting",
-        OrganizationStatus.Active => "Active",
-        _ => "Rejected",
+        null => T["Platform.Status.All"],
+        OrganizationStatus.Pending => T["Platform.Status.Pending"],
+        OrganizationStatus.Active => T["Platform.Status.Active"],
+        _ => T["Platform.Status.Rejected"],
     };
 }

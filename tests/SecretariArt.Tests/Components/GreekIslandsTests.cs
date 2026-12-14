@@ -1,3 +1,4 @@
+using SecretariArt.Client.Payments;
 using Bunit;
 using SecretariArt.Client.Courses;
 using SecretariArt.Client.Members;
@@ -95,6 +96,55 @@ public class GreekIslandsTests : WebAssemblyIslandTest
             filter.Input("γιαννης");
             Assert.True(cut.Find("input[value='u-maria']").ParentElement!.HasAttribute("hidden"));
             return cut;
+        });
+    }
+
+    // Greek step 5: the Courses table on Prices. The ways to pay come worded from the server (Choice labels); the
+    // island's own words, the unit after the amount and a problem under its box are Greek.
+    [Fact]
+    public void ThePrices_SpeakGreek_AndTheUnitFollowsTheChoice()
+    {
+        TestCulture.In(TestCulture.Greek, () =>
+        {
+            List<Choice> ways = [new("NotSet", "Χωρίς τιμή ακόμη"), new("Monthly", "Μηνιαία δίδακτρα"), new("PerClass", "Ανά ώρα μαθήματος που παρακολουθείται")];
+            IRenderedComponent<CoursePrices> cut = Render<CoursePrices>(p => p
+                .Add(c => c.Rows, [new CoursePriceField { Id = 1, Name = "Acting", Pricing = "Monthly", Price = "-5", Error = "Η τιμή δεν μπορεί να είναι αρνητική." }])
+                .Add(c => c.Options, ways));
+
+            Assert.Equal(["Μάθημα", "Πληρωμή", "Τιμή (€)"], cut.FindAll("th").Select(t => t.TextContent));
+            Assert.Equal("ανά μήνα", cut.Find("#unit-0").TextContent);
+            Assert.Equal("Τιμή: Acting", cut.Find("#price-0").GetAttribute("aria-label"));
+            Assert.Equal("Τρόπος πληρωμής: Acting", cut.Find("#pricing-0").GetAttribute("aria-label"));
+            Assert.Equal("Η τιμή δεν μπορεί να είναι αρνητική.", cut.Find("#price-0-error").TextContent);
+            Assert.Equal("true", cut.Find("#price-0").GetAttribute("aria-invalid"));
+
+            cut.Find("#pricing-0").Change("PerClass");
+
+            Assert.Equal("ανά ώρα μαθήματος", cut.Find("#unit-0").TextContent);
+            Assert.Empty(GreekAccountPagesTests.EnglishWords(cut.Markup, ["Acting"]));
+            return cut;
+        });
+    }
+
+    // The discount fields and the no-show fields on the payment pages, in Greek.
+    [Fact]
+    public void TheDiscountAndNoShowFields_SpeakGreek()
+    {
+        TestCulture.In(TestCulture.Greek, () =>
+        {
+            IRenderedComponent<DiscountFields> discount = Render<DiscountFields>(p => p
+                .Add(c => c.Named, [new Choice("3", "Siblings (25%)")])
+                .Add(c => c.Scopes, [new Choice("all", "Όλα")])
+                .Add(c => c.Kind, DiscountFields.CustomKind)
+                .Add(c => c.ReasonMaxLength, 200));
+            Assert.Equal(["Επιλέξτε…", "Siblings (25%)", "Έκτακτη…"], discount.FindAll("#discount-kind option").Select(o => o.TextContent));
+            Assert.Equal("π.χ. Παιδί εκπαιδευτικού", discount.Find("#discount-reason").GetAttribute("placeholder"));
+            Assert.Empty(GreekAccountPagesTests.EnglishWords(discount.Markup, ["Siblings"]));
+
+            IRenderedComponent<NoShowFields> noShows = Render<NoShowFields>(p => p.Add(c => c.BillNoShows, true).Add(c => c.CancelHours, "4"));
+            Assert.Equal("Χρέωση όσων δηλώνουν παρουσία αλλά δεν έρχονται", noShows.Find("label[for=bill-no-shows]").TextContent);
+            Assert.Empty(GreekAccountPagesTests.EnglishWords(noShows.Markup));
+            return noShows;
         });
     }
 }

@@ -1,4 +1,5 @@
 @using SecretariArt.ViewModels
+@inject IStringLocalizer<ScheduleText> T
 @*
     The class form: which group (when adding), the day, the start and the room. The Schedule page uses it to add a class
     and the class's own page to move one, as _SessionForm.cshtml was shared. The page owns the model (its
@@ -23,7 +24,7 @@
                    ClassroomId="Input.ClassroomId"
                    GroupError="@Message(form, nameof(SessionFormViewModel.GroupId))" DayError="@Message(form, nameof(SessionFormViewModel.Day))"
                    StartsError="@Message(form, nameof(SessionFormViewModel.Starts))" RoomError="@Message(form, nameof(SessionFormViewModel.ClassroomId))" />
-    <p class="form-text">The class lasts as long as its course's sessions. Saving checks again, in case the timetable changed meanwhile.</p>
+    <p class="form-text">@T["Form.Hint"]</p>
     <button type="submit" class="btn btn-primary">@SubmitText</button>
 </EditForm>
 

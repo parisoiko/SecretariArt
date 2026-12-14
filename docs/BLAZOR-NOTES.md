@@ -47,6 +47,7 @@ had moved (step 16), and MVC was removed in step 17.
 26. [After milestone 7: messages in the reader's language (Greek step 2)](#26-after-milestone-7-messages-in-the-readers-language-greek-step-2)
 27. [After milestone 7: store the facts, word them when shown (Greek step 3)](#27-after-milestone-7-store-the-facts-word-them-when-shown-greek-step-3)
 28. [After milestone 7: islands in two languages, and names inside sentences (Greek step 4)](#28-after-milestone-7-islands-in-two-languages-and-names-inside-sentences-greek-step-4)
+29. [After milestone 7: a sentence kept as its facts (Greek step 5)](#29-after-milestone-7-a-sentence-kept-as-its-facts-greek-step-5)
 
 ---
 
@@ -2614,3 +2615,54 @@ for the school's own people, so the platform admin (called "Platform Admin") can
 **Try it:** run the app, sign in as Eleni, press **Ελληνικά** and open Κανόνες. Untick a day: "Με λίγα λόγια" changes
 at once, in Greek. Open Μέλη and type in the search box. Then Αίθουσες, press **Διαγραφή** on a room and read
 the question (then cancel).
+
+## 29. After milestone 7: a sentence kept as its facts (Greek step 5)
+Step 5 translates the rest of the admin side: the schedule editor, Generate and the draft, the payment pages (with
+the `CoursePrices` island) and the platform admin's pages. Most of it is section 25 again. The new idea is section 27's
+"store the facts" made general, so it works for any sentence, not just a charge.
+
+**The concept: a phrase.** When Eleni drags a class into a busy room, `ScheduleChecker` says why it can't go there.
+That used to be a finished English string. But the draft keeps its reasons in the database, and Eleni and a
+Greek-reading co-admin open the *same* draft. So a reason is now a **phrase**: a key from `ScheduleText.resx` plus a
+list of arguments, each saying what *kind* of fact it is. A room's name stays as typed; a day, a duration or a count
+is worded in the reader's language when shown. One phrase can even hold another ("The room is taken: {the other
+class}").
+
+**Where it is in our code.**
+- `Models/Phrase.cs:13`, a record with a key and its arguments:
+  ```csharp
+  Phrase.Of(RoomTaken, PhraseArg.Name(room.Name), PhraseArg.Of(Describe(context, other)))
+  ```
+  (`Services/ScheduleChecker.cs:99`; `RoomTaken` is the key `"Check.RoomTaken"`). `phrase.Words(culture)` fills the `.resx` pattern for that reader.
+- The checker's answer is now `ScheduleCheck(Ends, IReadOnlyList<Phrase> Problems, IReadOnlyList<Phrase> Warnings)`
+  (`ScheduleChecker.cs:41`), and the page words them: `@problem.Words(Culture)`
+  (`Components/Pages/Admin/ScheduleEdit.razor:43`).
+- A draft stores each reason as JSON in `DraftGap.Wording` (`{"Key":"Gap.NoRooms","Args":[]}`), read back with
+  `gap.Why()` (`Models/Scheduling.cs:131`). The draft page (`ScheduleDraft.razor:92`) has three cases: a phrase, worded
+  for you; an old English reason, shown with `lang="en"`; or nothing it can read, which says "Generate the draft again
+  to see why." rather than showing a key or an error page.
+
+**Old drafts: convert only what you can be sure of.** As in section 27, the migration (`Data/Migrations/
+20261214183955_DraftGapWording.cs`) turns old English back into facts only where it can prove the words. Just two old
+reasons never vary ("There are no classrooms yet…", "ran out of time…"), so only those become phrases. The rest
+contain names and times that can't be parsed back safely, so they stay English until the next Generate replaces the
+draft.
+
+**Words for a script come from the page.** Pressing Generate shows "Working it out…" while the solver runs. That
+text was written in `site.js`, which has no `.resx`. Now the button carries it, worded by Razor
+(`ScheduleGenerate.razor:68`):
+```razor
+<button type="submit" class="btn btn-primary generate-button" data-working="@T["Generate.Working"]">
+```
+and `site.js` only copies `data-working` into the button. It's the same trick as `data-confirm` in section 28.
+
+**What it replaced.** Nothing Blazor-specific. In MVC, the checker's strings would have gone to `ModelState` or
+`TempData` already worded, with the same problem: one language, fixed when the sentence was made.
+
+**Tests.** `Integration/GreekTimetablePaymentPagesTests.cs` reads the timetable, payment and platform pages in Greek
+with the "no English left" check: a clash refused, a class saved with a note, refused payment forms, a flagged
+organisation name and an unreadable draft reason. `Services/DraftGapWordingTests.cs` runs the migration's SQL on
+SQLite, both ways.
+
+**Try it:** run the app, sign in as Eleni, press **Ελληνικά**, open Πρόγραμμα and move a class into a room that's
+already in use: the refusal is in Greek. Press **English** and try again: the same facts, in English.

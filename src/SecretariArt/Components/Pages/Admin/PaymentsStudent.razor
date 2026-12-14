@@ -7,6 +7,7 @@
 @inject IPaymentSetupService Setup
 @inject FlashMessageService Flash
 @inject NavigationManager Navigation
+@inject IStringLocalizer<PaymentsText> T
 
 @*
     One student's account in the books: what they take and owe, every charge (ChargeCard), their discounts and a one-off
@@ -20,9 +21,9 @@
     return;
 }
 
-<PageTitle>@student.FullName · Payments · @Organization?.Name · SecretariArt</PageTitle>
+<PageTitle>@student.FullName · @T["Admin.Title"] · @Organization?.Name · SecretariArt</PageTitle>
 
-<AdminHeading Title="Payments" />
+<AdminHeading Title="@T["Admin.Title"]" />
 
 <form id="delete-payment" method="post" @formname="delete-payment" @onsubmit="DeletePaymentAsync">
     <AntiforgeryToken />
@@ -31,7 +32,7 @@
     <AntiforgeryToken />
 </form>
 
-<a class="back-link" href="admin/@OrganizationId/payments"><i class="bi bi-arrow-left" aria-hidden="true"></i> Books</a>
+<a class="back-link" href="admin/@OrganizationId/payments"><i class="bi bi-arrow-left" aria-hidden="true"></i> @T["Nav.Books"]</a>
 
 <section class="detail-card mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
@@ -40,21 +41,21 @@
             <div class="text-muted small"><EmailText Value="@student.Email" />@(student.PhoneNumber != null ? $" · {student.PhoneNumber}" : "")</div>
         </div>
         <div class="money-cards compact">
-            <div class="money-card"><span>To pay</span><strong>@DisplayNames.Money(statement.Owed)</strong></div>
-            <div class="money-card @(statement.Overdue > 0 ? "alert-tone" : "")"><span>Overdue</span><strong>@DisplayNames.Money(statement.Overdue)</strong></div>
+            <div class="money-card"><span>@T["Books.Col.ToPay"]</span><strong>@DisplayNames.Money(statement.Owed, Culture)</strong></div>
+            <div class="money-card @(statement.Overdue > 0 ? "alert-tone" : "")"><span>@T["Books.Overdue"]</span><strong>@DisplayNames.Money(statement.Overdue, Culture)</strong></div>
         </div>
     </div>
     <dl class="facts">
         <div>
-            <dt>Takes</dt>
+            <dt>@T["Student.Takes"]</dt>
             <dd>
                 @if (!statement.Current)
                 {
-                    <span class="text-muted">No longer a student here</span>
+                    <span class="text-muted">@T["Student.NoLonger"]</span>
                 }
                 else if (statement.Enrolments.Count == 0)
                 {
-                    <span class="text-muted">No courses at the moment</span>
+                    <span class="text-muted">@T["Student.NoCourses"]</span>
                 }
                 @foreach (var enrolment in statement.Enrolments)
                 {
@@ -65,11 +66,11 @@
         @if (statement.SoFar.Count > 0)
         {
             <div>
-                <dt>Classes so far this month</dt>
+                <dt>@T["Student.SoFar"]</dt>
                 <dd>
                     @foreach (var item in statement.SoFar)
                     {
-                        <div>@item.Course.Name: @DisplayNames.Plural(item.Classes, "class", "classes"), @DisplayNames.Money(item.Amount) <span class="text-muted small">(billed after the month ends)</span></div>
+                        <div><span lang="@item.Course.Name.Language()">@item.Course.Name</span>: @T.Plural("Student.Classes", item.Classes, DisplayNames.Money(item.Amount, Culture)) <span class="text-muted small">@T["Student.BilledAfter"]</span></div>
                     }
                 </dd>
             </div>
@@ -79,16 +80,16 @@
        one-off charge can still be added (the owner's decision). *@
     @if (statement.Current)
     {
-        <a class="small" href="admin/@OrganizationId/enrolments/students/@student.Id">Change enrolments</a>
+        <a class="small" href="admin/@OrganizationId/enrolments/students/@student.Id">@T["Student.ChangeEnrolments"]</a>
     }
 </section>
 
-<h2 class="section-title">Charges</h2>
+<h2 class="section-title">@T["Student.Charges"]</h2>
 @if (statement.Charges.Count == 0)
 {
     <div class="empty-state small mb-4">
         <i class="bi bi-journal" aria-hidden="true"></i>
-        <p>No charges yet. Monthly fees appear at the start of each month for courses with a price; per-class charges after each month ends.</p>
+        <p>@T["Student.NoCharges"]</p>
     </div>
 }
 else
@@ -116,10 +117,10 @@ else
     {
     <div class="col-lg-6">
         <section class="form-card h-100" id="discounts" aria-labelledby="discounts-title">
-            <h2 class="section-title" id="discounts-title">Discounts</h2>
+            <h2 class="section-title" id="discounts-title">@T["Discounts.Title"]</h2>
             @if (statement.Discounts.Count == 0)
             {
-                <p class="text-muted small">None.</p>
+                <p class="text-muted small">@T["Student.NoDiscounts"]</p>
             }
             else
             {
@@ -128,17 +129,17 @@ else
                     {
                         <li>
                             <span>
-                                <strong>@discount.Label()</strong> @discount.EffectivePercent.ToString("0.##")%
-                                <span class="text-muted small">on @discount.AppliesTo()</span>
+                                <strong lang="@discount.Label(Culture).Language()">@discount.Label(Culture)</strong> @discount.EffectivePercent.ToString("0.##", Culture)%
+                                <span class="text-muted small">@T["Student.DiscountOn", discount.AppliesTo(Culture)]</span>
                             </span>
                             <button type="submit" form="remove-discount" name="RemoveDiscountId" value="@discount.Id" class="btn btn-sm btn-link text-danger p-0"
-                                    data-confirm="@($"Remove the {discount.Label()} discount on {discount.AppliesTo()} from {student.FullName}?")" aria-label="@($"Remove the {discount.Label()} discount on {discount.AppliesTo()}")">
-                                <i class="bi bi-x-circle" aria-hidden="true"></i> Remove
+                                    data-confirm="@T["Student.RemoveDiscountConfirm", discount.Label(Culture), discount.AppliesTo(Culture), student.FullName]" aria-label="@T["Student.RemoveDiscountLabel", discount.Label(Culture), discount.AppliesTo(Culture)]">
+                                <i class="bi bi-x-circle" aria-hidden="true"></i> @T["Student.RemoveDiscount"]
                             </button>
                         </li>
                     }
                 </ul>
-                <p class="text-muted small">Several discounts apply one after the other: 25% then 10% is 32.5% off.</p>
+                <p class="text-muted small">@T["Student.Several"]</p>
             }
 
             <EditForm Model="GiveDiscount" FormName="discount" action="@($"{Address}#discounts")" OnValidSubmit="GiveDiscountAsync" method="post" class="discount-form" novalidate Context="form">
@@ -151,11 +152,11 @@ else
                 <DiscountFields @rendermode="InteractiveWebAssembly" @key="RenderKey" Named="NamedChoices()" Scopes="ScopeChoices()"
                                 Kind="@GiveDiscount!.Kind" Scope="@GiveDiscount.Scope" Percent="@GiveDiscount.Percent" Reason="@GiveDiscount.Reason"
                                 ReasonMaxLength="StudentDiscount.ReasonMaxLength" Errors="FieldMessages.Of(form)" />
-                <button type="submit" class="btn btn-sm btn-primary mt-2">Give discount</button>
+                <button type="submit" class="btn btn-sm btn-primary mt-2">@T["Student.GiveDiscount"]</button>
                 @if (namedDiscounts.Count == 0)
                 {
-                    <p class="text-muted small mt-2 mb-0">Discounts you give often (siblings, scholarships) can be named on
-                        <a href="admin/@OrganizationId/payments/settings">Settings &amp; discounts</a>.</p>
+                    <p class="text-muted small mt-2 mb-0">@T["Student.NameThem"]
+                        <a href="admin/@OrganizationId/payments/settings">@T["Nav.Settings"]</a>.</p>
                 }
             </EditForm>
         </section>
@@ -175,30 +176,30 @@ else
     {
     <div class="col-lg-6">
         <section class="form-card h-100" id="add-charge" aria-labelledby="charge-title">
-            <h2 class="section-title" id="charge-title">Add a one-off charge</h2>
-            <p class="text-muted small">E.g. a registration fee, materials or an exam fee. The student is told.</p>
+            <h2 class="section-title" id="charge-title">@T["Student.AddCharge"]</h2>
+            <p class="text-muted small">@T["Student.AddCharge.Intro"]</p>
             <EditForm Model="NewCharge" FormName="charge" action="@($"{Address}#add-charge")" OnValidSubmit="AddChargeAsync" method="post" novalidate>
                 <DataAnnotationsValidator />
                 <PostedValueValidator Prefix="NewCharge" />
                 <FormAlert Message="@chargeError" Id="charge-alert" Class="py-2 small" />
                 <div class="mb-2">
-                    <label for="charge-description" class="form-label small mb-1">What for</label>
-                    <InputText id="charge-description" aria-describedby="charge-description-error" @bind-Value="NewCharge!.Description" placeholder="e.g. Registration fee 2026–27" class="form-control form-control-sm" />
+                    <label for="charge-description" class="form-label small mb-1">@T["Student.WhatFor"]</label>
+                    <InputText id="charge-description" aria-describedby="charge-description-error" @bind-Value="NewCharge!.Description" placeholder="@T["Student.WhatFor.Example"]" class="form-control form-control-sm" />
                     <FieldMessage For="() => NewCharge.Description" Id="charge-description-error" />
                 </div>
                 <div class="row g-2">
                     <div class="col-6">
-                        <label for="charge-amount" class="form-label small mb-1">Amount (€)</label>
+                        <label for="charge-amount" class="form-label small mb-1">@T["Card.Amount"]</label>
                         <InputText id="charge-amount" aria-describedby="charge-amount-error" @bind-Value="NewCharge.Amount" inputmode="decimal" autocomplete="off" class="form-control form-control-sm" />
                         <FieldMessage For="() => NewCharge.Amount" Id="charge-amount-error" />
                     </div>
                     <div class="col-6">
-                        <label for="charge-due" class="form-label small mb-1">Due on</label>
+                        <label for="charge-due" class="form-label small mb-1">@T["Card.DueOn"]</label>
                         <InputDate id="charge-due" aria-describedby="charge-due-error" @bind-Value="NewCharge.DueOn" class="form-control form-control-sm" />
                         <FieldMessage For="() => NewCharge.DueOn" Id="charge-due-error" />
                     </div>
                 </div>
-                <button type="submit" class="btn btn-sm btn-primary mt-2">Add charge</button>
+                <button type="submit" class="btn btn-sm btn-primary mt-2">@T["Student.AddChargeButton"]</button>
             </EditForm>
         </section>
     </div>
@@ -226,6 +227,8 @@ else
 
     private bool Custom => GiveDiscount?.Kind == DiscountFields.CustomKind;
 
+    private static System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.CurrentCulture;
+
     // This page's address, for coming back to it.
     private string Address => $"admin/{OrganizationId}/payments/students/{StudentId}";
 
@@ -252,7 +255,7 @@ else
         bool readable = MoneyText.TryParse(NewCharge!.Amount, out decimal? amount, out string? unclear) && amount is not null;
         if (!readable && statement!.Chargeable)
         {
-            form.AddMessage(nameof(ChargeFormViewModel.Amount), unclear ?? "Enter the amount as a number, e.g. 12.50.");
+            form.AddMessage(nameof(ChargeFormViewModel.Amount), unclear ?? Messages.AmountAsNumber);
             return;
         }
         // The service checks who it's for first, so a refused person gets that answer whatever else was posted.
@@ -284,7 +287,7 @@ else
         string? unclear = null;
         if (Custom && !MoneyText.TryParse(GiveDiscount!.Percent, out percent, out unclear) && statement!.Current)
         {
-            form.AddMessage(nameof(GiveDiscountViewModel.Percent), unclear ?? "Enter the percentage as a number, e.g. 25 or 12.5.");
+            form.AddMessage(nameof(GiveDiscountViewModel.Percent), unclear ?? Messages.PercentAsNumber);
             return;
         }
         ServiceResult result = await Setup.GiveDiscountAsync(OrganizationId, StudentId, GiveDiscount!.ToInput(percent));
@@ -301,7 +304,7 @@ else
     {
         Flash.Report(HttpContext, DeletePaymentId is int id
             ? await Billing.DeletePaymentAsync(OrganizationId, id)
-            : ServiceResult.Fail("That payment was already removed."));
+            : ServiceResult.Fail(T["Pay.AlreadyRemoved"]));
         Navigation.NavigateTo(Address);
     }
 
@@ -309,31 +312,31 @@ else
     {
         Flash.Report(HttpContext, RemoveDiscountId is int id
             ? await Setup.RemoveStudentDiscountAsync(OrganizationId, id)
-            : ServiceResult.Fail("That discount doesn't exist any more."));
+            : ServiceResult.Fail(T["Discount.Gone"]));
         Navigation.NavigateTo(Address);
     }
 
     // The discount form's options as plain data for the island: the school's named discounts, and what a discount can
     // apply to (everything, a course with a price outside a bundle, or a bundle).
     private List<Choice> NamedChoices() =>
-        namedDiscounts.Select(d => new Choice(d.Id.ToString(), $"{d.Name} ({d.Percent:0.##}%)")).ToList();
+        namedDiscounts.Select(d => new Choice(d.Id.ToString(), T["Discount.Label.Named", d.Name, d.Percent.ToString("0.##", Culture)])).ToList();
 
     private List<Choice> ScopeChoices() =>
         [
-            new(AllScope, "Everything"),
+            new(AllScope, T["Student.Everything"]),
             .. statement!.Enrolments.Where(e => e.Course!.Pricing != CoursePricing.NotSet && !statement.Bundled.ContainsKey(e.CourseId))
                 .Select(e => new Choice($"course-{e.CourseId}", e.Course!.Name)),
-            .. statement.Bundled.Values.DistinctBy(b => b.Id).Select(b => new Choice($"bundle-{b.Id}", $"{b.Name} (bundle)")),
+            .. statement.Bundled.Values.DistinctBy(b => b.Id).Select(b => new Choice($"bundle-{b.Id}", T["Prices.BundleName", b.Name])),
         ];
 
     // What a course costs this student: through their bundle, or the course's own price.
     private string PriceOf(Enrolment enrolment) =>
         statement!.Bundled.TryGetValue(enrolment.CourseId, out Bundle? bundle)
-            ? $"in {bundle.Name} ({DisplayNames.Money(bundle.MonthlyPrice!.Value)} a month)"
+            ? T["Student.InBundle", bundle.Name, DisplayNames.Money(bundle.MonthlyPrice!.Value, Culture)]
             : enrolment.Course!.Pricing switch
             {
-                CoursePricing.Monthly => $"{DisplayNames.Money(enrolment.Course.Price)} a month",
-                CoursePricing.PerClass => $"{DisplayNames.Money(enrolment.Course.Price)} a class attended",
-                _ => "no price yet",
+                CoursePricing.Monthly => T["Student.AMonth", DisplayNames.Money(enrolment.Course.Price, Culture)],
+                CoursePricing.PerClass => T["Student.AClass", DisplayNames.Money(enrolment.Course.Price, Culture)],
+                _ => T["Student.NoPrice"],
             };
 }

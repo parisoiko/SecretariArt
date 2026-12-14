@@ -270,4 +270,67 @@
   <data name="ChooseCourse" xml:space="preserve">
     <value>Επιλέξτε τουλάχιστον ένα μάθημα.</value>
   </data>
+  <data name="ChooseGroup" xml:space="preserve">
+    <value>Επιλέξτε τμήμα.</value>
+  </data>
+  <data name="ChooseDay" xml:space="preserve">
+    <value>Επιλέξτε ημέρα.</value>
+  </data>
+  <data name="EnterStartTime" xml:space="preserve">
+    <value>Γράψτε την ώρα έναρξης.</value>
+  </data>
+  <data name="ChooseClassroom" xml:space="preserve">
+    <value>Επιλέξτε αίθουσα.</value>
+  </data>
+  <data name="SayChargeFor" xml:space="preserve">
+    <value>Γράψτε για ποιο πράγμα είναι η χρέωση.</value>
+  </data>
+  <data name="EnterAmount" xml:space="preserve">
+    <value>Γράψτε το ποσό.</value>
+  </data>
+  <data name="EnterDueDate" xml:space="preserve">
+    <value>Γράψτε την προθεσμία πληρωμής.</value>
+  </data>
+  <data name="ChooseDiscount" xml:space="preserve">
+    <value>Επιλέξτε έκπτωση.</value>
+  </data>
+  <data name="ChooseAppliesTo" xml:space="preserve">
+    <value>Επιλέξτε σε τι ισχύει.</value>
+  </data>
+  <data name="EnterDueDay" xml:space="preserve">
+    <value>Γράψτε την ημέρα του μήνα.</value>
+  </data>
+  <data name="DueDayBetween" xml:space="preserve">
+    <value>Επιλέξτε ημέρα από {1} έως {2}, ώστε να υπάρχει σε κάθε μήνα.</value>
+  </data>
+  <data name="EnterReminderDays" xml:space="preserve">
+    <value>Γράψτε τον αριθμό των ημερών (0 για καμία υπενθύμιση).</value>
+  </data>
+  <data name="DaysBetween" xml:space="preserve">
+    <value>Γράψτε από {1} έως {2} ημέρες.</value>
+  </data>
+  <data name="EnterCancelHours" xml:space="preserve">
+    <value>Γράψτε τον αριθμό των ωρών.</value>
+  </data>
+  <data name="HoursBetween" xml:space="preserve">
+    <value>Γράψτε από {1} έως {2} ώρες.</value>
+  </data>
+  <data name="NameDiscount" xml:space="preserve">
+    <value>Γράψτε ένα όνομα, π.χ. Αδέλφια.</value>
+  </data>
+  <data name="EnterPercentage" xml:space="preserve">
+    <value>Γράψτε το ποσοστό.</value>
+  </data>
+  <data name="AmountAsNumber" xml:space="preserve">
+    <value>Γράψτε το ποσό ως αριθμό, π.χ. 12,50.</value>
+  </data>
+  <data name="PercentAsNumber" xml:space="preserve">
+    <value>Γράψτε το ποσοστό ως αριθμό, π.χ. 25 ή 12,5.</value>
+  </data>
+  <data name="NotAnAmount" xml:space="preserve">
+    <value>Το «{0}» δεν είναι ποσό. Γράψτε το όπως 45 ή 12,50.</value>
+  </data>
+  <data name="MoneyUnclear" xml:space="preserve">
+    <value>Το «{0}» μπορεί να σημαίνει {1} ή {2}. Γράψτε αυτό που εννοείτε, χωρίς διαχωριστικό χιλιάδων.</value>
+  </data>
 </root>

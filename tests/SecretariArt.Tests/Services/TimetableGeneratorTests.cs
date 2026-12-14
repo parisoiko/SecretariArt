@@ -43,10 +43,10 @@ public sealed class TimetableGeneratorTests : IDisposable
 
         var notifications = TestEmail.Notifications(_db, _clock);
         _rules = new RulesService(_db, _clock, TestText.Admin);
-        _schedule = new ScheduleService(_db, _rules, notifications, _clock);
+        _schedule = new ScheduleService(_db, _rules, notifications, _clock, TestText.Schedule);
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Generation:TimeLimitSeconds"] = "10" }).Build();
         _slots = new GenerationSlots(configuration);
-        _drafts = new TimetableDraftService(_db, _schedule, notifications, _clock, configuration, _slots);
+        _drafts = new TimetableDraftService(_db, _schedule, notifications, _clock, configuration, _slots, TestText.Schedule);
 
         _admin = AddUser("admin");
         _org = AddOrganization("Athens");
@@ -156,7 +156,7 @@ public sealed class TimetableGeneratorTests : IDisposable
 
         PlanGap dance = Assert.Single(plan.Gaps);
         Assert.Equal((_danceA, 2), (dance.GroupId, dance.Missing));
-        Assert.Equal("No classroom has mirrors, which Dance needs.", dance.Reason);
+        Assert.Equal("No classroom has mirrors, which Dance needs.", dance.Reason.Words());
     }
 
     [Fact]
@@ -191,7 +191,7 @@ public sealed class TimetableGeneratorTests : IDisposable
         Assert.Equal(3, plan.Sessions.Count);
         var checks = await CheckAsync(plan, GenerationMode.StartOver);
         Assert.All(checks, check => Assert.Empty(check.Problems));
-        Assert.Contains(checks, check => check.Warnings.Any(w => w.Contains("more than the 4 h limit")));
+        Assert.Contains(checks, check => check.Warnings.Any(w => w.Words().Contains("more than the 4 h limit")));
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public sealed class TimetableGeneratorTests : IDisposable
 
         // Acting twice (Tue morning, Thu afternoon), Voice fitted in next to one of them: no notes at all.
         Assert.Equal(3, plan.Sessions.Count);
-        Assert.All(await CheckAsync(plan, GenerationMode.StartOver), check => Assert.DoesNotContain(check.Warnings, w => w.Contains("availability")));
+        Assert.All(await CheckAsync(plan, GenerationMode.StartOver), check => Assert.DoesNotContain(check.Warnings, w => w.Words().Contains("availability")));
     }
 
     [Fact]
@@ -231,8 +231,8 @@ public sealed class TimetableGeneratorTests : IDisposable
         Assert.Contains(DayOfWeek.Friday, acting);
         Assert.NotEqual(acting[0], acting[1]);
         var checks = await CheckAsync(plan, GenerationMode.StartOver);
-        Assert.Single(checks, check => check.Warnings.Any(w => w.Contains("another organisation")));
-        Assert.DoesNotContain(checks, check => check.Warnings.Any(w => w.Contains("4 h limit")));
+        Assert.Single(checks, check => check.Warnings.Any(w => w.Words().Contains("another organisation")));
+        Assert.DoesNotContain(checks, check => check.Warnings.Any(w => w.Words().Contains("4 h limit")));
     }
 
     [Fact]
@@ -249,8 +249,8 @@ public sealed class TimetableGeneratorTests : IDisposable
         TimetablePlan plan = await PlanAsync();
 
         PlanGap voice = Assert.Single(plan.Gaps, g => g.GroupId == _voiceA);
-        Assert.StartsWith("No time works: teacher Test teaches at another organisation at the times left. For example: teacher Test teaches at another organisation on", voice.Reason);
-        Assert.DoesNotContain("by hand", voice.Reason);
+        Assert.StartsWith("No time works: teacher Test teaches at another organisation at the times left. For example: teacher Test teaches at another organisation on", voice.Reason.Words());
+        Assert.DoesNotContain("by hand", voice.Reason.Words());
     }
 
     [Fact]
@@ -351,7 +351,7 @@ public sealed class TimetableGeneratorTests : IDisposable
             ["Generation:MaxConcurrent"] = "1", ["Generation:WaitSeconds"] = "0",
         }).Build();
         using var slots = new GenerationSlots(configuration);
-        var drafts = new TimetableDraftService(_db, _schedule, TestEmail.Notifications(_db, _clock), _clock, configuration, slots);
+        var drafts = new TimetableDraftService(_db, _schedule, TestEmail.Notifications(_db, _clock), _clock, configuration, slots, TestText.Schedule);
         Assert.True(await slots.WaitAsync(CancellationToken.None));  // someone else is generating
 
         ServiceResult result = await drafts.GenerateAsync(_org, GenerationMode.StartOver, _admin.Id);
@@ -380,7 +380,55 @@ public sealed class TimetableGeneratorTests : IDisposable
         await _db.SaveChangesAsync();
         ServiceResult used = await _drafts.UseAsync(_org);
 
-        Assert.Contains("Voice (group A) has been deleted since (1 class in the draft).", used.Error);
+        // The group by its names as typed, kept with the draft (Greek step 5: nothing in it to translate).
+        Assert.Contains("Voice · A has been deleted since (1 class in the draft).", used.Error);
+        ServiceResult greek = await TestCulture.In(TestCulture.Greek, () => _drafts.UseAsync(_org));
+        Assert.StartsWith("Το ωρολόγιο πρόγραμμα άλλαξε από τότε που φτιάχτηκε αυτό το πρόχειρο, οπότε δεν ταιριάζει πια: " +
+                          "Voice · A: διαγράφηκε στο μεταξύ (1 ώρα μαθήματος στο πρόχειρο).", greek.Error);
+    }
+
+    // Greek step 5 (default 9): a draft's reasons are stored as phrases and read in each admin's language; the answer to
+    // the admin who generated it is in theirs.
+    [Fact]
+    public async Task ADraftsReasons_AreStoredAsPhrases_AndReadInEachAdminsLanguage()
+    {
+        ServiceResult generated = await TestCulture.In(TestCulture.Greek, () => _drafts.GenerateAsync(_org, GenerationMode.StartOver, _admin.Id));
+
+        Assert.True(generated.Succeeded, generated.Error);
+        Assert.Matches(@"^Το πρόχειρο είναι έτοιμο σε [\d,]+ δευτ\.: τοποθετήθηκαν 3 ώρες μαθήματος, ενώ 2 έμειναν εκτός \(δείτε παρακάτω γιατί\)\. " +
+                       "Τίποτα δεν έχει αλλάξει ακόμη", generated.Message);
+        DraftGap stored = _db.DraftGaps.AsNoTracking().Single();
+        Assert.Equal("", stored.Reason);
+        Assert.Equal("""{"Key":"Gap.NoRoomWith","Args":[{"Kind":"Features","Text":"Mirrors"},{"Kind":"Text","Text":"Dance"}]}""", stored.Wording);
+
+        DraftGapView gap = Assert.Single((await _drafts.GetAsync(_org))!.Gaps);
+        Assert.Equal("No classroom has mirrors, which Dance needs.", gap.Reason!.Words());
+        Assert.Equal("Καμία αίθουσα δεν έχει τα εξής, που χρειάζεται το μάθημα Dance: καθρέφτες.", gap.Reason!.Words(TestCulture.Greek));
+    }
+
+    // When no time works, the reason names the commonest refusal and gives one, in either language.
+    [Fact]
+    public void NoTimeWorks_ReadsInEitherLanguage()
+    {
+        Phrase reason = Phrase.Of("Gap.Blocked", PhraseArg.Of(Phrase.Of("Gap.Because.Room")),
+            PhraseArg.Of(Phrase.Of(ScheduleChecker.RoomTaken, PhraseArg.Name("Hall"),
+                PhraseArg.Of(Phrase.Of("Check.Session", new PhraseArg(PhraseArgKind.Group, "Acting", "A"), PhraseArg.When(DayOfWeek.Monday, new TimeOnly(9, 0), new TimeOnly(11, 0)))))));
+
+        Assert.Equal("No time works: the suitable rooms are taken at the times left. For example: Hall is taken by Acting (group A) on Monday 09:00–11:00. " +
+                     "Free up the teacher, a room or the students, or change the Rules, then generate again.", reason.Words());
+        Assert.Equal("Καμία ώρα δεν ταιριάζει: οι κατάλληλες αίθουσες είναι κατειλημμένες τις ώρες που απομένουν. Για παράδειγμα: Η αίθουσα Hall είναι " +
+                     "κατειλημμένη: Acting (τμήμα A), Δευτέρα 09:00–11:00. Ελευθερώστε το άτομο που διδάσκει, μια αίθουσα ή τα άτομα του τμήματος, " +
+                     "ή αλλάξτε τους κανόνες, και ξαναδοκιμάστε την αυτόματη δημιουργία.", reason.Words(TestCulture.Greek));
+        // Stored and read back, it's the same phrase.
+        Assert.Equal(reason.Words(TestCulture.Greek), Phrase.FromJson(reason.ToJson())!.Words(TestCulture.Greek));
+        Assert.Null(Phrase.FromJson("not json"));
+        // Stored phrases that can't word themselves are refused, never a 500 or a raw key: no Args is none, though.
+        Assert.Equal("There are no classrooms yet (see Classrooms).", Phrase.FromJson("""{"Key":"Gap.NoRooms"}""")!.Words());
+        Assert.Null(Phrase.FromJson("""{"Args":[]}"""));
+        Assert.Null(Phrase.FromJson("""{"Key":"","Args":[]}"""));
+        Assert.Null(Phrase.FromJson("""{"Key":"Gap.NoSuchKey","Args":[]}"""));
+        Assert.Null(Phrase.FromJson("""{"Key":"Gap.NoRoomWith","Args":[]}"""));
+        Assert.Null(Phrase.FromJson("""{"Key":"Check.Session","Args":[{"Kind":"When","Text":"x","Other":"y"},{"Kind":"Text"}]}"""));
     }
 
     [Fact]
