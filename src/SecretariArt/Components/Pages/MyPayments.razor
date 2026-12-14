@@ -68,7 +68,7 @@
                             <strong>@charge.Describe(Culture)</strong>
                             @if (charge.DiscountAmount > 0)
                             {
-                                <div class="text-muted small">@T["Mine.Less", DisplayNames.Money(charge.BaseAmount, Culture), DisplayNames.Money(charge.DiscountAmount, Culture), charge.DiscountNote ?? ""]</div>
+                                <div class="text-muted small">@T["Mine.Less", DisplayNames.Money(charge.BaseAmount, Culture), DisplayNames.Money(charge.DiscountAmount, Culture), charge.DiscountText(Culture) ?? ""]</div>
                             }
                             @if (charge.Paid > 0)
                             {
@@ -147,7 +147,7 @@
 
     // "Siblings 25% on everything" / "Siblings 25% για όλα": the discount's name as the school typed it.
     private string DiscountLine(StudentDiscount discount) =>
-        T["Mine.DiscountLine", discount.Label(Culture), discount.EffectivePercent.ToString("0.##", Culture), discount.AppliesTo(Culture)];
+        T["Mine.DiscountLine", discount.Label(Culture), discount.EffectivePercent.ToString("0.##", Culture), discount.OnWhat(Culture)];
 
     // "€90.00 on Thu 4 Dec (bank transfer)".
     private string PaymentLine(Payment payment) =>

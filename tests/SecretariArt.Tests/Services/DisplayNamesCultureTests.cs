@@ -116,4 +116,30 @@ public class DisplayNamesCultureTests
         Assert.All(Enumerable.Range(2, text.Length), n => Assert.DoesNotContain('�', System.Text.Encoding.UTF8.GetString(
             System.Text.Encoding.UTF8.GetBytes(DisplayNames.Truncate(text, n)))));
     }
+
+    // QA L10: a quoted reason is cut between words (spaces, line breaks, tabs, no-break spaces), else like Truncate,
+    // never between the two halves of an emoji; with no room for a character and "…", only what fits.
+    [Theory]
+    [InlineData("Thank you for your interest", 24, "Thank you for your…")]
+    [InlineData("Thank you\nfor your interest", 12, "Thank you…")]
+    [InlineData("Thank you\tfor your interest", 12, "Thank you…")]
+    [InlineData("Thank you\u00A0for your interest", 12, "Thank you…")]
+    [InlineData("Supercalifragilistic", 10, "Supercali…")]
+    [InlineData("Short", 5, "Short")]
+    [InlineData("Short", 1, "…")]
+    [InlineData("Short", 0, "")]
+    public void CutAtWord_CutsBetweenWords(string text, int maxLength, string cut)
+    {
+        Assert.Equal(cut, DisplayNames.CutAtWord(text, maxLength));
+    }
+
+    [Fact]
+    public void CutAtWord_NeverSplitsAnEmoji()
+    {
+        // "abcdefgh" then an emoji (two chars) at 8–9: a cut after 9 characters would keep half of it.
+        string cut = DisplayNames.CutAtWord("abcdefgh\U0001F3ADxyz", 10);
+
+        Assert.Equal("abcdefgh…", cut);
+        Assert.DoesNotContain('�', System.Text.Encoding.UTF8.GetString(System.Text.Encoding.UTF8.GetBytes(cut)));
+    }
 }

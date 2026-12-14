@@ -8,8 +8,24 @@ namespace SecretariArt.Tests.Integration;
 
 // The two journeys of milestone 1: an organisation is requested and approved; people join it with its invite code.
 [Collection(IntegrationTests.Name)]
-public class OrganizationFlowTests(SecretariArtFactory factory)
+public class OrganizationFlowTests(SecretariArtFactory factory) : IAsyncLifetime
 {
+    // Tests here pin demo people's languages (SignInReadingAsync saves them on the account): each test puts them
+    // back as they were, so the shared database keeps the demo's seeded languages between tests and classes.
+    private IDisposable? _languages;
+
+    public Task InitializeAsync()
+    {
+        _languages = factory.KeepingLanguages();
+        return Task.CompletedTask;
+    }
+
+    public Task DisposeAsync()
+    {
+        _languages?.Dispose();
+        return Task.CompletedTask;
+    }
+
     private const string PlatformAdmin = "platform@demo.secretariart.app";
 
     private int OrganizationId(string name) => factory.Query(db => db.Organizations.Single(o => o.Name == name).Id);
@@ -134,7 +150,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
 
         // Already a member: another role or another code could be the fix, so it's the form's, in the alert.
         HttpClient giorgos = factory.CreateBrowser();
-        await giorgos.SignInAsync("giorgos@demo.secretariart.app");
+        await giorgos.SignInReadingAsync("giorgos@demo.secretariart.app", Languages.English);
         HttpResponseMessage member = await giorgos.SubmitFormAsync("/join", "/join", new()
         {
             ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = nameof(MembershipRole.Student),
@@ -511,7 +527,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
     {
         // Dimitra teaches in Athens and studies in Patras: Schedule and Payments, but no Administration.
         HttpClient dimitra = factory.CreateBrowser();
-        await dimitra.SignInAsync("dimitra@demo.secretariart.app");
+        await dimitra.SignInReadingAsync("dimitra@demo.secretariart.app", Languages.English);
         string home = await dimitra.GetStringAsync("/");
 
         Assert.Contains("href=\"schedule\"", home);
@@ -558,7 +574,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory)
         Assert.Equal($"/admin/{OrganizationId("Athens Drama School")}/members", admin.RequestMessage!.RequestUri!.AbsolutePath);
 
         HttpClient giorgos = factory.CreateBrowser();
-        await giorgos.SignInAsync("giorgos@demo.secretariart.app");
+        await giorgos.SignInReadingAsync("giorgos@demo.secretariart.app", Languages.English);
         HttpResponseMessage refused = await giorgos.GetAsync("/admin");
         Assert.Equal("/account/access-denied", refused.RequestMessage!.RequestUri!.AbsolutePath);
     }

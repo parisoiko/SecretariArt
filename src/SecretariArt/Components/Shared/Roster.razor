@@ -13,7 +13,8 @@
         <span lang="@Item.Organization.Name.Language()">@Item.Organization.Name</span>
     </p>
     <p class="mb-0">
-        <strong>@T["Roster.Taken", Item.Taken, Item.Places]</strong> @T["Roster.PlacesTaken"]
+        @* The space before the next sentence is written out: Razor drops whitespace before a code block (QA L3). *@
+        <strong>@T["Roster.Taken", Item.Taken, Item.Places]</strong> @T["Roster.PlacesTaken"]@(" ")
         @if (!Class.Started)
         {
             <span class="text-muted">@T["Roster.Before"]</span>

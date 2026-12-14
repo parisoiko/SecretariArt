@@ -111,7 +111,7 @@ else
 
     protected override async Task LoadAsync()
     {
-        shown = PricesViewModel.From(await Setup.GetPricesAsync(OrganizationId));
+        shown = PricesViewModel.From(await Setup.GetPricesAsync(OrganizationId), System.Globalization.CultureInfo.CurrentCulture);
         if (Input == null)
         {
             return;

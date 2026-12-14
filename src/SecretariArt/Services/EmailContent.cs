@@ -33,6 +33,13 @@ public record EmailContent
     public required string Subject { get; init; }
     public required string Greeting { get; init; }
     public IReadOnlyList<string> Paragraphs { get; init; } = [];
+    // Each paragraph's language where it differs from the email's (Languages, by index; null: the email's own). Only a
+    // merged email has any: a change written before the person switched language keeps its words (QA L11), and the
+    // HTML part marks it with lang, so a screen reader reads it in the right voice.
+    public IReadOnlyList<string?> ParagraphLanguages { get; init; } = [];
+
+    public string? ParagraphLanguage(int index) => index < ParagraphLanguages.Count ? ParagraphLanguages[index] : null;
+
     // The one thing to open, when there is one. Its address is always built from Email:PublicUrl by the caller.
     public EmailLink? Link { get; init; }
     // A second, smaller one under it (step 9: "Forgotten your password? …" under "Sign in"), as a plain link with its

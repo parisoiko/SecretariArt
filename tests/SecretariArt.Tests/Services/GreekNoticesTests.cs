@@ -439,9 +439,12 @@ public sealed class GreekNoticesTests : IDisposable
 
         Assert.True((await _memberships.RejectAsync(_athens, request.Id, reason, _eleni.Id)).Succeeded);
 
+        // QA L10: cut between two words, inside the quote, which still closes.
         Notification bell = Bell(asking, NotificationKind.JoinTurnedDown);
-        Assert.Equal(TextLimits.Long, bell.Text.Length);
-        Assert.EndsWith("…", bell.Text);
+        Assert.True(bell.Text.Length <= TextLimits.Long);
+        Assert.EndsWith("…»", bell.Text);
+        string quoted = bell.Text[(bell.Text.LastIndexOf('«') + 1)..^2];
+        Assert.StartsWith(quoted + " ", reason);
         Assert.Contains(reason, Assert.Single(TestEmail.Queued(_db, asking.Email)).Body);
     }
 

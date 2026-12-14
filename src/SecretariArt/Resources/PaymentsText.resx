@@ -67,13 +67,10 @@
     <value>Your discounts: {0}.</value>
   </data>
   <data name="Mine.DiscountLine" xml:space="preserve">
-    <value>{0} {1}% on {2}</value>
+    <value>{0} {1}% {2}</value>
   </data>
   <data name="Mine.Discount" xml:space="preserve">
     <value>Discount</value>
-  </data>
-  <data name="Mine.Everything" xml:space="preserve">
-    <value>everything</value>
   </data>
   <data name="Mine.Done" xml:space="preserve">
     <value>Paid and waived ({0})</value>
@@ -235,7 +232,7 @@
     <value>That course or bundle doesn't exist any more.</value>
   </data>
   <data name="Discount.AlreadyHas" xml:space="preserve">
-    <value>{0} already has {1} on {2}.</value>
+    <value>{0} already has {1} {2}.</value>
   </data>
   <data name="Discount.RemoveFirst" xml:space="preserve">
     <value> Remove it there first to give it on everything.</value>
@@ -247,7 +244,7 @@
     <value>{0}% ({1})</value>
   </data>
   <data name="Discount.Given" xml:space="preserve">
-    <value>Discount {0} given, on {1}.</value>
+    <value>Discount {0} given, {1}.</value>
   </data>
   <data name="Discount.AlreadyRemoved" xml:space="preserve">
     <value>That discount was already removed.</value>
@@ -498,17 +495,14 @@
   <data name="Student.NoDiscounts" xml:space="preserve">
     <value>None.</value>
   </data>
-  <data name="Student.DiscountOn" xml:space="preserve">
-    <value>on {0}</value>
-  </data>
   <data name="Student.RemoveDiscount" xml:space="preserve">
     <value>Remove</value>
   </data>
   <data name="Student.RemoveDiscountLabel" xml:space="preserve">
-    <value>Remove the {0} discount on {1}</value>
+    <value>Remove the {0} discount {1}</value>
   </data>
   <data name="Student.RemoveDiscountConfirm" xml:space="preserve">
-    <value>Remove the {0} discount on {1} from {2}?</value>
+    <value>Remove the {0} discount {1} from {2}?</value>
   </data>
   <data name="Student.Several" xml:space="preserve">
     <value>Several discounts apply one after the other: 25% then 10% is 32.5% off.</value>
@@ -707,5 +701,14 @@
   </data>
   <data name="Waive.TooLong" xml:space="preserve">
     <value>Keep the reason to {0} characters.</value>
+  </data>
+  <data name="Discount.On.Course" xml:space="preserve">
+    <value>on {0}</value>
+  </data>
+  <data name="Discount.On.Bundle" xml:space="preserve">
+    <value>on {0}</value>
+  </data>
+  <data name="Discount.On.Everything" xml:space="preserve">
+    <value>on everything</value>
   </data>
 </root>

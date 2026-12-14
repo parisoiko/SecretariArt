@@ -146,7 +146,7 @@ public partial class OrganizationService(
         }
         // The reason goes to the requester, never to the log. A long one is cut on the bell; Home shows it whole.
         await notifications.AddAsync([organization!.RequestedById], organization.Id, NotificationKind.OrganizationTurnedDown,
-            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Organization.TurnedDown", c, organization.Name, reasonGiven)), "/");
+            Wording.Quoting((c, quoted) => ResourceText.Format<NotificationsText>("Notice.Organization.TurnedDown", c, organization.Name, quoted), reasonGiven), "/");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Ok(T["Platform.Rejected", organization.Name]);

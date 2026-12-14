@@ -332,11 +332,16 @@ public sealed class GreekEmailsTests : IDisposable
         Assert.Contains($"\n\nΟι ώρες μαθημάτων σας βρίσκονται στο Πρόγραμμα:\n{TestEmail.PublicUrl}/schedule\n", email.Body);
         Assert.Contains("Άνοιγμα του Προγράμματος</a>", email.HtmlBody);
         Assert.DoesNotContain("My schedule", email.Body + email.HtmlBody);
+        // QA L11: the English change inside the Greek email is marked English in the HTML part; the Greek one isn't marked.
+        Assert.Matches(@"<p [^>]*lang=""en""[^>]*>Acting I \(group A\) moved from", email.HtmlBody);
+        Assert.Matches("<p style=\"[^\"]*\">Η ώρα μαθήματος Acting I", email.HtmlBody);
 
         // Without an address for the site, the page is named in a sentence of its own: once, in the newest's language.
         EmailContent english = new() { Subject = "S", Greeting = "Hello,", Why = "W", Paragraphs = ["One.", "Your classes are on My schedule."] };
         EmailContent greek = english with { Language = Languages.Greek, Paragraphs = ["Δύο.", "Οι ώρες μαθημάτων σας βρίσκονται στο Πρόγραμμα."] };
         Assert.Equal(["One.", "Δύο.", "Οι ώρες μαθημάτων σας βρίσκονται στο Πρόγραμμα."], EmailDigest.Merge([english, greek]).Paragraphs);
+        Assert.Equal([Languages.English, null, null], EmailDigest.Merge([english, greek]).ParagraphLanguages);
+        Assert.Empty(EmailDigest.Merge([english, english with { Paragraphs = ["Two."] }]).ParagraphLanguages);
     }
 
     // The worker has no request: a run whose thread happens to be Greek still writes English to an English reader (and

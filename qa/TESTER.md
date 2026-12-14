@@ -1492,6 +1492,24 @@ and round 43's "Yourself" step. The email notifications run (`qa/reports/2026-12
 on a request already handled gave a bare 400; organisation request emails said "Sent by SecretariArt for {Org}"; the
 "Email settings" link lost the Emails section through sign-in; a dangling `aria-describedby` on My account's email
 boxes); all four were fixed and confirmed in that report's "Email retest".
+The Greek run (`qa/reports/2026-12-15-run.md`, rounds 49–55) found L1–L12; all but L7 were fixed after the run.
+Retest them, in Greek and then English:
+- **L12** (major): sign in, open My account and leave it open for more than two minutes (the sign-in re-check runs
+  every two minutes; the run saw it after about nine), then save each of its forms in turn (details, password, email
+  settings): each saves with its message, never an error page. Both languages.
+- **L11:** a merged class email whose changes were made before and after the person switched language: in the
+  `.html`, each paragraph in the other language carries its own `lang`.
+- **L8:** a charge with a discount such as "Staff family 12.5%": on a Greek page «12,5%», in English "12.5%".
+- **L9:** money boxes (Prices, Record payment, a one-off charge, Change) are filled in «12,50» on a Greek page and
+  "12.50" in English; both marks still save.
+- **L10:** turn a request down with a long reason: the bell cuts it between words and closes the «…»; the `.eml` has
+  it whole.
+- **L3:** a class's check-in list: a space between its two sentences, both languages.
+- **L1, L2, L4–L6:** the words now read «όσοι επηρεάζονται», «ακυρώστε την», «{N} μαθημάτων την εβδομάδα», «όσο το
+  δυνατόν συντομότερα», «για το μάθημα X» / «για το πακέτο μαθημάτων X» / «για όλα τα μαθήματα», «δεν μπορούν».
+  Also Make admin's button «Ανάθεση δικαιωμάτων διαχείρισης», and a group with no teacher «Χωρίς ανάθεση ακόμη» on
+  its page (lists keep «χωρίς ανάθεση διδασκαλίας»).
+- **L7** is a question for the owner, not a finding: don't file it again.
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
@@ -1580,6 +1598,13 @@ per recipient their saved language and the `.eml` (name, sender, subject, greeti
 the merged email (its changes, the switch between them, the frame's language); the old office address's note and
 its language; the turn-off page's language and the browser's; any email in the wrong language, any English left in
 a Greek email (or the reverse), or parts that differ; and the step 7 wording choices you noted for the owner.
+The 15 Dec run (rounds 49–55, `qa/reports/2026-12-15-run.md`) left these saved languages, which later rounds must
+respect: `admin-1` Ελληνικά (the run pressed English for its English passes and put it back), `student-40` Ελληνικά
+(registered on a Greek page), `teacher-1` Ελληνικά, `teacher-4` English, `student-3` English, `student-5` English
+(Ελληνικά for most of round 54, then pressed English); `student-1` and `multi-2` never chose. Everyone else was
+viewed through `Accept-Language` only, so kept what they had. Check the report if in doubt. When retesting L8–L12,
+add a "Greek retest" section: per finding, the account, its language, what you did and "fixed" or "still open",
+with the `.eml`/`.html` or screenshot.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1676,7 +1701,15 @@ through the `.eml` link, with its password, before it can sign in (see "Identiti
 email" even for an address that already has an account. Accounts from before step 9 were marked confirmed.
 Step 10 (the milestone's QA run and docs) is done: rounds 44–48 above.
 
-Greek alongside English (`docs/plans/2026-12-11-greek.md`, eight steps) is in progress. Step 1 (groundwork and the
+Greek alongside English (`docs/plans/2026-12-11-greek.md`, eight steps) is done: rounds 49–55 ran on 15 Dec in Greek
+and then English (`qa/reports/2026-12-15-run.md`), and L1–L12 except the question L7 were fixed after it (retest
+them, see "Retesting"). Gaps that run left: the 30-minute press, JavaScript off, the 429 pages, the bell count,
+«Πλήρες» and the no-show buttons, clash alerts on enrolment and group teacher, payment emails in Greek (they wait for
+08:00), "more news", cancelled check-ins in Greek, a draft's «Έμειναν εκτός» reasons, an emoji exactly at the bell's
+cut; cover them when you can, but don't add new rounds for this milestone. Step 8 switched Greek on in every
+environment (it changes nothing on the QA app, where it was already on). It also gives the demo people languages
+(Dimitra and Giorgos Greek, Eleni and Nikos English) on a **fresh** seed only; the QA app has no demo data, and an
+existing development database keeps its people as they were until it's deleted and seeded again. Step 1 (groundwork and the
 switch) is round 49; step 2 (account pages, form messages and account emails) is round 50; step 3 (student and
 teacher pages, fees worded in the reader's language) is round 51; step 4 (the school's set-up admin pages and their
 islands) is round 52; step 5 (timetable, payment and platform admin pages; checker and draft reasons in the reader's
@@ -1696,7 +1729,8 @@ on, in **every** round: the switch's button comes before each page's form, so pr
 page's own buttons by name (Sign in's is inside the main content), and in Greek the frame (navigation, sidebar, error
 pages) is Greek while the pages themselves stay English until their step: step 2 the account pages and form messages,
 3 student and teacher pages (with Greek dates and amounts), 4 and 5 the admin pages, 6 bell notices, 7 emails, each in
-the reader's language; step 8 is the QA run in both languages. Each step adds its own round here. Unless a round says
+the reader's language; step 8 was the QA run in both languages. Since step 8, nothing on any page should be English
+in Greek except typed text: file it. Unless a round says
 otherwise, run the older rounds in English (press **English** first): their expected texts are English.
 `qa/start-qa-app.ps1` raises the new `ChangeLanguage` limit (30 presses a minute) like the others.
 

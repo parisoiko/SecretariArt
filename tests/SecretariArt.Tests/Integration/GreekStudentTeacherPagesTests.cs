@@ -35,12 +35,13 @@ public class GreekStudentTeacherPagesTests(GreekStudentTeacherPagesTests.App fac
     private const string Sofia = "sofia@demo.secretariart.app";       // her organisation request waits
     private const string Platform = "platform@demo.secretariart.app";
 
-    // Signed in with a Greek browser; the demo accounts have no language of their own, so the browser's decides.
+    // Signed in with a Greek browser and Ελληνικά pressed on Sign in (since step 8 some demo people have a language
+    // of their own, which signing in would bring back).
     private async Task<HttpClient> GreekAsync(string email)
     {
         HttpClient browser = factory.CreateBrowser();
         browser.DefaultRequestHeaders.AcceptLanguage.ParseAdd("el-GR");
-        await browser.SignInAsync(email);
+        await browser.SignInReadingAsync(email, Languages.Greek);
         return browser;
     }
 
@@ -132,9 +133,13 @@ public class GreekStudentTeacherPagesTests(GreekStudentTeacherPagesTests.App fac
         HttpClient elena = await GreekAsync(Elena);
         await Get(elena, "Elena: Who's coming", "/schedule?tab=check-ins");
         string coming = await elena.GetStringAsync("/schedule?tab=check-ins");
-        foreach (string roster in Regex.Matches(coming, @"href=""(schedule/check-ins/[^""]+)""").Select(m => m.Groups[1].Value).Distinct().Take(3))
+        List<string> rosters = Regex.Matches(coming, @"href=""(schedule/check-ins/[^""]+)""").Select(m => m.Groups[1].Value).Distinct().ToList();
+        Assert.NotEmpty(rosters);
+        foreach (string roster in rosters.Take(3))
         {
             await Get(elena, $"Elena: roster {roster}", "/" + roster);
+            // QA L3: "… places taken." and the next sentence are two sentences, with a space between them.
+            Assert.Matches(@"</strong> [^<]+\. <span class=""text-muted"">", pages[^1].Html);
         }
 
         // Home as everyone else sees it: an admin with a request waiting, someone waiting to join, someone waiting for
@@ -163,7 +168,7 @@ public class GreekStudentTeacherPagesTests(GreekStudentTeacherPagesTests.App fac
     {
         string greek = await TextAsync(await (await GreekAsync(Dimitra)).GetAsync("/schedule"));
         HttpClient english = factory.CreateBrowser();
-        await english.SignInAsync(Dimitra);
+        await english.SignInReadingAsync(Dimitra, Languages.English);
         string inEnglish = await TextAsync(await english.GetAsync("/schedule"));
 
         Match en = Regex.Match(inEnglish, @"Clashes with (.+?) at (.+?) \((\d\d:\d\d)–(\d\d:\d\d)\)\.");
@@ -192,7 +197,7 @@ public class GreekStudentTeacherPagesTests(GreekStudentTeacherPagesTests.App fac
         Assert.Contains("180,00\u00a0€", mine);
 
         HttpClient eleni = factory.CreateBrowser();
-        await eleni.SignInAsync(Eleni);
+        await eleni.SignInReadingAsync(Eleni, Languages.English);
         (int athens, string giorgosId) = factory.Query(db => (db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id, db.Users.Single(u => u.Email == Giorgos).Id));
         string books = await TextAsync(await eleni.GetAsync($"/admin/{athens}/payments/students/{giorgosId}"));
         Assert.Contains($"Year 1 – Acting (bundle), {DisplayNames.MonthName(month, TestCulture.English)}", books);

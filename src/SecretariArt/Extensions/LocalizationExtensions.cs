@@ -11,10 +11,10 @@ namespace SecretariArt.Extensions;
 // Section "Localization".
 public class LocalizationSettings
 {
-    // Greek alongside English (Greek milestone). Off, the site is English only: no switch, and neither the language
-    // cookie nor a Greek browser can choose Greek. On in Development (and so the QA app) from step 1, everywhere from
-    // step 8, so a half-translated site is never shown to a real school.
-    public bool Greek { get; set; }
+    // Greek alongside English (Greek milestone). On everywhere since step 8 (it was on only in Development and QA
+    // while the translation was under way). Kept as a setting so a deployment can turn it off: then the site is
+    // English only, with no switch, and neither the language cookie nor a Greek browser can choose Greek.
+    public bool Greek { get; set; } = true;
 }
 
 // Which language each request is in (Greek milestone, owner Q1 A and Q2 A), in this order:

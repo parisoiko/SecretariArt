@@ -1,4 +1,5 @@
 using System.Globalization;
+using SecretariArt.Models;
 
 namespace SecretariArt.Extensions;
 
@@ -50,7 +51,9 @@ public static class MoneyText
         return false;
     }
 
-    // How an amount is shown back in a form field: "12.50", or "12.5" for a percentage.
-    public static string Field(decimal? amount, string format = "0.00####") =>
-        amount?.ToString(format, CultureInfo.InvariantCulture) ?? "";
+    // How an amount is shown back in a form field: "12.50", or "12.5" for a percentage; with the page's decimal mark
+    // ("12,50" on a Greek page, QA L9), which TryParse reads either way. Never a thousands separator (the format has
+    // none). Without a culture, British English (DisplayNames' rule), never the thread's.
+    public static string Field(decimal? amount, string format = "0.00####", CultureInfo? culture = null) =>
+        amount?.ToString(format, culture ?? Languages.EnglishCulture) ?? "";
 }

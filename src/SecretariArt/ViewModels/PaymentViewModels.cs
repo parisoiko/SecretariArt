@@ -68,15 +68,15 @@ public class PricesViewModel
     public List<CoursePriceRow> Courses { get; set => field = value ?? []; } = [];
     public List<BundlePriceRow> Bundles { get; set => field = value ?? []; } = [];
 
-    public static PricesViewModel From(PriceList prices) => new()
+    public static PricesViewModel From(PriceList prices, CultureInfo culture) => new()
     {
         Courses = prices.Courses.Select(c => new CoursePriceRow
         {
-            Id = c.Id, Name = c.Name, Pricing = c.Pricing.ToString(), Price = c.Pricing == CoursePricing.NotSet ? null : MoneyText.Field(c.Price),
+            Id = c.Id, Name = c.Name, Pricing = c.Pricing.ToString(), Price = c.Pricing == CoursePricing.NotSet ? null : MoneyText.Field(c.Price, culture: culture),
         }).ToList(),
         Bundles = prices.Bundles.Select(b => new BundlePriceRow
         {
-            Id = b.Id, Name = b.Name, MonthlyPrice = MoneyText.Field(b.MonthlyPrice),
+            Id = b.Id, Name = b.Name, MonthlyPrice = MoneyText.Field(b.MonthlyPrice, culture: culture),
             CourseNames = string.Join(", ", b.Courses.Select(l => l.Course!.Name).Order()),
         }).ToList(),
     };

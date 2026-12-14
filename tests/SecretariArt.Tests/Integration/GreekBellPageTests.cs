@@ -11,7 +11,7 @@ namespace SecretariArt.Tests.Integration;
 
 // Greek step 6 (owner, Q4 A): the bell's page shows each notice in the language it was written in, whatever the page
 // reads in now, and says so to screen readers: Greek on an English page is marked lang="el", English on a Greek page
-// lang="en" (the demo's notices, from before step 6, were written in English). Its own app: it adds notices.
+// lang="en" (notices from before step 6 were written in English). Its own app: it adds notices.
 public class GreekBellPageTests(SecretariArtFactory factory) : IClassFixture<SecretariArtFactory>
 {
     private const string Giorgos = "giorgos@demo.secretariart.app";
@@ -36,6 +36,16 @@ public class GreekBellPageTests(SecretariArtFactory factory) : IClassFixture<Sec
         await db.SaveChangesAsync();
     }
 
+    private const string OldNotice = "Athens Drama School: a notice from before step 6.";
+
+    // A notice as stored before Greek step 6: English, with no language.
+    private void AddOldNotice() => factory.Query(db =>
+    {
+        string giorgos = db.Users.Single(u => u.Email == Giorgos).Id;
+        db.Notifications.Add(new Notification { UserId = giorgos, Kind = NotificationKind.MadeAdmin, Text = OldNotice, CreatedAt = factory.UtcNow.AddDays(-1) });
+        return db.SaveChanges();
+    });
+
     // Each notice's text with its lang attribute (null: none, the page's own).
     private static List<(string Text, string? Lang)> Notices(string html) =>
         Regex.Matches(html, @"<span class=""notification-text""(?: lang=""(?<lang>[a-z]+)"")?>(?<text>[^<]*)</span>")
@@ -48,13 +58,16 @@ public class GreekBellPageTests(SecretariArtFactory factory) : IClassFixture<Sec
         // Giorgos chose Greek: a notice now is Greek, and his page (signing in copies his choice) is Greek.
         await SetLanguageAsync(Languages.Greek);
         await NotifyAsync("Notice.MadeAdmin");
+        AddOldNotice();
         HttpClient greekPage = factory.CreateBrowser();
         await greekPage.SignInAsync(Giorgos);
         List<(string Text, string? Lang)> onGreek = Notices(await greekPage.GetStringAsync("/notifications"));
 
         Assert.Contains(onGreek, n => n.Text.StartsWith("Athens Drama School: σας δόθηκαν δικαιώματα διαχείρισης.") && n.Lang == null);
-        // The demo's, written in English before step 6: marked English on the Greek page.
-        Assert.Contains(onGreek, n => n.Lang == "en");
+        // The demo's, seeded in his language since step 8: Greek, the page's own.
+        Assert.Contains(onGreek, n => n.Text.StartsWith("Athens Drama School: νέα ώρα μαθήματος") && n.Lang == null);
+        // One written in English before step 6 (no language stored): marked English on the Greek page.
+        Assert.Contains(onGreek, n => n.Text == OldNotice && n.Lang == "en");
         Assert.All(onGreek.Where(n => n.Lang == "en"), n => Assert.DoesNotMatch(@"\p{IsGreek}", n.Text.Replace("Athens Drama School", "")));
 
         // He switches back to English: the Greek notice stays Greek (Q4 A), marked so; the new one is English.

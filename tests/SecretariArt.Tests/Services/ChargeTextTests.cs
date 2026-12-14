@@ -172,4 +172,19 @@ public class ChargeTextTests
     private static void Invoke(string method, MigrationBuilder builder) =>
         typeof(ChargeItemName).GetMethod(method, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
             .Invoke(new ChargeItemName(), [builder]);
+
+    // QA L8: the discounts taken off read with the reader's decimal mark; the names stay as typed, and so does a
+    // number inside a name.
+    [Theory]
+    [InlineData("Staff family 12.5%", "Staff family 12.5%", "Staff family 12,5%")]
+    [InlineData("Siblings 25%, Staff family 12.5%", "Siblings 25%, Staff family 12.5%", "Siblings 25%, Staff family 12,5%")]
+    [InlineData("Plan 2.5 for 1.25 years 7.75%", "Plan 2.5 for 1.25 years 7.75%", "Plan 2.5 for 1.25 years 7,75%")]
+    public void ADiscountNote_ReadsInEachLanguage(string stored, string english, string greek)
+    {
+        var charge = new Charge { Kind = ChargeKind.Monthly, DiscountNote = stored };
+
+        Assert.Equal(english, charge.DiscountText(TestCulture.English));
+        Assert.Equal(greek, charge.DiscountText(TestCulture.Greek));
+        Assert.Null(new Charge().DiscountText(TestCulture.Greek));
+    }
 }

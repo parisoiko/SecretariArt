@@ -1,6 +1,7 @@
 @page "/admin"
 @inject ICurrentUserMemberships CurrentMemberships
 @inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
 
 @*
     "Administration" in the navigation: someone who runs one organisation goes straight to its Members page; several
@@ -8,11 +9,11 @@
     that folder's policy needs an {organizationId} in the address, which this page doesn't have.
 *@
 
-<PageTitle>Administration · SecretariArt</PageTitle>
+<PageTitle>@T["AdminIndex.Title"] · SecretariArt</PageTitle>
 
 <header class="page-header">
-    <h1>Administration</h1>
-    <p>Choose the organisation to manage.</p>
+    <h1>@T["AdminIndex.Title"]</h1>
+    <p>@T["AdminIndex.Intro"]</p>
 </header>
 
 <div class="org-grid">

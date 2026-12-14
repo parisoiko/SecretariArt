@@ -679,7 +679,7 @@ public sealed class ScheduleServiceTests : IDisposable
 
         ServiceResult moved = await TestCulture.In(TestCulture.Greek, () => _schedule.UpdateAsync(_org, view.Session.Id,
             new SessionInput(_voiceA, _pianoRoom, DayOfWeek.Wednesday, new TimeOnly(10, 0))));
-        Assert.StartsWith("Μεταφέρθηκε: Voice (τμήμα A), τώρα Τετάρτη 10:00–11:00, στην αίθουσα Piano room. Όσοι αφορά ενημερώθηκαν.", moved.Message);
+        Assert.StartsWith("Μεταφέρθηκε: Voice (τμήμα A), τώρα Τετάρτη 10:00–11:00, στην αίθουσα Piano room. Όσοι επηρεάζονται ενημερώθηκαν.", moved.Message);
         Assert.Contains("Athens: η ώρα μαθήματος Voice (τμήμα A) μεταφέρθηκε. Πριν: Τρίτη 10:00–11:00, στην αίθουσα Piano room. " +
                         "Τώρα: Τετάρτη 10:00–11:00, στην αίθουσα Piano room.", NotificationsOf(_student));
         Assert.Contains("Athens: Voice (group A) moved from Tuesday 10:00–11:00 in Piano room to Wednesday 10:00–11:00 in Piano room.", NotificationsOf(_teacher));

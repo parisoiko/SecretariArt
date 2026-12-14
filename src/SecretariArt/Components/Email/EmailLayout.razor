@@ -45,9 +45,9 @@
                         <tr>
                             <td class="sa-card" style="background: #ffffff; color: #212529; padding: 28px 24px; border-radius: 8px; font-size: 16px; line-height: 1.5; text-align: left;">
                                 <p style="@Paragraph">@Content.Greeting</p>
-                                @foreach (string paragraph in Content.Paragraphs)
+                                @for (int i = 0; i < Content.Paragraphs.Count; i++)
                                 {
-                                    <p style="@Paragraph">@paragraph</p>
+                                    <p style="@Paragraph" lang="@Content.ParagraphLanguage(i)">@Content.Paragraphs[i]</p>
                                 }
                                 @if (Content.Link is { } link)
                                 {

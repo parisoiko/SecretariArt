@@ -70,7 +70,7 @@ public class GreekIslandsTests : WebAssemblyIslandTest
             Assert.Equal(["Διαχειριστής", "Διαχειριστής", "Εκπαιδευτικός", "Σπουδαστής"], cut.FindAll(".role-badge").Select(b => b.TextContent));
             Assert.Contains("Ορίστηκε «Διαχειριστής» στις 7 Δεκ 2026 από τη διαχείριση (Eleni Papadopoulou)", cut.FindAll("td .text-muted.small").Select(e => Spaced(e.TextContent)));
             Assert.Equal("Αφαίρεση Petros Kostas…", cut.Find("a.btn-outline-danger").TextContent);
-            Assert.Equal("Δικαιώματα διαχείρισης Γιάννης Νικολάου…", cut.Find("a.btn-outline-secondary").TextContent);
+            Assert.Equal("Ανάθεση δικαιωμάτων διαχείρισης Γιάννης Νικολάου…", cut.Find("a.btn-outline-secondary").TextContent);
             Assert.Equal("Αναζήτηση με όνομα, email ή τηλέφωνο", cut.Find("input[type=search]").GetAttribute("placeholder"));
             Assert.Empty(GreekAccountPagesTests.EnglishWords(cut.Markup, ["Eleni Papadopoulou", "Petros Kostas", "EP", "PK"]));
 

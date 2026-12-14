@@ -37,7 +37,7 @@
     <value>Ληξιπρόθεσμο ποσό: {0}.</value>
   </data>
   <data name="Mine.OverdueText" xml:space="preserve">
-    <value>Παρακαλούμε πληρώστε το το συντομότερο ή μιλήστε με τη γραμματεία.</value>
+    <value>Παρακαλούμε πληρώστε το όσο το δυνατόν συντομότερα ή μιλήστε με τη γραμματεία.</value>
   </data>
   <data name="Mine.Empty" xml:space="preserve">
     <value>Δεν υπάρχει τίποτα ακόμη. Όταν γραφτείτε σε μάθημα με τιμή, οι χρεώσεις του θα εμφανίζονται εδώ.</value>
@@ -67,13 +67,10 @@
     <value>Οι εκπτώσεις σας: {0}.</value>
   </data>
   <data name="Mine.DiscountLine" xml:space="preserve">
-    <value>έκπτωση «{0}» {1}% για: {2}</value>
+    <value>έκπτωση «{0}» {1}% {2}</value>
   </data>
   <data name="Mine.Discount" xml:space="preserve">
     <value>Έκπτωση</value>
-  </data>
-  <data name="Mine.Everything" xml:space="preserve">
-    <value>όλα</value>
   </data>
   <data name="Mine.Done" xml:space="preserve">
     <value>Εξοφλημένες και με απαλλαγή ({0})</value>
@@ -235,7 +232,7 @@
     <value>Αυτό το μάθημα ή πακέτο μαθημάτων δεν υπάρχει πια.</value>
   </data>
   <data name="Discount.AlreadyHas" xml:space="preserve">
-    <value>{0}: έχει ήδη την έκπτωση {1} για: {2}.</value>
+    <value>{0}: έχει ήδη την έκπτωση {1} {2}.</value>
   </data>
   <data name="Discount.RemoveFirst" xml:space="preserve">
     <value> Αφαιρέστε την πρώτα από εκεί για να τη δώσετε για όλα.</value>
@@ -247,7 +244,7 @@
     <value>{0}% ({1})</value>
   </data>
   <data name="Discount.Given" xml:space="preserve">
-    <value>Δόθηκε η έκπτωση {0}, για: {1}.</value>
+    <value>Δόθηκε η έκπτωση {0} {1}.</value>
   </data>
   <data name="Discount.AlreadyRemoved" xml:space="preserve">
     <value>Αυτή η έκπτωση είχε ήδη αφαιρεθεί.</value>
@@ -498,17 +495,14 @@
   <data name="Student.NoDiscounts" xml:space="preserve">
     <value>Καμία.</value>
   </data>
-  <data name="Student.DiscountOn" xml:space="preserve">
-    <value>για: {0}</value>
-  </data>
   <data name="Student.RemoveDiscount" xml:space="preserve">
     <value>Αφαίρεση</value>
   </data>
   <data name="Student.RemoveDiscountLabel" xml:space="preserve">
-    <value>Αφαίρεση της έκπτωσης {0} για: {1}</value>
+    <value>Αφαίρεση της έκπτωσης {0} {1}</value>
   </data>
   <data name="Student.RemoveDiscountConfirm" xml:space="preserve">
-    <value>Να αφαιρεθεί η έκπτωση {0} για «{1}»; ({2})</value>
+    <value>Να αφαιρεθεί η έκπτωση {0} {1}; ({2})</value>
   </data>
   <data name="Student.Several" xml:space="preserve">
     <value>Οι εκπτώσεις εφαρμόζονται η μία μετά την άλλη: 25% και μετά 10% κάνουν έκπτωση 32,5%.</value>
@@ -707,5 +701,14 @@
   </data>
   <data name="Waive.TooLong" xml:space="preserve">
     <value>Η αιτιολογία μπορεί να έχει έως {0} χαρακτήρες.</value>
+  </data>
+  <data name="Discount.On.Course" xml:space="preserve">
+    <value>για το μάθημα {0}</value>
+  </data>
+  <data name="Discount.On.Bundle" xml:space="preserve">
+    <value>για το πακέτο μαθημάτων {0}</value>
+  </data>
+  <data name="Discount.On.Everything" xml:space="preserve">
+    <value>για όλα τα μαθήματα</value>
   </data>
 </root>

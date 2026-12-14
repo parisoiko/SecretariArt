@@ -15,8 +15,24 @@ namespace SecretariArt.Tests.Integration;
 // error pages in Greek. Owner's answers Q1 A (a switch on every page, saved on the account) and Q2 A (the device's
 // language until someone chooses; saved at registration).
 [Collection(IntegrationTests.Name)]
-public partial class LanguageTests(SecretariArtFactory factory)
+public partial class LanguageTests(SecretariArtFactory factory) : IAsyncLifetime
 {
+    // Tests here pin demo people's languages (SignInReadingAsync saves them on the account): each test puts them
+    // back as they were, so the shared database keeps the demo's seeded languages between tests and classes.
+    private IDisposable? _languages;
+
+    public Task InitializeAsync()
+    {
+        _languages = factory.KeepingLanguages();
+        return Task.CompletedTask;
+    }
+
+    public Task DisposeAsync()
+    {
+        _languages?.Dispose();
+        return Task.CompletedTask;
+    }
+
     [GeneratedRegex("<html lang=\"([^\"]*)\"")]
     private static partial Regex HtmlLang();
 
@@ -252,11 +268,11 @@ public partial class LanguageTests(SecretariArtFactory factory)
     [Fact]
     public async Task SigningIn_WithAnAccountThatNeverChose_LeavesTheBrowsersLanguageAlone()
     {
-        // The demo people come from before the Greek milestone: no language on their accounts.
-        Assert.Null(factory.Query(db => db.Users.Single(u => u.Email == "nikos@demo.secretariart.app").Language));
+        // Sofia never chose: of the demo people only Eleni, Nikos, Dimitra and Giorgos have a language (Greek step 8).
+        Assert.Null(factory.Query(db => db.Users.Single(u => u.Email == "sofia@demo.secretariart.app").Language));
         HttpClient browser = Browser("el-GR", followRedirects: false);
 
-        HttpResponseMessage signedIn = await browser.SignInAsync("nikos@demo.secretariart.app");
+        HttpResponseMessage signedIn = await browser.SignInAsync("sofia@demo.secretariart.app");
 
         Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
         Assert.DoesNotContain(signedIn.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [], c => c.StartsWith(".AspNetCore.Culture="));
@@ -357,7 +373,7 @@ public partial class LanguageTests(SecretariArtFactory factory)
     public async Task SignedIn_TheNavigationAndAccountMenu_AreInGreek()
     {
         HttpClient browser = Browser("el-GR");
-        await browser.SignInAsync("eleni@demo.secretariart.app");
+        await browser.SignInReadingAsync("eleni@demo.secretariart.app", Languages.Greek);
         int athens = factory.Query(db => db.Organizations.Single(o => o.InviteCode == "ATHENS26").Id);
 
         (string lang, string page) = await OpenAsync(browser, $"/admin/{athens}/members");
@@ -383,7 +399,7 @@ public partial class LanguageTests(SecretariArtFactory factory)
         Assert.Contains("Περιμένετε ένα λεπτό και δοκιμάστε ξανά.", tooMany);
 
         HttpClient student = Browser("el-GR");
-        await student.SignInAsync("giorgos@demo.secretariart.app");
+        await student.SignInReadingAsync("giorgos@demo.secretariart.app", Languages.Greek);
         (_, string notFound) = await OpenAsync(student, "/no-such-page");
         Assert.Contains("Δεν βρήκαμε αυτή τη σελίδα", notFound);
         Assert.Contains("Επιστροφή στην αρχική", notFound);
@@ -398,7 +414,8 @@ public partial class LanguageTests(SecretariArtFactory factory)
     }
 }
 
-// Localization:Greek off (production until step 8): English only, whatever the browser or a cookie says, and no switch.
+// Localization:Greek turned off (on everywhere since step 8, but a deployment may turn it off): English only, whatever
+// the browser or a cookie says, and no switch.
 public class EnglishOnlyFactory : SecretariArtFactory
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -444,5 +461,40 @@ public class GreekOffTests(EnglishOnlyFactory factory) : IClassFixture<EnglishOn
 
         Assert.Equal(HttpStatusCode.Redirect, signedIn.StatusCode);
         Assert.DoesNotContain(signedIn.Headers.TryGetValues("Set-Cookie", out var cookies) ? cookies : [], c => c.StartsWith(".AspNetCore.Culture="));
+    }
+}
+
+// Greek step 8 (plan, default 11): the demo shows two languages from one school at once. Dimitra and Giorgos are seeded
+// with Greek chosen, Eleni and Nikos with English, everyone else with none; signing in brings each one's own language,
+// whatever the browser asks for. Its own database, as seeded: nothing here changes anyone's language.
+public class DemoLanguagesTests(SecretariArtFactory factory) : IClassFixture<SecretariArtFactory>
+{
+    [Fact]
+    public void TheDemoPeople_AreSeededWithTheirLanguages()
+    {
+        Dictionary<string, string?> languages = factory.Query(db => db.Users
+            .Where(u => u.Email!.EndsWith("@demo.secretariart.app"))
+            .ToDictionary(u => u.Email!.Split('@', StringSplitOptions.None)[0], u => u.Language));
+
+        Assert.Equal(Languages.Greek, languages["dimitra"]);
+        Assert.Equal(Languages.Greek, languages["giorgos"]);
+        Assert.Equal(Languages.English, languages["eleni"]);
+        Assert.Equal(Languages.English, languages["nikos"]);
+        Assert.All(languages.Where(l => l.Key is not ("dimitra" or "giorgos" or "eleni" or "nikos")), l => Assert.Null(l.Value));
+    }
+
+    [Theory]
+    [InlineData("giorgos@demo.secretariart.app", "en-GB", "el-GR")]
+    [InlineData("dimitra@demo.secretariart.app", "en-GB", "el-GR")]
+    [InlineData("eleni@demo.secretariart.app", "el-GR", "en-GB")]
+    [InlineData("nikos@demo.secretariart.app", "el-GR", "en-GB")]
+    public async Task SigningIn_BringsTheDemoPersonsOwnLanguage_NotTheBrowsers(string email, string browserAsks, string lang)
+    {
+        HttpClient browser = factory.CreateBrowser();
+        browser.DefaultRequestHeaders.AcceptLanguage.ParseAdd(browserAsks);
+
+        string home = await (await browser.SignInAsync(email)).Content.ReadAsStringAsync();
+
+        Assert.Contains($"<html lang=\"{lang}\"", home);
     }
 }

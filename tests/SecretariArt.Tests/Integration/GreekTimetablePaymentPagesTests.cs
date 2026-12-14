@@ -34,7 +34,8 @@ public class GreekTimetablePaymentPagesTests(GreekTimetablePaymentPagesTests.App
     {
         HttpClient browser = factory.CreateBrowser();
         browser.DefaultRequestHeaders.AcceptLanguage.ParseAdd(culture);
-        await browser.SignInAsync(email);
+        // The language pressed on Sign in too: Eleni's account has English chosen (demo, Greek step 8).
+        await browser.SignInReadingAsync(email, culture == "el-GR" ? Languages.Greek : Languages.English);
         return browser;
     }
 
@@ -207,7 +208,10 @@ public class GreekTimetablePaymentPagesTests(GreekTimetablePaymentPagesTests.App
         await reader.Get("Check-ins", $"{root}/check-ins");
 
         // ---- Prices: one bad box, one box out of range; each says so under itself ----
-        await reader.Get("Prices", $"{root}/prices");
+        string pricesPage = await reader.Get("Prices", $"{root}/prices");
+        // QA L9: the boxes are filled with the page's decimal mark.
+        Assert.Matches(@"value=""\d+,\d\d""", pricesPage);
+        Assert.DoesNotMatch(@"value=""\d+\.\d\d""", pricesPage);
         var courses = factory.Query(db => db.Courses.Where(c => c.OrganizationId == athens).OrderBy(c => c.Name)
             .Select(c => new { c.Id, c.Pricing, c.Price }).ToList());
         var bundles = factory.Query(db => db.Bundles.Where(b => b.OrganizationId == athens).OrderBy(b => b.Name).Select(b => new { b.Id, b.MonthlyPrice }).ToList());
@@ -241,7 +245,10 @@ public class GreekTimetablePaymentPagesTests(GreekTimetablePaymentPagesTests.App
 
         // ---- A student's page: refused forms, then a payment refused and one recorded ----
         string student = $"{root}/students/{eleftheria}";
-        string page = Text(await reader.Get("A student", student));
+        string studentHtml = await reader.Get("A student", student);
+        Assert.Matches(@"value=""\d+,\d\d""", studentHtml);
+        Assert.DoesNotMatch(@"value=""\d+\.\d\d""", studentHtml);
+        string page = Text(studentHtml);
         Assert.Contains("Καταχώριση πληρωμής", page);
         string charge = await reader.Post("Charge: empty", student, [F("_handler", "charge"), F("NewCharge.Description", ""), F("NewCharge.Amount", ""), F("NewCharge.DueOn", "")]);
         Assert.Equal("Γράψτε για ποιο πράγμα είναι η χρέωση.", MessageOf(charge, "charge-description-error"));

@@ -99,21 +99,23 @@ public static class DbInitializer
     // every kind of membership, including one person who teaches in one place and studies in another.
     private static async Task SeedDemoDataAsync(SecretariArtDbContext db, UserManager<ApplicationUser> users)
     {
-        async Task<ApplicationUser> User(string first, string last, string email, string phone)
+        // language: what the person chose with the switch (Greek milestone, default 11), so the demo shows two
+        // languages from one school at once. Only on a fresh seed: an existing database keeps what people chose.
+        async Task<ApplicationUser> User(string first, string last, string email, string phone, string? language = null)
         {
             var user = new ApplicationUser
             {
                 UserName = email, Email = email, EmailConfirmed = true,
-                FirstName = first, LastName = last, PhoneNumber = phone,
+                FirstName = first, LastName = last, PhoneNumber = phone, Language = language,
             };
             ThrowIfFailed(await users.CreateAsync(user, DemoPassword));
             return user;
         }
 
-        ApplicationUser eleni = await User("Eleni", "Papadopoulou", "eleni@demo.secretariart.app", "+30 210 555 0101");
-        ApplicationUser nikos = await User("Nikos", "Georgiou", "nikos@demo.secretariart.app", "+30 261 555 0102");
-        ApplicationUser dimitra = await User("Dimitra", "Chatoupi", "dimitra@demo.secretariart.app", "+30 690 555 0103");
-        ApplicationUser giorgos = await User("Giorgos", "Alexiou", "giorgos@demo.secretariart.app", "+30 690 555 0104");
+        ApplicationUser eleni = await User("Eleni", "Papadopoulou", "eleni@demo.secretariart.app", "+30 210 555 0101", Languages.English);
+        ApplicationUser nikos = await User("Nikos", "Georgiou", "nikos@demo.secretariart.app", "+30 261 555 0102", Languages.English);
+        ApplicationUser dimitra = await User("Dimitra", "Chatoupi", "dimitra@demo.secretariart.app", "+30 690 555 0103", Languages.Greek);
+        ApplicationUser giorgos = await User("Giorgos", "Alexiou", "giorgos@demo.secretariart.app", "+30 690 555 0104", Languages.Greek);
         ApplicationUser katerina = await User("Katerina", "Nikolaou", "katerina@demo.secretariart.app", "+30 690 555 0105");
         ApplicationUser sofia = await User("Sofia", "Ioannou", "sofia@demo.secretariart.app", "+30 231 555 0106");
 
@@ -296,6 +298,9 @@ public static class DbInitializer
         var groups = await db.CourseGroups.Include(g => g.Course).Include(g => g.Enrolments).ToListAsync();
         var rooms = await db.Classrooms.ToListAsync();
         var organizations = await db.Organizations.Where(o => o.InviteCode == "ATHENS26" || o.InviteCode == "PATRAS26").ToListAsync();
+        // Each person's notices in their own language (Greek step 8: Dimitra and Giorgos read Greek), worded from the
+        // same words the timetable editor uses; no language: English.
+        var languages = await db.Users.Where(u => u.Language != null).ToDictionaryAsync(u => u.Id, u => u.Language);
 
         void Session(string organizationCode, string course, string group, string room, DayOfWeek day, int hour, int minute = 0)
         {
@@ -308,18 +313,22 @@ public static class DbInitializer
             }
 
             var starts = new TimeOnly(hour, minute);
-            db.ClassSessions.Add(new ClassSession
+            var session = new ClassSession
             {
                 OrganizationId = organization!.Id, GroupId = g.Id, ClassroomId = r.Id, Day = day,
                 Starts = starts, Ends = starts.AddMinutes(g.Course!.SessionMinutes), UpdatedAt = now.AddDays(-3),
-            });
+            };
+            db.ClassSessions.Add(session);
             var people = g.Enrolments.Select(e => e.StudentId).Concat(g.TeacherId == null ? [] : [g.TeacherId]);
             foreach (string userId in people)
             {
+                System.Globalization.CultureInfo c = Languages.Culture(languages.GetValueOrDefault(userId));
                 db.Notifications.Add(new Notification
                 {
                     UserId = userId, OrganizationId = organization.Id, Kind = NotificationKind.ClassChanged, CreatedAt = now.AddDays(-3), Url = "/schedule",
-                    Text = FormattableString.Invariant($"{organization.Name}: new class: {course} (group {group}) on {day} {starts:HH:mm}–{starts.AddMinutes(g.Course.SessionMinutes):HH:mm} in {room}."),
+                    Text = DisplayNames.Truncate(Resources.ResourceText.Format<Resources.NotificationsText>("Notice.Class.New", c,
+                        organization.Name, g.Title(c), session.When(c), r.Name), TextLimits.Long),
+                    Language = Languages.Of(c),
                 });
             }
         }
@@ -456,10 +465,12 @@ public static class DbInitializer
                         // stamped so starting the demo never sends overdue emails, and on the bell for the wording.
                         DateTime toldAt = now.AddDays(-(today.DayNumber - charge.DueOn.DayNumber - 1));
                         charge.OverdueNoticeSentAt = toldAt;
+                        System.Globalization.CultureInfo c = Languages.Culture(student.Language);
                         db.Notifications.Add(new Notification
                         {
                             UserId = student.Id, OrganizationId = athens.Id, Kind = NotificationKind.PaymentOverdue, CreatedAt = toldAt, Url = "/payments",
-                            Text = Services.BillingService.OverdueText(athens.Name, owed, charge.Describe(), charge.DueOn, null),
+                            Text = Services.BillingService.OverdueText(athens.Name, owed, charge.Describe(c), charge.DueOn, null, c),
+                            Language = Languages.Of(c),
                         });
                     }
                     db.Charges.Add(charge);

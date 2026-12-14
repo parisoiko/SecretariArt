@@ -21,7 +21,7 @@
         <div class="mb-2">
             <label class="form-label small mb-1" for="@Id-amount">@T["Card.Amount"]</label>
             <input class="form-control form-control-sm" id="@Id-amount" name="Amount" type="text" inputmode="decimal" autocomplete="off"
-                   value="@refused.Typed("Amount", MoneyText.Field(Charge.Balance, "0.00"))" required
+                   value="@refused.Typed("Amount", MoneyText.Field(Charge.Balance, "0.00", Culture))" required
                    aria-invalid="@refused.Invalid("Amount")" aria-describedby="@Id-amount-error" />
             <FieldError Id="@($"{Id}-amount-error")" Message="@refused.MessageFor("Amount")" />
         </div>

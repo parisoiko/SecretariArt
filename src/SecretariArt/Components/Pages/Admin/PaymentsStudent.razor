@@ -130,10 +130,10 @@ else
                         <li>
                             <span>
                                 <strong lang="@discount.Label(Culture).Language()">@discount.Label(Culture)</strong> @discount.EffectivePercent.ToString("0.##", Culture)%
-                                <span class="text-muted small">@T["Student.DiscountOn", discount.AppliesTo(Culture)]</span>
+                                <span class="text-muted small">@discount.OnWhat(Culture)</span>
                             </span>
                             <button type="submit" form="remove-discount" name="RemoveDiscountId" value="@discount.Id" class="btn btn-sm btn-link text-danger p-0"
-                                    data-confirm="@T["Student.RemoveDiscountConfirm", discount.Label(Culture), discount.AppliesTo(Culture), student.FullName]" aria-label="@T["Student.RemoveDiscountLabel", discount.Label(Culture), discount.AppliesTo(Culture)]">
+                                    data-confirm="@T["Student.RemoveDiscountConfirm", discount.Label(Culture), discount.OnWhat(Culture), student.FullName]" aria-label="@T["Student.RemoveDiscountLabel", discount.Label(Culture), discount.OnWhat(Culture)]">
                                 <i class="bi bi-x-circle" aria-hidden="true"></i> @T["Student.RemoveDiscount"]
                             </button>
                         </li>

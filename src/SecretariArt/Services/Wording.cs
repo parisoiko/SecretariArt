@@ -25,6 +25,21 @@ public sealed class Wording
     // The bell's words and the email's, when they differ.
     public static Wording Of(Func<CultureInfo, string> words, Func<CultureInfo, string> email) => new(words, email);
 
+    // Words that quote someone's own text («…», "…"), such as a turned-down request's reason (QA L10): when the bell's
+    // notice would be too long, the quote is cut at a word with "…" and still closed; the email quotes it whole.
+    // words: the sentence with the quoted text put in.
+    public static Wording Quoting(Func<CultureInfo, string, string> words, string quoted, int limit = Models.TextLimits.Long) =>
+        new(c =>
+        {
+            string whole = words(c, quoted);
+            if (whole.Length <= limit)
+            {
+                return whole;
+            }
+            int room = limit - words(c, "").Length;
+            return words(c, Models.DisplayNames.CutAtWord(quoted, Math.Max(room, 2)));
+        }, c => words(c, quoted));
+
     // The same words in every language: only for text nobody needs to translate (a test's, or typed text alone).
     public static Wording Same(string text) => new(_ => text, null);
 

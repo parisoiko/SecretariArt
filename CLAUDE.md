@@ -3,7 +3,7 @@
 A multi-tenant "front office" web app for schools of the arts (drama schools, conservatoires, dance studios, ateliers,
 rehearsal spaces): admins manage rules, classrooms, courses, enrolments, schedules and payment books; teachers post
 availability and see their schedule; students see their schedule (with cross-organisation conflict warnings) and payment
-deadlines. ASP.NET Core 10 with Blazor (static server rendering plus small Interactive Server and WebAssembly islands;
+deadlines, each in English or Greek. ASP.NET Core 10 with Blazor (static server rendering plus small Interactive Server and WebAssembly islands;
 it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Identity, Bootstrap 5.
 
 ## Layout
@@ -76,6 +76,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   school's (`SchoolTime`, Europe/Athens). SQLite can't sum or compare decimals: do money maths in memory.
   Automatic charges store facts (`ItemName` = the name as billed, month, classes; `Description` empty) and are worded
   when shown by `charge.Describe(culture?)`: never show `Description` directly (only one-off charges' typed text).
+  `DiscountNote` stores percentages invariantly ("12.5%"); show it with `charge.DiscountText(culture)`.
   Sort by stored values (ordinal), never by worded text.
 - Timetable generation: `TimetableGenerator` (pure, CP-SAT over one week axis in minutes) plans from a `ScheduleContext`;
   hard constraints = ScheduleChecker's problems, soft ones = its warnings. `TimetableDraftService` stores one draft per
@@ -144,7 +145,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `PlainIdentityErrors`; password rules in `PasswordRules` (the form and Identity read the same options). A
   `FormName` model loses Blazor's "value not valid" errors (the field comes back empty, so `[Required]` speaks): put
   `<PostedValueValidator Prefix="Input" />` in the EditForm (the property's name) and use `PostedInputNumber` for
-  number boxes. Mark a select with number values `[Choice]`. Amounts are posted as text and read with `MoneyText`. After a post: `FlashMessageService` (a
+  number boxes. Mark a select with number values `[Choice]`. Amounts are posted as text and read with `MoneyText` (either mark), shown back with `MoneyText.Field(amount, culture:)` (the page's mark). After a post: `FlashMessageService` (a
   protected cookie) + `NavigationManager.NavigateTo` (post/redirect/get); next-step links via `Flash.Success(http, text, links)` (cut to the cookie
   budget); `returnUrl` only through `LocalUrls`. A form that some states hide: on a post, render an empty EditForm with
   the same FormName there (otherwise Blazor answers 400). Checkbox lists: on a post, start from an empty model (nothing
@@ -176,8 +177,9 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   cookie, then Accept-Language, then en-GB (never the query string; `Extensions/LocalizationExtensions.cs`). The switch
   (`LanguageSwitch`, posts to `/language`) sets the cookie and `ApplicationUser.Language`; signing in copies the
   account's into the cookie, except a switch pressed signed out in the last 30 min (`.SecretariArt.LanguageChosen`),
-  which wins and is saved. `Localization:Greek` gates it all (on in Development/QA, off in production until step 8).
-  Words live in `Resources/*.resx` + `*.el.resx` (server and client), read with `IStringLocalizer<Area>` by short
+  which wins and is saved. `Localization:Greek` is on everywhere (a missing setting means on; `false` = English only,
+  no switch). No text in markup or services without a key in both languages: words live in `Resources/*.resx` +
+  `*.el.resx` (server and client), read with `IStringLocalizer<Area>` by short
   English keys; counts with `T.Plural` (`Key.One`/`Key.Other`); every key in both languages (`GreekResourcesTests`).
   Islands get the culture from `<html lang>` via `site.js` (`blazor.web.js` has `autostart="false"`).
   `DisplayNames` dates, days and money take an optional culture: the page passes its own, code wording for someone
@@ -203,8 +205,11 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   emails from it, never its thread. A bell that points at its page gives the email its own words with
   `Wording.Of(bell, email)` (read by `InEmail`); AddAsync's `email` is a `Func<CultureInfo, EmailContent>`;
   `RemovalNotice` is facts (`Bell(culture)`, `Email(culture)`). Shared components follow the page's language, admin pages included.
-  "No English left" tests (`Greek*PagesTests`) allow only typed text: anyone's full name, first names only for the
+  "No English left" tests (`Greek*PagesTests`, `GreekEveryPageTests`) allow only typed text: anyone's full name, first names only for the
   school's own people (never "Admin" through "Platform Admin"); each detector has a self-test that it still fails.
+  `EveryPage_IsReadInGreek_BySomeDetector` lists every `@page` route: a new page fails until a detector reads it.
+  Demo people have languages, so a test reading a demo person's pages pins one: `SignInReadingAsync(email, language)`;
+  `factory.SetLanguage(email, lang)` for what someone receives; `factory.KeepingLanguages()` restores them after.
 - Comments explain *why*. UI text is British English ("organisation").
 - Package versions: Microsoft.AspNetCore.* (WebAssembly ones included) and Microsoft.Extensions.Localization 10.0.16,
   EF Core 10.0.16 (and the dotnet-ef tool). 10.0.16 because earlier ones carry known vulnerabilities: GHSA-rqwp-67g9-2w53
@@ -221,7 +226,9 @@ students Maria, Yannis, Eleftheria, Christos, Ioanna, Stavros) and Patras (teach
 timetable for both, Dimitra's and Petros' availability in Athens, and notifications; Dimitra's Tuesday 18:00 classes
 clash on purpose (Athens teaching vs Patras ballet). Milestone 4 adds prices (Athens monthly, Year 1 bundle €180;
 Patras ballet monthly, Contemporary per class, billing no-shows), Siblings/Scholarship discounts, last month's Athens
-bundle fees in every state (Eleftheria overdue) and Dimitra's Contemporary check-ins. See `Data/DbInitializer.cs`.
+bundle fees in every state (Eleftheria overdue) and Dimitra's Contemporary check-ins. The Greek milestone gives
+Dimitra and Giorgos Greek, Eleni and Nikos English, and the demo bells in each one's language (a fresh seed only: an
+existing database keeps people as they are). See `Data/DbInitializer.cs`.
 
 ## Roadmap
 Plan with milestones: 1 accounts & organisations (done) · 2 administration (rules, classrooms, courses/groups/bundles,
@@ -230,7 +237,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(in progress, 8 steps; steps 1–7 done). Next: see `docs/BACKLOG.md`.
+(done, 8 steps). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

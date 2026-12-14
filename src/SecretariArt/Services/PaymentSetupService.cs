@@ -227,16 +227,16 @@ public class PaymentSetupService(
             return ServiceResult.Fail(T["Discount.NotBoth"], nameof(StudentDiscountInput.CourseId));
         }
 
-        string scope = T["Mine.Everything"];
+        string scope = StudentDiscount.Scope(null, null, Culture);
         if (input.CourseId != null)
         {
-            scope = await db.Courses.Where(c => c.Id == input.CourseId && c.OrganizationId == organizationId).Select(c => c.Name).FirstOrDefaultAsync()
-                ?? "";
+            string? course = await db.Courses.Where(c => c.Id == input.CourseId && c.OrganizationId == organizationId).Select(c => c.Name).FirstOrDefaultAsync();
+            scope = course == null ? "" : StudentDiscount.Scope(course, null, Culture);
         }
         else if (input.BundleId != null)
         {
-            scope = await db.Bundles.Where(b => b.Id == input.BundleId && b.OrganizationId == organizationId).Select(b => b.Name).FirstOrDefaultAsync()
-                ?? "";
+            string? bundle = await db.Bundles.Where(b => b.Id == input.BundleId && b.OrganizationId == organizationId).Select(b => b.Name).FirstOrDefaultAsync();
+            scope = bundle == null ? "" : StudentDiscount.Scope(null, bundle, Culture);
         }
         if (scope == "")
         {
@@ -260,7 +260,7 @@ public class PaymentSetupService(
             {
                 string name = await db.Users.Where(u => u.Id == studentId).Select(u => u.FirstName).FirstAsync();
                 bool hasOnEverything = overlap.Course == null && overlap.Bundle == null;
-                string has = overlap.Course ?? overlap.Bundle ?? T["Mine.Everything"];
+                string has = StudentDiscount.Scope(overlap.Course, overlap.Bundle, Culture);
                 // Giving it on everything over one on a course or bundle: the way forward is to remove that one first.
                 return ServiceResult.Fail(T["Discount.AlreadyHas", name, named.Name, has] +
                     (everything && !hasOnEverything ? T["Discount.RemoveFirst"] : ""));

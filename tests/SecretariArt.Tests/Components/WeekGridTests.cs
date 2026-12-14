@@ -68,4 +68,19 @@ public class WeekGridTests : BunitContext
         Assert.Contains("Σύγκρουση:", cut.Find(".week-block.clash .wb-title .visually-hidden").TextContent);
         Assert.DoesNotMatch("Clash|Monday|Tuesday", cut.Markup);
     }
+
+    // Greek step 8: an empty week whose page gave no words of its own says so in the page's language (Week.Nothing),
+    // never a fixed English default.
+    [Theory]
+    [InlineData("en-GB", "Nothing this week.")]
+    [InlineData("el-GR", "Τίποτα αυτή την εβδομάδα.")]
+    public void AnEmptyWeek_WithoutItsOwnWords_SaysNothingThisWeek_InThePagesLanguage(string culture, string text)
+    {
+        var grid = WeekGridModel.Fit([], [DayOfWeek.Monday], new TimeOnly(9, 0), new TimeOnly(12, 0), "Week");
+        Assert.Null(grid.EmptyText);
+
+        var cut = TestCulture.In(System.Globalization.CultureInfo.GetCultureInfo(culture), () => Render<WeekGrid>(p => p.Add(c => c.Grid, grid)));
+
+        Assert.Equal(text, cut.Find(".empty-state p").TextContent);
+    }
 }

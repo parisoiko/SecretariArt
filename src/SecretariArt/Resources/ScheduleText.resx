@@ -54,6 +54,9 @@
   <data name="Week.Group" xml:space="preserve">
     <value>Group {0} · {1}</value>
   </data>
+  <data name="Week.Nothing" xml:space="preserve">
+    <value>Nothing this week.</value>
+  </data>
   <data name="Week.Empty" xml:space="preserve">
     <value>No classes yet. When your organisation puts your classes in its timetable, they appear here.</value>
   </data>

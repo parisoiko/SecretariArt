@@ -101,6 +101,35 @@ public static class DisplayNames
         return text[..keep] + "…";
     }
 
+    // Like Truncate, but the cut falls between words when there's one in the second half (QA L10: a quoted reason cut
+    // mid-word on the bell): "Thank you for your interest…", not "Thank you for your inte…".
+    private static readonly char[] WordBreaks = [' ', '\n', '\r', '\t', '\u00A0'];
+
+    public static string CutAtWord(string text, int maxLength)
+    {
+        if (text.Length <= maxLength)
+        {
+            return text;
+        }
+        // No room for a character and the "…".
+        if (maxLength < 2)
+        {
+            return maxLength < 1 ? "" : "…";
+        }
+        int keep = maxLength - 1;
+        // Any space between words: a typed reason may break lines or use a no-break space.
+        int space = text.LastIndexOfAny(WordBreaks, keep);
+        if (space > keep / 2)
+        {
+            keep = space;
+        }
+        else if (keep > 0 && char.IsHighSurrogate(text[keep - 1]))
+        {
+            keep--;
+        }
+        return text[..keep].TrimEnd() + "…";
+    }
+
     // Colours for organisations (and draft states) in the week views: site.css defines tone-0 to tone-5.
     public const int ToneCount = 6;
 

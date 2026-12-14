@@ -33,6 +33,10 @@ other commitments, a solver that drafts the whole week, and payment books that k
   nobody else can finish an account with your address), edit your details, change your password, reset a forgotten
   one by email. Registering never reveals whether an address already has an account: that news goes to the address
   itself, by email.
+- **Greek and English:** everyone picks Ελληνικά or English with the switch on every page, and the choice is saved
+  on their account. Pages, messages, bell notices and emails follow each person's own language, so from one class
+  move Giorgos reads a Greek notice and Maria an English one. Dates and amounts read the Greek way in Greek
+  ("Πέμπτη 4 Δεκεμβρίου", "1.234,50 €"). What a school typed (course, room and school names, a reason) stays as typed.
 
 | Generated draft | A student's statement |
 |---|---|
@@ -45,6 +49,10 @@ other commitments, a solver that drafts the whole week, and payment books that k
 | School rules | On a phone |
 |---|---|
 | ![Rules](docs/screenshots/rules.png) | <img src="docs/screenshots/phone-schedule.png" alt="My schedule on a phone" width="260"> |
+
+| In Greek: the timetable editor, with what the school typed left as typed |
+|---|
+| ![The weekly timetable editor in Greek](docs/screenshots/schedule-el.png) |
 
 ## How it's built
 
@@ -99,6 +107,7 @@ The reasoning behind these, and the alternatives I turned down, is in [docs/NOTE
 | Accounts | ASP.NET Core Identity |
 | Solver | Google OR-Tools CP-SAT |
 | Email | MailKit: SMTP to any provider, or `.eml` files in a folder for development and tests |
+| Languages | ASP.NET Core localisation: `.resx` files in English and Greek, read by key with `IStringLocalizer`; a test checks every key exists in both |
 | Tests | xUnit: service tests on in-memory SQLite, bUnit component tests, `WebApplicationFactory` integration tests through the real forms |
 | QA | a separate Claude agent driving the app with Playwright from a written test plan ([qa/](qa/README.md)) |
 | CI | GitHub Actions: build, test and build the Docker image on every push |
@@ -141,23 +150,27 @@ their courses, a timetable, enrolments and last month's fees. Every demo account
 
 | Email | Who |
 |---|---|
-| `eleni@demo.secretariart.app` | admin of Athens Drama School (invite code `ATHENS26`) |
-| `nikos@demo.secretariart.app` | admin of Patras Dance Studio (invite code `PATRAS26`) |
-| `dimitra@demo.secretariart.app` | teaches at Athens, studies ballet at Patras (her Tuesday 18:00 clashes on purpose) |
-| `giorgos@demo.secretariart.app` | student at Athens |
+| `eleni@demo.secretariart.app` | admin of Athens Drama School (invite code `ATHENS26`); reads English |
+| `nikos@demo.secretariart.app` | admin of Patras Dance Studio (invite code `PATRAS26`); reads English |
+| `dimitra@demo.secretariart.app` | teaches at Athens, studies ballet at Patras (her Tuesday 18:00 clashes on purpose); reads Greek |
+| `giorgos@demo.secretariart.app` | student at Athens; reads Greek |
 | `platform@demo.secretariart.app` | platform admin: approves new organisations |
 
 Things to try:
 - As Eleni, open **Schedule** and add a class: pick a group, a day, a time and a room, and watch the verdict beside
   the fields change as you choose.
   Then **Generate** → *Start over* for a whole new week, compare, and discard or use it.
-- As Dimitra, open **My schedule**: Athens teaching and Patras ballet in one week, with the clash flagged.
+- As Dimitra, open **My schedule**: Athens teaching and Patras ballet in one week, with the clash flagged (in Greek,
+  her saved language; **English** in the header switches).
+- As Eleni (English), move one of Giorgos' classes: his bell and email are in Greek, the other students' in English.
+  (The demo people's languages are set only when the database is first filled; an older database keeps them as they
+  were, so use the switch or delete the database to start again.)
 - **Forgot your password?** on the sign-in page: in Development the email is saved as an `.eml` file under
   `src/SecretariArt/App_Data/mail` instead of being sent, with an `.html` file beside it to see the formatted email in a browser.
 - **Create an account** with a new address: the page says "Check your email", and the newest `.eml` holds the
   confirmation link. Open it and enter your password to confirm, then sign in. Try registering with
-  `giorgos@demo.secretariart.app` too: the page reads the same, and Giorgos gets "You already have a SecretariArt
-  account" instead.
+  `giorgos@demo.secretariart.app` too: the page reads the same, and Giorgos gets an email saying he already has an
+  account instead (in Greek, his language).
 - As Eleni, move one of Petros' classes on **Schedule**, then open the newest `.eml` for Petros: its footer has
   "Turn off emails about class changes" (try it signed out) and "Email settings", which opens **My account → Emails**.
 
@@ -214,7 +227,7 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 | `ForwardedHeaders:Enabled`, `:KnownProxies`, `:KnownNetworks` | behind a reverse proxy: trust its `X-Forwarded-For`/`-Proto`, so rate limits see real visitors and HTTPS is detected |
 | `RateLimits:*` | per-action limits (see `Extensions/RateLimiting.cs`) |
 | `Generation:TimeLimitSeconds`, `:MaxConcurrent` | how long one timetable generation may take, and how many may run at once |
-| `Localization:Greek` | Greek alongside English, with a language switch on every page: `false` by default (English only) while the translation is under way; `true` in Development |
+| `Localization:Greek` | Greek alongside English, with a language switch on every page: on by default (also when the setting is missing); `false` makes the site English only, with no switch |
 
 `GET /health` answers 200 when the database is reachable, for a load balancer to probe.
 
@@ -256,15 +269,15 @@ set `Email__Delivery=Smtp`, `Email__From=no-reply@secretariart.local`, `Email__S
 
 ## Status
 
-Built in nine milestones: accounts and organisations · administration · schedules by hand · payments · automatic
+Built in ten milestones: accounts and organisations · administration · schedules by hand · payments · automatic
 timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation) · a
 new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run ·
 plain messages (a refusal shows under the field that can fix it, in our own words) · email notifications (real
 delivery by SMTP, notifications by email with settings and one-click unsubscribe, grouping, night-time waiting and a
 daily limit, request outcomes and the overdue notice, the school as sender, and email confirmation before sign-in),
-checked by its own QA run. Along the way: removing a member who has left, with several admins per school.
-In progress: Greek alongside English (a language switch on every page, saved on the account; switched on in
-development only until the translation is finished).
+checked by its own QA run · Greek alongside English (a language switch on every page, saved on the account; every
+page, message, bell notice and email in each person's own language), checked by a QA run in both languages. Along the
+way: removing a member who has left, with several admins per school.
 Ideas for later: online payments, calendar export (iCal) and a full membership history.
 
 ## Licence

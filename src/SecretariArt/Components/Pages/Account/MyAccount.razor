@@ -22,7 +22,10 @@
 
 <PageTitle>@T["MyAccount.Title"] · SecretariArt</PageTitle>
 
-@if (user == null)
+@* Not "user == null": every 2 minutes the sign-in check loads the account into this request first, so finding it
+   again finishes at once and the page renders while the email choices still load, before the forms exist (QA L12:
+   a 500 after the page sat open a while). Only once everything is loaded. *@
+@if (!loaded || user == null)
 {
     return;
 }
@@ -137,6 +140,7 @@
     [SupplyParameterFromForm(FormName = "emails")] private EmailSettingsViewModel? Emails { get; set; }
 
     private ApplicationUser? user;
+    private bool loaded;
     private EditContext passwordContext = default!;
     private ValidationMessageStore passwordErrors = default!;
     private EditContext emailsContext = default!;
@@ -170,6 +174,7 @@
                 };
         }
         emailsContext = new EditContext(Emails);
+        loaded = true;
     }
 
     private async Task SaveEmailsAsync()

@@ -9,8 +9,24 @@ namespace SecretariArt.Tests.Integration;
 // Milestone 2 through the real pages: an admin sets rules, adds a classroom, a course with a group and a bundle, and
 // enrols a student; other people can't reach any of it.
 [Collection(IntegrationTests.Name)]
-public class AdministrationFlowTests(SecretariArtFactory factory)
+public class AdministrationFlowTests(SecretariArtFactory factory) : IAsyncLifetime
 {
+    // Tests here pin demo people's languages (SignInReadingAsync saves them on the account): each test puts them
+    // back as they were, so the shared database keeps the demo's seeded languages between tests and classes.
+    private IDisposable? _languages;
+
+    public Task InitializeAsync()
+    {
+        _languages = factory.KeepingLanguages();
+        return Task.CompletedTask;
+    }
+
+    public Task DisposeAsync()
+    {
+        _languages?.Dispose();
+        return Task.CompletedTask;
+    }
+
     private const string Eleni = "eleni@demo.secretariart.app";   // admin, Athens
     private const string Nikos = "nikos@demo.secretariart.app";   // admin, Patras
     private const string Giorgos = "giorgos@demo.secretariart.app"; // student, Athens
@@ -27,7 +43,7 @@ public class AdministrationFlowTests(SecretariArtFactory factory)
     private async Task<HttpClient> SignedInAsync(string email)
     {
         HttpClient browser = factory.CreateBrowser();
-        await browser.SignInAsync(email);
+        await browser.SignInReadingAsync(email, Languages.English);
         return browser;
     }
 

@@ -1371,4 +1371,10 @@
   <data name="NameCheck.Warning" xml:space="preserve">
     <value>Check this name: it contains {0}. Its emails would come from "{1}", so it could look like a message from SecretariArt or another site.</value>
   </data>
+  <data name="AdminIndex.Title" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="AdminIndex.Intro" xml:space="preserve">
+    <value>Choose the organisation to manage.</value>
+  </data>
 </root>

@@ -48,6 +48,9 @@ had moved (step 16), and MVC was removed in step 17.
 27. [After milestone 7: store the facts, word them when shown (Greek step 3)](#27-after-milestone-7-store-the-facts-word-them-when-shown-greek-step-3)
 28. [After milestone 7: islands in two languages, and names inside sentences (Greek step 4)](#28-after-milestone-7-islands-in-two-languages-and-names-inside-sentences-greek-step-4)
 29. [After milestone 7: a sentence kept as its facts (Greek step 5)](#29-after-milestone-7-a-sentence-kept-as-its-facts-greek-step-5)
+30. [After milestone 7: words for a reader you haven't met yet (Greek step 6)](#30-after-milestone-7-words-for-a-reader-you-havent-met-yet-greek-step-6)
+31. [After milestone 7: a language that travels with the data (Greek step 7)](#31-after-milestone-7-a-language-that-travels-with-the-data-greek-step-7)
+32. [After milestone 7: guard on the last thing loaded (Greek step 8)](#32-after-milestone-7-guard-on-the-last-thing-loaded-greek-step-8)
 
 ---
 
@@ -2755,3 +2758,43 @@ that nothing leaks. `Integration/GreekTurnOffFlowTests.cs` follows a Greek email
 **Try it:** as Giorgos, press **Ελληνικά**. As Eleni (in English), move one of his classes. In the Pickup folder,
 Giorgos' `.eml` reads «Athens Drama School: άλλαξαν οι ώρες μαθημάτων σας», from «Athens Drama School μέσω
 SecretariArt», greeting «Γεια σας,»; Maria's is in English.
+
+## 32. After milestone 7: guard on the last thing loaded (Greek step 8)
+Step 8 switched Greek on everywhere after a QA run in both languages. Most of its fixes were wording. One was a
+Blazor lesson, and an old one coming back a fourth time: QA's L12, a 500 on My account in either language.
+
+**What happened.** The tester left My account open for about nine minutes, then saved the email settings: an error
+page. ASP.NET Core Identity re-checks the sign-in cookie against the account every two minutes (the *security stamp
+validator*: has the password changed since this cookie was made?). To check, it loads the account into the request's
+database context. The page then asks for the same account, EF finds it already in memory, and the `await` finishes
+**at once**, without pausing.
+
+**The concept: the first render comes at the first real pause.** Section 6 said Blazor renders a component once "as
+soon as `OnInitializedAsync` first awaits something". More exactly: at the first `await` that actually has to wait.
+An `await` on something already finished just carries on. So *which* line the first render lands on can change from
+one request to the next. Usually it's the account lookup, and the page's `@if (user == null) { return; }` covered it.
+After nine minutes the account came from memory, the first pause moved to the email choices, and the page rendered
+with `user` set but the email form's `EditContext` not yet made. `<EditForm>` with no model or context throws. In
+static rendering that first render never reaches the browser, but an exception in it is still a 500.
+
+**Where it is in our code.**
+- `Components/Pages/Account/MyAccount.razor:28`, the guard now waits for everything:
+  ```razor
+  @if (!loaded || user == null)
+  {
+      return;
+  }
+  ```
+- Line 177, the last line of `OnInitializedAsync`, after both forms' contexts exist: `loaded = true;`
+- The rule to take away: guard on a flag set at the **end** of loading, not on the first thing loaded. The admin
+  pages already do this (`@if (!Loaded || Input == null)`, B13 in section 17).
+
+**What it replaced.** Nothing. An MVC action ran to the end before its view was drawn, so a view never saw half its
+data.
+
+**Tests.** `Integration/MyAccountAfterAWhileTests.cs` moves the clock past the re-check and makes the email choices
+slow (SQLite answers at once, as SQL Server doesn't), then opens and posts every form of My account in English and in
+Greek. Without the flag it gives the same 500 QA saw.
+
+**Try it:** as Giorgos, open **Ο λογαριασμός μου**, wait more than two minutes (the re-check's interval), and save the
+email settings: «Οι ρυθμίσεις email σας αποθηκεύτηκαν.», no error.

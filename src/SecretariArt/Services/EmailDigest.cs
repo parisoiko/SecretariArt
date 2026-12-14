@@ -71,10 +71,11 @@ public static class EmailDigest
         // Each change's own sentence, then anything said after it (the page named when there's no link), once, in the
         // email's language: the newest change's (a person who switched language between two changes would otherwise
         // read the same pointer twice, once in each).
-        List<string> paragraphs = [.. changes.Where(c => c.Paragraphs.Count > 0).Select(c => c.Paragraphs[0])];
+        // Each keeps the language it was written in, marked where it isn't the email's (QA L11).
+        List<(string Text, string Language)> said = [.. changes.Where(c => c.Paragraphs.Count > 0).Select(c => (c.Paragraphs[0], c.Language))];
         List<EmailContent> sameLanguage = [.. changes.Where(c => c.Language == newest.Language)];
-        paragraphs.AddRange((sameLanguage.Any(c => c.Paragraphs.Count > 1) ? sameLanguage : changes)
-            .SelectMany(c => c.Paragraphs.Skip(1)).Distinct());
+        said.AddRange((sameLanguage.Any(c => c.Paragraphs.Count > 1) ? sameLanguage : changes)
+            .SelectMany(c => c.Paragraphs.Skip(1).Select(p => (p, c.Language))).DistinctBy(p => p.Item1));
         EmailTurnOff? turnOff = changes.All(c => c.TurnOff != null) && changes.Select(c => c.TurnOff!.SettingKey).Distinct().Count() == 1
             ? newest.TurnOff
             : null;
@@ -82,7 +83,10 @@ public static class EmailDigest
         {
             Subject = newest.School == null ? Capitalised(what, newest.Culture)
                 : ResourceText.Format<EmailsText>("Notify.Subject", newest.Culture, newest.School, what),
-            Paragraphs = paragraphs,
+            Paragraphs = [.. said.Select(p => p.Text)],
+            ParagraphLanguages = said.Any(p => p.Language != newest.Language)
+                ? [.. said.Select(p => p.Language == newest.Language ? null : p.Language)]
+                : [],
             // The newest change's button (its lead in the email's language).
             Link = changes.Select(c => c.Link).LastOrDefault(l => l != null),
             After = [.. changes.SelectMany(c => c.After).Distinct()],
@@ -101,6 +105,8 @@ public static class EmailDigest
         {
             Subject = Word("Overflow.Subject", school),
             Paragraphs = [Word("Overflow.Text", school), Word("Overflow.NothingLost")],
+            // Its own words, all in its language: no marks carried over from the email it replaces.
+            ParagraphLanguages = [],
             Link = link == null ? null : new EmailLink(Word("Overflow.Lead"), Word("Overflow.Button"), link),
             After = [],
             // About the limit, not one kind: nothing to turn off here.

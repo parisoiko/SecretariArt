@@ -9,7 +9,7 @@
 
 @if (Grid.Blocks.Count == 0)
 {
-    <div class="empty-state small"><i class="bi bi-calendar3" aria-hidden="true"></i><p>@Grid.EmptyText</p></div>
+    <div class="empty-state small"><i class="bi bi-calendar3" aria-hidden="true"></i><p>@(Grid.EmptyText ?? T["Week.Nothing"])</p></div>
 }
 else
 {

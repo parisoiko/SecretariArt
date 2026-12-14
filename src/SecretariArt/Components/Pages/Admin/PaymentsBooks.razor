@@ -140,7 +140,7 @@ else
                             </td>
                             <td data-label="@T["Books.Col.For"]">
                                 @charge.Describe(Culture)
-                                @if (charge.DiscountNote != null) { <div class="text-muted small">@charge.DiscountNote</div> }
+                                @if (charge.DiscountNote != null) { <div class="text-muted small">@charge.DiscountText(Culture)</div> }
                             </td>
                             <td data-label="@T["Books.Col.Amount"]" class="text-end money">@DisplayNames.Money(charge.Amount, Culture)</td>
                             <td data-label="@T["Books.Col.ToPay"]" class="text-end money">@(charge.Balance > 0 ? DisplayNames.Money(charge.Balance, Culture) : "–")</td>

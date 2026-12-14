@@ -1,12 +1,29 @@
 using System.Net;
 using SecretariArt.Data;
+using SecretariArt.Models;
 using static SecretariArt.Tests.Integration.FieldErrorAssertions;
 
 namespace SecretariArt.Tests.Integration;
 
 [Collection(IntegrationTests.Name)]
-public class AccountTests(SecretariArtFactory factory)
+public class AccountTests(SecretariArtFactory factory) : IAsyncLifetime
 {
+    // Tests here pin demo people's languages (SignInReadingAsync saves them on the account): each test puts them
+    // back as they were, so the shared database keeps the demo's seeded languages between tests and classes.
+    private IDisposable? _languages;
+
+    public Task InitializeAsync()
+    {
+        _languages = factory.KeepingLanguages();
+        return Task.CompletedTask;
+    }
+
+    public Task DisposeAsync()
+    {
+        _languages?.Dispose();
+        return Task.CompletedTask;
+    }
+
     [Theory]
     [InlineData("/")]
     [InlineData("/schedule")]
@@ -111,7 +128,7 @@ public class AccountTests(SecretariArtFactory factory)
     [Fact]
     public async Task SignIn_TakesYouToYourOrganisations()
     {
-        HttpResponseMessage response = await factory.CreateBrowser().SignInAsync("giorgos@demo.secretariart.app");
+        HttpResponseMessage response = await factory.CreateBrowser().SignInReadingAsync("giorgos@demo.secretariart.app", Languages.English);
         string body = await response.Content.ReadAsStringAsync();
 
         Assert.Contains("Hello, Giorgos", body);

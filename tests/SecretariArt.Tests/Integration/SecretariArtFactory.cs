@@ -121,6 +121,31 @@ public class SecretariArtFactory : WebApplicationFactory<Program>
         return query(scope.ServiceProvider.GetRequiredService<SecretariArtDbContext>());
     }
 
+    // Sets an account's language, as the switch saves it: for a test about what someone receives (their notices and
+    // emails are worded in it) rather than what they read signed in (SignInReadingAsync).
+    public void SetLanguage(string email, string? language) =>
+        Query(db => db.Users.Where(u => u.Email == email).ExecuteUpdate(set => set.SetProperty(u => u.Language, language)));
+
+    // Puts every account's language back as it was when disposed: a test that pins a demo person's language on the
+    // shared database (SignInReadingAsync saves it on the account) leaves them as seeded for the tests after it.
+    public IDisposable KeepingLanguages()
+    {
+        List<(string Id, string? Language)> saved = Query(db => db.Users.Select(u => new ValueTuple<string, string?>(u.Id, u.Language)).ToList());
+        return new Restore(() =>
+        {
+            foreach (var language in saved.GroupBy(u => u.Language))
+            {
+                string[] ids = language.Select(u => u.Id).ToArray();
+                Query(db => db.Users.Where(u => ids.Contains(u.Id)).ExecuteUpdate(set => set.SetProperty(u => u.Language, language.Key)));
+            }
+        });
+    }
+
+    private sealed class Restore(Action restore) : IDisposable
+    {
+        public void Dispose() => restore();
+    }
+
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
@@ -204,6 +229,18 @@ public static class BrowserExtensions
 
     public static Task<HttpResponseMessage> SignInAsync(this HttpClient client, string email, string password = DbInitializer.DemoPassword) =>
         client.SubmitFormAsync("/account/login", "/account/login", new() { ["Input.Email"] = email, ["Input.Password"] = password });
+
+    // Signs in reading a given language: the switch pressed on Sign in first (signed out), which wins at sign-in and
+    // is saved on the account, as a person would do it. Since Greek step 8 the demo people have a language of their
+    // own (Dimitra and Giorgos Greek, Eleni and Nikos English, plan default 11), which signing in brings back: a test
+    // that reads a demo person's pages in one language pins it rather than relying on the seed or on test order.
+    public static async Task<HttpResponseMessage> SignInReadingAsync(this HttpClient client, string email, string language, string password = DbInitializer.DemoPassword)
+    {
+        HttpResponseMessage switched = await client.SubmitFormAsync("/account/login", "/language",
+            new() { ["language"] = language, ["returnUrl"] = "/account/login" });
+        Assert.True(switched.IsSuccessStatusCode, $"The language switch answered {switched.StatusCode}.");
+        return await client.SignInAsync(email, password);
+    }
 
     // The app behind each browser (SecretariArtFactory.CreateBrowser).
     internal static readonly System.Runtime.CompilerServices.ConditionalWeakTable<HttpClient, SecretariArtFactory> Apps = new();

@@ -1,14 +1,52 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 15 Dec 2026 (Greek step 7 done).
+records them. Updated 15 Dec 2026 (Greek alongside English done).
 
 ## Now
-- **Greek alongside English** (in progress; glossary agreed 11 Dec; step 1, groundwork and the switch, done 11 Dec;
-  step 2, account pages and form messages, done 14 Dec; step 3, student and teacher pages, done 15 Dec; step 4, the
-  school's set-up admin pages, done 15 Dec; step 5, timetable, payment and platform admin pages, done 15 Dec; step 6,
-  bell notices in each person's language, done 15 Dec; step 7, emails in each person's language, done 15 Dec; each
-  for the owner to read in Greek on QA before it's committed; step 8, QA in both languages and switching it on, next). Owner's decision in step 2 (14 Dec): an email to an existing account (already registered, password
+- Nothing in progress. Open questions for the owner, from the Greek milestone (under "Decided / done" below): L7,
+  the overnight wording and defaults of steps 3–8 to confirm on QA, and the email notifications' turn-down limit.
+
+## Next
+- Not chosen yet: the owner picks from Later (online payments, membership history, cleaning up never-confirmed
+  accounts, calendar export).
+
+## Later (ideas from the README)
+- **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
+- ~~Real email delivery~~: done as the email notifications milestone (owner, 4 Dec; done 11 Dec).
+- **Membership history**: every removal and re-join listed for a person, rather than only who is removed now. Today
+  each role is one row that a re-join re-opens, so Members' Removed list shows the latest state, not a log. Source:
+  QA 8 Dec (B6 probes), owner's decision.
+- **Cleaning up never-confirmed accounts**: an account whose address was never confirmed stays for good, holding the
+  address (its owner can still take it back with Forgot password). Removing them after some days, perhaps with a
+  reminder first, keeps mistyped and abandoned sign-ups out of the database. Source: email notifications step 9 (10 Dec);
+  kept in Later by the owner (11 Dec), not picked now.
+- **Calendar export (iCal)**: teachers and students see their classes in their phone's calendar.
+- ~~Greek alongside English~~: done 15 Dec (see below).
+
+## Decided / done
+- **Greek alongside English: done 15 Dec 2026.** Glossary agreed 11 Dec; step 1, groundwork and the switch, done
+  11 Dec; step 2, account pages and form messages, done 14 Dec; steps 3–8 (student and teacher pages, the school's
+  set-up admin pages, timetable, payment and platform admin pages, bell notices and emails in each person's language,
+  then QA in both languages and switching it on) done 15 Dec. Greek is now on everywhere (`Localization:Greek`;
+  `false` still turns it off). QA run `qa/reports/2026-12-15-run.md` (rounds 49–55, each in Greek then English):
+  L12 (My account gave a 500 after sitting open a while; older than Greek, both languages) and L11 (a merged email
+  didn't mark sentences in the other language) fixed; L8 (discount percentages «12.5%» on Greek pages), L9 (money
+  boxes pre-filled with a point), L10 (a quoted reason cut on the bell left its «…» open), L3 (a missing space on
+  check-in lists) and the wording findings L1, L2, L4–L6 fixed; L7 open (below).
+  - **Open question for the owner (L7):** «ώρα/ώρες μαθήματος» means both one weekly class (the glossary's word)
+    and the day's teaching hours («Ώρες μαθήματος Δευ–Σάβ, 09:00 έως 21:00»), and repeats in «Ώρες μαθήματος κάθε
+    μαθήματος». Keep it, or reword (for example «Μαθήματα Δευ–Σάβ, 09:00 έως 21:00», «Πόσες φορές την εβδομάδα
+    γίνεται κάθε μάθημα»)?
+  - **Step 8's decisions, taken overnight, for the owner to confirm:** the demo people's languages (Dimitra and
+    Giorgos Greek, Eleni and Nikos English) are set on a fresh seed only, so existing dev and QA databases keep
+    theirs; a settings file with no `Localization` section means Greek on; the demo bells are seeded in each
+    person's language; a group's teacher status reads «Χωρίς ανάθεση ακόμη» (lists keep «χωρίς ανάθεση
+    διδασκαλίας»); the Make admin button reads «Ανάθεση δικαιωμάτων διαχείρισης»; and the QA wording fixes «όσοι
+    επηρεάζονται», «ακυρώστε την», «{0} μαθημάτων την εβδομάδα», «όσο το δυνατόν συντομότερα», «δεν μπορούν», and a
+    discount's scope as a phrase («για το μάθημα X» / «για το πακέτο μαθημάτων X» / «για όλα τα μαθήματα»;
+    English unchanged).
+  - **Earlier steps' choices, still for the owner to confirm on QA.** Owner's decision in step 2 (14 Dec): an email to an existing account (already registered, password
   reset, the link sent again) is in the account's saved language, otherwise the page's; still to confirm on QA:
   "κωδικός πρόσβασης", "Διατήρηση της σύνδεσης", roles as quoted labels («Σπουδαστής»), "δικαιώματα διαχείρισης" and
   the organisation types' Greek names. Step 3 ran overnight; its defaults, for the owner to confirm: Home greets in
@@ -43,24 +81,6 @@ records them. Updated 15 Dec 2026 (Greek step 7 done).
   notices stay as written; polite "εσείς", emails open "Γεια σας," with no name; role nouns avoided in sentences,
   the general form in lists; the owner corrects the glossary before step 1, then reads each step's pages in Greek on
   QA before it's committed. Design: `docs/plans/2026-12-11-greek.md`. Source: README idea, owner's choice (11 Dec).
-
-## Next
-- Not chosen yet: after Greek, the owner picks from Later.
-
-## Later (ideas from the README)
-- **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
-- ~~Real email delivery~~: done as the email notifications milestone (owner, 4 Dec; done 11 Dec).
-- **Membership history**: every removal and re-join listed for a person, rather than only who is removed now. Today
-  each role is one row that a re-join re-opens, so Members' Removed list shows the latest state, not a log. Source:
-  QA 8 Dec (B6 probes), owner's decision.
-- **Cleaning up never-confirmed accounts**: an account whose address was never confirmed stays for good, holding the
-  address (its owner can still take it back with Forgot password). Removing them after some days, perhaps with a
-  reminder first, keeps mistyped and abandoned sign-ups out of the database. Source: email notifications step 9 (10 Dec);
-  kept in Later by the owner (11 Dec), not picked now.
-- **Calendar export (iCal)**: teachers and students see their classes in their phone's calendar.
-- ~~Greek alongside English~~: moved to Now (owner, 11 Dec).
-
-## Decided / done
 - **Email notifications: done 11 Dec 2026.** Before it, only a password reset and "you were removed" were emailed,
   and both were only saved as files; everything else sat under the bell, which people only see when they sign in.
   Ten steps: real delivery by SMTP, an outbox with retries, one email layout (HTML and plain text), an email for every

@@ -35,7 +35,9 @@
         <FieldError Id="@($"{FormName}-group-error")" Message="@GroupError" />
     </div>
 }
-<div class="row g-2 mb-2">
+@* session-when: side by side where there's room, one under the other in a narrow column (site.css), so neither the
+   day nor the time is cut ("Επιλέξτε…", "Παρασκευή" in the timetable's side form). *@
+<div class="row g-2 mb-2 session-when">
     <div class="col-6">
         <label for="@($"{FormName}-day")" class="form-label">@T["Form.Day"]</label>
         <select id="@($"{FormName}-day")" name="Input.Day" class="form-select" @bind="day" @bind:after="CheckAsync"

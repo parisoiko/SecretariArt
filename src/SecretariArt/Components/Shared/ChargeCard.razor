@@ -19,7 +19,7 @@
             <div class="text-muted small">
                 @if (Charge.DiscountAmount > 0)
                 {
-                    @($"{DisplayNames.Money(Charge.BaseAmount, Culture)} − {DisplayNames.Money(Charge.DiscountAmount, Culture)} ({Charge.DiscountNote}) = ")
+                    @($"{DisplayNames.Money(Charge.BaseAmount, Culture)} − {DisplayNames.Money(Charge.DiscountAmount, Culture)} ({Charge.DiscountText(Culture)}) = ")
                 }
                 <strong>@DisplayNames.Money(Charge.Amount, Culture)</strong>
                 @if (Charge.Amount != Charge.BaseAmount - Charge.DiscountAmount)
@@ -72,7 +72,7 @@
                     <div class="mb-2">
                         <label class="form-label small mb-1" for="amount-@Charge.Id">@T["Card.Amount"]</label>
                         <input class="form-control form-control-sm" id="amount-@Charge.Id" name="Amount" type="text" inputmode="decimal" autocomplete="off"
-                               value="@changeRefused.Typed("Amount", MoneyText.Field(Charge.Amount, "0.00"))" required
+                               value="@changeRefused.Typed("Amount", MoneyText.Field(Charge.Amount, "0.00", Culture))" required
                                aria-invalid="@changeRefused.Invalid("Amount")" aria-describedby="amount-@Charge.Id-error" />
                         <FieldError Id="@($"amount-{Charge.Id}-error")" Message="@changeRefused.MessageFor("Amount")" />
                     </div>

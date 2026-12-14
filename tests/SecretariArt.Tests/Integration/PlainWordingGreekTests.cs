@@ -43,8 +43,10 @@ public partial class PlainWordingTests
             new("Settings", Eleni, At($"{admin}/settings"), "organization-settings", [("Input.OfficeEmail", Kind.Email)]),
         ];
 
+        // Ελληνικά pressed on Sign in (Eleni chose English, demo, Greek step 8), and put back afterwards.
+        using IDisposable _ = factory.KeepingLanguages();
         HttpClient eleni = GreekVisitor();
-        await eleni.SignInAsync(Eleni);
+        await eleni.SignInReadingAsync(Eleni, Languages.Greek);
         foreach (Form form in forms)
         {
             string url = await form.Page();
@@ -176,13 +178,14 @@ public partial class PlainWordingTests
             new("Reject an organisation", Platform, At($"/platform/organizations/{request}/reject"), "reject", [("Input.Reason", Kind.Text)]),
         ];
 
+        using IDisposable _ = factory.KeepingLanguages();
         var browsers = new Dictionary<string, HttpClient>();
         foreach (Form form in forms)
         {
             if (!browsers.TryGetValue(form.User!, out HttpClient? browser))
             {
                 browsers[form.User!] = browser = GreekVisitor();
-                await browser.SignInAsync(form.User!);
+                await browser.SignInReadingAsync(form.User!, Languages.Greek);
             }
             string url = await form.Page();
             string get = await browser.GetStringAsync(url);

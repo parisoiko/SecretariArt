@@ -11,8 +11,24 @@ namespace SecretariArt.Tests.Integration;
 // Reply-To of its emails), and the platform admin's approval page flags a requested name that could pass for
 // SecretariArt or another site. Athens' office email is put back to none after each test.
 [Collection(IntegrationTests.Name)]
-public class OrganizationSettingsPageTests(SecretariArtFactory factory)
+public class OrganizationSettingsPageTests(SecretariArtFactory factory) : IAsyncLifetime
 {
+    // Tests here pin demo people's languages (SignInReadingAsync saves them on the account): each test puts them
+    // back as they were, so the shared database keeps the demo's seeded languages between tests and classes.
+    private IDisposable? _languages;
+
+    public Task InitializeAsync()
+    {
+        _languages = factory.KeepingLanguages();
+        return Task.CompletedTask;
+    }
+
+    public Task DisposeAsync()
+    {
+        _languages?.Dispose();
+        return Task.CompletedTask;
+    }
+
     private const string Eleni = "eleni@demo.secretariart.app";     // admin, Athens
     private const string Dimitra = "dimitra@demo.secretariart.app"; // teacher, Athens; student, Patras
     private const string Giorgos = "giorgos@demo.secretariart.app"; // student, Athens
@@ -36,7 +52,7 @@ public class OrganizationSettingsPageTests(SecretariArtFactory factory)
     private async Task<HttpClient> SignedInAsync(string email)
     {
         HttpClient browser = factory.CreateBrowser();
-        await browser.SignInAsync(email);
+        await browser.SignInReadingAsync(email, Languages.English);
         return browser;
     }
 
@@ -63,6 +79,9 @@ public class OrganizationSettingsPageTests(SecretariArtFactory factory)
             // The next email to Giorgos from Athens replies to the office; one to Dimitra from Patras doesn't. A kind that
             // leaves at once (payment emails made at night wait until 08:00, so the test would depend on the hour).
             factory.Emails.Clear();
+            // Both read English here (the demo seeds them with Greek: Greek step 8); put back after the test.
+            factory.SetLanguage(Giorgos, Languages.English);
+            factory.SetLanguage(Dimitra, Languages.English);
             using (IServiceScope scope = factory.Services.CreateScope())
             {
                 var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();

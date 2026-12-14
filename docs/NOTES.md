@@ -840,9 +840,9 @@ each signed-in press writes to the database, so a script shouldn't be able to ha
 so it can't tell anyone whether an account exists. Saving uses `ExecuteUpdate` on the one column, so a My account form
 open in another tab still saves (the account's concurrency stamp is untouched).
 
-**Hidden until finished.** `Localization:Greek` is on in Development and QA and off in production until step 8. Off,
-there's no switch, `/language` answers 404, and neither a cookie nor a Greek browser can choose Greek. A
-half-translated site should never reach a real school.
+**Hidden until finished.** `Localization:Greek` was on in Development and QA and off in production until step 8,
+which switched it on everywhere. Off, there's no switch, `/language` answers 404, and neither a cookie nor a Greek
+browser can choose Greek. A half-translated site should never reach a real school.
 
 **Words in `.resx` files, by key.** One English and one Greek file per area (`Resources/SharedText.resx`,
 `SharedText.el.resx`, …), on the server and in the client project, read with `IStringLocalizer`. Keys are short English
@@ -1167,3 +1167,65 @@ during step 7" (for example «άλλαξαν οι ώρες μαθημάτων σ
 no request, in the rows' language; the plain-text and HTML parts say the same in Greek; the Greek subject encoded
 correctly in the `.eml`; header cleaning in a Greek sender. `GreekTurnOffFlowTests` follows a Greek email's turn-off
 link. 1062 tests in all.
+
+### Step 8: QA in both languages, and switching it on
+
+The last step ran the QA tester through every Greek round (49–55) in Greek and then in English
+(`qa/reports/2026-12-15-run.md`, findings L1–L12), fixed what it found, and turned Greek on for everyone.
+
+**On everywhere, unless turned off.** `Localization:Greek` is `true` in `appsettings.json`, and
+`LocalizationSettings.Greek` defaults to `true`, so a deployment whose settings have no `Localization` section gets
+Greek too. A school should never lose the language because someone trimmed a settings file. `false` still turns it
+off: English only, no switch.
+
+**The demo people have languages.** Dimitra and Giorgos read Greek, Eleni and Nikos English, so the demo shows one
+school speaking two languages at once: Eleni moves a class, Giorgos' bell is Greek. The seeded bell notices are worded
+in each person's language, with the same keys the timetable editor uses. Only a fresh seed sets them: an existing
+database keeps what its people chose, because the seed never overwrites a person's own setting. To see the demo
+languages on an older dev or QA database, delete it (or use the switch).
+
+**Every page is checked in Greek, and stays checked.** `GreekEveryPageTests` reads what the earlier detectors left out
+(Patras as its own admin, the error pages, My account for every role), and `EveryPage_IsReadInGreek_BySomeDetector`
+lists every `@page` route by reflection and fails on any page no detector reads. So a page added next year can't
+quietly ship in English. Tests that read a demo person's pages now pin the language (`SignInReadingAsync`) rather than
+depend on the seed or on test order, and restore it afterwards (`KeepingLanguages`).
+
+**What QA found and how it was fixed.**
+- L12 (the serious one, in both languages, older than Greek): My account gave a 500 after sitting open a few minutes.
+  The page rendered before its email settings had loaded. See `docs/BLAZOR-NOTES.md` section 32.
+- L11: a merged email whose changes were written in two languages now marks each paragraph's `lang`
+  (`EmailContent.ParagraphLanguages`), so a screen reader switches voice.
+- L8: discount notes on charges are stored as facts with a point ("Staff family 12.5%"); `charge.DiscountText(culture)`
+  shows "12,5%" to a Greek reader. The stored note is untouched, as with every stored fact.
+- L9: money boxes are filled in with the page's decimal mark (`MoneyText.Field(amount, culture:)`); either mark is
+  still read back.
+- L10: a turned-down reason quoted on the bell is cut between words and its «…» closed (`Wording.Quoting`,
+  `DisplayNames.CutAtWord`); the email still quotes it whole.
+- L3: a missing space between two sentences on a class's check-in list (both languages).
+- L1, L2, L4–L6 and the tester's notes: Greek wording (listed below for the owner).
+
+**Why these choices, looking back over the milestone.**
+- *`.resx` files.* The standard ASP.NET Core way, which DataAnnotations, Identity and Blazor all read, and a file a
+  translator can edit without touching C#. The completeness a compiler would give is a test (`GreekResourcesTests`).
+- *Notices worded when made.* A notice belongs to one person, and the owner wanted old ones kept as written. Charges
+  and clashes are different: several people read them, each in their own language, so they store facts (steps 3, 5, 6).
+- *Names never inflected.* Greek changes a noun's ending with its role in the sentence (Γιώργος, του Γιώργου, Γιώργο).
+  Code can't do that reliably for a name someone typed, often in Latin letters. So every sentence keeps a typed name
+  in a place where it needs no ending: after a colon ("{name}: εγκρίθηκε…"), in brackets, or as the subject. Greetings
+  have no name at all («Γεια σας,»), and roles are quoted labels («Σπουδαστής») for the same reason.
+
+**Overnight decisions, for the owner to confirm.** Demo languages on a fresh seed only; a missing `Localization`
+section means Greek on; demo bells in each person's language; «Χωρίς ανάθεση ακόμη» as a group's teacher status
+(lists keep «χωρίς ανάθεση διδασκαλίας»); Make admin's button «Ανάθεση δικαιωμάτων διαχείρισης»; «όσοι
+επηρεάζονται»; «ακυρώστε την»; «{0} μαθημάτων την εβδομάδα»; «όσο το δυνατόν συντομότερα»; «δεν μπορούν»; a
+discount's scope as a phrase («για το μάθημα X» / «για το πακέτο μαθημάτων X» / «για όλα τα μαθήματα»; English
+unchanged). **Open question (L7):** «ώρα/ώρες μαθήματος» means both one weekly class and the day's teaching hours
+(«Ώρες μαθήματος Δευ–Σάβ, 09:00 έως 21:00»), and repeats in «Ώρες μαθήματος κάθε μαθήματος». Keep it as the
+glossary says, or reword (for example «Μαθήματα Δευ–Σάβ, 09:00 έως 21:00»)?
+
+**Smaller things.** The empty week grid reads `Week.Nothing`; Administration's chooser is in both languages; the class
+form's day and start-time row stacks below 20rem (a container query) so «Επιλέξτε…» isn't cut. Two Greek screenshots
+were added (`docs/screenshots/schedule-el.png`, `my-schedule-el.png`). The README screenshot script
+(`%TEMP%\sa-browser\readme-shots.mjs`, outside the repo) signs in as Dimitra and Giorgos, who now read Greek: run
+again, it would take `my-schedule.png` and `phone-schedule.png` in Greek. Press English first in it to keep them
+English. 1078 tests in all.

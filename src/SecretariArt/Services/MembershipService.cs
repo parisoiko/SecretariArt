@@ -251,8 +251,8 @@ public class MembershipService(
         // The reason is what the form asked for "so the person knows why": it goes to them, never to the log. A long
         // one is cut on the bell (its column's limit); Home shows it whole.
         await notifications.AddAsync([membership.UserId], organizationId, NotificationKind.JoinTurnedDown,
-            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Join.TurnedDown", c, school,
-                DisplayNames.RolesInSentence([membership.Role], article: true, c), reasonGiven)), "/");
+            Wording.Quoting((c, quoted) => ResourceText.Format<NotificationsText>("Notice.Join.TurnedDown", c, school,
+                DisplayNames.RolesInSentence([membership.Role], article: true, c), quoted), reasonGiven), "/");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Ok(T[$"Reject.Done.{membership.Role}", membership.User!.FullName]);

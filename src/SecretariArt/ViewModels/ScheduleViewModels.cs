@@ -36,7 +36,8 @@ public class WeekGridModel
     public required TimeOnly To { get; init; }
     public required IReadOnlyList<WeekBlock> Blocks { get; init; }
     public required string Label { get; init; }
-    public string EmptyText { get; set; } = "Nothing this week.";
+    // What an empty week says; null: the grid's own words in the page's language ("Week.Nothing").
+    public string? EmptyText { get; set; }
 
     // A grid that fits every block, rounded out to whole hours, at least the given day.
     public static WeekGridModel Fit(IReadOnlyList<WeekBlock> blocks, IEnumerable<DayOfWeek> days, TimeOnly from, TimeOnly to, string label)

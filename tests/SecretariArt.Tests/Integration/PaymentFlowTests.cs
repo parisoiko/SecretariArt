@@ -10,8 +10,24 @@ namespace SecretariArt.Tests.Integration;
 // Milestone 4 through the real pages: the admin's books, recording a payment, prices, a student's Payments page,
 // and checking in to a per-class course (Patras' Contemporary) as a student and a teacher.
 [Collection(IntegrationTests.Name)]
-public class PaymentFlowTests(SecretariArtFactory factory)
+public class PaymentFlowTests(SecretariArtFactory factory) : IAsyncLifetime
 {
+    // Tests here pin demo people's languages (SignInReadingAsync saves them on the account): each test puts them
+    // back as they were, so the shared database keeps the demo's seeded languages between tests and classes.
+    private IDisposable? _languages;
+
+    public Task InitializeAsync()
+    {
+        _languages = factory.KeepingLanguages();
+        return Task.CompletedTask;
+    }
+
+    public Task DisposeAsync()
+    {
+        _languages?.Dispose();
+        return Task.CompletedTask;
+    }
+
     private const string Eleni = "eleni@demo.secretariart.app";     // admin, Athens
     private const string Nikos = "nikos@demo.secretariart.app";     // admin, Patras
     private const string Dimitra = "dimitra@demo.secretariart.app"; // teacher Athens, student Patras
@@ -26,7 +42,7 @@ public class PaymentFlowTests(SecretariArtFactory factory)
     private async Task<HttpClient> SignedInAsync(string email)
     {
         HttpClient browser = factory.CreateBrowser();
-        await browser.SignInAsync(email);
+        await browser.SignInReadingAsync(email, Languages.English);
         return browser;
     }
 

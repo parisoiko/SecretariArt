@@ -156,7 +156,10 @@ public sealed class DecisionNoticeTests : IDisposable
 
         Assert.True((await _memberships.RejectAsync(_athens, request, reason, _eleni.Id)).Succeeded);
 
-        Assert.Equal(TextLimits.Long, Assert.Single(Bells()).Text.Length);
+        // Cut inside the quote, which still closes (QA L10).
+        string bell = Assert.Single(Bells()).Text;
+        Assert.True(bell.Length <= TextLimits.Long);
+        Assert.EndsWith("…”", bell);
         Assert.Equal(reason, _db.Memberships.AsNoTracking().Single(m => m.Id == request).RejectionReason);
         Assert.Single(Outbox());
     }

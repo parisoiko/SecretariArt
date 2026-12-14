@@ -103,9 +103,17 @@ public class StudentDiscount
     public string Label(CultureInfo? culture = null) =>
         Discount?.Name ?? Reason ?? ResourceText.Get<PaymentsText>("Mine.Discount", culture ?? Languages.EnglishCulture);
 
-    // "Acting I", "Year 1 – Acting" (as typed), or "everything" / "όλα". English without a culture.
-    public string AppliesTo(CultureInfo? culture = null) =>
-        Course?.Name ?? Bundle?.Name ?? ResourceText.Get<PaymentsText>("Mine.Everything", culture ?? Languages.EnglishCulture);
+    // What it's on, as a phrase: "on Acting I" / «για το μάθημα Acting I», «για το πακέτο μαθημάτων …», "on everything"
+    // / «για όλα τα μαθήματα» (QA L5: not «για: όλα»). English without a culture.
+    public string OnWhat(CultureInfo? culture = null) => Scope(Course?.Name, Bundle?.Name, culture);
+
+    public static string Scope(string? course, string? bundle, CultureInfo? culture = null)
+    {
+        CultureInfo c = culture ?? Languages.EnglishCulture;
+        return course != null ? ResourceText.Format<PaymentsText>("Discount.On.Course", c, course)
+            : bundle != null ? ResourceText.Format<PaymentsText>("Discount.On.Bundle", c, bundle)
+            : ResourceText.Get<PaymentsText>("Discount.On.Everything", c);
+    }
 }
 
 // A check-in to one dated class of a per-class course ("Life drawing, Thursday 27 November, 18:00").

@@ -9,8 +9,24 @@ using SecretariArt.Services;
 namespace SecretariArt.Tests.Integration;
 
 [Collection(IntegrationTests.Name)]
-public class HostingTests(SecretariArtFactory factory)
+public class HostingTests(SecretariArtFactory factory) : IAsyncLifetime
 {
+    // Tests here pin demo people's languages (SignInReadingAsync saves them on the account): each test puts them
+    // back as they were, so the shared database keeps the demo's seeded languages between tests and classes.
+    private IDisposable? _languages;
+
+    public Task InitializeAsync()
+    {
+        _languages = factory.KeepingLanguages();
+        return Task.CompletedTask;
+    }
+
+    public Task DisposeAsync()
+    {
+        _languages?.Dispose();
+        return Task.CompletedTask;
+    }
+
     [Fact]
     public async Task Health_AnswersWithoutSigningIn_WhenTheDatabaseIsReachable()
     {
@@ -80,7 +96,7 @@ public class HostingTests(SecretariArtFactory factory)
             services.AddScoped<ICurrentUserMemberships>(sp => new SlowMemberships(sp.GetRequiredService<CurrentUserMemberships>()));
         }));
         HttpClient dimitra = slow.CreateClient();
-        await dimitra.SignInAsync("dimitra@demo.secretariart.app");
+        await dimitra.SignInReadingAsync("dimitra@demo.secretariart.app", Languages.English);
 
         HttpResponseMessage response = await dimitra.GetAsync(address);
 

@@ -67,7 +67,7 @@
     <value>Ορίστηκε «Διαχειριστής» στις {1} από τη διαχείριση ({0})</value>
   </data>
   <data name="People.MakeAdmin" xml:space="preserve">
-    <value>Δικαιώματα διαχείρισης</value>
+    <value>Ανάθεση δικαιωμάτων διαχείρισης</value>
   </data>
   <data name="People.Remove" xml:space="preserve">
     <value>Αφαίρεση</value>

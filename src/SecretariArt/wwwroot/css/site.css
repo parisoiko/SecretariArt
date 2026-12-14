@@ -734,3 +734,10 @@ a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inheri
     .auth-language { position: static; justify-content: flex-end; padding: 1rem 1.5rem 0; }
     .auth-language + .auth-panel { padding-top: 0.5rem; }
 }
+
+/* A class's day and start time (SessionFields): side by side where there's room, one under the other in a narrow
+   column such as the timetable's side form at 1280, where a Greek day ("Παρασκευή") or "Επιλέξτε…" was cut. */
+.session-when { container-type: inline-size; }
+@container (max-width: 20rem) {
+    .session-when > .col-6 { flex: 0 0 100%; max-width: 100%; }
+}

@@ -337,7 +337,7 @@
     <value>Οι ρόλοι {0} μένουν όπως είναι, και το άτομο λαμβάνει ειδοποίηση γι' αυτό.</value>
   </data>
   <data name="MakeAdmin.Button" xml:space="preserve">
-    <value>Δικαιώματα διαχείρισης</value>
+    <value>Ανάθεση δικαιωμάτων διαχείρισης</value>
   </data>
   <data name="Reject.Title" xml:space="preserve">
     <value>Απόρριψη αιτήματος: {0}</value>
@@ -649,10 +649,10 @@
     <value>{0} μαθήματα</value>
   </data>
   <data name="OffTimetable.One" xml:space="preserve">
-    <value>· {0} ώρα μαθήματος βγήκε από το ωρολόγιο πρόγραμμα, και όσοι αφορά ενημερώθηκαν.</value>
+    <value>· {0} ώρα μαθήματος βγήκε από το ωρολόγιο πρόγραμμα, και ενημερώθηκαν όσοι επηρεάζονται.</value>
   </data>
   <data name="OffTimetable.Other" xml:space="preserve">
-    <value>· {0} ώρες μαθήματος βγήκαν από το ωρολόγιο πρόγραμμα, και όσοι αφορά ενημερώθηκαν.</value>
+    <value>· {0} ώρες μαθήματος βγήκαν από το ωρολόγιο πρόγραμμα, και ενημερώθηκαν όσοι επηρεάζονται.</value>
   </data>
   <data name="Group.Added" xml:space="preserve">
     <value>Το τμήμα {0} προστέθηκε στο μάθημα {1}.</value>
@@ -700,10 +700,10 @@
     <value>Το μάθημα {0} έχει ήδη τμήμα με το όνομα {1}.</value>
   </data>
   <data name="Group.TooFew.One" xml:space="preserve">
-    <value>Το τμήμα {1} έχει ήδη {0} εγγραφή· οι θέσεις του δεν μπορεί να είναι λιγότερες.</value>
+    <value>Το τμήμα {1} έχει ήδη {0} εγγραφή· οι θέσεις του δεν μπορούν να είναι λιγότερες.</value>
   </data>
   <data name="Group.TooFew.Other" xml:space="preserve">
-    <value>Το τμήμα {1} έχει ήδη {0} εγγραφές· οι θέσεις του δεν μπορεί να είναι λιγότερες.</value>
+    <value>Το τμήμα {1} έχει ήδη {0} εγγραφές· οι θέσεις του δεν μπορούν να είναι λιγότερες.</value>
   </data>
   <data name="Group.CourseTeacher" xml:space="preserve">
     <value>Επιλέξτε ένα από τα άτομα που διδάσκουν το μάθημα {0} ή προσθέστε πρώτα το άτομο στους εκπαιδευτικούς του μαθήματος.</value>
@@ -994,10 +994,10 @@
     <value>{0} άτομα δεν θα είναι πλέον εγγεγραμμένα σε αυτό.</value>
   </data>
   <data name="Confirm.OffTimetable.One" xml:space="preserve">
-    <value>{0} εβδομαδιαία ώρα μαθήματος θα βγει από το ωρολόγιο πρόγραμμα, και όσοι αφορά θα ενημερωθούν.</value>
+    <value>{0} εβδομαδιαία ώρα μαθήματος θα βγει από το ωρολόγιο πρόγραμμα, και θα ενημερωθούν όσοι επηρεάζονται.</value>
   </data>
   <data name="Confirm.OffTimetable.Other" xml:space="preserve">
-    <value>{0} εβδομαδιαίες ώρες μαθήματος θα βγουν από το ωρολόγιο πρόγραμμα, και όσοι αφορά θα ενημερωθούν.</value>
+    <value>{0} εβδομαδιαίες ώρες μαθήματος θα βγουν από το ωρολόγιο πρόγραμμα, και θα ενημερωθούν όσοι επηρεάζονται.</value>
   </data>
   <data name="Group.Name" xml:space="preserve">
     <value>Όνομα τμήματος</value>
@@ -1018,7 +1018,7 @@
     <value>Εκπαιδευτικός</value>
   </data>
   <data name="Group.NotDecided" xml:space="preserve">
-    <value>Δεν έχει αποφασιστεί ακόμη</value>
+    <value>Χωρίς ανάθεση ακόμη</value>
   </data>
   <data name="Group.NoCourseTeachers" xml:space="preserve">
     <value>Το μάθημα δεν έχει ακόμη εκπαιδευτικούς.</value>
@@ -1156,7 +1156,7 @@
     <value>Αφαίρεση</value>
   </data>
   <data name="Student.Weekly" xml:space="preserve">
-    <value>{0} ωρών μαθήματος την εβδομάδα.</value>
+    <value>{0} μαθημάτων την εβδομάδα.</value>
   </data>
   <data name="Student.EnrolCourse" xml:space="preserve">
     <value>Εγγραφή σε μάθημα</value>
@@ -1370,5 +1370,11 @@
   </data>
   <data name="NameCheck.Warning" xml:space="preserve">
     <value>Ελέγξτε αυτό το όνομα: περιέχει {0}. Τα email του θα έρχονταν από «{1}», οπότε θα μπορούσαν να μοιάζουν με μηνύματα του SecretariArt ή άλλης ιστοσελίδας.</value>
+  </data>
+  <data name="AdminIndex.Title" xml:space="preserve">
+    <value>Διαχείριση</value>
+  </data>
+  <data name="AdminIndex.Intro" xml:space="preserve">
+    <value>Επιλέξτε τον οργανισμό που θα διαχειριστείτε.</value>
   </data>
 </root>

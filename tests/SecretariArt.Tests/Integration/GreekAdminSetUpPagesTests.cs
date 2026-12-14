@@ -22,7 +22,7 @@ public class GreekAdminSetUpPagesTests(GreekStudentTeacherPagesTests.App factory
     {
         HttpClient browser = factory.CreateBrowser();
         browser.DefaultRequestHeaders.AcceptLanguage.ParseAdd("el-GR");
-        await browser.SignInAsync(email);
+        await browser.SignInReadingAsync(email, Languages.Greek);
         return browser;
     }
 
@@ -161,7 +161,7 @@ public class GreekAdminSetUpPagesTests(GreekStudentTeacherPagesTests.App factory
         Assert.Equal("Δώστε ένα όνομα στο μάθημα.", MessageOf(courseEmpty, "name-error"));
         string tooFew = Text(await Post("Group: fewer places than students", $"{root}/courses/groups/{group}/edit",
             new() { ["Input.Name"] = "A", ["Input.Capacity"] = "1", ["Input.TeacherId"] = UserId("dimitra@demo.secretariart.app") }));
-        Assert.Matches(@"^Το τμήμα A έχει ήδη \d+ εγγραφ(ή|ές)· οι θέσεις του δεν μπορεί να είναι λιγότερες\.$", MessageOf(tooFew, "capacity-error"));
+        Assert.Matches(@"^Το τμήμα A έχει ήδη \d+ εγγραφ(ή|ές)· οι θέσεις του δεν μπορούν να είναι λιγότερες\.$", MessageOf(tooFew, "capacity-error"));
 
         // ---- Bundles ----
         string bundles = Text(await Get("Bundles", $"{root}/bundles"));
