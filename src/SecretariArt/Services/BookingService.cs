@@ -262,7 +262,8 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock, IStrin
                     .Select(mine =>
                     {
                         var theirs = mine.OrderBy(b => b.Date).ThenBy(b => b.Session!.Starts).ToList();
-                        return new PersonalNotice(mine.Key, Wording.Of(c => CancelledText(names[school.Key], theirs, why.In(c), c)));
+                        return new PersonalNotice(mine.Key, Wording.Of(c => CancelledText(names[school.Key], theirs, why.In(c), c),
+                            c => CancelledText(names[school.Key], theirs, why.In(c), c, email: true)));
                     })
                     .ToList();
                 await notifications.AddEachAsync(school.Key, NotificationKind.CheckInCancelled, "/schedule?tab=book", notices);
@@ -278,13 +279,15 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock, IStrin
     // "Atelier: your check-in to Life drawing on Wednesday 9 September at 19:00 was cancelled because …", or for
     // several: "Atelier: your 3 check-ins to A, B and C were cancelled because …". The list is cut to fit the column
     // before the ending goes on, so the "won't be billed" sentence is never cut off.
-    // In the reader's language (Greek step 6).
-    private static string CancelledText(string school, IReadOnlyList<Booking> bookings, string why, CultureInfo culture)
+    // In the reader's language (Greek step 6). email: the email's words (Greek step 7), whole, and without the bell's
+    // pointer to the Schedule (the email's button opens it).
+    private static string CancelledText(string school, IReadOnlyList<Booking> bookings, string why, CultureInfo culture, bool email = false)
     {
         if (bookings.Count == 1)
         {
-            return DisplayNames.Truncate(ResourceText.Format<NotificationsText>("Notice.CheckIn.Cancelled", culture, school,
-                ClassName(bookings[0].Session!, bookings[0].Date, culture), why), TextLimits.Long);
+            string one = ResourceText.Format<NotificationsText>(email ? "Notice.CheckIn.Cancelled.Email" : "Notice.CheckIn.Cancelled", culture,
+                school, ClassName(bookings[0].Session!, bookings[0].Date, culture), why);
+            return email ? one : DisplayNames.Truncate(one, TextLimits.Long);
         }
         var named = bookings.Take(CheckInsNamed).Select(b => ClassName(b.Session!, b.Date, culture)).ToList();
         int more = bookings.Count - named.Count;
@@ -292,9 +295,9 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock, IStrin
             ? ResourceText.Format<NotificationsText>("Notice.CheckIn.AndMore", culture, string.Join(", ", named), more)
             : ResourceText.AndList(named, culture);
         // Two or more here (one has its own sentence above), so the count needs no singular form.
-        string ending = " " + ResourceText.Get<NotificationsText>("Notice.CheckIn.CancelledManyEnding", culture);
-        return DisplayNames.Truncate(ResourceText.Format<NotificationsText>("Notice.CheckIn.CancelledMany", culture, school, bookings.Count, list, why),
-            TextLimits.Long - ending.Length) + ending;
+        string ending = " " + ResourceText.Get<NotificationsText>(email ? "Notice.CheckIn.CancelledManyEnding.Email" : "Notice.CheckIn.CancelledManyEnding", culture);
+        string many = ResourceText.Format<NotificationsText>("Notice.CheckIn.CancelledMany", culture, school, bookings.Count, list, why);
+        return email ? many + ending : DisplayNames.Truncate(many, TextLimits.Long - ending.Length) + ending;
     }
 
     // The check-ins CancelUpcomingAsync would cancel: not cancelled, to classes that haven't started yet (school

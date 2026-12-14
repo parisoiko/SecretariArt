@@ -213,4 +213,13 @@
   <data name="Notice.Office.SomeAdmin" xml:space="preserve">
     <value>κάποιος από τη διαχείριση</value>
   </data>
+  <data name="Notice.Teaching.Now.Email" xml:space="preserve">
+    <value>{0}: σας ανατέθηκε η διδασκαλία: {1}.</value>
+  </data>
+  <data name="Notice.CheckIn.Cancelled.Email" xml:space="preserve">
+    <value>{0}: επειδή {2}, ακυρώθηκε η δήλωση παρουσίας σας: {1}. Δεν θα χρεωθείτε γι' αυτήν.</value>
+  </data>
+  <data name="Notice.CheckIn.CancelledManyEnding.Email" xml:space="preserve">
+    <value>Δεν θα χρεωθείτε γι' αυτές.</value>
+  </data>
 </root>

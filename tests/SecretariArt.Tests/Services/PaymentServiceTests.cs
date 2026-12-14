@@ -902,7 +902,7 @@ public sealed class PaymentServiceTests : IDisposable
 
     // Greek step 6: a student who chose Greek hears about the same actions in Greek, from an admin working in English:
     // the reminder (the hourly run), a payment recorded and removed, a waiver and a new charge. Amounts and dates the
-    // Greek way; the course and the typed charge as typed. Their emails stay English until step 7.
+    // Greek way; the course and the typed charge as typed. Their emails too (Greek step 7).
     [Fact]
     public async Task AStudentWhoChoseGreek_IsToldInGreek_FromAnEnglishAdmin()
     {
@@ -932,8 +932,11 @@ public sealed class PaymentServiceTests : IDisposable
             "Atelier: νέα χρέωση: «Books», 1.234,50 €, με προθεσμία πληρωμής Τετάρτη 30 Σεπτεμβρίου.",
         ], notices);
         Assert.All(_db.Notifications.AsNoTracking().Where(n => n.UserId == _student.Id).ToList(), n => Assert.Equal(Languages.Greek, n.Language));
-        // The emails: English for now, from the same facts.
-        Assert.Contains(TestEmail.Queued(_db, _student.Email), e => e.Body.Contains("€100.00 for Acting, September 2026 is due on Thursday 10 September."));
+        // The emails: in Greek too, from the same facts.
+        List<EmailMessage> emails = TestEmail.Queued(_db, _student.Email);
+        Assert.Contains(emails, e => e.Subject == "Atelier: πλησιάζει μια προθεσμία πληρωμής" && e.Body.Replace((char)0xA0, ' ')
+            .Contains("Το ποσό 100,00 € για «Acting, Σεπτέμβριος 2026» πρέπει να πληρωθεί έως Πέμπτη 10 Σεπτεμβρίου."));
+        Assert.All(emails, e => Assert.StartsWith("Γεια σας,\n\n", e.Body));
     }
 
     // Prices refused per box, each problem in the admin's language under its own field.

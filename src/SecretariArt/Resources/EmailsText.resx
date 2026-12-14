@@ -240,4 +240,154 @@
   <data name="Setting.OrganizationRequests.Note" xml:space="preserve">
     <value>Your request to register an organisation is approved or turned down.</value>
   </data>
+  <data name="Sender.Via" xml:space="preserve">
+    <value> via SecretariArt</value>
+  </data>
+  <data name="Notify.Subject" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Notify.ClassChanged.Subject" xml:space="preserve">
+    <value>your classes changed</value>
+  </data>
+  <data name="Notify.TeachingChanged.Subject" xml:space="preserve">
+    <value>the groups you teach changed</value>
+  </data>
+  <data name="Notify.CheckInCancelled.Subject" xml:space="preserve">
+    <value>cancelled check-ins</value>
+  </data>
+  <data name="Notify.PaymentReminder.Subject" xml:space="preserve">
+    <value>a payment is due soon</value>
+  </data>
+  <data name="Notify.PaymentOverdue.Subject" xml:space="preserve">
+    <value>a payment is overdue</value>
+  </data>
+  <data name="Notify.NewCharge.Subject" xml:space="preserve">
+    <value>a new charge</value>
+  </data>
+  <data name="Notify.PaymentReceived.Subject" xml:space="preserve">
+    <value>payment received</value>
+  </data>
+  <data name="Notify.PaymentRemoved.Subject" xml:space="preserve">
+    <value>a payment was removed</value>
+  </data>
+  <data name="Notify.ChargeWaived.Subject" xml:space="preserve">
+    <value>a charge was waived</value>
+  </data>
+  <data name="Notify.Removed.Subject" xml:space="preserve">
+    <value>your place changed</value>
+  </data>
+  <data name="Notify.MadeAdmin.Subject" xml:space="preserve">
+    <value>you're now an admin</value>
+  </data>
+  <data name="Notify.JoinApproved.Subject" xml:space="preserve">
+    <value>your request to join was approved</value>
+  </data>
+  <data name="Notify.JoinTurnedDown.Subject" xml:space="preserve">
+    <value>your request to join was turned down</value>
+  </data>
+  <data name="Notify.OrganizationApproved.Subject" xml:space="preserve">
+    <value>your organisation was approved</value>
+  </data>
+  <data name="Notify.OrganizationTurnedDown.Subject" xml:space="preserve">
+    <value>your organisation request was turned down</value>
+  </data>
+  <data name="Notify.OfficeEmailChanged.Subject" xml:space="preserve">
+    <value>the office email changed</value>
+  </data>
+  <data name="Notify.Lead.Schedule" xml:space="preserve">
+    <value>Your classes are on My schedule</value>
+  </data>
+  <data name="Notify.Lead.CheckIn" xml:space="preserve">
+    <value>To check in to another class, open My schedule</value>
+  </data>
+  <data name="Notify.Lead.Payments" xml:space="preserve">
+    <value>Your fees and payments are on My payments</value>
+  </data>
+  <data name="Notify.Lead.Owed" xml:space="preserve">
+    <value>What you still owe there is on My payments</value>
+  </data>
+  <data name="Notify.Lead.Members" xml:space="preserve">
+    <value>To manage the school, open Members</value>
+  </data>
+  <data name="Notify.Lead.Home" xml:space="preserve">
+    <value>Your schools and requests are on your Home page</value>
+  </data>
+  <data name="Notify.Lead.Settings" xml:space="preserve">
+    <value>To check the school's settings, open Settings</value>
+  </data>
+  <data name="Notify.Open.Schedule" xml:space="preserve">
+    <value>Open My schedule</value>
+  </data>
+  <data name="Notify.Open.Payments" xml:space="preserve">
+    <value>Open My payments</value>
+  </data>
+  <data name="Notify.Open.Members" xml:space="preserve">
+    <value>Open Members</value>
+  </data>
+  <data name="Notify.Open.Home" xml:space="preserve">
+    <value>Open your Home page</value>
+  </data>
+  <data name="Notify.Open.Settings" xml:space="preserve">
+    <value>Open Settings</value>
+  </data>
+  <data name="Notify.Why.Role" xml:space="preserve">
+    <value>You get this email because you're {0} at {1}.</value>
+  </data>
+  <data name="Notify.Why.Roles" xml:space="preserve">
+    <value>You get this email because you're {0} at {1}.</value>
+  </data>
+  <data name="Notify.Why.FormerRole" xml:space="preserve">
+    <value>You get this email because you were {0} at {1}.</value>
+  </data>
+  <data name="Notify.Why.FormerRoles" xml:space="preserve">
+    <value>You get this email because you were {0} at {1}.</value>
+  </data>
+  <data name="Notify.Why.Account" xml:space="preserve">
+    <value>You get this email because of your account at {0}.</value>
+  </data>
+  <data name="Notify.Why.AskedToJoin" xml:space="preserve">
+    <value>You get this email because you asked to join {0}.</value>
+  </data>
+  <data name="Notify.Why.AskedToRegister" xml:space="preserve">
+    <value>You get this email because you asked to register {0} on SecretariArt.</value>
+  </data>
+  <data name="Notify.OfficeEmailChanged.Replies" xml:space="preserve">
+    <value>Replies to this email aren't read: check the office email on {0}'s Settings page.</value>
+  </data>
+  <data name="Digest.Changes.One" xml:space="preserve">
+    <value>{0} change to your classes</value>
+  </data>
+  <data name="Digest.Changes.Other" xml:space="preserve">
+    <value>{0} changes to your classes</value>
+  </data>
+  <data name="Overflow.Subject" xml:space="preserve">
+    <value>{0}: more news under the bell</value>
+  </data>
+  <data name="Overflow.Text" xml:space="preserve">
+    <value>You've had a lot of news from {0} today, so we won't email you about it again until tomorrow.</value>
+  </data>
+  <data name="Overflow.NothingLost" xml:space="preserve">
+    <value>Nothing is lost: everything is under the bell when you sign in to SecretariArt.</value>
+  </data>
+  <data name="Overflow.Lead" xml:space="preserve">
+    <value>Read it all on Notifications</value>
+  </data>
+  <data name="Overflow.Button" xml:space="preserve">
+    <value>Open Notifications</value>
+  </data>
+  <data name="Removal.Subject.Role" xml:space="preserve">
+    <value>You're no longer {0} at {1}</value>
+  </data>
+  <data name="Removal.Subject.Roles" xml:space="preserve">
+    <value>You're no longer {0} at {1}</value>
+  </data>
+  <data name="OldOffice.Subject" xml:space="preserve">
+    <value>{0}: this address is no longer its office email</value>
+  </data>
+  <data name="OldOffice.Text" xml:space="preserve">
+    <value>An admin of {0} changed the school's office email on SecretariArt, so replies to the school's emails won't come to {1} any more.</value>
+  </data>
+  <data name="OldOffice.Why" xml:space="preserve">
+    <value>You get this email because {1} was the office email of {0} on SecretariArt.</value>
+  </data>
 </root>

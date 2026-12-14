@@ -131,7 +131,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   OfficeEmailChanged) don't count and always go (turned-down ones
   carry an admin's own words, so they count). Turned off while
   waiting: `Skipped`. Sender: `NotificationService` sets `FromSchool` + the school's `OfficeEmail` on every
-  notification email ("{School} via SecretariArt", `EmailMime.SchoolSender`; Reply-To the office email, else the footer
+  notification email ("{School} via SecretariArt", `EmailMime.SchoolSender(school, culture)`, suffix `Sender.Via` per language; Reply-To the office email, else the footer
   says replies aren't read); `FromPlatform` kinds (organisation request outcomes) and account emails are plain
   "SecretariArt", no Reply-To, footer "Sent by SecretariArt." (no "for {School}"). The office email is set on the admin Settings page (`SaveOfficeEmailAsync`: other
   admins get `OfficeEmailChanged`, the old address a note). Account emails (password reset) go straight to `IEmailSender`; a
@@ -197,7 +197,12 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `site.js` words like Generate's come from `data-*` attributes). A service answers the person who pressed in the request's language. Bell notices to others are a
   `Wording` (`Services/Wording.cs`, `Wording.Of(c => …)`; `Same` in tests only): `NotificationService` words each in the
   recipient's saved `ApplicationUser.Language` (else English; never the thread's), stores the finished text and
-  `Notification.Language` (null = old, English); the bell page marks `lang` from it. Their emails stay English until step 7. Shared components follow the page's language, admin pages included.
+  `Notification.Language` (null = old, English); the bell page marks `lang` from it. Their emails are in the same
+  language: `Compose`/`Why` take the culture, words in `EmailsText` (`Notify.*`), and `EmailContent.Language` travels
+  in the outbox row's JSON (none: English), so the worker words merged (frame from the newest change) and "more news"
+  emails from it, never its thread. A bell that points at its page gives the email its own words with
+  `Wording.Of(bell, email)` (read by `InEmail`); AddAsync's `email` is a `Func<CultureInfo, EmailContent>`;
+  `RemovalNotice` is facts (`Bell(culture)`, `Email(culture)`). Shared components follow the page's language, admin pages included.
   "No English left" tests (`Greek*PagesTests`) allow only typed text: anyone's full name, first names only for the
   school's own people (never "Admin" through "Platform Admin"); each detector has a self-test that it still fails.
 - Comments explain *why*. UI text is British English ("organisation").
@@ -225,7 +230,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(in progress, 8 steps; steps 1–6 done). Next: see `docs/BACKLOG.md`.
+(in progress, 8 steps; steps 1–7 done). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

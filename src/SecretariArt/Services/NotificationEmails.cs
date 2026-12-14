@@ -4,15 +4,20 @@ using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
-// How a kind of notification is emailed (email notifications step 4). Subject: what follows the school's name
-// ("Athens Drama School: your classes changed"). Page: the page its link opens, named in the sentence before the
-// button ("Your classes are on My schedule") and on the button ("Open My schedule"). Rewrites: words in the bell text
-// that the email's link replaces (the bell's own pointer to the page, "It's in your Schedule."), each with what the
-// email says instead.
+// How a kind of notification is emailed (email notifications step 4), its words in EmailsText (Greek step 7: worded
+// in each person's own language when the email is made). Key: the kind's name, for its subject after the school's
+// name (Notify.{Key}.Subject: "Athens Drama School: your classes changed"). Lead: the sentence before the button
+// naming the page (Notify.Lead.{Lead}: "Your classes are on My schedule"). Page: the button (Notify.Open.{Page}:
+// "Open My schedule"). A bell that points at its page ("It's in your Schedule.") gives the email its own words
+// without the pointer (Wording.Of(bell, email)).
 // Setting: how the kind appears in a person's email settings (My account), and whether they can turn it off.
-public record NotificationEmail(string Subject, string Lead, string Page, EmailSetting Setting)
+public record NotificationEmail(string Key, string Lead, string Page, EmailSetting Setting)
 {
-    public IReadOnlyList<(string Bell, string Email)> Rewrites { get; init; } = [];
+    public string Subject(CultureInfo culture) => Word($"Notify.{Key}.Subject", culture);
+
+    public string LeadIn(CultureInfo culture) => Word($"Notify.Lead.{Lead}", culture);
+
+    public string OpenIn(CultureInfo culture) => Word($"Notify.Open.{Page}", culture);
 
     // When it leaves the outbox (step 6).
     public EmailTiming Timing { get; init; } = EmailTiming.AtOnce;
@@ -22,8 +27,9 @@ public record NotificationEmail(string Subject, string Lead, string Page, EmailS
     // towards the limit either, so the "more news" email always comes before anything is held back.
     public bool PastTheLimit { get; init; }
 
-    // The footer's "why you got this" for someone who holds no role at the school, now or before (step 7): "You get
-    // this email because you asked to join {0}." ({0}: the school). Without it: "because of your account at {0}".
+    // The footer's "why you got this" for someone who holds no role at the school, now or before (step 7), as
+    // Notify.Why.{WhyWithoutRole} with the school as {0}: "You get this email because you asked to join {0}." Without
+    // it: "because of your account at {0}" (Notify.Why.Account).
     public string? WhyWithoutRole { get; init; }
 
     // The platform decided, not the school (step 8): an organisation request approved or turned down. Sent as
@@ -33,10 +39,14 @@ public record NotificationEmail(string Subject, string Lead, string Page, EmailS
 
     // From the school, but with no Reply-To (step 8 review): the alert that the office email changed must not reply
     // to the new address, which is the very thing it warns about (whoever took over an admin's session would get the
-    // "was this you?" answers). RepliesNote: the footer's line instead of "Replies go to the office at …" ({School}:
-    // the school's name).
+    // "was this you?" answers). The footer's line instead of "Replies go to the office at …" is Notify.{Key}.Replies
+    // ({0}: the school's name).
     public bool NoReplyTo { get; init; }
-    public string? RepliesNote { get; init; }
+
+    public string? RepliesNote(string school, CultureInfo culture) =>
+        NoReplyTo ? ResourceText.Format<EmailsText>($"Notify.{Key}.Replies", culture, school) : null;
+
+    private static string Word(string key, CultureInfo culture) => ResourceText.Get<EmailsText>(key, culture);
 }
 
 // When an email leaves the outbox (email notifications step 6).
@@ -59,13 +69,8 @@ public enum EmailTiming
 // membership emails can't (the school counts on them reaching the person). The bell keeps everything either way.
 public record EmailSetting(string Key, bool CanTurnOff)
 {
-    // In English: the emails' own wording, until each person's emails are in their language (Greek step 7).
-    public string Label => Words(Languages.EnglishCulture).Label;
-    public string Topic => Words(Languages.EnglishCulture).Topic;
-    public string Note => Words(Languages.EnglishCulture).Note;
-
     // The words in a language (EmailsText, Setting.{Key}.Label, .Topic and .Note): My account and the turn-off page
-    // pass the page's culture (Greek step 2).
+    // pass the page's culture (Greek step 2), an email its reader's (step 7).
     public (string Label, string Topic, string Note) Words(CultureInfo culture) =>
         (Word("Label", culture), Word("Topic", culture), Word("Note", culture));
 
@@ -79,67 +84,61 @@ public static class NotificationEmails
     // Every kind must be named here: a new one throws until someone decides (NotificationKindTests checks them all).
     public static NotificationEmail? For(NotificationKind kind) => kind switch
     {
-        NotificationKind.ClassChanged => new("your classes changed", "Your classes are on", Schedule,
-            new("ClassChanges", CanTurnOff: true))
+        NotificationKind.ClassChanged => new(nameof(NotificationKind.ClassChanged), "Schedule", Schedule, new("ClassChanges", CanTurnOff: true))
         {
             Timing = EmailTiming.Grouped,
         },
-        NotificationKind.TeachingChanged => new("the groups you teach changed", "Your classes are on", Schedule,
+        // The bell's "It's in your Schedule." is left out of the email (CourseService gives it its own words).
+        NotificationKind.TeachingChanged => new(nameof(NotificationKind.TeachingChanged), "Schedule", Schedule,
             new("TeachingChanges", CanTurnOff: true))
         {
-            Rewrites = [(" It's in your Schedule.", "")],
             Timing = EmailTiming.Grouped,
         },
-        // One per person and school for everything one change cancelled (owner's decision, step 4 review).
-        NotificationKind.CheckInCancelled => new("cancelled check-ins", "To check in to another class, open", Schedule,
+        // One per person and school for everything one change cancelled (owner's decision, step 4 review). The bell's
+        // "check in to another class on your Schedule" is the email's lead instead (BookingService's email words).
+        NotificationKind.CheckInCancelled => new(nameof(NotificationKind.CheckInCancelled), "CheckIn", Schedule,
             new("CheckInsCancelled", CanTurnOff: true))
         {
-            Rewrites = [(": check in to another class on your Schedule.", "."), (": check in to other classes on your Schedule.", ".")],
             // A class moved with a check-in on it: the move and the cancelled check-in go in one email.
             Timing = EmailTiming.Grouped,
         },
-        NotificationKind.PaymentReminder => new("a payment is due soon", "Your fees and payments are on", Payments,
+        NotificationKind.PaymentReminder => new(nameof(NotificationKind.PaymentReminder), "Payments", Payments,
             new("PaymentReminders", CanTurnOff: false))
         {
             Timing = EmailTiming.Daytime,
         },
         // Q6 A: one notice the morning after the due date, then nothing more. Can't be turned off (Q3 A); counted towards
         // the daily limit like the reminder (it is one email a charge, made by the hourly run).
-        NotificationKind.PaymentOverdue => new("a payment is overdue", "Your fees and payments are on", Payments,
+        NotificationKind.PaymentOverdue => new(nameof(NotificationKind.PaymentOverdue), "Payments", Payments,
             new("OverduePayments", CanTurnOff: false))
         {
             Timing = EmailTiming.Daytime,
         },
-        NotificationKind.NewCharge => new("a new charge", "Your fees and payments are on", Payments,
-            new("NewCharges", CanTurnOff: false))
+        NotificationKind.NewCharge => new(nameof(NotificationKind.NewCharge), "Payments", Payments, new("NewCharges", CanTurnOff: false))
         {
             Timing = EmailTiming.Daytime,
         },
-        NotificationKind.PaymentReceived => new("payment received", "Your fees and payments are on", Payments,
-            new("Receipts", CanTurnOff: true))
+        NotificationKind.PaymentReceived => new(nameof(NotificationKind.PaymentReceived), "Payments", Payments, new("Receipts", CanTurnOff: true))
         {
             Timing = EmailTiming.Daytime,
         },
         // Money is owed again: like a new charge, it can't be turned off.
-        NotificationKind.PaymentRemoved => new("a payment was removed", "Your fees and payments are on", Payments,
+        NotificationKind.PaymentRemoved => new(nameof(NotificationKind.PaymentRemoved), "Payments", Payments,
             new("RemovedPayments", CanTurnOff: false))
         {
             Timing = EmailTiming.Daytime,
         },
         // Good news about money, like a receipt: it can be turned off with them.
-        NotificationKind.ChargeWaived => new("a charge was waived", "Your fees and payments are on", Payments,
-            new("WaivedCharges", CanTurnOff: true))
+        NotificationKind.ChargeWaived => new(nameof(NotificationKind.ChargeWaived), "Payments", Payments, new("WaivedCharges", CanTurnOff: true))
         {
             Timing = EmailTiming.Daytime,
         },
         // The email itself is RemovalNotice's (passed to AddAsync); this is only its fallback wording.
-        NotificationKind.Removed => new("your place changed", "What you still owe there is on", Payments,
-            new("LeavingSchool", CanTurnOff: false))
+        NotificationKind.Removed => new(nameof(NotificationKind.Removed), "Owed", Payments, new("LeavingSchool", CanTurnOff: false))
         {
             PastTheLimit = true,
         },
-        NotificationKind.MadeAdmin => new("you're now an admin", "To manage the school, open", "Members",
-            new("BecomingAdmin", CanTurnOff: false))
+        NotificationKind.MadeAdmin => new(nameof(NotificationKind.MadeAdmin), "Members", "Members", new("BecomingAdmin", CanTurnOff: false))
         {
             PastTheLimit = true,
         },
@@ -149,33 +148,32 @@ public static class NotificationEmails
         // down: counted and held back like any other (security review): its text is the admin's own, and someone can
         // register a stranger's address, ask to join and be turned down again every ten minutes, so an admin could
         // otherwise send that address unlimited emails in their own words. (Email confirmation, step 9, is the cure.)
-        NotificationKind.JoinApproved => new("your request to join was approved", Home.Lead, Home.Page, JoinRequests)
+        NotificationKind.JoinApproved => new(nameof(NotificationKind.JoinApproved), Home, Home, JoinRequests)
         {
             PastTheLimit = true,
         },
-        NotificationKind.JoinTurnedDown => new("your request to join was turned down", Home.Lead, Home.Page, JoinRequests)
+        NotificationKind.JoinTurnedDown => new(nameof(NotificationKind.JoinTurnedDown), Home, Home, JoinRequests)
         {
-            WhyWithoutRole = "You get this email because you asked to join {0}.",
+            WhyWithoutRole = "AskedToJoin",
         },
-        NotificationKind.OrganizationApproved => new("your organisation was approved", Home.Lead, Home.Page, OrganizationRequests)
+        NotificationKind.OrganizationApproved => new(nameof(NotificationKind.OrganizationApproved), Home, Home, OrganizationRequests)
         {
             PastTheLimit = true,
             FromPlatform = true,
         },
-        NotificationKind.OrganizationTurnedDown => new("your organisation request was turned down", Home.Lead, Home.Page, OrganizationRequests)
+        NotificationKind.OrganizationTurnedDown => new(nameof(NotificationKind.OrganizationTurnedDown), Home, Home, OrganizationRequests)
         {
-            WhyWithoutRole = "You get this email because you asked to register {0} on SecretariArt.",
+            WhyWithoutRole = "AskedToRegister",
             FromPlatform = true,
         },
         // Step 8 review (decided overnight for the owner, to confirm): whoever holds the office email reads every reply
         // to the school's emails, so a change is news every other admin gets, like becoming an admin: it can't be
         // turned off and the daily limit never holds it back.
-        NotificationKind.OfficeEmailChanged => new("the office email changed", "To check the school's settings, open", "Settings",
+        NotificationKind.OfficeEmailChanged => new(nameof(NotificationKind.OfficeEmailChanged), "Settings", "Settings",
             new("OfficeEmailChanges", CanTurnOff: false))
         {
             PastTheLimit = true,
             NoReplyTo = true,
-            RepliesNote = "Replies to this email aren't read: check the office email on {School}'s Settings page.",
         },
         NotificationKind.General or NotificationKind.AdminNotice => null,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind,
@@ -202,11 +200,11 @@ public static class NotificationEmails
     public static NotificationKind? Named(string? name) =>
         Settings.Where(s => string.Equals(s.Kind.ToString(), name, StringComparison.Ordinal)).Select(s => (NotificationKind?)s.Kind).FirstOrDefault();
 
-    private const string Schedule = "My schedule", Payments = "My payments";
-
-    // Step 7: Home lists the person's schools (with their pages) and their requests, a turned-down one with its reason.
-    // Properties, not fields: Settings above is built from For when the class is first used, before any field below it.
-    private static (string Lead, string Page) Home => ("Your schools and requests are on", "your Home page");
+    // The pages an email's button opens (Notify.Open.{Page}) and its lead names (Notify.Lead.{Lead}). Step 7: Home
+    // lists the person's schools (with their pages) and their requests, a turned-down one with its reason.
+    // Constants and properties, not fields: Settings above is built from For when the class is first used, before any
+    // field below it.
+    private const string Schedule = "Schedule", Payments = "Payments", Home = "Home";
 
     private static EmailSetting JoinRequests =>
         new("JoinRequests", CanTurnOff: false);

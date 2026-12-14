@@ -34,9 +34,10 @@ public class EmailRenderer(ILoggerFactory loggers)
         {
             HtmlBody = html,
             Headers = Headers(content),
-            // Step 8: a school's emails come from "{School} via SecretariArt" and answers go to its office; anything
-            // else keeps the configured sender (Email:From, "SecretariArt") and has no Reply-To.
-            FromName = content.FromSchool && content.School != null ? EmailMime.SchoolSender(content.School) : null,
+            // Step 8: a school's emails come from "{School} via SecretariArt" (in the email's language, Greek step 7)
+            // and answers go to its office; anything else keeps the configured sender (Email:From, "SecretariArt")
+            // and has no Reply-To.
+            FromName = content.FromSchool && content.School != null ? EmailMime.SchoolSender(content.School, content.Culture) : null,
             ReplyTo = content.ReplyTo,
         };
     }

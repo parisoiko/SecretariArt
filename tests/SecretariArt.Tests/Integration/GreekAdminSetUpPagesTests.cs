@@ -9,8 +9,8 @@ namespace SecretariArt.Tests.Integration;
 // read as they open and as they answer a refused save. Nothing is saved: every post here is refused, so the demo stays
 // as seeded for the other tests of this class.
 // "No English left" (GreekAccountPagesTests' check, whole words) allows what the schools and people typed, read from
-// the database, and text marked lang="en": the bell's notices, and the sender's name as the emails say it (English
-// until Greek step 7). The confirm dialogs' words (data-confirm) are read too.
+// the database, and text marked lang="en": the bell's notices from before step 6. The confirm dialogs' words
+// (data-confirm) are read too.
 public class GreekAdminSetUpPagesTests(GreekStudentTeacherPagesTests.App factory) : IClassFixture<GreekStudentTeacherPagesTests.App>
 {
     private const string Eleni = "eleni@demo.secretariart.app";       // admin, Athens (the only one)
@@ -181,9 +181,9 @@ public class GreekAdminSetUpPagesTests(GreekStudentTeacherPagesTests.App factory
         Assert.Contains("Επιλέξτε μάθημα και τμήμα.", noGroup);
 
         // ---- Settings ----
-        // Only the platform's " via SecretariArt" is marked English; the school's name, as typed, is not.
+        // The sender in Greek, as a Greek reader's emails say it (Greek step 7); the school's name as typed.
         string settings = await Get("Settings", $"{root}/settings");
-        Assert.Contains("<strong><span>Athens Drama School</span><span lang=\"en\"> via SecretariArt</span></strong>", settings);
+        Assert.Contains("<strong><span>Athens Drama School</span> μέσω SecretariArt</strong>", System.Net.WebUtility.HtmlDecode(settings));
         string notOne = Text(await Post("Settings: not one address", $"{root}/settings",
             new() { ["Input.OfficeEmail"] = "Office <office@athensdrama.test>" }));
         Assert.Equal("Γράψτε μία διεύθυνση email, π.χ. office@example.com.", MessageOf(notOne, "office-email-error"));

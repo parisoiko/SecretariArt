@@ -1358,7 +1358,7 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     language saved on **their** account (none saved: English), whatever language the admin who caused them reads.
     Each is worded once, when made, and keeps those words: switching later doesn't change older notices. Before you
     start, note in the ledger which notices each account already has: they were written in English and stay so.
-    Still English, **not** findings: every email (step 7), including the email made from a notice. **For the owner
+    Emails (made from these notices) are round 55's; here, judge only the bell. **For the owner
     to judge** (wording, not bugs): the words in `docs/plans/2026-12-11-greek.md`, "Decisions during step 6"
     («Πριν: … Τώρα: …», «βγήκε από το ωρολόγιο πρόγραμμα», «κάποιος από τη διαχείριση» and the rest).
     - **Set up the readers.** Pick two students in one group of `admin-1`'s school. Sign in as the first and press
@@ -1383,6 +1383,46 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
       never half a character (try an emoji near the end); the `.eml` has the whole reason (English around it).
     - **At 390×844.** A Greek bell page with long notices: they wrap, nothing needs side-scrolling.
       `browser_console_messages`: no errors.
+
+### Greek alongside English: emails in each person's language (round 55)
+55. **One action, two languages in the Pickup folder** (Greek step 7). Notification emails now follow the
+    recipient's saved language, like their bell (none saved: English); the admin's language never leaks into them.
+    The emails are `.eml` files in `qa/reports/mail` (with an `.html` beside each). Ask whoever starts the QA app for
+    `$env:Email__GroupMinutes = '2'` so class emails arrive in about three minutes. **For the owner to judge**
+    (wording, not bugs): the words in `docs/plans/2026-12-11-greek.md`, "Decisions during step 7" (subjects, leads,
+    buttons, footer reasons, «{N} αλλαγές στο πρόγραμμά σας», the "more news" email).
+    - **Set up the readers.** As round 54: two students in one group of `admin-1`'s school, the first saved as
+      **Ελληνικά**, the second **English**; the teacher never chose.
+    - **A class moved.** As `admin-1`, in **English**, move that group's class. Wait for the emails. The Greek
+      student's `.eml`: sender «{School} μέσω SecretariArt» (the `From:` header encoded `=?utf-8?…?=`; the school's
+      name as typed), subject «{School}: άλλαξαν οι ώρες μαθημάτων σας», greeting «Γεια σας,» with **no** name, the
+      change in Greek, the lead «Οι ώρες μαθημάτων σας βρίσκονται στο Πρόγραμμα» and button «Άνοιγμα του
+      Προγράμματος», a footer reason «Λαμβάνετε αυτό το email επειδή έχετε τον ρόλο «Σπουδαστής» στη σχολή …». The
+      English student's and the teacher's: all English, "{School} via SecretariArt", "Hello {first name},". In each,
+      the plain-text part and the `.html` say the same; the `.html` has `lang="el-GR"` (or `en-GB`) on its root. Do it again
+      as `admin-1` in **Greek**: nothing changes for the readers.
+    - **A merged email.** Within the grouping minutes, make three class changes to the Greek student's group (move,
+      add, remove): **one** email «{N} αλλαγές στο πρόγραμμά σας», each change its own Greek sentence, oldest first.
+      Then switch that student to **English** between two changes: the email's frame (subject, greeting, footer,
+      button) follows the newest change's language, and each change keeps the language it was written in.
+    - **More kinds, in Greek.** A cancelled check-in («ακυρωμένες δηλώσεις παρουσίας»; the bell's "check in on your
+      Schedule" is the lead here, not repeated in the body), a teacher assigned to a group (saved as Greek), a payment
+      recorded and a new charge (amounts "180,00 €"; these wait until 08:00 if made 22:00–08:00), making someone admin,
+      removing a member («Δεν έχετε πλέον τον ρόλο … στη σχολή …»), approving and turning down a join request from a
+      Greek account (the reason as typed). As the platform admin, approve an organisation request from a Greek
+      account: sender plain "SecretariArt", no Reply-To, footer reason in Greek.
+    - **The office email.** As an admin in **Greek**, change the office email on Settings (the page shows the sender
+      as «{School} μέσω SecretariArt»; in English, "via"). Other admins get «άλλαξε το email γραμματείας», each in
+      their own language, with the Greek replies note. The **old** address's note is in the changing admin's
+      language and names neither that admin nor the new address.
+    - **"More news".** Push a Greek account past 20 emails in a day from one school (round 45's method): the 21st is
+      «{School}: περισσότερα νέα στις Ειδοποιήσεις», in Greek, with a button to the Notifications page.
+    - **The turn-off link.** From the Greek student's class email, open «Απενεργοποίηση…» signed out, in a browser set
+      to **English** (no cookie): the page is English (it follows the visitor, never the account). Press **Ελληνικά**:
+      Greek. Turn it off: the next class change rings the Greek bell but sends no email. The `.eml`'s
+      `List-Unsubscribe` header is unchanged.
+    - **Old rows.** Any email queued before this step (an older round's, still waiting) goes in English. Not a finding.
+    - **At 390×844.** Open a Greek `.html`: long Greek subjects and buttons wrap, nothing needs side-scrolling.
 
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
@@ -1535,6 +1575,11 @@ notices each account had before the round (English, kept), and for each action: 
 who was told, and the language each notice came in (with its Greek and English words where you compared them);
 any notice in the wrong language, or marked with the wrong `lang`; the long reason you used (its length, where the
 bell cut it, the `.eml`); and the step 6 wording choices you noted for the owner.
+From round 55: the `Email:GroupMinutes` the app ran with; for each action, who did it and in which language, and
+per recipient their saved language and the `.eml` (name, sender, subject, greeting, language of body and footer);
+the merged email (its changes, the switch between them, the frame's language); the old office address's note and
+its language; the turn-off page's language and the browser's; any email in the wrong language, any English left in
+a Greek email (or the reverse), or parts that differ; and the step 7 wording choices you noted for the owner.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1635,7 +1680,10 @@ Greek alongside English (`docs/plans/2026-12-11-greek.md`, eight steps) is in pr
 switch) is round 49; step 2 (account pages, form messages and account emails) is round 50; step 3 (student and
 teacher pages, fees worded in the reader's language) is round 51; step 4 (the school's set-up admin pages and their
 islands) is round 52; step 5 (timetable, payment and platform admin pages; checker and draft reasons in the reader's
-language) is round 53; step 6 (bell notices in each reader's saved language) is round 54. Since step 6, a new bell
+language) is round 53; step 6 (bell notices in each reader's saved language) is round 54; step 7 (notification emails
+in each reader's saved language) is round 55. Since step 7, a notification email follows the recipient's saved
+language like their bell (a Greek reader's come from «{School} μέσω SecretariArt» and greet «Γεια σας,»), so older
+rounds that quote emails expect English: keep their accounts English. Since step 6, a new bell
 notice follows the **recipient's** saved language, not the page's: older rounds that quote notices expect English,
 so keep their accounts English (or never chosen), and a `student-n` saved as Greek in rounds 50–54 gets Greek
 notices from then on. Since step 3, a fee's words follow the reader: in

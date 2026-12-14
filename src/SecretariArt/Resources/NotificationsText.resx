@@ -213,4 +213,13 @@
   <data name="Notice.Office.SomeAdmin" xml:space="preserve">
     <value>An admin</value>
   </data>
+  <data name="Notice.Teaching.Now.Email" xml:space="preserve">
+    <value>{0}: you now teach {1}.</value>
+  </data>
+  <data name="Notice.CheckIn.Cancelled.Email" xml:space="preserve">
+    <value>{0}: your check-in to {1} was cancelled because {2}. You won't be billed for it.</value>
+  </data>
+  <data name="Notice.CheckIn.CancelledManyEnding.Email" xml:space="preserve">
+    <value>You won't be billed for them.</value>
+  </data>
 </root>

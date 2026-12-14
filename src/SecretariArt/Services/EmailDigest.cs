@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Text.Json;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -52,9 +54,12 @@ public static class EmailDigest
     // One email for several class changes, oldest first:
     //   Subject: "Athens Drama School: 3 changes to your classes"
     //   Body:    "Hello Giorgos," / each change's sentence, in the order they were made / the link to My schedule
-    // The greeting and the footer's "why" come from the newest (the person's roles then). The turn-off link (and the
-    // one-click headers) only when every change in it can be turned off with the same switch; otherwise the footer
-    // has the settings link alone, as on emails that can't be turned off.
+    // The greeting and the footer's "why" come from the newest (the person's roles then), and so does the language its
+    // own words are in (Greek step 7: the language the person had when the last change was made; each change keeps the
+    // words it was written in, as the bell does). Worded from the stored language only, never the worker's thread.
+    // The turn-off link (and the one-click headers) only when every change in it can be turned off with the same
+    // switch, known by the setting's key, never its words; otherwise the footer has the settings link alone, as on
+    // emails that can't be turned off.
     public static EmailContent Merge(IReadOnlyList<EmailContent> changes)
     {
         if (changes.Count == 1)
@@ -62,37 +67,41 @@ public static class EmailDigest
             return changes[0];
         }
         EmailContent newest = changes[^1];
-        string what = DisplayNames.Plural(changes.Count, "change") + " to your classes";
-        // Each change's own sentence, then anything said after it (the page named when there's no link), once.
+        string what = ResourceText.Plural<EmailsText>("Digest.Changes", changes.Count, newest.Culture);
+        // Each change's own sentence, then anything said after it (the page named when there's no link), once, in the
+        // email's language: the newest change's (a person who switched language between two changes would otherwise
+        // read the same pointer twice, once in each).
         List<string> paragraphs = [.. changes.Where(c => c.Paragraphs.Count > 0).Select(c => c.Paragraphs[0])];
-        paragraphs.AddRange(changes.SelectMany(c => c.Paragraphs.Skip(1)).Distinct());
+        List<EmailContent> sameLanguage = [.. changes.Where(c => c.Language == newest.Language)];
+        paragraphs.AddRange((sameLanguage.Any(c => c.Paragraphs.Count > 1) ? sameLanguage : changes)
+            .SelectMany(c => c.Paragraphs.Skip(1)).Distinct());
         EmailTurnOff? turnOff = changes.All(c => c.TurnOff != null) && changes.Select(c => c.TurnOff!.SettingKey).Distinct().Count() == 1
             ? newest.TurnOff
             : null;
         return newest with
         {
-            Subject = newest.School == null ? Capitalised(what) : $"{newest.School}: {what}",
+            Subject = newest.School == null ? Capitalised(what, newest.Culture)
+                : ResourceText.Format<EmailsText>("Notify.Subject", newest.Culture, newest.School, what),
             Paragraphs = paragraphs,
-            Link = changes.Select(c => c.Link).FirstOrDefault(l => l != null),
+            // The newest change's button (its lead in the email's language).
+            Link = changes.Select(c => c.Link).LastOrDefault(l => l != null),
             After = [.. changes.SelectMany(c => c.After).Distinct()],
             TurnOff = turnOff,
         };
     }
 
     // The email sent instead of the one over the day's limit. `about`: what the capped email said (its greeting,
-    // footer and settings link are kept); siteUrl: where the bell's page is, if known.
+    // footer and settings link are kept, and its language); siteUrl: where the bell's page is, if known.
     public static EmailContent Overflow(EmailContent about, string school, string? siteUrl)
     {
+        CultureInfo culture = about.Culture;
+        string Word(string key, params object?[] args) => ResourceText.Format<EmailsText>(key, culture, args);
         string? link = siteUrl is { Length: > 0 } ? siteUrl.TrimEnd('/') + "/notifications" : null;
         return about with
         {
-            Subject = $"{school}: more news under the bell",
-            Paragraphs =
-            [
-                $"You've had a lot of news from {school} today, so we won't email you about it again until tomorrow.",
-                "Nothing is lost: everything is under the bell when you sign in to SecretariArt.",
-            ],
-            Link = link == null ? null : new EmailLink("Read it all on Notifications", "Open Notifications", link),
+            Subject = Word("Overflow.Subject", school),
+            Paragraphs = [Word("Overflow.Text", school), Word("Overflow.NothingLost")],
+            Link = link == null ? null : new EmailLink(Word("Overflow.Lead"), Word("Overflow.Button"), link),
             After = [],
             // About the limit, not one kind: nothing to turn off here.
             TurnOff = null,
@@ -108,5 +117,6 @@ public static class EmailDigest
         : settings.EndsWith(EmailLinks.SettingsSection, StringComparison.Ordinal) ? settings[..^EmailLinks.SettingsSection.Length]
         : null;
 
-    private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpper(text[0]) + text[1..];
+    private static string Capitalised(string text, CultureInfo culture) =>
+        text.Length == 0 ? text : char.ToUpper(text[0], culture) + text[1..];
 }

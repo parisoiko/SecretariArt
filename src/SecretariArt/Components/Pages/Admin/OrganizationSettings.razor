@@ -27,13 +27,14 @@
         <DataAnnotationsValidator />
         <FormAlert Message="@error" />
         <h2 class="section-title">@T["Settings.Emails"]</h2>
-        @* The sender exactly as the emails say it. Its " via SecretariArt" is English until the emails are worded per
-           person (Greek step 7): marked so, as the bell's notices are; the school's name, as typed, keeps its own. *@
+        @* The sender as the emails say it, in this page's language (each person's emails say it in theirs, Greek step
+           7); the school's name, as typed, keeps its own lang. *@
         @{
-            string sender = EmailMime.SchoolSender(Organization!.Name);
-            string school = sender[..^EmailMime.SchoolSenderSuffix.Length];
+            var culture = System.Globalization.CultureInfo.CurrentUICulture;
+            string suffix = EmailMime.SchoolSenderSuffix(culture);
+            string school = EmailMime.SchoolSenderName(Organization!.Name);
         }
-        <p>@T["Settings.From"] <strong><span lang="@school.Language()">@school</span><span lang="en">@EmailMime.SchoolSenderSuffix</span></strong>.</p>
+        <p>@T["Settings.From"] <strong><span lang="@school.Language()">@school</span>@suffix</strong>.</p>
 
         <div class="mb-4">
             <label for="office-email" class="form-label">@T["Settings.OfficeEmail"]</label>

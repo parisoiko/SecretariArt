@@ -40,23 +40,23 @@ public sealed class RemovalNoticeTests : IDisposable
     [Fact]
     public void AStudentWhoOwesNothing_IsNotSentToMyPayments_AndSeveralCheckInsArePlural()
     {
-        RemovalNotice notice = RemovalNotice.For("Atelier", "Maria", "student", [], 2, owes: false, "https://x.test");
+        RemovalNotice notice = RemovalNotice.For("Atelier", "Maria", [MembershipRole.Student], [], 2, owes: false, "https://x.test");
 
         Assert.Equal("Atelier: you're no longer a student there. Your 2 upcoming check-ins were cancelled: you won't be billed for them.", Bell("a student", [], 2, false));
         Assert.Null(notice.BellUrl);
-        Assert.Null(notice.Email.Link);
-        Assert.DoesNotContain("My payments", notice.Email.PlainText());
-        Assert.DoesNotContain("https://", notice.Email.PlainText());
+        Assert.Null(notice.Email(TestCulture.English).Link);
+        Assert.DoesNotContain("My payments", notice.Email(TestCulture.English).PlainText());
+        Assert.DoesNotContain("https://", notice.Email(TestCulture.English).PlainText());
     }
 
     [Fact]
     public void WithNoAddressForTheSite_TheEmailNamesMyPayments_WithoutALink()
     {
-        RemovalNotice notice = RemovalNotice.For("Atelier", "Maria", "student", [], 0, owes: true, siteUrl: null);
+        RemovalNotice notice = RemovalNotice.For("Atelier", "Maria", [MembershipRole.Student], [], 0, owes: true, siteUrl: null);
 
-        Assert.Null(notice.Email.Link);
-        Assert.Equal("What you still owe there is on My payments.", notice.Email.Paragraphs[^1]);
-        Assert.Contains("\n\nWhat you still owe there is on My payments.\n\n-- \n", notice.Email.PlainText());
+        Assert.Null(notice.Email(TestCulture.English).Link);
+        Assert.Equal("What you still owe there is on My payments.", notice.Email(TestCulture.English).Paragraphs[^1]);
+        Assert.Contains("\n\nWhat you still owe there is on My payments.\n\n-- \n", notice.Email(TestCulture.English).PlainText());
     }
 
     [Fact]
@@ -86,9 +86,9 @@ public sealed class RemovalNoticeTests : IDisposable
         var sender = new PickupDirectoryEmailSender(
             Options.Create(new EmailSettings { PickupDirectory = _folder }), new TestEnvironment(),
             TimeProvider.System, NullLogger<PickupDirectoryEmailSender>.Instance);
-        RemovalNotice notice = RemovalNotice.For(school, "Maria", "student", [], 0, owes: false, null);
+        RemovalNotice notice = RemovalNotice.For(school, "Maria", [MembershipRole.Student], [], 0, owes: false, null);
 
-        await sender.SendAsync(await TestEmail.Renderer().RenderAsync("maria@test.example", notice.Email));
+        await sender.SendAsync(await TestEmail.Renderer().RenderAsync("maria@test.example", notice.Email(TestCulture.English)));
 
         // Read back as a mail program would: one recipient, no Bcc or Cc, and the whole name in the subject.
         MimeMessage saved = await MimeMessage.LoadAsync(Assert.Single(Directory.GetFiles(_folder, "*.eml")));

@@ -115,7 +115,7 @@ public partial class GreekResourcesTests
                      "\"SecretariArt.gr via SecretariArt\", so it could look like a message from SecretariArt or another site.",
             OrganizationNameCheck.Warning("SecretariArt.gr"));
         Assert.Equal("Ελέγξτε αυτό το όνομα: περιέχει μια διεύθυνση ιστοσελίδας και τη λέξη SecretariArt. Τα email του θα έρχονταν από " +
-                     "«SecretariArt.gr via SecretariArt», οπότε θα μπορούσαν να μοιάζουν με μηνύματα του SecretariArt ή άλλης ιστοσελίδας.",
+                     "«SecretariArt.gr μέσω SecretariArt», οπότε θα μπορούσαν να μοιάζουν με μηνύματα του SecretariArt ή άλλης ιστοσελίδας.",
             OrganizationNameCheck.Warning("SecretariArt.gr", TestCulture.Greek));
         Assert.Null(OrganizationNameCheck.Warning("Athens Drama School", TestCulture.Greek));
     }

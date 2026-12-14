@@ -240,4 +240,154 @@
   <data name="Setting.OrganizationRequests.Note" xml:space="preserve">
     <value>Το αίτημά σας για καταχώριση οργανισμού εγκρίνεται ή απορρίπτεται.</value>
   </data>
+  <data name="Sender.Via" xml:space="preserve">
+    <value> μέσω SecretariArt</value>
+  </data>
+  <data name="Notify.Subject" xml:space="preserve">
+    <value>{0}: {1}</value>
+  </data>
+  <data name="Notify.ClassChanged.Subject" xml:space="preserve">
+    <value>άλλαξαν οι ώρες μαθημάτων σας</value>
+  </data>
+  <data name="Notify.TeachingChanged.Subject" xml:space="preserve">
+    <value>άλλαξαν τα τμήματα που διδάσκετε</value>
+  </data>
+  <data name="Notify.CheckInCancelled.Subject" xml:space="preserve">
+    <value>ακυρωμένες δηλώσεις παρουσίας</value>
+  </data>
+  <data name="Notify.PaymentReminder.Subject" xml:space="preserve">
+    <value>πλησιάζει μια προθεσμία πληρωμής</value>
+  </data>
+  <data name="Notify.PaymentOverdue.Subject" xml:space="preserve">
+    <value>μια πληρωμή είναι ληξιπρόθεσμη</value>
+  </data>
+  <data name="Notify.NewCharge.Subject" xml:space="preserve">
+    <value>νέα χρέωση</value>
+  </data>
+  <data name="Notify.PaymentReceived.Subject" xml:space="preserve">
+    <value>η πληρωμή σας καταχωρίστηκε</value>
+  </data>
+  <data name="Notify.PaymentRemoved.Subject" xml:space="preserve">
+    <value>αφαιρέθηκε μια πληρωμή</value>
+  </data>
+  <data name="Notify.ChargeWaived.Subject" xml:space="preserve">
+    <value>απαλλαγή από χρέωση</value>
+  </data>
+  <data name="Notify.Removed.Subject" xml:space="preserve">
+    <value>άλλαξαν οι ρόλοι σας</value>
+  </data>
+  <data name="Notify.MadeAdmin.Subject" xml:space="preserve">
+    <value>σας δόθηκαν δικαιώματα διαχείρισης</value>
+  </data>
+  <data name="Notify.JoinApproved.Subject" xml:space="preserve">
+    <value>το αίτημα ένταξής σας εγκρίθηκε</value>
+  </data>
+  <data name="Notify.JoinTurnedDown.Subject" xml:space="preserve">
+    <value>το αίτημα ένταξής σας απορρίφθηκε</value>
+  </data>
+  <data name="Notify.OrganizationApproved.Subject" xml:space="preserve">
+    <value>ο οργανισμός σας εγκρίθηκε</value>
+  </data>
+  <data name="Notify.OrganizationTurnedDown.Subject" xml:space="preserve">
+    <value>το αίτημα καταχώρισης του οργανισμού σας απορρίφθηκε</value>
+  </data>
+  <data name="Notify.OfficeEmailChanged.Subject" xml:space="preserve">
+    <value>άλλαξε το email γραμματείας</value>
+  </data>
+  <data name="Notify.Lead.Schedule" xml:space="preserve">
+    <value>Οι ώρες μαθημάτων σας βρίσκονται στο Πρόγραμμα</value>
+  </data>
+  <data name="Notify.Lead.CheckIn" xml:space="preserve">
+    <value>Για να δηλώσετε παρουσία σε άλλη ώρα μαθήματος, ανοίξτε το Πρόγραμμα</value>
+  </data>
+  <data name="Notify.Lead.Payments" xml:space="preserve">
+    <value>Τα δίδακτρα και οι πληρωμές σας βρίσκονται στις Πληρωμές</value>
+  </data>
+  <data name="Notify.Lead.Owed" xml:space="preserve">
+    <value>Ό,τι οφείλετε ακόμη εκεί θα το βρείτε στις Πληρωμές</value>
+  </data>
+  <data name="Notify.Lead.Members" xml:space="preserve">
+    <value>Για να διαχειριστείτε τη σχολή, ανοίξτε τη σελίδα «Μέλη»</value>
+  </data>
+  <data name="Notify.Lead.Home" xml:space="preserve">
+    <value>Οι σχολές και τα αιτήματά σας βρίσκονται στην Αρχική</value>
+  </data>
+  <data name="Notify.Lead.Settings" xml:space="preserve">
+    <value>Για να ελέγξετε τις ρυθμίσεις της σχολής, ανοίξτε τη σελίδα «Ρυθμίσεις»</value>
+  </data>
+  <data name="Notify.Open.Schedule" xml:space="preserve">
+    <value>Άνοιγμα του Προγράμματος</value>
+  </data>
+  <data name="Notify.Open.Payments" xml:space="preserve">
+    <value>Άνοιγμα των Πληρωμών</value>
+  </data>
+  <data name="Notify.Open.Members" xml:space="preserve">
+    <value>Άνοιγμα της σελίδας «Μέλη»</value>
+  </data>
+  <data name="Notify.Open.Home" xml:space="preserve">
+    <value>Άνοιγμα της Αρχικής</value>
+  </data>
+  <data name="Notify.Open.Settings" xml:space="preserve">
+    <value>Άνοιγμα της σελίδας «Ρυθμίσεις»</value>
+  </data>
+  <data name="Notify.Why.Role" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή έχετε τον ρόλο {0} στη σχολή {1}.</value>
+  </data>
+  <data name="Notify.Why.Roles" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή έχετε τους ρόλους {0} στη σχολή {1}.</value>
+  </data>
+  <data name="Notify.Why.FormerRole" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή είχατε τον ρόλο {0} στη σχολή {1}.</value>
+  </data>
+  <data name="Notify.Why.FormerRoles" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή είχατε τους ρόλους {0} στη σχολή {1}.</value>
+  </data>
+  <data name="Notify.Why.Account" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email λόγω του λογαριασμού σας στη σχολή {0}.</value>
+  </data>
+  <data name="Notify.Why.AskedToJoin" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή ζητήσατε ένταξη στη σχολή {0}.</value>
+  </data>
+  <data name="Notify.Why.AskedToRegister" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή ζητήσατε την καταχώριση του οργανισμού {0} στο SecretariArt.</value>
+  </data>
+  <data name="Notify.OfficeEmailChanged.Replies" xml:space="preserve">
+    <value>Οι απαντήσεις σε αυτό το email δεν διαβάζονται: ελέγξτε το email γραμματείας στη σελίδα «Ρυθμίσεις» της σχολής {0}.</value>
+  </data>
+  <data name="Digest.Changes.One" xml:space="preserve">
+    <value>{0} αλλαγή στο πρόγραμμά σας</value>
+  </data>
+  <data name="Digest.Changes.Other" xml:space="preserve">
+    <value>{0} αλλαγές στο πρόγραμμά σας</value>
+  </data>
+  <data name="Overflow.Subject" xml:space="preserve">
+    <value>{0}: περισσότερα νέα στις Ειδοποιήσεις</value>
+  </data>
+  <data name="Overflow.Text" xml:space="preserve">
+    <value>Σήμερα είχατε πολλά νέα από τη σχολή {0}, γι' αυτό δεν θα σας στείλουμε άλλο email γι' αυτά μέχρι αύριο.</value>
+  </data>
+  <data name="Overflow.NothingLost" xml:space="preserve">
+    <value>Δεν χάνεται τίποτα: θα τα βρείτε όλα στις Ειδοποιήσεις, όταν συνδεθείτε στο SecretariArt.</value>
+  </data>
+  <data name="Overflow.Lead" xml:space="preserve">
+    <value>Θα τα διαβάσετε όλα στις Ειδοποιήσεις</value>
+  </data>
+  <data name="Overflow.Button" xml:space="preserve">
+    <value>Άνοιγμα των Ειδοποιήσεων</value>
+  </data>
+  <data name="Removal.Subject.Role" xml:space="preserve">
+    <value>Δεν έχετε πλέον τον ρόλο {0} στη σχολή {1}</value>
+  </data>
+  <data name="Removal.Subject.Roles" xml:space="preserve">
+    <value>Δεν έχετε πλέον τους ρόλους {0} στη σχολή {1}</value>
+  </data>
+  <data name="OldOffice.Subject" xml:space="preserve">
+    <value>{0}: αυτή η διεύθυνση δεν είναι πλέον το email γραμματείας</value>
+  </data>
+  <data name="OldOffice.Text" xml:space="preserve">
+    <value>Κάποιος από τη διαχείριση της σχολής {0} άλλαξε το email γραμματείας στο SecretariArt, οπότε οι απαντήσεις στα email της σχολής δεν θα έρχονται πλέον στη διεύθυνση {1}.</value>
+  </data>
+  <data name="OldOffice.Why" xml:space="preserve">
+    <value>Λαμβάνετε αυτό το email επειδή η διεύθυνση {1} ήταν το email γραμματείας της σχολής {0} στο SecretariArt.</value>
+  </data>
 </root>

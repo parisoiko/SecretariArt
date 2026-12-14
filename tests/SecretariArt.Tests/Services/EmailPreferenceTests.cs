@@ -109,8 +109,9 @@ public sealed class EmailPreferenceTests : IDisposable
                 continue;
             }
             Assert.Equal(Optional.Contains(kind), how.Setting.CanTurnOff);
-            Assert.False(string.IsNullOrWhiteSpace(how.Setting.Label) || string.IsNullOrWhiteSpace(how.Setting.Topic)
-                         || string.IsNullOrWhiteSpace(how.Setting.Note), $"{kind} has no words for the settings.");
+            var words = how.Setting.Words(TestCulture.English);
+            Assert.False(string.IsNullOrWhiteSpace(words.Label) || string.IsNullOrWhiteSpace(words.Topic)
+                         || string.IsNullOrWhiteSpace(words.Note), $"{kind} has no words for the settings.");
             Assert.Contains(NotificationEmails.Settings, s => s.Kind == kind);
         }
         Assert.Contains(NotificationKind.PaymentReminder, NotificationEmails.Settings.Where(s => !s.Setting.CanTurnOff).Select(s => s.Kind));

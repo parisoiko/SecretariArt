@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.Options;
@@ -102,8 +103,13 @@ public static partial class EmailMime
     // SecretariArt address. "via SecretariArt" stays whatever the school is called, so the school reads as a customer
     // of the platform, never as the platform itself (security check, step 3). The name is cleaned as a header value
     // (a line break can't start another header) and a long one is cut at a word, so the whole name fits in an inbox's
-    // sender column with "via SecretariArt" still showing.
-    public static string SchoolSender(string school)
+    // sender column with "via SecretariArt" still showing. In the reader's language (Greek step 7: "Athens Drama School
+    // μέσω SecretariArt"); without one, English.
+    public static string SchoolSender(string school, CultureInfo? culture = null) =>
+        SchoolSenderName(school) + SchoolSenderSuffix(culture);
+
+    // The school's part of its sender: cleaned and cut, the same in every language (pages show it beside the suffix).
+    public static string SchoolSenderName(string school)
     {
         string name = HeaderValue(school);
         if (name.Length > SchoolSenderMaxLength)
@@ -117,11 +123,15 @@ public static partial class EmailMime
             }
             name = name[..cut].TrimEnd(' ', ',', '-', '.', ':', ';') + "…";
         }
-        return name + SchoolSenderSuffix;
+        return name;
     }
 
-    // What follows the school's name in its sender (the Settings page marks it as English).
-    public const string SchoolSenderSuffix = " via SecretariArt";
+    // What follows the school's name in its sender, in a language (" via SecretariArt", " μέσω SecretariArt"): the
+    // Settings page and the platform's name check show it in the page's.
+    // A key of its own, so the cut above and the pages' splitting never depend on where a translation puts the name.
+    public static string SchoolSenderSuffix(CultureInfo? culture = null) =>
+        SecretariArt.Resources.ResourceText.Get<SecretariArt.Resources.EmailsText>("Sender.Via",
+            culture ?? SecretariArt.Models.Languages.EnglishCulture);
 
     // The most of a school's name its emails' sender shows, the "…" included.
     public const int SchoolSenderMaxLength = 40;

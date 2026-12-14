@@ -1119,3 +1119,51 @@ during step 6" (for example «Πριν: … Τώρα: …», «βγήκε από
 Giorgos Greek, Maria English; Dimitra's two schools both in Greek; cancelled check-ins; teachers, enrolments, a draft
 used, membership and organisation decisions, the office email; a long reason cut on the bell, whole in the email).
 `GreekBellPageTests` checks that old and new notices keep their language and are marked. 1049 tests in all.
+
+### Step 7: emails in each person's language
+
+The same class move now sends Giorgos a Greek email and Maria an English one, as their bells already were.
+
+**The language travels with the email.** An email is not sent when it's made: it waits in the outbox (a minute, or
+until 08:00, or to be merged with other class changes). By then there is no request and no reader to ask. So every
+queued email carries `EmailContent.Language` inside its stored JSON (`OutgoingEmail.Content`), and the worker words
+the merged and "more news" emails from that, never from its own thread. No migration was needed; rows queued before
+step 7 have no language and go in English. A row keeps the language it was queued in, even if Greek is switched off
+later.
+
+**The fixed words are keys.** `NotificationEmail` is now (Key, Lead, Page, Setting): the subject, the sentence before
+the button, the button, the footer's "why you got this" and the "replies aren't read" note are `EmailsText` keys
+(`Notify.*`), worded by `Compose` and `Why` in the reader's culture. Greek greets «Γεια σας,» with no name
+(`EmailContent.Greet`), as the account emails do.
+
+**No more English find-and-replace.** Some bells end by pointing at a page ("It's in your Schedule."), which the
+email's button says instead. Step 6's email cut that pointer out by searching for the English words, which can't work
+in Greek. Now the caller gives the email its own words: `Wording.Of(bell, email)`, read with `InEmail` (cancelled
+check-ins, teaching changes). For the same reason `RemovalNotice` became a record of facts (the school, the roles,
+the groups, the cancelled check-ins, what's owed), worded by `Bell(culture)` and `Email(culture)`; `AddAsync` takes
+the email as a function of the culture.
+
+**Merging two languages.** If someone switches language between two class changes, their merged email takes its
+frame (subject, greeting, footer, button) from the newest change's language, and each change keeps the sentence it
+was written in, as the bell does. Rejected: wording the old changes again, since the owner wanted notices kept as
+written.
+
+**Who reads the old office address's note.** That address belongs to the office, not to an account with a language.
+The note goes in the language of the admin who made the change: it is the school speaking, it names nobody, and it
+reveals only which language that admin uses.
+
+**The sender.** "{School} via SecretariArt" becomes «{School} μέσω SecretariArt» for Greek readers. The school's part
+(`EmailMime.SchoolSenderName`, cleaned and cut) and the suffix (`Sender.Via`) are separate, so the cut never depends
+on a translation. Settings and the platform's name check show the sender in the page's language.
+
+**The turn-off page** follows the visitor's language, never that of the account the link belongs to: whoever opens
+the link sees the page they can read, and the page reveals nothing about the account.
+
+**For the owner to confirm on QA.** The decisions and Greek words in `docs/plans/2026-12-11-greek.md`, "Decisions
+during step 7" (for example «άλλαξαν οι ώρες μαθημάτων σας», «Άνοιγμα του Προγράμματος», «{N} αλλαγές στο
+πρόγραμμά σας», which is broader than the English).
+
+**Testing it.** `GreekEmailsTests`: one change gives one email per language; a merged email made by the worker, with
+no request, in the rows' language; the plain-text and HTML parts say the same in Greek; the Greek subject encoded
+correctly in the `.eml`; header cleaning in a Greek sender. `GreekTurnOffFlowTests` follows a Greek email's turn-off
+link. 1062 tests in all.

@@ -304,7 +304,7 @@ public sealed class OverdueNoticeTests : IDisposable
     // ---- Greek step 6: in the student's own language, from a run with no request ----
 
     // A former student who chose Greek is told in Greek by the hourly run, which has no request and no page: the bell
-    // is in their language, the fee worded from its facts, typed names as typed. The email stays English until step 7.
+    // is in their language, the fee worded from its facts, typed names as typed, and so is the email (Greek step 7).
     [Fact]
     public async Task AFormerStudentWhoChoseGreek_IsToldInGreek_ByTheHourlyRun()
     {
@@ -324,7 +324,12 @@ public sealed class OverdueNoticeTests : IDisposable
         Assert.Equal("Athens Drama School (αποχωρήσατε στις 2 Σεπ): το ποσό 180,00 € για «Year 1 – Acting (πακέτο μαθημάτων), Σεπτέμβριος 2026» " +
                      "έπρεπε να πληρωθεί έως Σάββατο 5 Σεπτεμβρίου και δεν έχει πληρωθεί ακόμη.", bell.Text.Replace((char)0xA0, ' '));
         Assert.Equal(Languages.Greek, bell.Language);
-        Assert.Contains("was due on Saturday 5 September and is still unpaid. You left on 2 Sept.", Assert.Single(Outbox()).Body);
+        OutgoingEmail email = Assert.Single(Outbox());
+        Assert.Contains("έπρεπε να πληρωθεί έως Σάββατο 5 Σεπτεμβρίου και δεν έχει πληρωθεί ακόμη. Αποχωρήσατε στις 2 Σεπ.",
+            email.Body!.Replace((char)0xA0, ' '));
+        Assert.Equal("Athens Drama School: μια πληρωμή είναι ληξιπρόθεσμη", email.Subject);
+        // A former student: the footer says what they were there.
+        Assert.Contains("Λαμβάνετε αυτό το email επειδή είχατε τον ρόλο «Σπουδαστής» στη σχολή Athens Drama School.", email.Body);
     }
 
     // The thread's culture plays no part: a run that happens to be in Greek still tells an English reader in English.

@@ -13,7 +13,7 @@ namespace SecretariArt.Tests.Services;
 // Greek step 6 (owner, Q3 A and Q4 A): every bell notice is worded in its reader's own language when it's made, from
 // the same action: someone who chose Greek gets Greek, anyone else English, whatever the page of whoever pressed.
 // One test per notifying service; the payments, overdue and admin ones live beside their services' tests
-// (PaymentServiceTests, OverdueNoticeTests, ScheduleServiceTests). Emails stay English until step 7.
+// (PaymentServiceTests, OverdueNoticeTests, ScheduleServiceTests). Their emails: GreekEmailsTests (step 7).
 public sealed class GreekNoticesTests : IDisposable
 {
     private readonly SqliteConnection _connection = new("DataSource=:memory:");
@@ -213,8 +213,10 @@ public sealed class GreekNoticesTests : IDisposable
             Text(_maria, NotificationKind.ClassChanged));
         AssertGreekOnly(greek, "Athens Drama School", "Acting I", "Main stage");
         AssertLanguages(NotificationKind.ClassChanged, (_giorgos, Languages.Greek), (_dimitra, Languages.Greek), (_maria, Languages.English));
-        // The emails: English until Greek step 7, for everyone.
-        Assert.All(TestEmail.Queued(_db), e => Assert.DoesNotMatch(@"\p{IsGreek}", e.Body));
+        // The emails in the same languages (Greek step 7).
+        Assert.Matches(@"\p{IsGreek}", Assert.Single(TestEmail.Queued(_db, _giorgos.Email)).Body);
+        Assert.Matches(@"\p{IsGreek}", Assert.Single(TestEmail.Queued(_db, _dimitra.Email)).Body);
+        Assert.DoesNotMatch(@"\p{IsGreek}", Assert.Single(TestEmail.Queued(_db, _maria.Email)).Body);
     }
 
     // Dimitra teaches at Athens and studies at Patras: both schools' notices reach her in Greek, each naming only
@@ -420,8 +422,9 @@ public sealed class GreekNoticesTests : IDisposable
         Assert.Equal("Athens Drama School: Dimitra Test: οι ρόλοι «Διαχειριστής» και «Εκπαιδευτικός» αφαιρέθηκαν. Τους αφαίρεσε: Eleni Test. " +
                      "1 τμήμα είναι πλέον χωρίς ανάθεση διδασκαλίας.", greek);
         AssertGreekOnly(greek, "Athens Drama School", "Dimitra Test", "Eleni Test");
-        // Her removal email: English until step 7.
-        Assert.Contains(TestEmail.Queued(_db, _dimitra.Email), e => e.Subject == "You're no longer an admin and teacher at Athens Drama School");
+        // Her removal email in Greek too (step 7).
+        Assert.Contains(TestEmail.Queued(_db, _dimitra.Email),
+            e => e.Subject == "Δεν έχετε πλέον τους ρόλους «Διαχειριστής» και «Εκπαιδευτικός» στη σχολή Athens Drama School");
     }
 
     // A reason as long as the form allows: the bell is cut to its column, the email (no column) carries it whole.

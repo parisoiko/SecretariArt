@@ -526,9 +526,14 @@ public sealed class ScheduleServiceTests : IDisposable
         {
             Assert.Empty(LatinWords(greek.Text, "Athens", "Acting", "Test"));
         }
-        // Their emails stay English until Greek step 7, worded from the same facts.
+        // Their emails in their language too (Greek step 7), worded from the same facts, without the bell's pointer to
+        // the Schedule (the email's button opens it).
         List<EmailMessage> emails = TestEmail.Queued(_db, other.Email);
-        Assert.Contains(emails, e => e.Subject == "Athens: the groups you teach changed" && e.Body.Contains("You now teach Acting (group A)."));
+        EmailMessage teachingEmail = Assert.Single(emails, e => e.Subject == "Athens: άλλαξαν τα τμήματα που διδάσκετε");
+        Assert.Contains("Σας ανατέθηκε η διδασκαλία: Acting (τμήμα A).\n\nΟι ώρες μαθημάτων σας βρίσκονται στο Πρόγραμμα:", teachingEmail.Body);
+        Assert.DoesNotContain("Θα τη βρείτε", teachingEmail.Body);
+        Assert.Contains(TestEmail.Queued(_db, _teacher.Email), e => e.Subject == "Athens: the groups you teach changed" &&
+            e.Body.Contains("You no longer teach Acting (group A)."));
     }
 
     // With Greek off (production until step 8), everyone gets English, whatever they chose.

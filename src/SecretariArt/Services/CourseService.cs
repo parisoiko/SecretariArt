@@ -224,7 +224,8 @@ public class CourseService(
             if (newTeacher != null)
             {
                 await notifications.AddAsync([newTeacher], organizationId, NotificationKind.TeachingChanged,
-                    Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Teaching.Now", c, organization, group.Title(c))), "/schedule");
+                    Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Teaching.Now", c, organization, group.Title(c)),
+                        c => ResourceText.Format<NotificationsText>("Notice.Teaching.Now.Email", c, organization, group.Title(c))), "/schedule");
             }
             if (previousTeacher != null)
             {

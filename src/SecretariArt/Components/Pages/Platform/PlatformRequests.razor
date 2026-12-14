@@ -50,9 +50,9 @@ else
                             @* A name that could pass for SecretariArt or another site in its emails' sender: flagged, never blocked (step 8). *@
                             @if (OrganizationNameCheck.Warning(organization.Name, Culture, "{0}") is { } warning)
                             {
-                                @* The sender as the emails say it: the name as typed, then " via SecretariArt", English until Greek step 7. *@
-                                string sender = EmailMime.SchoolSender(organization.Name);
-                                string school = sender[..^EmailMime.SchoolSenderSuffix.Length];
+                                @* The sender as the emails say it, in this page's language: the name as typed (its own lang), then " via SecretariArt". *@
+                                string suffix = EmailMime.SchoolSenderSuffix(Culture);
+                                string school = EmailMime.SchoolSenderName(organization.Name);
                                 int at = warning.IndexOf("{0}", StringComparison.Ordinal);
                                 if (at < 0)
                                 {
@@ -61,7 +61,7 @@ else
                                 }
                                 else
                                 {
-                                    <div class="name-warning small mt-1"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @(warning[..at])<span lang="@school.Language()">@school</span><span lang="en">@EmailMime.SchoolSenderSuffix</span>@(warning[(at + 3)..])</div>
+                                    <div class="name-warning small mt-1"><i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i> @(warning[..at])<span lang="@school.Language()">@school</span>@suffix@(warning[(at + 3)..])</div>
                                 }
                             }
                         </td>

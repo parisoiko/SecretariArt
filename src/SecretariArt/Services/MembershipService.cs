@@ -369,7 +369,6 @@ public class MembershipService(
         }
 
         string name = removing![0].User!.FullName;
-        string what = Roles(removing);
         var ids = removing.Select(m => m.Id).ToList();
         DateTime now = Now;
         bool self = userId == byUserId;
@@ -439,14 +438,10 @@ public class MembershipService(
             ApplicationUser person = removing[0].User!;
             school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
             string? publicUrl = emailSettings.Value.PublicUrl is { Length: > 0 } configured ? configured : siteBaseUrl;
-            RemovalNotice notice = RemovalNotice.For(school, person.FirstName, what, [.. groups.Select(g => g.Title())], cancelled, owes, publicUrl);
+            RemovalNotice notice = RemovalNotice.For(school, person.FirstName, [.. removing.Select(m => m.Role)], groups, cancelled, owes, publicUrl);
             // The bell and the email, in the same save as the removal: a removal that is undone (below, or a lost
-            // race) tells nobody.
-            // The bell in their own language (Greek step 6); the email stays English until step 7.
-            var removedRoles = removing.Select(m => m.Role).ToList();
-            await notifications.AddAsync([userId], organizationId, NotificationKind.Removed,
-                Wording.Of(c => RemovalNotice.BellText(school, DisplayNames.RolesInSentence(removedRoles, article: true, c), removedRoles.Distinct().Count() > 1,
-                    [.. groups.Select(g => g.Title(c))], cancelled, owes, c)),
+            // race) tells nobody. Both in their own language (Greek steps 6 and 7).
+            await notifications.AddAsync([userId], organizationId, NotificationKind.Removed, Wording.Of(notice.Bell),
                 notice.BellUrl, notice.Email);
             if (admin)
             {
@@ -514,10 +509,6 @@ public class MembershipService(
             .SetProperty(m => m.RemovedAt, now)
             .SetProperty(m => m.RemovedById, byUserId));
     }
-
-    // "admin", "teacher and student", "admin, teacher and student": the roles in the enum's order.
-    private static string Roles(IEnumerable<Membership> memberships) =>
-        DisplayNames.AndList(memberships.Select(m => m.Role).Order().Select(r => r.LowerName()).ToList());
 
     // The school's other admins hear that one was removed, as when one is made (the owner's decision): not the person
     // removed, who has their own message, nor the admin who did it. Read after the claim, so never the one removed.

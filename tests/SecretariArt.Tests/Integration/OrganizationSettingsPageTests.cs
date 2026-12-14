@@ -50,7 +50,7 @@ public class OrganizationSettingsPageTests(SecretariArtFactory factory)
 
             Assert.Contains($"href=\"/admin/{Athens}/settings\"", await eleni.GetStringAsync($"/admin/{Athens}/members"));
             string form = WebUtility.HtmlDecode(await eleni.GetStringAsync(page));
-            Assert.Contains("Emails to your students and teachers come from <strong><span>Athens Drama School</span><span lang=\"en\"> via SecretariArt</span></strong>.", form);
+            Assert.Contains("Emails to your students and teachers come from <strong><span>Athens Drama School</span> via SecretariArt</strong>.", form);
 
             HttpResponseMessage saved = await eleni.SubmitFormAsync(page, page, Office("  office@athensdrama.test "));
 
@@ -178,9 +178,9 @@ public class OrganizationSettingsPageTests(SecretariArtFactory factory)
             {
                 Assert.Contains("class=\"name-warning", row);
                 Assert.Contains(flag, row);
-                // The sender as the emails write it, its " via SecretariArt" marked English (Greek step 5).
+                // The sender as the emails write it, in the page's language (Greek step 7: no longer marked English).
                 Assert.Contains($"Its emails would come from \"{EmailMime.SchoolSender(unique)}\"", System.Text.RegularExpressions.Regex.Replace(row, "<[^>]+>", ""));
-                Assert.Contains($"<span lang=\"en\">{EmailMime.SchoolSenderSuffix}</span>", row);
+                Assert.DoesNotContain("<span lang=\"en\">", row);
             }
             Assert.Contains($"name=\"ApproveId\" value=\"{id}\"", row);
         }

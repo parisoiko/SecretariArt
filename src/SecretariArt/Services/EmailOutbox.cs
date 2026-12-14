@@ -356,14 +356,19 @@ public class EmailOutboxSender(
     private static readonly NotificationKind[] AlwaysSent =
         [.. Enum.GetValues<NotificationKind>().Where(NotificationEmails.GoesPastTheLimit)];
 
-    // The email sent instead of the one over the limit: what that one said gives the greeting and the footer.
+    // The email sent instead of the one over the limit: what that one said gives the greeting, the footer and the
+    // language (Greek step 7). A row without its words (none should be) gets English, as rows from before step 7 do.
     private async Task<EmailMessage> OverflowAsync(OutgoingEmail email, CancellationToken cancellationToken)
     {
         string school = await db.Organizations.AsNoTracking().Where(o => o.Id == email.OrganizationId)
             .Select(o => o.Name).SingleAsync(cancellationToken);
         EmailContent about = EmailDigest.Deserialize(email.Content) ?? new EmailContent
         {
-            Subject = school, Greeting = "Hello,", Why = $"You get this email because of your account at {school}.", School = school, FromSchool = true,
+            Subject = school,
+            Greeting = EmailContent.Greet(null, Languages.English),
+            Why = Resources.ResourceText.Format<Resources.EmailsText>("Notify.Why.Account", Languages.EnglishCulture, school),
+            School = school,
+            FromSchool = true,
         };
         string? site = settings.Value.PublicUrl is { Length: > 0 } configured ? configured : EmailDigest.SiteOf(about);
         EmailContent overflow = EmailDigest.Overflow(about, school, site);

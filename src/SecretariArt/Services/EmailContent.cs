@@ -145,7 +145,7 @@ public record EmailContent
 public record EmailTurnOff(string Topic, string PageUrl, string OneClickUrl, string? Key = null)
 {
     public string SettingKey => Key
-        ?? NotificationEmails.Settings.Select(s => s.Setting).FirstOrDefault(s => s.Topic == Topic)?.Key
+        ?? NotificationEmails.Settings.Select(s => s.Setting).FirstOrDefault(s => s.Words(Languages.EnglishCulture).Topic == Topic)?.Key
         ?? Topic;
 }
 

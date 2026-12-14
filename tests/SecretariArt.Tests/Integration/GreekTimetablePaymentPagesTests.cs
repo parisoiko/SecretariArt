@@ -10,8 +10,7 @@ namespace SecretariArt.Tests.Integration;
 // saved with a note, a draft generated with a reason for what it couldn't place, prices refused box by box, a payment
 // refused and recorded, refused forms of every kind.
 // "No English left" (GreekAccountPagesTests' check, whole words) allows what the schools and people typed, read from the
-// database, and text marked lang="en" (the bell's notices and the emails' " via SecretariArt", English until steps 6
-// and 7). This class has its own database (a class fixture per test class), so saving here touches no other test.
+// database, and text marked lang="en" (the bell's notices from before step 6). This class has its own database (a class fixture per test class), so saving here touches no other test.
 public class GreekTimetablePaymentPagesTests(GreekTimetablePaymentPagesTests.App factory) : IClassFixture<GreekTimetablePaymentPagesTests.App>
 {
     public sealed class App : SecretariArtFactory
@@ -285,7 +284,7 @@ public class GreekTimetablePaymentPagesTests(GreekTimetablePaymentPagesTests.App
         var reader = new Reader(await BrowserAsync(Platform));
 
         string waiting = Text(await reader.Get("Waiting", "/platform/organizations"));
-        Assert.Contains("Ελέγξτε αυτό το όνομα: περιέχει τη λέξη SecretariArt. Τα email του θα έρχονταν από «<span>SecretariArt Help</span><span lang=\"en\"> via SecretariArt</span>»",
+        Assert.Contains("Ελέγξτε αυτό το όνομα: περιέχει τη λέξη SecretariArt. Τα email του θα έρχονταν από «<span>SecretariArt Help</span> μέσω SecretariArt»",
             waiting);
         await reader.Get("All", "/platform/organizations/all");
         await reader.Get("All: waiting", "/platform/organizations/all?status=Pending");

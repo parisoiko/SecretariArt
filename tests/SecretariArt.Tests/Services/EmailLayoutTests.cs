@@ -26,7 +26,7 @@ public sealed partial class EmailLayoutTests : IDisposable
 
     private static Task<EmailMessage> RemovalEmail(string school = School, string name = Name, bool owes = true) =>
         TestEmail.Renderer().RenderAsync("maria@test.example",
-            RemovalNotice.For(school, name, "student", [], 2, owes, TestEmail.PublicUrl).Email);
+            RemovalNotice.For(school, name, [SecretariArt.Models.MembershipRole.Student], [], 2, owes, TestEmail.PublicUrl).Email(TestCulture.English));
 
     [Fact]
     public async Task BothParts_ArePresent_AndTheHtmlSaysEveryLineOfTheText()

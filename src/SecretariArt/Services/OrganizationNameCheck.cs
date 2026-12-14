@@ -35,10 +35,10 @@ public static partial class OrganizationNameCheck
         {
             found.Add(Word("NameCheck.Word"));
         }
-        // The sender as the emails write it today ("… via SecretariArt", English until Greek step 7).
+        // The sender as the emails write it, in the reader's language ("… via SecretariArt", "… μέσω SecretariArt").
         return found.Count == 0
             ? null
-            : ResourceText.Format<AdminText>("NameCheck.Warning", c, ResourceText.AndList(found, c), sender ?? EmailMime.SchoolSender(name));
+            : ResourceText.Format<AdminText>("NameCheck.Warning", c, ResourceText.AndList(found, c), sender ?? EmailMime.SchoolSender(name, c));
     }
 
     [GeneratedRegex(@"\S+@\S+\.\S+")]

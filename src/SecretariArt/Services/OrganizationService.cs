@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Localization;
 using SecretariArt.Client.Text;
@@ -281,7 +282,7 @@ public partial class OrganizationService(
         }
         if (old != null && await today.CountAsync(e => e.UserId == null && e.To == old) < OfficeChangeEmailsADay)
         {
-            await outbox.QueueAsync(old, OldOfficeNotice(school, old), NotificationKind.OfficeEmailChanged, null, organization.Id);
+            await outbox.QueueAsync(old, OldOfficeNotice(school, old, Languages.Culture(Languages.Of(CultureInfo.CurrentUICulture))), NotificationKind.OfficeEmailChanged, null, organization.Id);
         }
     }
 
@@ -289,20 +290,23 @@ public partial class OrganizationService(
     public const int OfficeChangeEmailsADay = 3;
 
     // To the address that was the office email. It names neither the admin nor the new address: whoever reads this
-    // inbox may no longer be at the school.
-    public static EmailContent OldOfficeNotice(string school, string old) => new()
+    // inbox may no longer be at the school. In the language of the admin who changed it (Greek step 7): the address
+    // belongs to the school's office, not to an account with a language of its own, and the admin is the school.
+    public static EmailContent OldOfficeNotice(string school, string old, CultureInfo culture)
     {
-        Subject = $"{school}: this address is no longer its office email",
-        Greeting = "Hello,",
-        Paragraphs =
-        [
-            $"An admin of {school} changed the school's office email on SecretariArt, so replies to the school's emails won't come to {old} any more.",
-        ],
-        Why = $"You get this email because {old} was the office email of {school} on SecretariArt.",
-        School = school,
-        // From the school; replies aren't read (the footer says so, and asks them to contact the school).
-        FromSchool = true,
-    };
+        string Word(string key) => ResourceText.Format<EmailsText>(key, culture, school, old);
+        return new()
+        {
+            Subject = Word("OldOffice.Subject"),
+            Greeting = EmailContent.Greet(null, Languages.Of(culture)),
+            Paragraphs = [Word("OldOffice.Text")],
+            Why = Word("OldOffice.Why"),
+            School = school,
+            // From the school; replies aren't read (the footer says so, and asks them to contact the school).
+            FromSchool = true,
+            Language = Languages.Of(culture),
+        };
+    }
 
     // One address only (no names, no lists): what a Reply-To header can carry.
     // The key of the refusal (AdminText), worded in the admin's language.

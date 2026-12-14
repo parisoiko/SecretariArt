@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using SecretariArt.Data;
 using SecretariArt.Extensions;
 using SecretariArt.Models;
+using SecretariArt.Resources;
 
 namespace SecretariArt.Services;
 
@@ -16,11 +17,12 @@ public interface INotificationService
     // For the kinds that are also emailed (NotificationEmails.For), one email per person goes to the outbox in the same
     // unit of work, so a change that is rolled back neither rings the bell nor sends anything. Each email names only
     // this school.
-    // email: what to send instead of the email made from the text, for one person only (RemovalNotice's own wording).
+    // email: what to send instead of the email made from the text, for one person only (RemovalNotice's own wording),
+    // worded in that person's language (Greek step 7).
     // sendEmail: false for the bell alone, whatever the kind (OrganizationService past its own limit on office email
     // change emails).
-    Task AddAsync(IEnumerable<string> userIds, int organizationId, NotificationKind kind, Wording text, string? url, EmailContent? email = null,
-        bool sendEmail = true);
+    Task AddAsync(IEnumerable<string> userIds, int organizationId, NotificationKind kind, Wording text, string? url,
+        Func<CultureInfo, EmailContent>? email = null, bool sendEmail = true);
 
     // The same for many people at one school, each with their own words (a timetable used from a draft, check-ins
     // cancelled at once): the people, their roles and the school's name are read once for the whole batch. A person
@@ -44,8 +46,8 @@ public class NotificationService(
     IOptions<EmailSettings> emailSettings, EmailTurnOffTokens turnOffTokens, IHttpContextAccessor? http = null) : INotificationService
 {
     public Task AddAsync(
-        IEnumerable<string> userIds, int organizationId, NotificationKind kind, Wording text, string? url, EmailContent? email = null,
-        bool sendEmail = true)
+        IEnumerable<string> userIds, int organizationId, NotificationKind kind, Wording text, string? url,
+        Func<CultureInfo, EmailContent>? email = null, bool sendEmail = true)
     {
         List<string> people = userIds.Distinct().ToList();
         if (email != null && people.Count > 1)
@@ -59,7 +61,8 @@ public class NotificationService(
         AddBatchAsync(organizationId, kind, url, notices.DistinctBy(n => n.UserId).ToList(), null);
 
     private async Task AddBatchAsync(
-        int organizationId, NotificationKind kind, string? url, List<PersonalNotice> notices, EmailContent? email, bool sendEmail = true)
+        int organizationId, NotificationKind kind, string? url, List<PersonalNotice> notices, Func<CultureInfo, EmailContent>? email,
+        bool sendEmail = true)
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
         Dictionary<string, CultureInfo> cultures = await CulturesAsync(notices.Select(n => n.UserId).ToList());
@@ -108,13 +111,16 @@ public class NotificationService(
                 .Select(e => new { e.Entity.UserId, e.Entity.Role, e.Entity.Status, e.Entity.RemovedAt }))
             .ToList();
         string? siteUrl = SiteUrl();
-        // The email is worded in English until Greek step 7, from the same words as the bell, but uncut: only the bell's
-        // column has a limit.
-        var texts = notices.ToDictionary(n => n.UserId, n => n.Text.In(Languages.EnglishCulture));
+        // Greek step 7 (owner, Q3 A): the email in the same language as the person's bell, from the same words (or the
+        // email's own, Wording.InEmail), but uncut: only the bell's column has a limit. The language goes with the
+        // email's words to the outbox (EmailContent.Language), so the worker, which has no request, writes a merged or
+        // "more news" email in it too.
+        var texts = notices.ToDictionary(n => n.UserId, n => n.Text.InEmail(cultures[n.UserId]));
 
         foreach (var person in recipients)
         {
-            EmailContent content = email ?? Compose(how, school, person.FirstName, texts[person.Id], url, siteUrl,
+            CultureInfo culture = cultures[person.Id];
+            EmailContent content = email?.Invoke(culture) ?? Compose(how, school, person.FirstName, texts[person.Id], url, siteUrl, culture,
                 memberships.Where(m => m.UserId == person.Id && m.Status == MembershipStatus.Active).Select(m => m.Role).ToList(),
                 // A former role: removed once, whatever has happened since (asked again: Pending; turned down: Rejected).
                 memberships.Where(m => m.UserId == person.Id && m.Status != MembershipStatus.Active && m.RemovedAt != null).Select(m => m.Role).ToList());
@@ -125,21 +131,24 @@ public class NotificationService(
             {
                 FromSchool = !how.FromPlatform,
                 OfficeEmail = how.FromPlatform || how.NoReplyTo ? null : organization.OfficeEmail,
-                RepliesNote = how.NoReplyTo ? how.RepliesNote?.Replace("{School}", school, StringComparison.Ordinal) : null,
+                RepliesNote = how.RepliesNote(school, culture),
+                Language = Languages.Of(culture),
             };
             await outbox.QueueAsync(person.Email!, WithSettings(content, how.Setting, kind, person.Id, siteUrl), kind, person.Id, organizationId);
         }
     }
 
-    // The email made from a bell notification: the bell's words without the school's name in front (the subject and
-    // footer name it), and a link to the bell's page.
+    // The email made from a bell notification, in the reader's language (Greek step 7): the bell's words without the
+    // school's name in front (the subject and footer name it), and a link to the bell's page.
     //   Subject: "Athens Drama School: your classes changed"
     //   Body:    "Hello Giorgos," / "Acting I (group A) moved from … to …." / "Your classes are on My schedule:" [button]
     //   Footer:  "You get this email because you're a student at Athens Drama School."
+    // In Greek: «Γεια σας,» (no name, owner's Q5 A), the subject «Athens Drama School: άλλαξαν οι ώρες μαθημάτων σας».
     // A bell that starts "Athens Drama School (you left on 1 Sept): …" (a former student's charge) keeps the bracket
     // as a sentence of its own after the rest: "New charge: …. You left on 1 Sept."
+    // Every bell sentence starts with the school's name as typed, in both languages, so cutting it off needs no words.
     public static EmailContent Compose(
-        NotificationEmail how, string school, string firstName, string text, string? url, string? siteUrl,
+        NotificationEmail how, string school, string firstName, string text, string? url, string? siteUrl, CultureInfo culture,
         IReadOnlyList<MembershipRole> roles, IReadOnlyList<MembershipRole> formerRoles)
     {
         string body = text;
@@ -150,32 +159,30 @@ public class NotificationService(
         }
         else if (text.StartsWith($"{school} (", StringComparison.Ordinal) && text.IndexOf("): ", school.Length, StringComparison.Ordinal) is int close and > 0)
         {
-            aside = Capitalised(text[(school.Length + 2)..close]) + ".";
+            aside = Capitalised(text[(school.Length + 2)..close], culture) + ".";
             body = text[(close + 3)..];
         }
-        // The bell's own pointer to the page: the email's link says it instead.
-        foreach ((string bell, string instead) in how.Rewrites)
-        {
-            body = body.Replace(bell, instead, StringComparison.Ordinal);
-        }
-        body = Capitalised(body) + (aside == null ? "" : " " + aside);
+        body = Capitalised(body, culture) + (aside == null ? "" : " " + aside);
 
+        string lead = how.LeadIn(culture);
         string? link = url != null && siteUrl is { Length: > 0 } ? $"{siteUrl.TrimEnd('/')}{url}" : null;
         return new EmailContent
         {
-            Subject = $"{school}: {how.Subject}",
-            Greeting = $"Hello {firstName},",
+            Subject = ResourceText.Format<EmailsText>("Notify.Subject", culture, school, how.Subject(culture)),
+            Greeting = EmailContent.Greet(firstName, Languages.Of(culture)),
             // Without an address for the site, the page is named without a link.
-            Paragraphs = url != null && link == null ? [body, $"{how.Lead} {how.Page}."] : [body],
-            Link = link != null ? new EmailLink(how.Lead + " " + how.Page, $"Open {how.Page}", link) : null,
-            Why = Why(school, roles, formerRoles, how.WhyWithoutRole),
+            Paragraphs = url != null && link == null ? [body, lead + "."] : [body],
+            Link = link != null ? new EmailLink(lead, how.OpenIn(culture), link) : null,
+            Why = Why(school, roles, formerRoles, how.WhyWithoutRole, culture),
             School = school,
+            Language = Languages.Of(culture),
         };
     }
 
     // The footer's email settings link, and on kinds that can be turned off the link (and one-click headers) that
     // turn off this kind for this person: a token of their own in each email. Without an address for the site,
-    // neither (there's nothing to link to).
+    // neither (there's nothing to link to). The topic in the email's own language; the key names the setting
+    // whatever the language (merging).
     private EmailContent WithSettings(EmailContent content, EmailSetting setting, NotificationKind kind, string userId, string? siteUrl)
     {
         if (siteUrl is not { Length: > 0 })
@@ -187,29 +194,31 @@ public class NotificationService(
         if (setting.CanTurnOff)
         {
             string token = turnOffTokens.Create(userId, kind);
-            turnOff = new EmailTurnOff(setting.Topic, EmailLinks.TurnOff(site, token), EmailLinks.OneClick(site, token), setting.Key);
+            turnOff = new EmailTurnOff(setting.Words(content.Culture).Topic, EmailLinks.TurnOff(site, token), EmailLinks.OneClick(site, token), setting.Key);
         }
         return content with { SettingsUrl = site + EmailLinks.SettingsPath, TurnOff = turnOff };
     }
 
-    private static string Capitalised(string text) => text.Length == 0 ? text : char.ToUpper(text[0]) + text[1..];
+    private static string Capitalised(string text, CultureInfo culture) =>
+        text.Length == 0 ? text : char.ToUpper(text[0], culture) + text[1..];
 
     // "You get this email because you're a teacher and student at Athens Drama School." A former student billed after
     // leaving: "because you were a student at …". Someone with no role there, now or before: the kind's own reason
-    // (step 7: "because you asked to join …"), or their account.
-    private static string Why(string school, IReadOnlyList<MembershipRole> roles, IReadOnlyList<MembershipRole> formerRoles, string? withoutRole)
+    // (step 7: "because you asked to join …"), or their account. In Greek the roles are quoted labels
+    // («Εκπαιδευτικός» και «Σπουδαστής», "τον ρόλο" or "τους ρόλους"), never inflected (owner's Q6 A).
+    public static string Why(
+        string school, IReadOnlyList<MembershipRole> roles, IReadOnlyList<MembershipRole> formerRoles, string? withoutRole, CultureInfo culture)
     {
-        static string Named(IEnumerable<MembershipRole> list) =>
-            DisplayNames.WithArticle(DisplayNames.AndList(list.Distinct().Order().Select(r => r.LowerName()).ToList()));
+        string Named(IReadOnlyList<MembershipRole> list) => DisplayNames.RolesInSentence(list, article: true, culture);
+        string Word(string key, params object?[] args) => ResourceText.Format<EmailsText>(key, culture, args);
 
         if (roles.Count > 0)
         {
-            return $"You get this email because you're {Named(roles)} at {school}.";
+            return Word(roles.Distinct().Count() > 1 ? "Notify.Why.Roles" : "Notify.Why.Role", Named(roles), school);
         }
         return formerRoles.Count > 0
-            ? $"You get this email because you were {Named(formerRoles)} at {school}."
-            : withoutRole != null ? string.Format(System.Globalization.CultureInfo.InvariantCulture, withoutRole, school)
-            : $"You get this email because of your account at {school}.";
+            ? Word(formerRoles.Distinct().Count() > 1 ? "Notify.Why.FormerRoles" : "Notify.Why.FormerRole", Named(formerRoles), school)
+            : Word(withoutRole != null ? $"Notify.Why.{withoutRole}" : "Notify.Why.Account", school);
     }
 
     // Each person's language: the one saved on their account, else English (plan, Q3 A: someone who never chose

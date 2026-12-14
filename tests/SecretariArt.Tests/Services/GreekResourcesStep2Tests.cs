@@ -107,7 +107,6 @@ public partial class GreekResourcesTests
                 Assert.DoesNotContain("Setting.", words);
             }
             Assert.Matches(@"\p{IsGreek}", greek.Label + greek.Topic + greek.Note);
-            Assert.Equal(english.Label, setting.Label);
         }
     }
 

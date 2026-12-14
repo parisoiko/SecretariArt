@@ -2714,3 +2714,44 @@ each one's `lang`.
 **Try it:** as Giorgos, press **Ελληνικά**. As Eleni (in English), move one of Giorgos' classes to another time.
 Giorgos' bell says «… μεταφέρθηκε. Πριν: … Τώρα: …»; the class's teacher, who never chose a language, reads it in
 English. Giorgos' older notices stay English, marked as such.
+
+## 31. After milestone 7: a language that travels with the data (Greek step 7)
+Step 7 puts notification emails in each person's language. One class move: Giorgos' email in Greek, Maria's in
+English, from one press of Save, as their bells already were.
+
+**The concept: the reader's language is data, not context.** On a page, the language comes from the request: the
+culture cookie sets `CultureInfo.CurrentUICulture` and `T["…"]` reads it. An email is different. It waits in the
+outbox, and the worker that sends or merges it runs later with no request and no reader. So the language must be
+**stored with the thing it belongs to**, and every bit of wording reads it from there, never from the thread.
+
+**Where it is in our code.**
+- `Services/NotificationService.cs:118` words each person's email in their own culture, then line 135 stores it
+  in the email:
+  ```csharp
+  var texts = notices.ToDictionary(n => n.UserId, n => n.Text.InEmail(cultures[n.UserId]));
+  …
+  Language = Languages.Of(culture),
+  ```
+- `Services/EmailDigest.cs:70`, the worker merging three class changes, takes the language from the newest one:
+  ```csharp
+  string what = ResourceText.Plural<EmailsText>("Digest.Changes", changes.Count, newest.Culture);
+  ```
+- `Services/Wording.cs:26`: a bell and its email may differ. "It's in your Schedule." makes sense on the bell, but
+  the email has a button for that, so the caller passes two recipes, `Wording.Of(bell, email)`, and
+  `InEmail` (line 34) picks the email's. Step 6's version searched the English text and cut the words out, which
+  can't work in Greek.
+- `Services/RemovalNotice.cs:43`: the removal notice is now facts (school, roles, groups, check-ins, what's owed)
+  with `Email(culture)`, so `AddAsync` takes the email as a `Func<CultureInfo, EmailContent>`, the same recipe idea
+  as section 30.
+
+**What it replaced.** Nothing Blazor-specific. In MVC we'd have the same problem with `IStringLocalizer` in a
+background service: it reads the thread's culture, which in a worker is whatever the machine says. Passing the
+culture explicitly (`ResourceText.Format(key, culture, …)`) works anywhere.
+
+**Tests.** `Services/GreekEmailsTests.cs`: one class move, one email per language, both parts;
+`AWorkerRunningInGreek_StillWritesEnglishToAnEnglishReader` sets the worker's thread to Greek on purpose and checks
+that nothing leaks. `Integration/GreekTurnOffFlowTests.cs` follows a Greek email's turn-off link.
+
+**Try it:** as Giorgos, press **Ελληνικά**. As Eleni (in English), move one of his classes. In the Pickup folder,
+Giorgos' `.eml` reads «Athens Drama School: άλλαξαν οι ώρες μαθημάτων σας», from «Athens Drama School μέσω
+SecretariArt», greeting «Γεια σας,»; Maria's is in English.

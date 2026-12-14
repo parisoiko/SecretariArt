@@ -169,7 +169,15 @@ public sealed class NotificationEmailTests : IDisposable
             Assert.Equal(!BellOnly.Contains(kind), NotificationEmails.IsEmailed(kind));
             if (NotificationEmails.For(kind) is NotificationEmail how)
             {
-                Assert.False(string.IsNullOrWhiteSpace(how.Subject) || string.IsNullOrWhiteSpace(how.Page), $"{kind} has no subject or page.");
+                foreach (var culture in new[] { TestCulture.English, TestCulture.Greek })
+                {
+                    // A key that isn't there comes back as itself: "Notify.X.Subject".
+                    foreach (string words in new[] { how.Subject(culture), how.LeadIn(culture), how.OpenIn(culture) })
+                    {
+                        Assert.False(string.IsNullOrWhiteSpace(words) || words.StartsWith("Notify.", StringComparison.Ordinal),
+                            $"{kind} has no subject, lead or page in {culture.Name}: {words}");
+                    }
+                }
             }
         }
     }
@@ -536,6 +544,6 @@ public sealed class NotificationEmailTests : IDisposable
     {
         var content = new EmailContent { Subject = "S", Greeting = "Hello,", Why = "Why." };
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            _notifications.AddAsync([_giorgos.Id, _maria.Id], _athens, NotificationKind.Removed, Wording.Same("Text"), null, content));
+            _notifications.AddAsync([_giorgos.Id, _maria.Id], _athens, NotificationKind.Removed, Wording.Same("Text"), null, _ => content));
     }
 }

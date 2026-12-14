@@ -9,52 +9,69 @@ namespace SecretariArt.Services;
 //   Bell:  "Athens Drama School: you're no longer a teacher there. You no longer teach Acting I (group A)." (BellText, in
 //          the person's own language: MembershipService words it for them.)
 //   Email: "You're no longer a teacher at Athens Drama School" with the same sentences in the body (EmailContent:
-//          EmailRenderer makes its HTML and plain-text parts).
-public record RemovalNotice(string? BellUrl, EmailContent Email)
+//          EmailRenderer makes its HTML and plain-text parts), in the person's language too (Greek step 7: Email is
+//          worded by NotificationService once it knows it).
+// roles: the roles removed; groups: the groups they no longer teach, titled in each language; cancelledCheckIns:
+// their upcoming check-ins the removal cancelled; owes: whether they still owe the school money (then they're pointed
+// at My payments); siteUrl: the site's public address for the email's link (none: the email names the page without
+// a link).
+public sealed record RemovalNotice(
+    string School, string FirstName, IReadOnlyList<MembershipRole> Roles, IReadOnlyList<CourseGroup> Groups, int CancelledCheckIns,
+    bool Owes, string? SiteUrl)
 {
     // A teacher's groups are named up to this many; the rest are counted ("and 2 more groups").
     public const int GroupsNamed = 3;
 
     public const string PaymentsPath = "/payments";
 
-    // what: the roles removed, as the admin's message says them ("student", "teacher and student", "admin, teacher and student"), given its article here ("an admin").
-    // groups: the groups they no longer teach. cancelledCheckIns: their upcoming check-ins the removal cancelled.
-    // owes: whether they still owe the school money (then they're pointed at My payments).
-    // siteUrl: the site's public address for the email's link (none: the email names the page without a link).
-    // The email, English until Greek step 7. The bell is BellText's, worded for the person's own language.
-    public static RemovalNotice For(
-        string school, string firstName, string what, IReadOnlyList<string> groups, int cancelledCheckIns, bool owes, string? siteUrl)
-    {
-        var details = new List<string>();
-        if (groups.Count > 0)
-        {
-            details.Add($"You no longer teach {GroupList(groups, Languages.EnglishCulture)}.");
-        }
-        if (cancelledCheckIns > 0)
-        {
-            details.Add(cancelledCheckIns == 1
-                ? "Your upcoming check-in was cancelled: you won't be billed for it."
-                : $"Your {DisplayNames.Plural(cancelledCheckIns, "upcoming check-in")} were cancelled: you won't be billed for them.");
-        }
-        const string owed = "What you still owe there is on My payments";
+    public string? BellUrl => Owes ? PaymentsPath : null;
 
-        string? link = siteUrl is { Length: > 0 } ? $"{siteUrl.TrimEnd('/')}{PaymentsPath}" : null;
-        string role = DisplayNames.WithArticle(what);
-        string first = $"You're no longer {role} at {school}." + string.Concat(details.Select(d => " " + d));
-        var email = new EmailContent
+    public static RemovalNotice For(
+        string school, string firstName, IReadOnlyList<MembershipRole> roles, IReadOnlyList<CourseGroup> groups, int cancelledCheckIns,
+        bool owes, string? siteUrl) =>
+        new(school, firstName, roles, groups, cancelledCheckIns, owes, siteUrl);
+
+    private bool SeveralRoles => Roles.Distinct().Count() > 1;
+
+    // The bell in a language.
+    public string Bell(CultureInfo culture) =>
+        BellText(School, DisplayNames.RolesInSentence(Roles, article: true, culture), SeveralRoles,
+            [.. Groups.Select(g => g.Title(culture))], CancelledCheckIns, Owes, culture);
+
+    // The email in a language: the bell's sentences after "You're no longer a teacher at {School}.", whole (the bell's
+    // are cut to fit its column).
+    public EmailContent Email(CultureInfo culture)
+    {
+        string Word(string key, params object?[] args) => ResourceText.Format<EmailsText>(key, culture, args);
+        string role = DisplayNames.RolesInSentence(Roles, article: true, culture);
+        var sentences = new List<string>();
+        if (Groups.Count > 0)
         {
-            Subject = $"You're no longer {role} at {school}",
-            Greeting = $"Hello {firstName},",
+            sentences.Add(ResourceText.Format<NotificationsText>("Notice.Removed.Teach", culture,
+                GroupList([.. Groups.Select(g => g.Title(culture))], culture)));
+        }
+        if (CancelledCheckIns > 0)
+        {
+            sentences.Add(ResourceText.Plural<NotificationsText>("Notice.Removed.CheckIns", CancelledCheckIns, culture));
+        }
+        string owed = Word("Notify.Lead.Owed");
+
+        string? link = SiteUrl is { Length: > 0 } ? $"{SiteUrl.TrimEnd('/')}{PaymentsPath}" : null;
+        string subject = Word(SeveralRoles ? "Removal.Subject.Roles" : "Removal.Subject.Role", role, School);
+        string first = subject + "." + string.Concat(sentences.Select(d => " " + d));
+        return new EmailContent
+        {
+            Subject = subject,
+            Greeting = EmailContent.Greet(FirstName, Languages.Of(culture)),
             // Without an address for the site, My payments is named without a link.
-            Paragraphs = owes && link == null ? [first, $"{owed}."] : [first],
-            Link = owes && link != null ? new EmailLink(owed, "Open My payments", link) : null,
-            Why = $"You get this email because you were {role} at {school}.",
-            School = school,
+            Paragraphs = Owes && link == null ? [first, $"{owed}."] : [first],
+            Link = Owes && link != null ? new EmailLink(owed, Word("Notify.Open.Payments"), link) : null,
+            Why = NotificationService.Why(School, [], Roles, null, culture),
+            School = School,
             // The school's own email ("Sent by SecretariArt for …"); NotificationService sets the same when it sends it.
             FromSchool = true,
+            Language = Languages.Of(culture),
         };
-
-        return new RemovalNotice(owes ? PaymentsPath : null, email);
     }
 
     // The bell, in a language (Greek step 6). role: the roles as a sentence says them in that language ("a teacher and
