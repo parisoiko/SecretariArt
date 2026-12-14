@@ -59,7 +59,7 @@ public interface IScheduleService
 }
 
 // Its answers (refusals, "added", "moved") are worded for the admin who pressed, in their request's language (Greek
-// step 5); the notices it sends to the group's teacher and students stay English until Greek step 6.
+// step 5); the notices it sends to the group's teacher and students are worded in each one's own language (Greek step 6).
 public class ScheduleService(
     SecretariArtDbContext db, IRulesService rulesService, INotificationService notifications, TimeProvider clock,
     IStringLocalizer<ScheduleText> T) : IScheduleService
@@ -118,7 +118,7 @@ public class ScheduleService(
             Day = input.Day, Starts = input.Starts, Ends = check.Ends, UpdatedAt = Now,
         };
         db.ClassSessions.Add(session);
-        await NotifyAsync(context, group, $"new class: {group.Title()} on {session.When()} in {room.Name}.");
+        await NotifyAsync(context, group, (school, c) => ResourceText.Format<NotificationsText>("Notice.Class.New", c, school, group.Title(c), session.When(c), room.Name));
         await db.SaveChangesAsync();
         return Saved(T["Session.Added", group.Title(Culture), session.When(Culture), room.Name], check, session.Id);
     }
@@ -145,24 +145,27 @@ public class ScheduleService(
 
         CourseGroup group = context.Group(session.GroupId)!;
         Classroom room = context.Room(input.ClassroomId)!;
-        string before = $"{session.When()} in {context.Room(session.ClassroomId)?.Name}";
+        (DayOfWeek day, TimeOnly starts, TimeOnly ends, int roomIdBefore) = (session.Day, session.Starts, session.Ends, session.ClassroomId);
+        string? roomBefore = context.Room(roomIdBefore)?.Name;
         // A new day or time makes upcoming check-ins wrong (a new room alone doesn't): they're cancelled and the
         // students told. Decided on the class's present time, before it moves.
         int cancelled = (input.Day, input.Starts) == (session.Day, session.Starts) ? 0
             : await BookingService.CancelUpcomingAsync(db, notifications, clock, [session.Id],
-                $"the class moved to {DisplayNames.TimeRange(input.Day, input.Starts, check.Ends)}");
+                Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Why.ClassMoved", c, DisplayNames.TimeRange(input.Day, input.Starts, check.Ends, c))));
         session.Day = input.Day;
         session.Starts = input.Starts;
         session.Ends = check.Ends;
         session.ClassroomId = room.Id;
         session.UpdatedAt = Now;
-        string after = $"{session.When()} in {room.Name}";
-        if (before == after)
+        // The room as stored (its id), not as worded.
+        if ((day, starts, ends, roomIdBefore) == (session.Day, session.Starts, session.Ends, room.Id))
         {
             return ServiceResult.Ok(T["Session.Unchanged"]);
         }
 
-        await NotifyAsync(context, group, $"{group.Title()} moved from {before} to {after}.");
+        await NotifyAsync(context, group, (school, c) => ResourceText.Format<NotificationsText>("Notice.Class.Moved", c, school, group.Title(c),
+            ResourceText.Format<NotificationsText>("Notice.Class.Where", c, DisplayNames.TimeRange(day, starts, ends, c), roomBefore),
+            ResourceText.Format<NotificationsText>("Notice.Class.Where", c, DisplayNames.TimeRange(input.Day, input.Starts, check.Ends, c), room.Name)));
         await db.SaveChangesAsync();
         return Saved(T["Session.Moved", group.Title(Culture), session.When(Culture), room.Name] + Cancelled(cancelled), check);
     }
@@ -177,9 +180,10 @@ public class ScheduleService(
         }
 
         CourseGroup group = context.Group(session.GroupId)!;
-        int cancelled = await BookingService.CancelUpcomingAsync(db, notifications, clock, [session.Id], "the class was taken off the timetable");
+        int cancelled = await BookingService.CancelUpcomingAsync(db, notifications, clock, [session.Id],
+            Wording.Of(c => ResourceText.Get<NotificationsText>("Notice.Why.ClassRemoved", c)));
         db.ClassSessions.Remove(session);
-        await NotifyAsync(context, group, $"{group.Title()} on {session.When()} has been taken off the timetable.");
+        await NotifyAsync(context, group, (school, c) => ResourceText.Format<NotificationsText>("Notice.Class.Removed", c, school, group.Title(c), session.When(c)));
         await db.SaveChangesAsync();
         return ServiceResult.Ok(T["Session.Removed", group.Title(Culture), session.When(Culture)] + Cancelled(cancelled));
     }
@@ -299,14 +303,16 @@ public class ScheduleService(
         return new SessionView(session, group, room, check.Problems, warnings);
     }
 
-    private Task NotifyAsync(ScheduleContext context, CourseGroup group, string text)
+    // words: the notice in a language, given the school's name (worded for each person, Greek step 6).
+    private Task NotifyAsync(ScheduleContext context, CourseGroup group, Func<string, CultureInfo, string> words)
     {
         var people = group.Enrolments.Select(e => e.StudentId).ToList();
         if (group.TeacherId != null)
         {
             people.Add(group.TeacherId);
         }
-        return notifications.AddAsync(people, context.Organization.Id, NotificationKind.ClassChanged, $"{context.Organization.Name}: {text}", "/schedule");
+        return notifications.AddAsync(people, context.Organization.Id, NotificationKind.ClassChanged,
+            Wording.Of(c => words(context.Organization.Name, c)), "/schedule");
     }
 
     // The admin's own language: the request's.

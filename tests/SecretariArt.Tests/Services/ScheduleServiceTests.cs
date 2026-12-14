@@ -467,20 +467,32 @@ public sealed class ScheduleServiceTests : IDisposable
         Assert.StartsWith("That teacher already teaches Acting (group A) on Monday 10:00–12:00, when this group meets.", english.Error);
     }
 
-    // Greek step 4: an admin working in Greek gets their answers in Greek, but the notices those actions send to other
-    // people (bell and email) stay English until Greek step 6, whatever the admin's page: a removal, making an admin, a
-    // turned-down request, a group's new teacher.
+    private void ChooseGreek(params ApplicationUser[] people)
+    {
+        foreach (ApplicationUser person in people)
+        {
+            person.Language = Languages.Greek;
+        }
+        _db.SaveChanges();
+    }
+
+    // Greek step 6 (owner, Q3 A): a notice to someone else is worded in that person's own language, whatever the page
+    // of the admin who pressed: from the same actions, someone who chose Greek gets Greek and anyone else English (a
+    // removal, making an admin, a turned-down request, a group's new teacher). Each stored with its language.
     [Fact]
-    public async Task NoticesToOthers_StayEnglish_WhenTheAdminWorksInGreek()
+    public async Task NoticesToOthers_AreInEachPersonsOwnLanguage_WhateverTheAdminReads()
     {
         ApplicationUser admin = AddMember("admin", _org, MembershipRole.Admin);
-        AddMember("other-admin", _org, MembershipRole.Admin);
+        ApplicationUser otherAdmin = AddMember("other-admin", _org, MembershipRole.Admin);
         ApplicationUser other = AddMember("other-teacher", _org, MembershipRole.Teacher);
         _db.CourseTeachers.Add(new CourseTeacher { CourseId = _db.Courses.Single(c => c.Name == "Acting").Id, TeacherId = other.Id });
         ApplicationUser asking = AddUser("asking");
         var request = new Membership { UserId = asking.Id, OrganizationId = _org, Role = MembershipRole.Student, Status = MembershipStatus.Pending };
         _db.Memberships.Add(request);
         _db.SaveChanges();
+        // Greek: the new teacher (and admin), the one turned down, the student removed. English: the teacher who
+        // stops teaching (never chose) and the other admin.
+        ChooseGreek(other, asking, _student);
         await AddAsync(_actingA, _hall, DayOfWeek.Monday, 10);
         int before = _db.Notifications.Count();
 
@@ -489,21 +501,50 @@ public sealed class ScheduleServiceTests : IDisposable
         ServiceResult rejected = await TestCulture.In(TestCulture.Greek, () => _memberships.RejectAsync(_org, request.Id, "Οι θέσεις γέμισαν.", admin.Id));
         ServiceResult removed = await TestCulture.In(TestCulture.Greek, () => _memberships.RemoveAsync(_org, _student.Id, [MembershipRole.Student], admin.Id));
 
-        // The admin's answers: Greek.
+        // The admin's answers: Greek, as the admin's page.
         Assert.All(new[] { teaching, madeAdmin, rejected, removed }, r =>
         {
             Assert.True(r.Succeeded, r.Error);
             Assert.Matches(@"\p{IsGreek}", r.Message);
         });
-        // The notices: English, the school's typed words apart (the reason was typed in Greek).
         List<Notification> notices = _db.Notifications.AsNoTracking().OrderBy(n => n.Id).Skip(before).ToList();
-        Assert.Contains(notices, n => n.Kind == NotificationKind.TeachingChanged && n.Text == "Athens: you now teach Acting (group A). It's in your Schedule.");
-        Assert.Contains(notices, n => n.Kind == NotificationKind.TeachingChanged && n.Text == "Athens: you no longer teach Acting (group A).");
-        Assert.Contains(notices, n => n.Kind == NotificationKind.MadeAdmin && n.Text.StartsWith("Athens: you're now an admin there."));
-        Assert.Contains(notices, n => n.Kind == NotificationKind.AdminNotice && n.Text == "Athens: admin Test made other-teacher Test an admin.");
-        Assert.Contains(notices, n => n.Kind == NotificationKind.JoinTurnedDown && n.Text.StartsWith("Athens: your request to join as a student was turned down."));
-        Assert.Contains(notices, n => n.Kind == NotificationKind.Removed);
-        Assert.All(notices, n => Assert.DoesNotMatch(@"\p{IsGreek}", n.Text.Replace("Οι θέσεις γέμισαν.", "")));
+        string Of(ApplicationUser person, NotificationKind kind) => Assert.Single(notices, n => n.UserId == person.Id && n.Kind == kind).Text;
+        string LanguageOf(ApplicationUser person, NotificationKind kind) => Assert.Single(notices, n => n.UserId == person.Id && n.Kind == kind).Language!;
+
+        Assert.Equal("Athens: σας ανατέθηκε η διδασκαλία: Acting (τμήμα A). Θα τη βρείτε στο Πρόγραμμα.", Of(other, NotificationKind.TeachingChanged));
+        Assert.Equal("Athens: you no longer teach Acting (group A).", Of(_teacher, NotificationKind.TeachingChanged));
+        Assert.StartsWith("Athens: σας δόθηκαν δικαιώματα διαχείρισης.", Of(other, NotificationKind.MadeAdmin));
+        Assert.Equal("Athens: admin Test made other-teacher Test an admin.", Of(otherAdmin, NotificationKind.AdminNotice));
+        Assert.Equal("Athens: το αίτημα ένταξής σας ως «Σπουδαστής» απορρίφθηκε. Η αιτιολογία: «Οι θέσεις γέμισαν.»",
+            Of(asking, NotificationKind.JoinTurnedDown));
+        Assert.StartsWith("Athens: δεν έχετε πλέον τον ρόλο «Σπουδαστής» εδώ.", Of(_student, NotificationKind.Removed));
+        Assert.Equal(Languages.Greek, LanguageOf(other, NotificationKind.TeachingChanged));
+        Assert.Equal(Languages.English, LanguageOf(_teacher, NotificationKind.TeachingChanged));
+        Assert.Equal(Languages.English, LanguageOf(otherAdmin, NotificationKind.AdminNotice));
+        // In Greek, no English word but the typed names.
+        foreach (Notification greek in notices.Where(n => n.Language == Languages.Greek))
+        {
+            Assert.Empty(LatinWords(greek.Text, "Athens", "Acting", "Test"));
+        }
+        // Their emails stay English until Greek step 7, worded from the same facts.
+        List<EmailMessage> emails = TestEmail.Queued(_db, other.Email);
+        Assert.Contains(emails, e => e.Subject == "Athens: the groups you teach changed" && e.Body.Contains("You now teach Acting (group A)."));
+    }
+
+    // With Greek off (production until step 8), everyone gets English, whatever they chose.
+    [Fact]
+    public async Task WithGreekOff_EveryoneGetsEnglish()
+    {
+        ChooseGreek(_student);
+        var schedule = new ScheduleService(_db, _rules,
+            new NotificationService(_db, _clock, TestEmail.Localization(greek: false), TestEmail.Outbox(_db, _clock), TestEmail.Settings(), TestEmail.TurnOffTokens()),
+            _clock, TestText.Schedule);
+
+        Assert.True((await schedule.CreateAsync(_org, new SessionInput(_actingA, _hall, DayOfWeek.Monday, new TimeOnly(10, 0)))).Succeeded);
+
+        Notification notice = _db.Notifications.AsNoTracking().Single(n => n.UserId == _student.Id);
+        Assert.Equal("Athens: new class: Acting (group A) on Monday 10:00–12:00 in Hall.", notice.Text);
+        Assert.Equal(Languages.English, notice.Language);
     }
 
     // Another school's class is never named, in either language.
@@ -614,11 +655,12 @@ public sealed class ScheduleServiceTests : IDisposable
     }
 
     // A class with only warnings is saved, and the answer carries the note in the admin's language. Nothing of the note
-    // is stored: the class's page words it again for whoever reads it. The notices to the class's people stay English
-    // (Greek step 6).
+    // is stored: the class's page words it again for whoever reads it. The notices to the class's people are in each
+    // one's language (Greek step 6): the student chose Greek, the teacher never chose.
     [Fact]
-    public async Task AWarnedClass_SavesWithAGreekNote_AndNoticesToOthersStayEnglish()
+    public async Task AWarnedClass_SavesWithAGreekNote_AndEachPersonIsToldInTheirLanguage()
     {
+        ChooseGreek(_student);
         ServiceResult saved = await TestCulture.In(TestCulture.Greek, () => AddAsync(_voiceA, _pianoRoom, DayOfWeek.Tuesday, 10));
 
         Assert.True(saved.Succeeded, saved.Error);
@@ -627,13 +669,21 @@ public sealed class ScheduleServiceTests : IDisposable
         SessionView view = (await _schedule.GetAsync(_org)).Sessions.Single();
         Assert.Equal(["teacher Test hasn't posted their availability yet."], view.Warnings.Words());
         Assert.Equal(["teacher Test: δεν έχει δηλώσει ακόμη διαθεσιμότητα."], view.Warnings.Select(w => w.Words(TestCulture.Greek)));
-        Assert.Contains("Athens: new class: Voice (group A) on Tuesday 10:00–11:00 in Piano room.", NotificationsOf(_student));
+        Assert.Contains("Athens: νέα ώρα μαθήματος: Voice (τμήμα A), Τρίτη 10:00–11:00, στην αίθουσα Piano room.", NotificationsOf(_student));
+        Assert.Contains("Athens: new class: Voice (group A) on Tuesday 10:00–11:00 in Piano room.", NotificationsOf(_teacher));
 
         ServiceResult moved = await TestCulture.In(TestCulture.Greek, () => _schedule.UpdateAsync(_org, view.Session.Id,
             new SessionInput(_voiceA, _pianoRoom, DayOfWeek.Wednesday, new TimeOnly(10, 0))));
         Assert.StartsWith("Μεταφέρθηκε: Voice (τμήμα A), τώρα Τετάρτη 10:00–11:00, στην αίθουσα Piano room. Όσοι αφορά ενημερώθηκαν.", moved.Message);
-        Assert.Contains("Athens: Voice (group A) moved from Tuesday 10:00–11:00 in Piano room to Wednesday 10:00–11:00 in Piano room.", NotificationsOf(_student));
-        Assert.All(_db.Notifications.AsNoTracking().ToList(), n => Assert.DoesNotMatch(@"\p{IsGreek}", n.Text));
+        Assert.Contains("Athens: η ώρα μαθήματος Voice (τμήμα A) μεταφέρθηκε. Πριν: Τρίτη 10:00–11:00, στην αίθουσα Piano room. " +
+                        "Τώρα: Τετάρτη 10:00–11:00, στην αίθουσα Piano room.", NotificationsOf(_student));
+        Assert.Contains("Athens: Voice (group A) moved from Tuesday 10:00–11:00 in Piano room to Wednesday 10:00–11:00 in Piano room.", NotificationsOf(_teacher));
+
+        // An English admin taking it off: the student still hears in Greek.
+        Assert.True((await _schedule.DeleteAsync(_org, view.Session.Id)).Succeeded);
+        Assert.Contains("Athens: η ώρα μαθήματος Voice (τμήμα A), Τετάρτη 10:00–11:00, βγήκε από το ωρολόγιο πρόγραμμα.", NotificationsOf(_student));
+        Assert.Contains("Athens: Voice (group A) on Wednesday 10:00–11:00 has been taken off the timetable.", NotificationsOf(_teacher));
+        Assert.All(_db.Notifications.AsNoTracking().Where(n => n.UserId == _teacher.Id).ToList(), n => Assert.DoesNotMatch(@"\p{IsGreek}", n.Text));
     }
 
     // Every problem and warning the checker can give, as phrases in both languages: the same facts, no key left, and

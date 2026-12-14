@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using SecretariArt.Data;
+using SecretariArt.Extensions;
 using SecretariArt.Services;
 using SecretariArt.Tests.Integration;
 
@@ -23,7 +24,11 @@ public static class TestEmail
 
     // The bell and its emails (email notifications step 4), queuing to the outbox on the test's database.
     public static NotificationService Notifications(SecretariArtDbContext db, TimeProvider clock, string? publicUrl = PublicUrl) =>
-        new(db, clock, Outbox(db, clock), Settings(publicUrl), TurnOffTokens());
+        new(db, clock, Localization(), Outbox(db, clock), Settings(publicUrl), TurnOffTokens());
+
+    // Greek on, as in Development and QA (Greek step 6: each person's notice in their own language); greek: false, as
+    // in production until step 8.
+    public static IOptions<LocalizationSettings> Localization(bool greek = true) => Options.Create(new LocalizationSettings { Greek = greek });
 
     // The signed tokens in turn-off links (step 5), with keys that live as long as the test run: one set for every
     // test, so a token made by one service reads in another, as in the app.

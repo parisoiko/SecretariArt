@@ -2666,3 +2666,51 @@ SQLite, both ways.
 
 **Try it:** run the app, sign in as Eleni, press **Ελληνικά**, open Πρόγραμμα and move a class into a room that's
 already in use: the refusal is in Greek. Press **English** and try again: the same facts, in English.
+
+## 30. After milestone 7: words for a reader you haven't met yet (Greek step 6)
+Step 6 puts bell notices in each person's own language. When Eleni moves Acting I's Tuesday class, Giorgos reads
+the notice in Greek and Maria in English, from one press of Save.
+
+**The concept: hand over a recipe, not a sentence.** The service that moves the class knows the facts (the group,
+the old and new times, the room) but not who reads Greek. `NotificationService` knows the readers but not the facts.
+So the service passes a **function**: "give me a culture and I'll give you the sentence". In C# that's a
+`Func<CultureInfo, string>`, a value you can hold and call later, written as a lambda (`c => …`, "for a culture
+`c`, this text"). Our wrapper for it is `Wording`.
+
+**Where it is in our code.**
+- `Services/Wording.cs:16`, the whole idea in two lines:
+  ```csharp
+  public static Wording Of(Func<CultureInfo, string> words) => new(words);
+  public string In(CultureInfo culture) => _words(culture);
+  ```
+- A caller, `Services/ScheduleService.cs:121`, for a new class:
+  ```csharp
+  (school, c) => ResourceText.Format<NotificationsText>("Notice.Class.New", c, school, group.Title(c), session.When(c), room.Name)
+  ```
+  Every fact is worded with `c`: the group's title, the day and times. The room's name stays as typed.
+  (`NotifyAsync` at line 307 wraps it in `Wording.Of`.)
+- `Services/NotificationService.cs:65` looks up everyone's saved language in one query (`CulturesAsync`, line 218),
+  then line 74 calls the recipe once per person and stores the result with its language:
+  ```csharp
+  Text = DisplayNames.Truncate(notice.Text.In(culture), TextLimits.Long), Language = Languages.Of(culture),
+  ```
+
+**How it differs from section 29.** A `Phrase` is stored as facts and worded each time it's shown, because two
+admins open the same draft. A notice belongs to one person, and the owner wanted it kept as written. So a `Wording`
+is called once, when the notice is made, and only the finished text is stored. Nothing is worded again later.
+
+**`lang` from the data, not a guess.** `Notifications.razor:37` marks each notice with its language when it
+differs from the page's (`TextLanguage`, line 61), so a screen reader reads Greek with a Greek voice on an English
+page. Step 3 guessed from the letters; now it reads the stored `Notification.Language`. Old notices have none and
+were written in English.
+
+**What it replaced.** Nothing Blazor-specific. In MVC we'd have passed the same finished English string; the
+lambda is plain C#, and works the same in a controller, a page or the hourly billing worker.
+
+**Tests.** `Services/GreekNoticesTests.cs` saves one class move with Giorgos set to Greek and Maria to English,
+then reads both notices. `Integration/GreekBellPageTests.cs` opens the bell page with old and new notices and checks
+each one's `lang`.
+
+**Try it:** as Giorgos, press **Ελληνικά**. As Eleni (in English), move one of Giorgos' classes to another time.
+Giorgos' bell says «… μεταφέρθηκε. Πριν: … Τώρα: …»; the class's teacher, who never chose a language, reads it in
+English. Giorgos' older notices stay English, marked as such.

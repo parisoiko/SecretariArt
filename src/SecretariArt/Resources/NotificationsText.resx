@@ -27,4 +27,190 @@
   <data name="Page.Open" xml:space="preserve">
     <value>Open</value>
   </data>
+  <data name="Notice.Class.New" xml:space="preserve">
+    <value>{0}: new class: {1} on {2} in {3}.</value>
+  </data>
+  <data name="Notice.Class.Moved" xml:space="preserve">
+    <value>{0}: {1} moved from {2} to {3}.</value>
+  </data>
+  <data name="Notice.Class.Where" xml:space="preserve">
+    <value>{0} in {1}</value>
+  </data>
+  <data name="Notice.Class.Removed" xml:space="preserve">
+    <value>{0}: {1} on {2} has been taken off the timetable.</value>
+  </data>
+  <data name="Notice.Why.ClassMoved" xml:space="preserve">
+    <value>the class moved to {0}</value>
+  </data>
+  <data name="Notice.Why.ClassRemoved" xml:space="preserve">
+    <value>the class was taken off the timetable</value>
+  </data>
+  <data name="Notice.Why.TimetableRebuilt" xml:space="preserve">
+    <value>the timetable was rebuilt</value>
+  </data>
+  <data name="Notice.Why.MovedGroup" xml:space="preserve">
+    <value>you moved to group {0}</value>
+  </data>
+  <data name="Notice.Why.NoLongerEnrolled" xml:space="preserve">
+    <value>you're no longer enrolled in {0}</value>
+  </data>
+  <data name="Notice.Why.CourseCancelled" xml:space="preserve">
+    <value>{0} has been cancelled</value>
+  </data>
+  <data name="Notice.Why.GroupClosed" xml:space="preserve">
+    <value>group {0} of {1} has been closed</value>
+  </data>
+  <data name="Notice.Course.Cancelled" xml:space="preserve">
+    <value>{0}: {1} has been cancelled; its classes are off the timetable.</value>
+  </data>
+  <data name="Notice.Group.Closed" xml:space="preserve">
+    <value>{0}: group {1} of {2} has been closed; its classes are off the timetable.</value>
+  </data>
+  <data name="Notice.Teaching.Now" xml:space="preserve">
+    <value>{0}: you now teach {1}. It's in your Schedule.</value>
+  </data>
+  <data name="Notice.Teaching.NoLonger" xml:space="preserve">
+    <value>{0}: you no longer teach {1}.</value>
+  </data>
+  <data name="Notice.CheckIn.Class" xml:space="preserve">
+    <value>{0} on {1} at {2}</value>
+  </data>
+  <data name="Notice.CheckIn.AndMore" xml:space="preserve">
+    <value>{0} and {1} more</value>
+  </data>
+  <data name="Notice.CheckIn.Cancelled" xml:space="preserve">
+    <value>{0}: your check-in to {1} was cancelled because {2}. You won't be billed for it: check in to another class on your Schedule.</value>
+  </data>
+  <data name="Notice.CheckIn.CancelledMany" xml:space="preserve">
+    <value>{0}: your {1} check-ins to {2} were cancelled because {3}.</value>
+  </data>
+  <data name="Notice.CheckIn.CancelledManyEnding" xml:space="preserve">
+    <value>You won't be billed for them: check in to other classes on your Schedule.</value>
+  </data>
+  <data name="Notice.Draft.Class" xml:space="preserve">
+    <value>{0} {1} in {2}</value>
+  </data>
+  <data name="Notice.Draft.More" xml:space="preserve">
+    <value>{0}; and {1} more on your Schedule.</value>
+  </data>
+  <data name="Notice.Draft.End" xml:space="preserve">
+    <value>{0}.</value>
+  </data>
+  <data name="Notice.Draft.Off" xml:space="preserve">
+    <value>{0}: the timetable has been rebuilt, and your classes there are off it for now.</value>
+  </data>
+  <data name="Notice.Draft.Ready" xml:space="preserve">
+    <value>{0}: the timetable is ready. Your classes: {1}</value>
+  </data>
+  <data name="Notice.Draft.Rebuilt" xml:space="preserve">
+    <value>{0}: the timetable has been rebuilt. Your classes: {1}</value>
+  </data>
+  <data name="Notice.Draft.NewOne" xml:space="preserve">
+    <value>{0}: new class: {1}</value>
+  </data>
+  <data name="Notice.Draft.NewMany" xml:space="preserve">
+    <value>{0}: new classes: {1}</value>
+  </data>
+  <data name="Notice.Pay.Left" xml:space="preserve">
+    <value>{0} (you left on {1})</value>
+  </data>
+  <data name="Notice.Pay.DueToday" xml:space="preserve">
+    <value>{0}: {1} for {2} is due today.</value>
+  </data>
+  <data name="Notice.Pay.DueOn" xml:space="preserve">
+    <value>{0}: {1} for {2} is due on {3}.</value>
+  </data>
+  <data name="Notice.Pay.Overdue" xml:space="preserve">
+    <value>{0}: {1} for {2} was due on {3} and is still unpaid.</value>
+  </data>
+  <data name="Notice.Pay.ReceivedFull" xml:space="preserve">
+    <value>{0}: payment of {1} received for {2}. It's paid in full.</value>
+  </data>
+  <data name="Notice.Pay.ReceivedPart" xml:space="preserve">
+    <value>{0}: payment of {1} received for {2}. {3} still to pay.</value>
+  </data>
+  <data name="Notice.Pay.Removed" xml:space="preserve">
+    <value>{0}: the payment of {1} on {2} for {3} was removed from your account, so it's owed again. Ask the office if you think that's a mistake.</value>
+  </data>
+  <data name="Notice.Pay.NewCharge" xml:space="preserve">
+    <value>{0}: new charge: {1}, {2}, due on {3}.</value>
+  </data>
+  <data name="Notice.Pay.Waived" xml:space="preserve">
+    <value>{0}: {1} for {2} was waived: you don't need to pay it.</value>
+  </data>
+  <data name="Notice.Join.Approved" xml:space="preserve">
+    <value>{0}: your request to join as {1} was approved. You're now {1} there.</value>
+  </data>
+  <data name="Notice.Join.TurnedDown" xml:space="preserve">
+    <value>{0}: your request to join as {1} was turned down. The reason given: “{2}”</value>
+  </data>
+  <data name="Notice.Removed.Role" xml:space="preserve">
+    <value>{0}: you're no longer {1} there.</value>
+  </data>
+  <data name="Notice.Removed.Roles" xml:space="preserve">
+    <value>{0}: you're no longer {1} there.</value>
+  </data>
+  <data name="Notice.Removed.Teach" xml:space="preserve">
+    <value>You no longer teach {0}.</value>
+  </data>
+  <data name="Notice.Removed.GroupsAndMore" xml:space="preserve">
+    <value>{0} and {1}</value>
+  </data>
+  <data name="Notice.Removed.MoreGroups.One" xml:space="preserve">
+    <value>{0} more group</value>
+  </data>
+  <data name="Notice.Removed.MoreGroups.Other" xml:space="preserve">
+    <value>{0} more groups</value>
+  </data>
+  <data name="Notice.Removed.CheckIns.One" xml:space="preserve">
+    <value>Your upcoming check-in was cancelled: you won't be billed for it.</value>
+  </data>
+  <data name="Notice.Removed.CheckIns.Other" xml:space="preserve">
+    <value>Your {0} upcoming check-ins were cancelled: you won't be billed for them.</value>
+  </data>
+  <data name="Notice.Removed.Owes" xml:space="preserve">
+    <value>What you still owe there is on My payments.</value>
+  </data>
+  <data name="Notice.Admins.RemovedSelf.Role" xml:space="preserve">
+    <value>{0}: {1} removed themselves as {2}.</value>
+  </data>
+  <data name="Notice.Admins.RemovedSelf.Roles" xml:space="preserve">
+    <value>{0}: {1} removed themselves as {2}.</value>
+  </data>
+  <data name="Notice.Admins.Removed.Role" xml:space="preserve">
+    <value>{0}: {1} removed {2} as {3}.</value>
+  </data>
+  <data name="Notice.Admins.Removed.Roles" xml:space="preserve">
+    <value>{0}: {1} removed {2} as {3}.</value>
+  </data>
+  <data name="Notice.Admins.NoTeacher.One" xml:space="preserve">
+    <value>{0} group has no teacher now.</value>
+  </data>
+  <data name="Notice.Admins.NoTeacher.Other" xml:space="preserve">
+    <value>{0} groups have no teacher now.</value>
+  </data>
+  <data name="Notice.Admins.Made" xml:space="preserve">
+    <value>{0}: {1} made {2} an admin.</value>
+  </data>
+  <data name="Notice.MadeAdmin" xml:space="preserve">
+    <value>{0}: you're now an admin there. You can manage its members, courses, timetable and payments.</value>
+  </data>
+  <data name="Notice.Organization.Approved" xml:space="preserve">
+    <value>{0}: your organisation was approved, and you're its admin. To invite your teachers and students, share its invite code from Members.</value>
+  </data>
+  <data name="Notice.Organization.TurnedDown" xml:space="preserve">
+    <value>{0}: your request to register this organisation was turned down. The reason given: “{1}”</value>
+  </data>
+  <data name="Notice.Office.Set" xml:space="preserve">
+    <value>{0}: {1} set the office email to {2}.</value>
+  </data>
+  <data name="Notice.Office.Removed" xml:space="preserve">
+    <value>{0}: {1} removed the office email ({2}): replies to the school's emails aren't read now.</value>
+  </data>
+  <data name="Notice.Office.Changed" xml:space="preserve">
+    <value>{0}: {1} changed the office email from {2} to {3}.</value>
+  </data>
+  <data name="Notice.Office.SomeAdmin" xml:space="preserve">
+    <value>An admin</value>
+  </data>
 </root>

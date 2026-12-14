@@ -308,7 +308,7 @@ public sealed class EmailGroupingTests : IDisposable
     [Fact]
     public async Task GroupMinutesZero_SendsEachChangeAtOnce()
     {
-        var notifications = new NotificationService(_db, _clock, TestEmail.Outbox(_db, _clock, Settings(groupMinutes: 0)), Settings(0),
+        var notifications = new NotificationService(_db, _clock, TestEmail.Localization(), TestEmail.Outbox(_db, _clock, Settings(groupMinutes: 0)), Settings(0),
             TestEmail.TurnOffTokens());
         var schedule = new ScheduleService(_db, new RulesService(_db, _clock, TestText.Admin), notifications, _clock, TestText.Schedule);
         int classId = await ClassAsync(_athens, _actingA, _hall, DayOfWeek.Monday, 10);
@@ -351,7 +351,7 @@ public sealed class EmailGroupingTests : IDisposable
         string[] changes = ["First change.", "Second change.", "Third change."];
         foreach (string change in changes)
         {
-            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, $"Athens Drama School: {change}", "/schedule");
+            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, Wording.Same($"Athens Drama School: {change}"), "/schedule");
             await _db.SaveChangesAsync();
             _clock.Advance(TimeSpan.FromMinutes(2));
         }
@@ -378,7 +378,7 @@ public sealed class EmailGroupingTests : IDisposable
     {
         foreach (string change in new[] { "First change.", "Second change.", "Third change." })
         {
-            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, $"Athens Drama School: {change}", "/schedule");
+            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, Wording.Same($"Athens Drama School: {change}"), "/schedule");
             await _db.SaveChangesAsync();
             _clock.Advance(TimeSpan.FromMinutes(2));
         }
@@ -457,9 +457,9 @@ public sealed class EmailGroupingTests : IDisposable
     {
         for (int i = 1; i <= 25; i++)
         {
-            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, $"Athens Drama School: payment number {i} received.", "/payments");
+            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, Wording.Same($"Athens Drama School: payment number {i} received."), "/payments");
         }
-        await _notifications.AddAsync([_dimitra.Id], _patras, NotificationKind.PaymentReceived, "Patras Dance Studio: payment received.", "/payments");
+        await _notifications.AddAsync([_dimitra.Id], _patras, NotificationKind.PaymentReceived, Wording.Same("Patras Dance Studio: payment received."), "/payments");
         await _db.SaveChangesAsync();
 
         Assert.Equal(new OutboxRun(22, 0, 0, Capped: 4), await Worker().SendDueAsync());
@@ -480,13 +480,13 @@ public sealed class EmailGroupingTests : IDisposable
         Assert.Equal(4, Outbox().Count(e => e.Status == OutgoingEmailStatus.Capped));
 
         // Later the same day (in Athens): still nothing.
-        await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, "Athens Drama School: one more.", "/payments");
+        await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, Wording.Same("Athens Drama School: one more."), "/payments");
         await _db.SaveChangesAsync();
         Assert.Equal(new OutboxRun(0, 0, 0, Capped: 1), await Worker().SendDueAsync());
 
         // The next day, 08:00 in Athens (receipts wait for the morning): emails go again.
         _clock.Advance(TimeSpan.FromHours(20)); // 2 Sept 05:00 UTC = 08:00 in Athens
-        await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, "Athens Drama School: a new day.", "/payments");
+        await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, Wording.Same("Athens Drama School: a new day."), "/payments");
         await _db.SaveChangesAsync();
         Assert.Equal(new OutboxRun(1, 0, 0), await Worker().SendDueAsync());
         Assert.Contains("A new day.", _sent.To(Giorgos)[^1].Body);
@@ -498,11 +498,11 @@ public sealed class EmailGroupingTests : IDisposable
     {
         for (int i = 1; i <= 19; i++)
         {
-            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, $"Athens Drama School: payment {i}.", "/payments");
+            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, Wording.Same($"Athens Drama School: payment {i}."), "/payments");
         }
         for (int i = 1; i <= 3; i++)
         {
-            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, $"Athens Drama School: change {i}.", "/schedule");
+            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, Wording.Same($"Athens Drama School: change {i}."), "/schedule");
         }
         await _db.SaveChangesAsync();
         _clock.Advance(TimeSpan.FromMinutes(10));
@@ -529,7 +529,7 @@ public sealed class EmailGroupingTests : IDisposable
     {
         for (int i = 1; i <= 2; i++)
         {
-            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, $"Athens Drama School: change {i}.", "/schedule");
+            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, Wording.Same($"Athens Drama School: change {i}."), "/schedule");
         }
         await _db.SaveChangesAsync();
         _clock.Advance(TimeSpan.FromMinutes(10));
@@ -545,7 +545,7 @@ public sealed class EmailGroupingTests : IDisposable
 
     private async Task NoticeAsync(ApplicationUser person, NotificationKind kind, string text, string url = "/payments")
     {
-        await _notifications.AddAsync([person.Id], _athens, kind, $"Athens Drama School: {text}", url);
+        await _notifications.AddAsync([person.Id], _athens, kind, Wording.Same($"Athens Drama School: {text}"), url);
         await _db.SaveChangesAsync();
     }
 

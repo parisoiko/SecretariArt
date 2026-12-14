@@ -851,6 +851,10 @@ namespace SecretariArt.Data.Migrations
                         .HasMaxLength(40)
                         .HasColumnType("nvarchar(40)");
 
+                    b.Property<string>("Language")
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
+
                     b.Property<int?>("OrganizationId")
                         .HasColumnType("int");
 

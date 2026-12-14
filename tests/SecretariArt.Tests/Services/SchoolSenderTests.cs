@@ -80,7 +80,7 @@ public sealed class SchoolSenderTests : IDisposable
 
     private async Task NotifyAsync(ApplicationUser person, int organizationId, NotificationKind kind, string text)
     {
-        await _notifications.AddAsync([person.Id], organizationId, kind, text, "/schedule");
+        await _notifications.AddAsync([person.Id], organizationId, kind, Wording.Same(text), "/schedule");
         await _db.SaveChangesAsync();
     }
 
@@ -198,7 +198,7 @@ public sealed class SchoolSenderTests : IDisposable
         _sent.Clear();
         for (int i = 1; i <= EmailDigest.DailyLimit; i++)
         {
-            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, $"Athens Drama School: payment {i} received.", "/payments");
+            await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReceived, Wording.Same($"Athens Drama School: payment {i} received."), "/payments");
         }
         await _db.SaveChangesAsync();
         await Worker().SendDueAsync();

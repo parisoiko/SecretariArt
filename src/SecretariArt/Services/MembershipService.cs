@@ -55,7 +55,7 @@ public class MembershipService(
     IOptions<EmailSettings> emailSettings, IStringLocalizer<AccountText> text, IStringLocalizer<AdminText> T) : IMembershipService
 {
     // Answers to the admin who pressed are worded in their request's language (Greek step 4); notices to the person
-    // and to other admins stay English until Greek step 6.
+    // and to other admins in each one's own language (Greek step 6).
     private static CultureInfo Culture => CultureInfo.CurrentCulture;
 
     public Task<Organization?> FindByInviteCodeAsync(string code)
@@ -177,7 +177,6 @@ public class MembershipService(
 
         DateTime now = Now;
         string school = await SchoolNameAsync(organizationId);
-        string role = membership.Role.LowerName();
         await using var transaction = await db.Database.BeginTransactionAsync();
         int claimed = await db.Memberships
             .Where(m => m.Id == membership.Id && m.OrganizationId == organizationId && m.Status == membership.Status)
@@ -199,7 +198,8 @@ public class MembershipService(
         // Approved in the database already (the update above, in this transaction), so the email's footer says
         // "because you're a student at …".
         await notifications.AddAsync([membership.UserId], organizationId, NotificationKind.JoinApproved,
-            $"{school}: your request to join as {DisplayNames.WithArticle(role)} was approved. You're now {DisplayNames.WithArticle(role)} there.", "/");
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Join.Approved", c, school,
+                DisplayNames.RolesInSentence([membership.Role], article: true, c))), "/");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Ok(T[$"Approve.Done.{membership.Role}", membership.User!.FullName]);
@@ -251,8 +251,8 @@ public class MembershipService(
         // The reason is what the form asked for "so the person knows why": it goes to them, never to the log. A long
         // one is cut on the bell (its column's limit); Home shows it whole.
         await notifications.AddAsync([membership.UserId], organizationId, NotificationKind.JoinTurnedDown,
-            DisplayNames.Truncate($"{school}: your request to join as {DisplayNames.WithArticle(membership.Role.LowerName())} was turned down. " +
-                                  $"The reason given: “{reasonGiven}”", TextLimits.Long), "/");
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Join.TurnedDown", c, school,
+                DisplayNames.RolesInSentence([membership.Role], article: true, c), reasonGiven)), "/");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Ok(T[$"Reject.Done.{membership.Role}", membership.User!.FullName]);
@@ -421,7 +421,7 @@ public class MembershipService(
             await entry.ReloadAsync();
         }
 
-        List<string> groups = [];
+        List<CourseGroup> groups = [];
         string school;
         try
         {
@@ -439,13 +439,18 @@ public class MembershipService(
             ApplicationUser person = removing[0].User!;
             school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
             string? publicUrl = emailSettings.Value.PublicUrl is { Length: > 0 } configured ? configured : siteBaseUrl;
-            RemovalNotice notice = RemovalNotice.For(school, person.FirstName, what, groups, cancelled, owes, publicUrl);
+            RemovalNotice notice = RemovalNotice.For(school, person.FirstName, what, [.. groups.Select(g => g.Title())], cancelled, owes, publicUrl);
             // The bell and the email, in the same save as the removal: a removal that is undone (below, or a lost
             // race) tells nobody.
-            await notifications.AddAsync([userId], organizationId, NotificationKind.Removed, notice.Bell, notice.BellUrl, notice.Email);
+            // The bell in their own language (Greek step 6); the email stays English until step 7.
+            var removedRoles = removing.Select(m => m.Role).ToList();
+            await notifications.AddAsync([userId], organizationId, NotificationKind.Removed,
+                Wording.Of(c => RemovalNotice.BellText(school, DisplayNames.RolesInSentence(removedRoles, article: true, c), removedRoles.Distinct().Count() > 1,
+                    [.. groups.Select(g => g.Title(c))], cancelled, owes, c)),
+                notice.BellUrl, notice.Email);
             if (admin)
             {
-                await TellOtherAdminsAsync(organizationId, school, person, what, groups.Count, byUserId);
+                await TellOtherAdminsAsync(organizationId, school, person, removing.Select(m => m.Role).ToList(), groups.Count, byUserId);
             }
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -516,22 +521,30 @@ public class MembershipService(
 
     // The school's other admins hear that one was removed, as when one is made (the owner's decision): not the person
     // removed, who has their own message, nor the admin who did it. Read after the claim, so never the one removed.
-    // what: every role removed; groups: how many of their groups have no teacher now (the other admins choose one).
+    // roles: every role removed; groups: how many of their groups have no teacher now (the other admins choose one).
+    // Each admin's in their own language (Greek step 6).
     private async Task TellOtherAdminsAsync(
-        int organizationId, string school, ApplicationUser person, string what, int groups, string byUserId)
+        int organizationId, string school, ApplicationUser person, IReadOnlyList<MembershipRole> roles, int groups, string byUserId)
     {
         var others = await Admins(organizationId)
             .Where(m => m.UserId != person.Id && m.UserId != byUserId)
             .Select(m => m.UserId).ToListAsync();
-        string text = byUserId == person.Id
-            ? $"{school}: {person.FullName} removed themselves as {DisplayNames.WithArticle(what)}."
-            // Loaded whole (one row) so the name is ApplicationUser.FullName, not a second copy of its format.
-            : $"{school}: {(await db.Users.AsNoTracking().SingleAsync(u => u.Id == byUserId)).FullName} removed {person.FullName} as {DisplayNames.WithArticle(what)}.";
-        if (groups > 0)
+        bool self = byUserId == person.Id;
+        // Loaded whole (one row) so the name is ApplicationUser.FullName, not a second copy of its format.
+        string? by = self ? null : (await db.Users.AsNoTracking().SingleAsync(u => u.Id == byUserId)).FullName;
+        bool many = roles.Distinct().Count() > 1;
+        await notifications.AddAsync(others, organizationId, NotificationKind.AdminNotice, Wording.Of(c =>
         {
-            text += $" {DisplayNames.Plural(groups, "group has", "groups have")} no teacher now.";
-        }
-        await notifications.AddAsync(others, organizationId, NotificationKind.AdminNotice, DisplayNames.Truncate(text, TextLimits.Long), $"/admin/{organizationId}/members");
+            string what = DisplayNames.RolesInSentence(roles, article: true, c);
+            string text = self
+                ? many
+                    ? ResourceText.Format<NotificationsText>("Notice.Admins.RemovedSelf.Roles", c, school, person.FullName, what)
+                    : ResourceText.Format<NotificationsText>("Notice.Admins.RemovedSelf.Role", c, school, person.FullName, what)
+                : many
+                    ? ResourceText.Format<NotificationsText>("Notice.Admins.Removed.Roles", c, school, by, person.FullName, what)
+                    : ResourceText.Format<NotificationsText>("Notice.Admins.Removed.Role", c, school, by, person.FullName, what);
+            return groups > 0 ? text + " " + ResourceText.Plural<NotificationsText>("Notice.Admins.NoTeacher", groups, c) : text;
+        }), $"/admin/{organizationId}/members");
     }
 
     // The last admin stays one: refused for the whole form (it's about the school, not about a tick).
@@ -615,7 +628,7 @@ public class MembershipService(
     // teachers are approved ran before the claim). The group then shows someone who isn't a teacher here any more,
     // until an admin chooses another; they don't regain any access. Locking every group and course a removal might touch
     // would cost more than this rare double edit is worth.
-    private async Task<List<string>> RemoveTeacherSideAsync(int organizationId, string userId)
+    private async Task<List<CourseGroup>> RemoveTeacherSideAsync(int organizationId, string userId)
     {
         var groups = await db.CourseGroups.Include(g => g.Course).Where(g => g.OrganizationId == organizationId && g.TeacherId == userId).ToListAsync();
         foreach (CourseGroup group in groups)
@@ -627,7 +640,7 @@ public class MembershipService(
             await db.CourseTeachers.Where(t => t.Course!.OrganizationId == organizationId && t.TeacherId == userId).ToListAsync());
         db.TeacherAvailability.RemoveRange(
             await db.TeacherAvailability.Where(a => a.OrganizationId == organizationId && a.TeacherId == userId).ToListAsync());
-        return groups.OrderBy(g => g.Course!.Name).ThenBy(g => g.Name).Select(g => g.Title()).ToList();
+        return groups.OrderBy(g => g.Course!.Name).ThenBy(g => g.Name).ToList();
     }
 
     // ---- Making someone an admin (B6 step 6, Q1: several admins per school) ----
@@ -710,11 +723,11 @@ public class MembershipService(
                     return AlreadyAdmin(name);
                 }
             }
+            // Each in their own language (Greek step 6).
             await notifications.AddAsync([userId], organizationId, NotificationKind.MadeAdmin,
-                DisplayNames.Truncate($"{school}: you're now an admin there. You can manage its members, courses, timetable and payments.", TextLimits.Long),
-                $"/admin/{organizationId}/members");
+                Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.MadeAdmin", c, school)), $"/admin/{organizationId}/members");
             await notifications.AddAsync(otherAdmins, organizationId, NotificationKind.AdminNotice,
-                DisplayNames.Truncate($"{school}: {by} made {name} an admin.", TextLimits.Long), $"/admin/{organizationId}/members");
+                Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Admins.Made", c, school, by, name)), $"/admin/{organizationId}/members");
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
         }

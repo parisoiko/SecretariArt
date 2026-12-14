@@ -22,18 +22,19 @@ public sealed class RemovalNoticeTests : IDisposable
         }
     }
 
+    // The bell as the removal words it (RemovalNotice.BellText), in English: what a person who never chose a language reads.
+    private static string Bell(string role, IReadOnlyList<string> groups, int cancelledCheckIns, bool owes) =>
+        RemovalNotice.BellText("Atelier", role, severalRoles: false, groups, cancelledCheckIns, owes, TestCulture.English);
+
     [Fact]
     public void ATeachersGroups_AreNamedUpToThree_AndTheRestCounted()
     {
         string[] groups = ["Acting (group A)", "Acting (group B)", "Mime (group A)", "Voice (group A)", "Voice (group B)"];
 
-        RemovalNotice notice = RemovalNotice.For("Atelier", "Dimitra", "teacher", groups, 0, owes: false, "https://x.test");
-
         Assert.Equal("Atelier: you're no longer a teacher there. " +
-                     "You no longer teach Acting (group A), Acting (group B), Mime (group A) and 2 more groups.", notice.Bell);
-        Assert.Contains("and 1 more group.", RemovalNotice.For("Atelier", "D", "teacher", groups[..4], 0, false, null).Bell);
-        Assert.Contains("You no longer teach Acting (group A), Acting (group B) and Mime (group A).",
-            RemovalNotice.For("Atelier", "D", "teacher", groups[..3], 0, false, null).Bell);
+                     "You no longer teach Acting (group A), Acting (group B), Mime (group A) and 2 more groups.", Bell("a teacher", groups, 0, false));
+        Assert.Contains("and 1 more group.", Bell("a teacher", groups[..4], 0, false));
+        Assert.Contains("You no longer teach Acting (group A), Acting (group B) and Mime (group A).", Bell("a teacher", groups[..3], 0, false));
     }
 
     [Fact]
@@ -41,7 +42,7 @@ public sealed class RemovalNoticeTests : IDisposable
     {
         RemovalNotice notice = RemovalNotice.For("Atelier", "Maria", "student", [], 2, owes: false, "https://x.test");
 
-        Assert.Equal("Atelier: you're no longer a student there. Your 2 upcoming check-ins were cancelled: you won't be billed for them.", notice.Bell);
+        Assert.Equal("Atelier: you're no longer a student there. Your 2 upcoming check-ins were cancelled: you won't be billed for them.", Bell("a student", [], 2, false));
         Assert.Null(notice.BellUrl);
         Assert.Null(notice.Email.Link);
         Assert.DoesNotContain("My payments", notice.Email.PlainText());
@@ -63,15 +64,15 @@ public sealed class RemovalNoticeTests : IDisposable
     {
         string[] groups = [new string('C', 150) + " (group A)", new string('D', 150) + " (group A)", new string('E', 150) + " (group A)"];
 
-        RemovalNotice notice = RemovalNotice.For(new string('S', 150), "D", "teacher and student", groups, 3, owes: true, null);
+        string bell = RemovalNotice.BellText(new string('S', 150), "a teacher and student", false, groups, 3, owes: true, TestCulture.English);
 
-        Assert.Equal(TextLimits.Long, notice.Bell.Length);
+        Assert.Equal(TextLimits.Long, bell.Length);
         // The groups are cut, never the pointer to My payments.
-        Assert.EndsWith("… What you still owe there is on My payments.", notice.Bell);
+        Assert.EndsWith("… What you still owe there is on My payments.", bell);
 
-        RemovalNotice owingNothing = RemovalNotice.For(new string('S', 150), "D", "teacher", groups, 0, owes: false, null);
-        Assert.Equal(TextLimits.Long, owingNothing.Bell.Length);
-        Assert.EndsWith("…", owingNothing.Bell);
+        string owingNothing = RemovalNotice.BellText(new string('S', 150), "a teacher", false, groups, 0, owes: false, TestCulture.English);
+        Assert.Equal(TextLimits.Long, owingNothing.Length);
+        Assert.EndsWith("…", owingNothing);
     }
 
     [Theory]

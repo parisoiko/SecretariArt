@@ -27,4 +27,190 @@
   <data name="Page.Open" xml:space="preserve">
     <value>Άνοιγμα</value>
   </data>
+  <data name="Notice.Class.New" xml:space="preserve">
+    <value>{0}: νέα ώρα μαθήματος: {1}, {2}, στην αίθουσα {3}.</value>
+  </data>
+  <data name="Notice.Class.Moved" xml:space="preserve">
+    <value>{0}: η ώρα μαθήματος {1} μεταφέρθηκε. Πριν: {2}. Τώρα: {3}.</value>
+  </data>
+  <data name="Notice.Class.Where" xml:space="preserve">
+    <value>{0}, στην αίθουσα {1}</value>
+  </data>
+  <data name="Notice.Class.Removed" xml:space="preserve">
+    <value>{0}: η ώρα μαθήματος {1}, {2}, βγήκε από το ωρολόγιο πρόγραμμα.</value>
+  </data>
+  <data name="Notice.Why.ClassMoved" xml:space="preserve">
+    <value>η ώρα μαθήματος μεταφέρθηκε ({0})</value>
+  </data>
+  <data name="Notice.Why.ClassRemoved" xml:space="preserve">
+    <value>η ώρα μαθήματος βγήκε από το ωρολόγιο πρόγραμμα</value>
+  </data>
+  <data name="Notice.Why.TimetableRebuilt" xml:space="preserve">
+    <value>το ωρολόγιο πρόγραμμα φτιάχτηκε από την αρχή</value>
+  </data>
+  <data name="Notice.Why.MovedGroup" xml:space="preserve">
+    <value>μετακινηθήκατε στο τμήμα {0}</value>
+  </data>
+  <data name="Notice.Why.NoLongerEnrolled" xml:space="preserve">
+    <value>η εγγραφή σας στο μάθημα {0} έληξε</value>
+  </data>
+  <data name="Notice.Why.CourseCancelled" xml:space="preserve">
+    <value>το μάθημα {0} ακυρώθηκε</value>
+  </data>
+  <data name="Notice.Why.GroupClosed" xml:space="preserve">
+    <value>το τμήμα {0} του μαθήματος {1} έκλεισε</value>
+  </data>
+  <data name="Notice.Course.Cancelled" xml:space="preserve">
+    <value>{0}: το μάθημα {1} ακυρώθηκε και οι ώρες μαθήματός του βγήκαν από το ωρολόγιο πρόγραμμα.</value>
+  </data>
+  <data name="Notice.Group.Closed" xml:space="preserve">
+    <value>{0}: το τμήμα {1} του μαθήματος {2} έκλεισε και οι ώρες μαθήματός του βγήκαν από το ωρολόγιο πρόγραμμα.</value>
+  </data>
+  <data name="Notice.Teaching.Now" xml:space="preserve">
+    <value>{0}: σας ανατέθηκε η διδασκαλία: {1}. Θα τη βρείτε στο Πρόγραμμα.</value>
+  </data>
+  <data name="Notice.Teaching.NoLonger" xml:space="preserve">
+    <value>{0}: δεν σας έχει πλέον ανατεθεί η διδασκαλία: {1}.</value>
+  </data>
+  <data name="Notice.CheckIn.Class" xml:space="preserve">
+    <value>{0} ({1}, {2})</value>
+  </data>
+  <data name="Notice.CheckIn.AndMore" xml:space="preserve">
+    <value>{0} και ακόμη {1}</value>
+  </data>
+  <data name="Notice.CheckIn.Cancelled" xml:space="preserve">
+    <value>{0}: επειδή {2}, ακυρώθηκε η δήλωση παρουσίας σας: {1}. Δεν θα χρεωθείτε γι' αυτήν· μπορείτε να δηλώσετε παρουσία σε άλλη ώρα μαθήματος στο Πρόγραμμα.</value>
+  </data>
+  <data name="Notice.CheckIn.CancelledMany" xml:space="preserve">
+    <value>{0}: επειδή {3}, ακυρώθηκαν οι {1} δηλώσεις παρουσίας σας: {2}.</value>
+  </data>
+  <data name="Notice.CheckIn.CancelledManyEnding" xml:space="preserve">
+    <value>Δεν θα χρεωθείτε γι' αυτές· μπορείτε να δηλώσετε παρουσία σε άλλες ώρες μαθήματος στο Πρόγραμμα.</value>
+  </data>
+  <data name="Notice.Draft.Class" xml:space="preserve">
+    <value>{0}, {1}, στην αίθουσα {2}</value>
+  </data>
+  <data name="Notice.Draft.More" xml:space="preserve">
+    <value>{0}· και ακόμη {1} στο Πρόγραμμα.</value>
+  </data>
+  <data name="Notice.Draft.End" xml:space="preserve">
+    <value>{0}.</value>
+  </data>
+  <data name="Notice.Draft.Off" xml:space="preserve">
+    <value>{0}: το ωρολόγιο πρόγραμμα φτιάχτηκε από την αρχή και οι ώρες μαθήματός σας εκεί δεν περιλαμβάνονται σε αυτό προς το παρόν.</value>
+  </data>
+  <data name="Notice.Draft.Ready" xml:space="preserve">
+    <value>{0}: το ωρολόγιο πρόγραμμα είναι έτοιμο. Οι ώρες μαθήματός σας: {1}</value>
+  </data>
+  <data name="Notice.Draft.Rebuilt" xml:space="preserve">
+    <value>{0}: το ωρολόγιο πρόγραμμα φτιάχτηκε από την αρχή. Οι ώρες μαθήματός σας: {1}</value>
+  </data>
+  <data name="Notice.Draft.NewOne" xml:space="preserve">
+    <value>{0}: νέα ώρα μαθήματος: {1}</value>
+  </data>
+  <data name="Notice.Draft.NewMany" xml:space="preserve">
+    <value>{0}: νέες ώρες μαθήματος: {1}</value>
+  </data>
+  <data name="Notice.Pay.Left" xml:space="preserve">
+    <value>{0} (αποχωρήσατε στις {1})</value>
+  </data>
+  <data name="Notice.Pay.DueToday" xml:space="preserve">
+    <value>{0}: το ποσό {1} για «{2}» πρέπει να πληρωθεί σήμερα.</value>
+  </data>
+  <data name="Notice.Pay.DueOn" xml:space="preserve">
+    <value>{0}: το ποσό {1} για «{2}» πρέπει να πληρωθεί έως {3}.</value>
+  </data>
+  <data name="Notice.Pay.Overdue" xml:space="preserve">
+    <value>{0}: το ποσό {1} για «{2}» έπρεπε να πληρωθεί έως {3} και δεν έχει πληρωθεί ακόμη.</value>
+  </data>
+  <data name="Notice.Pay.ReceivedFull" xml:space="preserve">
+    <value>{0}: καταχωρίστηκε η πληρωμή σας {1} για «{2}». Έχει εξοφληθεί.</value>
+  </data>
+  <data name="Notice.Pay.ReceivedPart" xml:space="preserve">
+    <value>{0}: καταχωρίστηκε η πληρωμή σας {1} για «{2}». Απομένουν {3}.</value>
+  </data>
+  <data name="Notice.Pay.Removed" xml:space="preserve">
+    <value>{0}: η πληρωμή {1} ({2}) για «{3}» αφαιρέθηκε από τον λογαριασμό σας, οπότε το ποσό οφείλεται ξανά. Αν νομίζετε ότι πρόκειται για λάθος, ρωτήστε τη γραμματεία.</value>
+  </data>
+  <data name="Notice.Pay.NewCharge" xml:space="preserve">
+    <value>{0}: νέα χρέωση: «{1}», {2}, με προθεσμία πληρωμής {3}.</value>
+  </data>
+  <data name="Notice.Pay.Waived" xml:space="preserve">
+    <value>{0}: δόθηκε απαλλαγή από το ποσό {1} για «{2}»· δεν χρειάζεται να το πληρώσετε.</value>
+  </data>
+  <data name="Notice.Join.Approved" xml:space="preserve">
+    <value>{0}: το αίτημα ένταξής σας ως {1} εγκρίθηκε. Είστε πλέον μέλος εδώ.</value>
+  </data>
+  <data name="Notice.Join.TurnedDown" xml:space="preserve">
+    <value>{0}: το αίτημα ένταξής σας ως {1} απορρίφθηκε. Η αιτιολογία: «{2}»</value>
+  </data>
+  <data name="Notice.Removed.Role" xml:space="preserve">
+    <value>{0}: δεν έχετε πλέον τον ρόλο {1} εδώ.</value>
+  </data>
+  <data name="Notice.Removed.Roles" xml:space="preserve">
+    <value>{0}: δεν έχετε πλέον τους ρόλους {1} εδώ.</value>
+  </data>
+  <data name="Notice.Removed.Teach" xml:space="preserve">
+    <value>Δεν σας έχει πλέον ανατεθεί η διδασκαλία: {0}.</value>
+  </data>
+  <data name="Notice.Removed.GroupsAndMore" xml:space="preserve">
+    <value>{0} και {1}</value>
+  </data>
+  <data name="Notice.Removed.MoreGroups.One" xml:space="preserve">
+    <value>ακόμη {0} τμήμα</value>
+  </data>
+  <data name="Notice.Removed.MoreGroups.Other" xml:space="preserve">
+    <value>ακόμη {0} τμήματα</value>
+  </data>
+  <data name="Notice.Removed.CheckIns.One" xml:space="preserve">
+    <value>Η επόμενη δήλωση παρουσίας σας ακυρώθηκε· δεν θα χρεωθείτε γι' αυτήν.</value>
+  </data>
+  <data name="Notice.Removed.CheckIns.Other" xml:space="preserve">
+    <value>Ακυρώθηκαν {0} επόμενες δηλώσεις παρουσίας σας· δεν θα χρεωθείτε γι' αυτές.</value>
+  </data>
+  <data name="Notice.Removed.Owes" xml:space="preserve">
+    <value>Ό,τι οφείλετε ακόμη εκεί θα το βρείτε στις Πληρωμές.</value>
+  </data>
+  <data name="Notice.Admins.RemovedSelf.Role" xml:space="preserve">
+    <value>{0}: {1}: ο ρόλος {2} αφαιρέθηκε από το ίδιο το άτομο.</value>
+  </data>
+  <data name="Notice.Admins.RemovedSelf.Roles" xml:space="preserve">
+    <value>{0}: {1}: οι ρόλοι {2} αφαιρέθηκαν από το ίδιο το άτομο.</value>
+  </data>
+  <data name="Notice.Admins.Removed.Role" xml:space="preserve">
+    <value>{0}: {2}: ο ρόλος {3} αφαιρέθηκε. Τον αφαίρεσε: {1}.</value>
+  </data>
+  <data name="Notice.Admins.Removed.Roles" xml:space="preserve">
+    <value>{0}: {2}: οι ρόλοι {3} αφαιρέθηκαν. Τους αφαίρεσε: {1}.</value>
+  </data>
+  <data name="Notice.Admins.NoTeacher.One" xml:space="preserve">
+    <value>{0} τμήμα είναι πλέον χωρίς ανάθεση διδασκαλίας.</value>
+  </data>
+  <data name="Notice.Admins.NoTeacher.Other" xml:space="preserve">
+    <value>{0} τμήματα είναι πλέον χωρίς ανάθεση διδασκαλίας.</value>
+  </data>
+  <data name="Notice.Admins.Made" xml:space="preserve">
+    <value>{0}: {2}: έχει πλέον δικαιώματα διαχείρισης. Τα έδωσε: {1}.</value>
+  </data>
+  <data name="Notice.MadeAdmin" xml:space="preserve">
+    <value>{0}: σας δόθηκαν δικαιώματα διαχείρισης. Μπορείτε πλέον να διαχειρίζεστε τα μέλη, τα μαθήματα, το ωρολόγιο πρόγραμμα και τις πληρωμές της σχολής.</value>
+  </data>
+  <data name="Notice.Organization.Approved" xml:space="preserve">
+    <value>{0}: ο οργανισμός σας εγκρίθηκε και έχετε δικαιώματα διαχείρισης. Για να προσκαλέσετε εκπαιδευτικούς και σπουδαστές, μοιραστείτε τον κωδικό πρόσκλησης από τη σελίδα «Μέλη».</value>
+  </data>
+  <data name="Notice.Organization.TurnedDown" xml:space="preserve">
+    <value>{0}: το αίτημα καταχώρισης του οργανισμού απορρίφθηκε. Η αιτιολογία: «{1}»</value>
+  </data>
+  <data name="Notice.Office.Set" xml:space="preserve">
+    <value>{0}: το email γραμματείας ορίστηκε σε {2}. Το όρισε: {1}.</value>
+  </data>
+  <data name="Notice.Office.Removed" xml:space="preserve">
+    <value>{0}: το email γραμματείας ({2}) αφαιρέθηκε· οι απαντήσεις στα email της σχολής δεν διαβάζονται πλέον. Το αφαίρεσε: {1}.</value>
+  </data>
+  <data name="Notice.Office.Changed" xml:space="preserve">
+    <value>{0}: το email γραμματείας άλλαξε από {2} σε {3}. Το άλλαξε: {1}.</value>
+  </data>
+  <data name="Notice.Office.SomeAdmin" xml:space="preserve">
+    <value>κάποιος από τη διαχείριση</value>
+  </data>
 </root>

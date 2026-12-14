@@ -32,8 +32,9 @@
                     {
                         <span class="visually-hidden">@T["Page.New"]</span>
                     }
-                    @* Worded when it was made, in English until Greek step 6 (owner, Q4 A: a notice keeps its words). *@
-                    <span class="notification-text" lang="@TextLanguage(notification.Text)">@notification.Text</span>
+                    @* Worded when it was made, in its reader's language then (Greek step 6; owner, Q4 A: a notice keeps
+                       its words, so one from before a switch stays in the other language). *@
+                    <span class="notification-text" lang="@TextLanguage(notification)">@notification.Text</span>
                     <span class="notification-meta">
                         @DisplayNames.DayMonthTime(notification.CreatedAt.ToSchoolTime(), System.Globalization.CultureInfo.CurrentCulture)
                         @if (notification.Url != null)
@@ -54,11 +55,12 @@
 
     private List<Notification> list = [];
 
-    // A notice's own language for screen readers: stored English on a Greek page says so (and Greek on an English page
-    // once notices are worded per person, step 6); null when it matches the page.
-    private static string? TextLanguage(string text)
+    // A notice's own language for screen readers: English on a Greek page says so, and Greek on an English page; null
+    // when it matches the page. Stored with the notice (from its words, not guessed: an English notice can name a
+    // course typed in Greek); notices from before step 6 have none and were written in English.
+    private static string? TextLanguage(Notification notification)
     {
-        string own = text.Language() == Languages.Greek ? "el" : "en";
+        string own = notification.Language == Languages.Greek ? Languages.Greek : Languages.English;
         return own == Languages.Of(System.Globalization.CultureInfo.CurrentUICulture) ? null : own;
     }
 

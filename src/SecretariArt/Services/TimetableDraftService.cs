@@ -147,7 +147,8 @@ public class TimetableDraftService(
         if (draft.Mode == GenerationMode.StartOver)
         {
             // Upcoming check-ins were for classes that are going: cancelled, and the students told. Past ones stay.
-            cancelled = await BookingService.CancelUpcomingAsync(db, notifications, clock, before.Select(s => s.Id).ToList(), "the timetable was rebuilt");
+            cancelled = await BookingService.CancelUpcomingAsync(db, notifications, clock, before.Select(s => s.Id).ToList(),
+                Wording.Of(c => ResourceText.Get<NotificationsText>("Notice.Why.TimetableRebuilt", c)));
             db.ClassSessions.RemoveRange(before);
         }
         var added = draft.Sessions.Select(s => new ClassSession
@@ -160,7 +161,7 @@ public class TimetableDraftService(
         await NotifyPeopleAsync(context, draft.Mode, before, added);
         await db.SaveChangesAsync();
 
-        // Worded for the admin who pressed (their request's language); the notices above stay English until Greek step 6.
+        // Worded for the admin who pressed (their request's language); the notices above in each person's (Greek step 6).
         return ServiceResult.Ok(draft.Mode == GenerationMode.StartOver
             ? (before.Count == 0 ? T.Plural("Draft.Used.First", added.Count) : T.Plural("Draft.Used.Replaced", added.Count, before.Count)) +
               (cancelled > 0 ? T.Plural("Draft.Used.Cancelled", cancelled) : "")
@@ -277,27 +278,38 @@ public class TimetableDraftService(
         var notices = new List<PersonalNotice>();
         foreach (var (person, classes) in byPerson)
         {
-            // Like the single-class notices: course and group, day, time and room (QA, G3). The rest on their Schedule.
-            var described = classes.OrderBy(s => s.Day.WeekIndex()).ThenBy(s => s.Starts)
-                .Select(s =>
-                {
-                    CourseGroup group = context.Group(s.GroupId)!;
-                    return $"{group.Title()} {s.When()} in {context.Room(s.ClassroomId)?.Name}";
-                }).ToList();
-            string list = described.Count == 0 ? "" :
-                string.Join("; ", described.Take(3)) + (described.Count > 3 ? $"; and {described.Count - 3} more on your Schedule." : ".");
-            string text = mode == GenerationMode.StartOver
-                ? described.Count == 0
-                    ? $"{organization}: the timetable has been rebuilt, and your classes there are off it for now."
-                    : before.Count == 0
-                        ? $"{organization}: the timetable is ready. Your classes: {list}"
-                        : $"{organization}: the timetable has been rebuilt. Your classes: {list}"
-                : described.Count == 1
-                    ? $"{organization}: new class: {list}"
-                    : $"{organization}: new classes: {list}";
-            notices.Add(new PersonalNotice(person, DisplayNames.Truncate(text, TextLimits.Long)));
+            var ordered = classes.OrderBy(s => s.Day.WeekIndex()).ThenBy(s => s.Starts).ToList();
+            bool firstTimetable = before.Count == 0;
+            notices.Add(new PersonalNotice(person, Wording.Of(c => DisplayNames.Truncate(DraftNotice(context, organization, mode, firstTimetable, ordered, c),
+                TextLimits.Long))));
         }
         // One batch: the people, their roles and the school are read once, however many are told.
         await notifications.AddEachAsync(context.Organization.Id, NotificationKind.ClassChanged, "/schedule", notices);
+    }
+
+    // One person's notice of the timetable used, in their language (Greek step 6). Like the single-class notices:
+    // course and group, day, time and room (QA, G3); three named, the rest on their Schedule.
+    private static string DraftNotice(
+        ScheduleContext context, string organization, GenerationMode mode, bool firstTimetable, IReadOnlyList<ClassSession> classes, CultureInfo c)
+    {
+        var described = classes
+            .Select(s => ResourceText.Format<NotificationsText>("Notice.Draft.Class", c, context.Group(s.GroupId)!.Title(c), s.When(c),
+                context.Room(s.ClassroomId)?.Name))
+            .ToList();
+        // Greek has commas inside each class and ";" is its question mark: its items are set apart by "·".
+        string separator = Languages.Of(c) == Languages.Greek ? "· " : "; ";
+        string named = string.Join(separator, described.Take(3));
+        string list = described.Count == 0 ? ""
+            : described.Count > 3 ? ResourceText.Format<NotificationsText>("Notice.Draft.More", c, named, described.Count - 3)
+            : ResourceText.Format<NotificationsText>("Notice.Draft.End", c, named);
+        return mode == GenerationMode.StartOver
+            ? described.Count == 0
+                ? ResourceText.Format<NotificationsText>("Notice.Draft.Off", c, organization)
+                : firstTimetable
+                    ? ResourceText.Format<NotificationsText>("Notice.Draft.Ready", c, organization, list)
+                    : ResourceText.Format<NotificationsText>("Notice.Draft.Rebuilt", c, organization, list)
+            : described.Count == 1
+                ? ResourceText.Format<NotificationsText>("Notice.Draft.NewOne", c, organization, list)
+                : ResourceText.Format<NotificationsText>("Notice.Draft.NewMany", c, organization, list);
     }
 }

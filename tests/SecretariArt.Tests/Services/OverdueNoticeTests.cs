@@ -300,4 +300,44 @@ public sealed class OverdueNoticeTests : IDisposable
         Assert.Equal("Athens Drama School: €62.00 for Year 1 – Acting (bundle), November 2026 was due on Thursday 5 November and is still unpaid.",
             BillingService.OverdueText("Athens Drama School", 62, "Year 1 – Acting (bundle), November 2026", new DateOnly(2026, 11, 5), null));
     }
+
+    // ---- Greek step 6: in the student's own language, from a run with no request ----
+
+    // A former student who chose Greek is told in Greek by the hourly run, which has no request and no page: the bell
+    // is in their language, the fee worded from its facts, typed names as typed. The email stays English until step 7.
+    [Fact]
+    public async Task AFormerStudentWhoChoseGreek_IsToldInGreek_ByTheHourlyRun()
+    {
+        Charge fee = AddFee(_athens);
+        fee.ItemName = "Year 1 – Acting";
+        fee.Month = new DateOnly(2026, 9, 1);
+        _eleftheria.Language = Languages.Greek;
+        Membership student = _db.Memberships.Single(m => m.UserId == _eleftheria.Id && m.Role == MembershipRole.Student);
+        student.Status = MembershipStatus.Removed;
+        student.RemovedAt = new DateTime(2026, 9, 2, 9, 0, 0, DateTimeKind.Utc);
+        _db.SaveChanges();
+
+        SetSchoolTime(9, 6, 9);
+        Assert.Equal(1, await _billing.SendOverdueNoticesAsync());
+
+        Notification bell = Assert.Single(Bells());
+        Assert.Equal("Athens Drama School (αποχωρήσατε στις 2 Σεπ): το ποσό 180,00 € για «Year 1 – Acting (πακέτο μαθημάτων), Σεπτέμβριος 2026» " +
+                     "έπρεπε να πληρωθεί έως Σάββατο 5 Σεπτεμβρίου και δεν έχει πληρωθεί ακόμη.", bell.Text.Replace((char)0xA0, ' '));
+        Assert.Equal(Languages.Greek, bell.Language);
+        Assert.Contains("was due on Saturday 5 September and is still unpaid. You left on 2 Sept.", Assert.Single(Outbox()).Body);
+    }
+
+    // The thread's culture plays no part: a run that happens to be in Greek still tells an English reader in English.
+    [Fact]
+    public async Task TheRunsOwnCulture_NeverChoosesTheLanguage()
+    {
+        AddFee(_athens);
+        SetSchoolTime(9, 6, 9);
+
+        Assert.Equal(1, await TestCulture.In(TestCulture.Greek, () => _billing.SendOverdueNoticesAsync()));
+
+        Notification bell = Assert.Single(Bells());
+        Assert.Equal("Athens Drama School: €180.00 for Year 1 – Acting (bundle), September 2026 was due on Saturday 5 September and is still unpaid.", bell.Text);
+        Assert.Equal(Languages.English, bell.Language);
+    }
 }

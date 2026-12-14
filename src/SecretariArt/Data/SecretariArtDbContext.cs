@@ -229,6 +229,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
         builder.Entity<Notification>(notification =>
         {
             notification.Property(n => n.Text).HasMaxLength(TextLimits.Long);
+            notification.Property(n => n.Language).HasMaxLength(2);
             notification.Property(n => n.Url).HasMaxLength(300);
             notification.Property(n => n.Kind).HasConversion<string>().HasMaxLength(40);
             notification.HasIndex(n => new { n.UserId, n.ReadAt });

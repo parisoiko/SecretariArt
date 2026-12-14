@@ -122,7 +122,7 @@ public partial class GreekAccountPagesTests(SecretariArtFactory factory)
     // What a reader sees or hears: the text between tags, and the attributes read out or shown (aria-label, title,
     // placeholder, data-confirm, alt); not scripts, styles, comments (Blazor's markers) or hidden values.
     // typed: more of what people typed, shown as typed in every language (step 3: the demo schools' courses, rooms, …).
-    // Text marked lang="en" is English on purpose (the bell's notices, stored in English until Greek step 6).
+    // Text marked lang="en" is English on purpose (the bell's notices written in English: the demo's, from before Greek step 6).
     internal static List<string> EnglishWords(string html, IEnumerable<string>? typed = null)
     {
         html = Regex.Replace(html, "<!--.*?-->", " ", RegexOptions.Singleline);

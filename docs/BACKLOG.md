@@ -1,13 +1,14 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 15 Dec 2026 (Greek step 5 done).
+records them. Updated 15 Dec 2026 (Greek step 6 done).
 
 ## Now
 - **Greek alongside English** (in progress; glossary agreed 11 Dec; step 1, groundwork and the switch, done 11 Dec;
   step 2, account pages and form messages, done 14 Dec; step 3, student and teacher pages, done 15 Dec; step 4, the
-  school's set-up admin pages, done 15 Dec; step 5, timetable, payment and platform admin pages, done 15 Dec; each
-  for the owner to read in Greek on QA before it's committed; step 6, bell notices per person, next). Owner's decision in step 2 (14 Dec): an email to an existing account (already registered, password
+  school's set-up admin pages, done 15 Dec; step 5, timetable, payment and platform admin pages, done 15 Dec; step 6,
+  bell notices in each person's language, done 15 Dec; each for the owner to read in Greek on QA before it's
+  committed; step 7, emails per person, next). Owner's decision in step 2 (14 Dec): an email to an existing account (already registered, password
   reset, the link sent again) is in the account's saved language, otherwise the page's; still to confirm on QA:
   "κωδικός πρόσβασης", "Διατήρηση της σύνδεσης", roles as quoted labels («Σπουδαστής»), "δικαιώματα διαχείρισης" and
   the organisation types' Greek names. Step 3 ran overnight; its defaults, for the owner to confirm: Home greets in
@@ -25,7 +26,10 @@ records them. Updated 15 Dec 2026 (Greek step 5 done).
   confirm: the Books search finds a fee by its words in either language; old drafts convert only their two fixed
   reasons (the rest stay English until the next Generate, and old group labels keep "(group B)"); the name check shows
   " via SecretariArt" in English until step 7; and a list of Greek words outside the glossary ("Decisions during
-  step 5"). Most staff and families at a Greek school work and read in Greek; today every page, bell notice and email is English, so parents phone the office to
+  step 5"). Step 6's, for the owner to confirm: a notice is worded once, when made, in its reader's language then,
+  and stores that language; Greek lists of classes use «·»; a moved class reads «… μεταφέρθηκε. Πριν: … Τώρα: …»;
+  emails are no longer cut (a long turned-down reason goes whole); and Greek words outside the glossary ("Decisions
+  during step 6"). Most staff and families at a Greek school work and read in Greek; today every page, bell notice and email is English, so parents phone the office to
   ask what a fee reminder means and some teachers won't use the app at all. Everyone chooses Ελληνικά or English;
   pages, messages, notices and emails follow; dates and amounts read the Greek way; what a school typed stays as
   typed. Eight steps: groundwork and the switch, account pages and form messages, student and teacher pages, admin

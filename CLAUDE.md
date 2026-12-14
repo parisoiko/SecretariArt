@@ -115,7 +115,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   (checked in `Program.cs` before migrating). New emails are an `EmailContent` (plain fields; HTML part from
   `Components/Email/EmailLayout.razor`, text part from `PlainText()`) rendered by `EmailRenderer`; Pickup saves an
   `.html` beside each `.eml`. Notifications: every one has a `NotificationKind`; add them only with
-  `INotificationService.AddAsync` / `AddEachAsync` (each person their own words), which also queue the email in the
+  `INotificationService.AddAsync` / `AddEachAsync` (they take a `Wording`; each person their own words), which also queue the email in the
   same save when `NotificationEmails.For(kind)` says so (a new kind throws there until decided, and must also choose
   an `EmailSetting(Key, CanTurnOff)`, words in `EmailsText` `Setting.{Key}.*`: class emails and receipts can be
   turned off; money owed and your place at a school no; grouped emails merge by that key). A turned-off
@@ -194,8 +194,10 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `EmailContent.Language` sets the footer and `lang`; Greek greets "Γεια σας," with no name. Localised text
   HTML-encodes apostrophes (`&#x27;`): decode before searching raw HTML. Store facts, word them when shown (charges,
   clashes, checker/draft reasons via `Phrase`: a `ScheduleText` key + `PhraseArg`s, JSON in `DraftGap.Wording`;
-  `site.js` words like Generate's come from `data-*` attributes). A service answers the person who pressed in the request's language; notices to others stay English until
-  step 6 (shown `lang="en"` on Greek pages). Shared components follow the page's language, admin pages included.
+  `site.js` words like Generate's come from `data-*` attributes). A service answers the person who pressed in the request's language. Bell notices to others are a
+  `Wording` (`Services/Wording.cs`, `Wording.Of(c => …)`; `Same` in tests only): `NotificationService` words each in the
+  recipient's saved `ApplicationUser.Language` (else English; never the thread's), stores the finished text and
+  `Notification.Language` (null = old, English); the bell page marks `lang` from it. Their emails stay English until step 7. Shared components follow the page's language, admin pages included.
   "No English left" tests (`Greek*PagesTests`) allow only typed text: anyone's full name, first names only for the
   school's own people (never "Admin" through "Platform Admin"); each detector has a self-test that it still fails.
 - Comments explain *why*. UI text is British English ("organisation").
@@ -223,7 +225,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(in progress, 8 steps; steps 1–5 done). Next: see `docs/BACKLOG.md`.
+(in progress, 8 steps; steps 1–6 done). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

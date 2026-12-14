@@ -8,8 +8,8 @@ namespace SecretariArt.Models;
 // each time it's shown: Giorgos reads "Acting I, Δεκέμβριος 2026" and Eleni "Acting I, December 2026" for the same
 // charge. A one-off charge is what the admin typed, the same in every language; so is an automatic charge from before
 // this step whose stored English couldn't be read back (ItemName null, ChargeItemName migration).
-// Without a culture, British English, never the thread's (DisplayNames' rule): notices and emails that quote a charge
-// stay English until Greek steps 6–7, and admin pages until step 5.
+// Without a culture, British English, never the thread's (DisplayNames' rule): emails that quote a charge stay
+// English until Greek step 7; bell notices pass their reader's culture (step 6).
 public static class ChargeText
 {
     // "Acting I, December 2026"; "Year 1 – Acting (bundle), December 2026"; "Contemporary, November 2026: 4 classes ×

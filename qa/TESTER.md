@@ -1353,6 +1353,37 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     - **At 390×844.** In Greek, the week, the class form, the draft, the Books and a charge card: longer Greek words
       wrap, tables stack with Greek labels, nothing needs side-scrolling. `browser_console_messages`: no errors.
 
+### Greek alongside English: bell notices in each person's language (round 54)
+54. **One action, two languages on the bell** (Greek step 6). Bell notices are now worded for each reader, in the
+    language saved on **their** account (none saved: English), whatever language the admin who caused them reads.
+    Each is worded once, when made, and keeps those words: switching later doesn't change older notices. Before you
+    start, note in the ledger which notices each account already has: they were written in English and stay so.
+    Still English, **not** findings: every email (step 7), including the email made from a notice. **For the owner
+    to judge** (wording, not bugs): the words in `docs/plans/2026-12-11-greek.md`, "Decisions during step 6"
+    («Πριν: … Τώρα: …», «βγήκε από το ωρολόγιο πρόγραμμα», «κάποιος από τη διαχείριση» and the rest).
+    - **Set up the readers.** Pick two students in one group of `admin-1`'s school. Sign in as the first and press
+      **Ελληνικά** (saved on the account); as the second, press **English**. Leave the group's teacher as they are
+      (never chose: English expected).
+    - **A class moved.** As `admin-1`, in **English**, move that group's class to another time and room. The first
+      student's bell: «… μεταφέρθηκε. Πριν: … Τώρα: …» with Greek days and times; the second's and the teacher's: the
+      same facts in English. Then do it again as `admin-1` in **Greek**: the students' languages don't change (the
+      admin's language never leaks into others' notices). Save the class unchanged: nobody is told. Change only the
+      room: everyone is told, and check-ins for that class stay.
+    - **More kinds.** With the same readers: a new class and a removed class; a check-in cancelled by a move (the
+      Greek student's notice says why, and where to check in again); moving the Greek student to another group and
+      ending an enrolment; a teacher assigned to and taken off a group (with the teacher saved as Greek for this one);
+      a payment recorded, removed and waived, a new one-off charge (amounts the Greek way, "180,00 €"); approving a
+      join and turning one down with a reason (the reason as typed, in «…»); making someone admin and removing a
+      member (the other admins' notices, each in their own language; a removal by the person themselves). As the
+      platform admin, approve or turn down a request from an account saved as Greek.
+    - **Old and new, marked.** On a Greek student's bell page: new notices Greek, older ones English. With
+      `browser_snapshot` or the HTML: an older notice carries `lang="en"`, a new Greek one no `lang`. Press
+      **English**: the Greek notices stay Greek and now carry `lang="el"`; the page around them is English.
+    - **Long text.** Turn a join request down with a reason near 500 characters: the bell shows it cut with «…»,
+      never half a character (try an emoji near the end); the `.eml` has the whole reason (English around it).
+    - **At 390×844.** A Greek bell page with long notices: they wrap, nothing needs side-scrolling.
+      `browser_console_messages`: no errors.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -1499,6 +1530,11 @@ From round 53: the class and room of each clash you set up (refused or noted) an
 draft you generated (when, by whom) and each reason you compared in both languages; each refused payment form (form,
 field, the Greek message); your Books searches and what they found; the organisation names you flagged or turned
 down; and the step 5 wording choices you noted for the owner.
+From round 54: each account's saved language when the notice was made (Ελληνικά / English / never chose), the
+notices each account had before the round (English, kept), and for each action: who did it and in which language,
+who was told, and the language each notice came in (with its Greek and English words where you compared them);
+any notice in the wrong language, or marked with the wrong `lang`; the long reason you used (its length, where the
+bell cut it, the `.eml`); and the step 6 wording choices you noted for the owner.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1599,7 +1635,10 @@ Greek alongside English (`docs/plans/2026-12-11-greek.md`, eight steps) is in pr
 switch) is round 49; step 2 (account pages, form messages and account emails) is round 50; step 3 (student and
 teacher pages, fees worded in the reader's language) is round 51; step 4 (the school's set-up admin pages and their
 islands) is round 52; step 5 (timetable, payment and platform admin pages; checker and draft reasons in the reader's
-language) is round 53. Since step 3, a fee's words follow the reader: in
+language) is round 53; step 6 (bell notices in each reader's saved language) is round 54. Since step 6, a new bell
+notice follows the **recipient's** saved language, not the page's: older rounds that quote notices expect English,
+so keep their accounts English (or never chosen), and a `student-n` saved as Greek in rounds 50–54 gets Greek
+notices from then on. Since step 3, a fee's words follow the reader: in
 Greek the same fee reads "… (πακέτο μαθημάτων), Δεκέμβριος 2026", so older rounds that quote fees expect English
 (press **English**). Since step 5, clash messages and a draft's reasons follow the reader too, so older rounds that
 quote them (rounds 10–14 and 20–23) expect English. Since step 2, an account

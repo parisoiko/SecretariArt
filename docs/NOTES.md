@@ -1082,3 +1082,40 @@ with the "no English left" check, including a clash refused, a session saved wit
 flagged organisation name, and a draft reason that can't be read back. `DraftGapWordingTests` runs the migration's
 SQL on SQLite (the two fixed reasons, the rest left alone, the way back). `GreekResourcesStep5Tests` checks every
 phrase key and the keys built at run time in both languages. 1028 tests in all.
+
+### Step 6: bell notices in each person's language
+
+When Eleni moves a class, Giorgos (Greek) and Maria (English) are told by the same action. Until now the notice was
+one English sentence for everyone; now each person gets theirs in the language saved on their account.
+
+**A notice is words for any reader.** The services no longer pass a sentence to `INotificationService` but a
+`Wording` (`Services/Wording.cs`): a small wrapper round a function from a culture to text, written
+`Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Class.New", c, …))`. `NotificationService` looks up
+every recipient's `ApplicationUser.Language` in one query per batch and calls the function once per person. No
+language saved, or `Localization:Greek` off, means English. Never the thread's culture: the admin who pressed may
+read the other language, and the hourly billing run has no reader at all.
+
+**Worded once, then stored.** The owner's Q4: a notice keeps the words it was written in. So the finished text is
+stored, cut to the bell's column, and is never worded again; someone who switches language later keeps their older
+notices as they were. Rejected: storing facts and wording them when shown, as charges do (section 10, step 3). A
+notice has dozens of shapes, and the owner wanted old ones left alone.
+
+**Its language goes with it.** `Notification.Language` ("el" or "en"; migration `NotificationLanguage`) says what
+the text was written in, and the bell page sets `lang` from it when it differs from the page. Guessing from the letters
+was wrong once a notice could be English but name a course typed in Greek. Rows from before have none: they were
+English.
+
+**Emails, for now.** The email made from a notice is built from the same `Wording`, in English, until step 7. It is no
+longer cut: only the bell's column has a limit, so a turned-down reason (up to 500 characters) now arrives whole.
+`RemovalNotice` keeps the email and the link; its bell sentence is `BellText(…, culture)`.
+
+**Smaller things.** "Unchanged" in the class form compares stored facts (the room's id), not worded text.
+`DisplayNames.Truncate` never cuts an emoji in half. Greek lists of classes are separated with «·».
+
+**For the owner to confirm on QA.** The decisions and Greek words in `docs/plans/2026-12-11-greek.md`, "Decisions
+during step 6" (for example «Πριν: … Τώρα: …», «βγήκε από το ωρολόγιο πρόγραμμα», «κάποιος από τη διαχείριση»).
+
+**Testing it.** `GreekNoticesTests` drives each kind of change with recipients in both languages (one class move:
+Giorgos Greek, Maria English; Dimitra's two schools both in Greek; cancelled check-ins; teachers, enrolments, a draft
+used, membership and organisation decisions, the office email; a long reason cut on the bell, whole in the email).
+`GreekBellPageTests` checks that old and new notices keep their language and are marked. 1049 tests in all.

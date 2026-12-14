@@ -14,5 +14,6 @@ public static class Plurals
 
     // The same with more to fill in after the count: {0} is the count, {1}… the rest ("{1}, {0} classes a week").
     public static LocalizedString Plural(this IStringLocalizer localizer, string key, int count, params object?[] more) =>
-        localizer[key + (count == 1 ? One : Other), [count, .. more]];
+        // string.Format writes a null as nothing; the indexer takes no nulls.
+        localizer[key + (count == 1 ? One : Other), [count, .. more.Select(m => m ?? "")]];
 }

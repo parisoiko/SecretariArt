@@ -38,7 +38,7 @@ public interface IBillingService
 }
 
 // Its answers to the admin who pressed (recorded, waived, refused) are worded in their request's language (Greek step 5);
-// the notices it sends the student stay English until Greek step 6.
+// the notices it sends the student are worded in their own language (Greek step 6).
 public class BillingService(SecretariArtDbContext db, INotificationService notifications, TimeProvider clock, IStringLocalizer<PaymentsText> T)
     : IBillingService
 {
@@ -261,8 +261,14 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             // As stored: the tracked charge would otherwise still say "not reminded" (and a later change in this
             // context, a new due date clearing it, wouldn't be saved).
             db.AsStored(charge, c => c.ReminderSentAt = now);
+            // In the student's language (Greek step 6): this hourly run has no request, so never the thread's.
+            string school = charge.Organization!.Name;
+            decimal owed = charge.Balance;
             await notifications.AddAsync([charge.StudentId], charge.OrganizationId, NotificationKind.PaymentReminder,
-                $"{charge.Organization!.Name}: {DisplayNames.Money(charge.Balance)} for {charge.Describe()} is due {(charge.DueOn == today ? "today" : $"on {DisplayNames.LongDate(charge.DueOn)}")}.",
+                Wording.Of(c => charge.DueOn == today
+                    ? ResourceText.Format<NotificationsText>("Notice.Pay.DueToday", c, school, DisplayNames.Money(owed, c), charge.Describe(c))
+                    : ResourceText.Format<NotificationsText>("Notice.Pay.DueOn", c, school, DisplayNames.Money(owed, c), charge.Describe(c),
+                        DisplayNames.LongDate(charge.DueOn, c))),
                 "/payments");
             sent++;
         }
@@ -321,8 +327,9 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
 
             var rows = studentRows.Where(m => m.UserId == charge.StudentId && m.OrganizationId == charge.OrganizationId).ToList();
             DateTime? leftAt = rows.Any(m => m.IsLive) ? null : rows.Max(m => m.RemovedAt);
+            decimal owed = charge.Balance;
             await notifications.AddAsync([charge.StudentId], charge.OrganizationId, NotificationKind.PaymentOverdue,
-                OverdueText(charge.Organization!.Name, charge.Balance, charge.Describe(), charge.DueOn, leftAt), "/payments");
+                Wording.Of(c => OverdueText(charge.Organization!.Name, owed, charge.Describe(c), charge.DueOn, leftAt, c)), "/payments");
             sent++;
         }
         await db.SaveChangesAsync();
@@ -332,12 +339,19 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
 
     // "Athens Drama School: €180.00 for Year 1 – Acting (bundle), November 2026 was due on Thursday 5 November and is
     // still unpaid." A former student's: "Athens Drama School (you left on 1 Sept): …". Also the demo data's wording.
-    public static string OverdueText(string school, decimal owed, string description, DateOnly dueOn, DateTime? leftAt)
+    // In the culture given (the student's, Greek step 6); English without one.
+    public static string OverdueText(string school, decimal owed, string description, DateOnly dueOn, DateTime? leftAt, CultureInfo? culture = null)
     {
-        string from = leftAt is DateTime left ? $"{school} (you left on {DisplayNames.DayMonth(left.ToSchoolTime())})" : school;
-        return DisplayNames.Truncate($"{from}: {DisplayNames.Money(owed)} for {description} was due on {DisplayNames.LongDate(dueOn)} and is still unpaid.",
-            TextLimits.Long);
+        CultureInfo c = culture ?? Languages.EnglishCulture;
+        return DisplayNames.Truncate(ResourceText.Format<NotificationsText>("Notice.Pay.Overdue", c, From(school, leftAt, c), DisplayNames.Money(owed, c),
+            description, DisplayNames.LongDate(dueOn, c)), TextLimits.Long);
     }
+
+    // The school, and for a former student when they left: "Athens Drama School (you left on 1 Sept)".
+    private static string From(string school, DateTime? leftAt, CultureInfo c) =>
+        leftAt is DateTime left
+            ? ResourceText.Format<NotificationsText>("Notice.Pay.Left", c, school, DisplayNames.DayMonth(left.ToSchoolTime(), c))
+            : school;
 
     public async Task<RepriceResult> RepriceAsync(int organizationId, string? studentId)
     {
@@ -548,9 +562,14 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
             RecordedById = recordedById, RecordedAt = clock.GetUtcNow().UtcDateTime,
         });
         bool settled = charge.Balance == 0;
+        string school = await OrganizationNameAsync(organizationId);
+        decimal left = charge.Balance;
         await notifications.AddAsync([charge.StudentId], organizationId, NotificationKind.PaymentReceived,
-            $"{await OrganizationNameAsync(organizationId)}: payment of {DisplayNames.Money(input.Amount)} received for {charge.Describe()}." +
-            (settled ? " It's paid in full." : $" {DisplayNames.Money(charge.Balance)} still to pay."), "/payments");
+            Wording.Of(c => settled
+                ? ResourceText.Format<NotificationsText>("Notice.Pay.ReceivedFull", c, school, DisplayNames.Money(input.Amount, c), charge.Describe(c))
+                : ResourceText.Format<NotificationsText>("Notice.Pay.ReceivedPart", c, school, DisplayNames.Money(input.Amount, c), charge.Describe(c),
+                    DisplayNames.Money(left, c))),
+            "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok(T["Pay.Recorded", DisplayNames.Money(input.Amount, Culture), charge.Student!.FullName, charge.Describe(Culture)] +
             (settled ? T["Pay.PaidInFull"] : T["Pay.StillToPay", DisplayNames.Money(charge.Balance, Culture)]));
@@ -567,9 +586,10 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
 
         db.Payments.Remove(payment);
         // The student was told when it was recorded, so they're told it's gone (QA, P14).
+        string school = await OrganizationNameAsync(organizationId);
         await notifications.AddAsync([payment.Charge!.StudentId], organizationId, NotificationKind.PaymentRemoved,
-            $"{await OrganizationNameAsync(organizationId)}: the payment of {DisplayNames.Money(payment.Amount)} on {DisplayNames.ShortDate(payment.PaidOn)} " +
-            $"for {payment.Charge.Describe()} was removed from your account, so it's owed again. Ask the office if you think that's a mistake.", "/payments");
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Pay.Removed", c, school, DisplayNames.Money(payment.Amount, c),
+                DisplayNames.ShortDate(payment.PaidOn, c), payment.Charge.Describe(c))), "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok(T["Pay.Removed", DisplayNames.Money(payment.Amount, Culture), payment.Charge!.Describe(Culture)]);
     }
@@ -605,9 +625,10 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         }
         db.Charges.Add(charge);
         string school = await OrganizationNameAsync(organizationId);
-        string from = standing.Current ? school : $"{school} (you left on {DisplayNames.DayMonth(standing.LeftAt!.Value.ToSchoolTime())})";
+        DateTime? leftAt = standing.Current ? null : standing.LeftAt;
         await notifications.AddAsync([studentId], organizationId, NotificationKind.NewCharge,
-            $"{from}: new charge: {charge.Describe()}, {DisplayNames.Money(charge.Amount)}, due on {DisplayNames.LongDate(charge.DueOn)}.", "/payments");
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Pay.NewCharge", c, From(school, leftAt, c), charge.Describe(c),
+                DisplayNames.Money(charge.Amount, c), DisplayNames.LongDate(charge.DueOn, c))), "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok(T["Charge.Added", charge.Describe(Culture), DisplayNames.Money(charge.Amount, Culture), student.FullName], charge.Id);
     }
@@ -684,8 +705,10 @@ public class BillingService(SecretariArtDbContext db, INotificationService notif
         decimal waived = charge.Balance;
         charge.CancelledAt = clock.GetUtcNow().UtcDateTime;
         charge.CancelReason = reason.Trim();
+        string school = await OrganizationNameAsync(organizationId);
         await notifications.AddAsync([charge.StudentId], organizationId, NotificationKind.ChargeWaived,
-            $"{await OrganizationNameAsync(organizationId)}: {DisplayNames.Money(waived)} for {charge.Describe()} was waived: you don't need to pay it.", "/payments");
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Pay.Waived", c, school, DisplayNames.Money(waived, c), charge.Describe(c))),
+            "/payments");
         await db.SaveChangesAsync();
         return ServiceResult.Ok(T["Charge.Waived", DisplayNames.Money(waived, Culture), charge.Describe(Culture)]);
     }

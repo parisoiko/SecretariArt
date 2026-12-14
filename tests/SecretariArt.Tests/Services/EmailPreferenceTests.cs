@@ -75,7 +75,7 @@ public sealed class EmailPreferenceTests : IDisposable
 
     private async Task NotifyAsync(NotificationKind kind, params ApplicationUser[] people)
     {
-        await _notifications.AddAsync(people.Select(p => p.Id), _athens, kind, "Athens Drama School: something of yours changed.", "/schedule");
+        await _notifications.AddAsync(people.Select(p => p.Id), _athens, kind, Wording.Same("Athens Drama School: something of yours changed."), "/schedule");
         await _db.SaveChangesAsync();
     }
 
@@ -233,7 +233,7 @@ public sealed class EmailPreferenceTests : IDisposable
         Assert.True((await _preferences.SaveAsync(_maria.Id, [])).Succeeded);
 
         await _notifications.AddEachAsync(_athens, NotificationKind.CheckInCancelled, "/schedule?tab=book",
-            [new PersonalNotice(_giorgos.Id, "Athens Drama School: your check-in was cancelled."), new PersonalNotice(_maria.Id, "Athens Drama School: yours too.")]);
+            [new PersonalNotice(_giorgos.Id, Wording.Same("Athens Drama School: your check-in was cancelled.")), new PersonalNotice(_maria.Id, Wording.Same("Athens Drama School: yours too."))]);
         await _db.SaveChangesAsync();
 
         Assert.Equal(2, _db.Notifications.Count());
@@ -286,7 +286,7 @@ public sealed class EmailPreferenceTests : IDisposable
     public async Task WithoutAnAddressForTheSite_ThereAreNoLinksOrHeaders()
     {
         NotificationService noAddress = TestEmail.Notifications(_db, _clock, publicUrl: null);
-        await noAddress.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, "Athens Drama School: a change.", "/schedule");
+        await noAddress.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, Wording.Same("Athens Drama School: a change."), "/schedule");
         await _db.SaveChangesAsync();
 
         OutgoingEmail email = Assert.Single(Outbox());

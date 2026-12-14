@@ -117,8 +117,7 @@ public partial class OrganizationService(
             DecidedAt = now,
         });
         await notifications.AddAsync([organization.RequestedById], organization.Id, NotificationKind.OrganizationApproved,
-            DisplayNames.Truncate($"{organization.Name}: your organisation was approved, and you're its admin. To " +
-                                  "invite your teachers and students, share its invite code from Members.", TextLimits.Long), "/");
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Organization.Approved", c, organization.Name)), "/");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Ok();
@@ -146,8 +145,7 @@ public partial class OrganizationService(
         }
         // The reason goes to the requester, never to the log. A long one is cut on the bell; Home shows it whole.
         await notifications.AddAsync([organization!.RequestedById], organization.Id, NotificationKind.OrganizationTurnedDown,
-            DisplayNames.Truncate($"{organization.Name}: your request to register this organisation was turned down. The reason given: “{reasonGiven}”",
-                TextLimits.Long), "/");
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Organization.TurnedDown", c, organization.Name, reasonGiven)), "/");
         await db.SaveChangesAsync();
         await transaction.CommitAsync();
         return ServiceResult.Ok(T["Platform.Rejected", organization.Name]);
@@ -177,7 +175,7 @@ public partial class OrganizationService(
     }
 
     // The answers to the platform admin who decided, in their language (Greek step 5); the requester's notice above
-    // stays English until Greek step 6.
+    // in their own language (Greek step 6).
     private ServiceResult AlreadyHandled => ServiceResult.Fail(T["Platform.AlreadyHandled"]);
 
     private ServiceResult? CannotDecide(Organization? organization) => organization switch
@@ -248,14 +246,18 @@ public partial class OrganizationService(
     private async Task AnnounceOfficeEmailAsync(Organization organization, string? old, string? address, string changedById)
     {
         string school = organization.Name;
-        string who = await db.Users.Where(u => u.Id == changedById).Select(u => u.FirstName + " " + u.LastName).SingleOrDefaultAsync()
-                     ?? "An admin";
-        string what = (old, address) switch
+        string? who = await db.Users.Where(u => u.Id == changedById).Select(u => u.FirstName + " " + u.LastName).SingleOrDefaultAsync();
+        // Each admin's in their own language (Greek step 6).
+        Wording text = Wording.Of(c =>
         {
-            (null, _) => $"set the office email to {address}",
-            (_, null) => $"removed the office email ({old}): replies to the school's emails aren't read now",
-            _ => $"changed the office email from {old} to {address}",
-        };
+            string by = who ?? ResourceText.Get<NotificationsText>("Notice.Office.SomeAdmin", c);
+            return (old, address) switch
+            {
+                (null, _) => ResourceText.Format<NotificationsText>("Notice.Office.Set", c, school, by, address),
+                (_, null) => ResourceText.Format<NotificationsText>("Notice.Office.Removed", c, school, by, old),
+                _ => ResourceText.Format<NotificationsText>("Notice.Office.Changed", c, school, by, old, address),
+            };
+        });
         List<string> others = await db.Memberships.Approved(MembershipRole.Admin)
             .Where(m => m.OrganizationId == organization.Id && m.UserId != changedById).Select(m => m.UserId).ToListAsync();
 
@@ -268,7 +270,7 @@ public partial class OrganizationService(
             .GroupBy(e => e.UserId).Select(g => new { UserId = g.Key!, Count = g.Count() }).ToListAsync();
         HashSet<string> full = [.. emailedToday.Where(e => e.Count >= OfficeChangeEmailsADay).Select(e => e.UserId)];
 
-        string text = DisplayNames.Truncate($"{school}: {who} {what}.", TextLimits.Long), url = $"/admin/{organization.Id}/settings";
+        string url = $"/admin/{organization.Id}/settings";
         foreach (bool emailed in new[] { true, false })
         {
             List<string> people = [.. others.Where(id => full.Contains(id) != emailed)];

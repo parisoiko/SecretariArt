@@ -1,12 +1,14 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using SecretariArt.Data;
+using SecretariArt.Extensions;
 using SecretariArt.Models;
 
 namespace SecretariArt.Services;
 
 // One person's notice in a batch (INotificationService.AddEachAsync): each person can be told something different.
-public record PersonalNotice(string UserId, string Text);
+public record PersonalNotice(string UserId, Wording Text);
 
 public interface INotificationService
 {
@@ -17,7 +19,7 @@ public interface INotificationService
     // email: what to send instead of the email made from the text, for one person only (RemovalNotice's own wording).
     // sendEmail: false for the bell alone, whatever the kind (OrganizationService past its own limit on office email
     // change emails).
-    Task AddAsync(IEnumerable<string> userIds, int organizationId, NotificationKind kind, string text, string? url, EmailContent? email = null,
+    Task AddAsync(IEnumerable<string> userIds, int organizationId, NotificationKind kind, Wording text, string? url, EmailContent? email = null,
         bool sendEmail = true);
 
     // The same for many people at one school, each with their own words (a timetable used from a draft, check-ins
@@ -38,11 +40,11 @@ public interface INotificationService
 // request's Host header could be pointed at another site by whoever sends the request. Without either (the hourly
 // billing run in Development) the email names the page without a link.
 public class NotificationService(
-    SecretariArtDbContext db, TimeProvider clock, IEmailOutbox outbox, IOptions<EmailSettings> emailSettings,
-    EmailTurnOffTokens turnOffTokens, IHttpContextAccessor? http = null) : INotificationService
+    SecretariArtDbContext db, TimeProvider clock, IOptions<LocalizationSettings> localization, IEmailOutbox outbox,
+    IOptions<EmailSettings> emailSettings, EmailTurnOffTokens turnOffTokens, IHttpContextAccessor? http = null) : INotificationService
 {
     public Task AddAsync(
-        IEnumerable<string> userIds, int organizationId, NotificationKind kind, string text, string? url, EmailContent? email = null,
+        IEnumerable<string> userIds, int organizationId, NotificationKind kind, Wording text, string? url, EmailContent? email = null,
         bool sendEmail = true)
     {
         List<string> people = userIds.Distinct().ToList();
@@ -60,11 +62,17 @@ public class NotificationService(
         int organizationId, NotificationKind kind, string? url, List<PersonalNotice> notices, EmailContent? email, bool sendEmail = true)
     {
         DateTime now = clock.GetUtcNow().UtcDateTime;
+        Dictionary<string, CultureInfo> cultures = await CulturesAsync(notices.Select(n => n.UserId).ToList());
         foreach (PersonalNotice notice in notices)
         {
+            // Greek step 6 (owner, Q3 A and Q4 A): each person's notice in their own language, stored worded, with the
+            // language it was written in (the bell page marks it when the page reads in the other one).
+            CultureInfo culture = cultures[notice.UserId];
             db.Notifications.Add(new Notification
             {
-                UserId = notice.UserId, OrganizationId = organizationId, Kind = kind, Text = notice.Text, Url = url, CreatedAt = now,
+                UserId = notice.UserId, OrganizationId = organizationId, Kind = kind,
+                Text = DisplayNames.Truncate(notice.Text.In(culture), TextLimits.Long), Language = Languages.Of(culture),
+                Url = url, CreatedAt = now,
             });
         }
 
@@ -100,7 +108,9 @@ public class NotificationService(
                 .Select(e => new { e.Entity.UserId, e.Entity.Role, e.Entity.Status, e.Entity.RemovedAt }))
             .ToList();
         string? siteUrl = SiteUrl();
-        var texts = notices.ToDictionary(n => n.UserId, n => n.Text);
+        // The email is worded in English until Greek step 7, from the same words as the bell, but uncut: only the bell's
+        // column has a limit.
+        var texts = notices.ToDictionary(n => n.UserId, n => n.Text.In(Languages.EnglishCulture));
 
         foreach (var person in recipients)
         {
@@ -200,6 +210,25 @@ public class NotificationService(
             ? $"You get this email because you were {Named(formerRoles)} at {school}."
             : withoutRole != null ? string.Format(System.Globalization.CultureInfo.InvariantCulture, withoutRole, school)
             : $"You get this email because of your account at {school}.";
+    }
+
+    // Each person's language: the one saved on their account, else English (plan, Q3 A: someone who never chose
+    // registered before languages, or chose nothing). Never the request's: the admin who pressed may read the other
+    // language, and the hourly billing run has no request. With Greek off (Localization:Greek), English for everyone.
+    private async Task<Dictionary<string, CultureInfo>> CulturesAsync(List<string> people)
+    {
+        var cultures = people.Distinct().ToDictionary(p => p, _ => Languages.EnglishCulture);
+        if (!localization.Value.Greek || people.Count == 0)
+        {
+            return cultures;
+        }
+        var saved = await db.Users.AsNoTracking().Where(u => people.Contains(u.Id) && u.Language != null)
+            .Select(u => new { u.Id, u.Language }).ToListAsync();
+        foreach (var person in saved)
+        {
+            cultures[person.Id] = Languages.Culture(person.Language);
+        }
+        return cultures;
     }
 
     // Email:PublicUrl, or (Development only, see above) the address of the request being served.

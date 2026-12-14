@@ -867,9 +867,9 @@ public sealed class PaymentServiceTests : IDisposable
     private static string? Plain(string? text) => text?.Replace(' ', ' ');
 
     // Recording, refusing, waiving and giving a discount answer the admin in Greek, with Greek money and dates; the
-    // notices to the student stay English until Greek step 6.
+    // notices to the student are in the student's own language (Greek step 6): this one never chose, so English.
     [Fact]
-    public async Task PaymentAnswers_AreGreek_ButNoticesToTheStudentStayEnglish()
+    public async Task PaymentAnswers_AreGreek_AndAnEnglishStudentIsToldInEnglish()
     {
         await _billing.EnsureChargesAsync(_org);
         Charge fee = Charges().Single();
@@ -898,6 +898,42 @@ public sealed class PaymentServiceTests : IDisposable
         Assert.Contains(notices, n => n.Text.StartsWith("Atelier: €59.50 for Acting, September 2026 was waived"));
         Assert.Contains(notices, n => n.Text.StartsWith("Atelier: new charge: Books, €1,234.50"));
         Assert.All(notices, n => Assert.DoesNotMatch(@"\p{IsGreek}", n.Text));
+    }
+
+    // Greek step 6: a student who chose Greek hears about the same actions in Greek, from an admin working in English:
+    // the reminder (the hourly run), a payment recorded and removed, a waiver and a new charge. Amounts and dates the
+    // Greek way; the course and the typed charge as typed. Their emails stay English until step 7.
+    [Fact]
+    public async Task AStudentWhoChoseGreek_IsToldInGreek_FromAnEnglishAdmin()
+    {
+        _student.Language = Languages.Greek;
+        _db.SaveChanges();
+        Settings(billNoShows: false, dueDay: 10, reminderDays: 3);
+        await _billing.EnsureChargesAsync(_org);
+        Charge fee = Charges().Single();
+        SetSchoolTime(9, 7, 9);
+        Assert.Equal(1, await _billing.SendRemindersAsync());
+
+        Assert.True((await _billing.RecordPaymentAsync(_org, fee.Id, new PaymentInput(40.5m, new DateOnly(2026, 9, 1), PaymentMethod.Cash, null), _admin.Id)).Succeeded);
+        int paymentId = _db.Payments.AsNoTracking().Single().Id;
+        Assert.True((await _billing.DeletePaymentAsync(_org, paymentId)).Succeeded);
+        Assert.True((await _billing.WaiveChargeAsync(_org, fee.Id, "Family reasons")).Succeeded);
+        Assert.True((await _billing.AddChargeAsync(_org, _student.Id, new ChargeInput("Books", 1234.5m, new DateOnly(2026, 9, 30)))).Succeeded);
+
+        List<string> notices = _db.Notifications.AsNoTracking().Where(n => n.UserId == _student.Id).OrderBy(n => n.Id)
+            .Select(n => n.Text).ToList().Select(t => Plain(t)!).ToList();
+        Assert.Equal(
+        [
+            "Atelier: το ποσό 100,00 € για «Acting, Σεπτέμβριος 2026» πρέπει να πληρωθεί έως Πέμπτη 10 Σεπτεμβρίου.",
+            "Atelier: καταχωρίστηκε η πληρωμή σας 40,50 € για «Acting, Σεπτέμβριος 2026». Απομένουν 59,50 €.",
+            "Atelier: η πληρωμή 40,50 € (Τρί 1 Σεπ) για «Acting, Σεπτέμβριος 2026» αφαιρέθηκε από τον λογαριασμό σας, οπότε το ποσό οφείλεται ξανά. " +
+            "Αν νομίζετε ότι πρόκειται για λάθος, ρωτήστε τη γραμματεία.",
+            "Atelier: δόθηκε απαλλαγή από το ποσό 100,00 € για «Acting, Σεπτέμβριος 2026»· δεν χρειάζεται να το πληρώσετε.",
+            "Atelier: νέα χρέωση: «Books», 1.234,50 €, με προθεσμία πληρωμής Τετάρτη 30 Σεπτεμβρίου.",
+        ], notices);
+        Assert.All(_db.Notifications.AsNoTracking().Where(n => n.UserId == _student.Id).ToList(), n => Assert.Equal(Languages.Greek, n.Language));
+        // The emails: English for now, from the same facts.
+        Assert.Contains(TestEmail.Queued(_db, _student.Email), e => e.Body.Contains("€100.00 for Acting, September 2026 is due on Thursday 10 September."));
     }
 
     // Prices refused per box, each problem in the admin's language under its own field.

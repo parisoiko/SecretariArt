@@ -42,7 +42,7 @@ public interface IBookingService
 }
 
 // Its answers to the student or teacher who pressed a button are worded in their page's language (T, and dates and
-// money in the request's culture, Greek step 3); the notices it sends others stay English until Greek step 6.
+// money in the request's culture, Greek step 3); the notices it sends others are worded in each one's own language (Greek step 6).
 public class BookingService(SecretariArtDbContext db, TimeProvider clock, IStringLocalizer<ScheduleText> T) : IBookingService
 {
     private const int DaysBack = 7;
@@ -242,7 +242,7 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock, IStrin
     // (or not then), so they're cancelled and each student is told. Past ones stay: they may still be billed. The
     // caller saves; returns how many were cancelled.
     public static async Task<int> CancelUpcomingAsync(
-        SecretariArtDbContext db, INotificationService? notifications, TimeProvider clock, IReadOnlyCollection<int> sessionIds, string why,
+        SecretariArtDbContext db, INotificationService? notifications, TimeProvider clock, IReadOnlyCollection<int> sessionIds, Wording why,
         string? studentId = null)
     {
         var upcoming = await UpcomingAsync(db, clock, sessionIds, studentId);
@@ -259,7 +259,11 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock, IStrin
             foreach (var school in upcoming.GroupBy(b => b.OrganizationId))
             {
                 var notices = school.GroupBy(b => b.StudentId)
-                    .Select(mine => new PersonalNotice(mine.Key, CancelledText(names[school.Key], mine.OrderBy(b => b.Date).ThenBy(b => b.Session!.Starts).ToList(), why)))
+                    .Select(mine =>
+                    {
+                        var theirs = mine.OrderBy(b => b.Date).ThenBy(b => b.Session!.Starts).ToList();
+                        return new PersonalNotice(mine.Key, Wording.Of(c => CancelledText(names[school.Key], theirs, why.In(c), c)));
+                    })
                     .ToList();
                 await notifications.AddEachAsync(school.Key, NotificationKind.CheckInCancelled, "/schedule?tab=book", notices);
             }
@@ -274,18 +278,22 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock, IStrin
     // "Atelier: your check-in to Life drawing on Wednesday 9 September at 19:00 was cancelled because …", or for
     // several: "Atelier: your 3 check-ins to A, B and C were cancelled because …". The list is cut to fit the column
     // before the ending goes on, so the "won't be billed" sentence is never cut off.
-    private static string CancelledText(string school, IReadOnlyList<Booking> bookings, string why)
+    // In the reader's language (Greek step 6).
+    private static string CancelledText(string school, IReadOnlyList<Booking> bookings, string why, CultureInfo culture)
     {
         if (bookings.Count == 1)
         {
-            return DisplayNames.Truncate($"{school}: your check-in to {ClassName(bookings[0].Session!, bookings[0].Date)} " +
-                $"was cancelled because {why}. You won't be billed for it: check in to another class on your Schedule.", TextLimits.Long);
+            return DisplayNames.Truncate(ResourceText.Format<NotificationsText>("Notice.CheckIn.Cancelled", culture, school,
+                ClassName(bookings[0].Session!, bookings[0].Date, culture), why), TextLimits.Long);
         }
-        var named = bookings.Take(CheckInsNamed).Select(b => ClassName(b.Session!, b.Date)).ToList();
+        var named = bookings.Take(CheckInsNamed).Select(b => ClassName(b.Session!, b.Date, culture)).ToList();
         int more = bookings.Count - named.Count;
-        string list = more > 0 ? $"{string.Join(", ", named)} and {more} more" : DisplayNames.AndList(named);
-        string ending = " You won't be billed for them: check in to other classes on your Schedule.";
-        return DisplayNames.Truncate($"{school}: your {DisplayNames.Plural(bookings.Count, "check-in")} to {list} were cancelled because {why}.",
+        string list = more > 0
+            ? ResourceText.Format<NotificationsText>("Notice.CheckIn.AndMore", culture, string.Join(", ", named), more)
+            : ResourceText.AndList(named, culture);
+        // Two or more here (one has its own sentence above), so the count needs no singular form.
+        string ending = " " + ResourceText.Get<NotificationsText>("Notice.CheckIn.CancelledManyEnding", culture);
+        return DisplayNames.Truncate(ResourceText.Format<NotificationsText>("Notice.CheckIn.CancelledMany", culture, school, bookings.Count, list, why),
             TextLimits.Long - ending.Length) + ending;
     }
 
@@ -371,7 +379,9 @@ public class BookingService(SecretariArtDbContext db, TimeProvider clock, IStrin
     private string Named(ClassSession session, DateOnly date) =>
         T["Book.ClassName", session.Group!.Course!.Name, DisplayNames.LongDate(date, Culture), session.Starts.ToString("HH:mm", CultureInfo.InvariantCulture)];
 
-    // English, for the notices sent to others (Greek step 6 words them per person).
-    private static string ClassName(ClassSession session, DateOnly date) =>
-        FormattableString.Invariant($"{session.Group!.Course!.Name} on {DisplayNames.LongDate(date)} at {session.Starts:HH:mm}");
+    // For the notices sent to others, in each one's language (Greek step 6): "Contemporary on Tuesday 8 December at
+    // 18:00" / "Contemporary (Τρίτη 8 Δεκεμβρίου, 18:00)".
+    private static string ClassName(ClassSession session, DateOnly date, CultureInfo culture) =>
+        ResourceText.Format<NotificationsText>("Notice.CheckIn.Class", culture, session.Group!.Course!.Name, DisplayNames.LongDate(date, culture),
+            session.Starts.ToString("HH:mm", CultureInfo.InvariantCulture));
 }

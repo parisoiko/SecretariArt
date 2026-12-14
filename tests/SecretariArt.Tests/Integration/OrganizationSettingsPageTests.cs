@@ -68,8 +68,8 @@ public class OrganizationSettingsPageTests(SecretariArtFactory factory)
                 var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
                 var db = scope.ServiceProvider.GetRequiredService<SecretariArt.Data.SecretariArtDbContext>();
                 string giorgos = db.Users.Single(u => u.Email == Giorgos).Id, dimitra = db.Users.Single(u => u.Email == Dimitra).Id;
-                await notifications.AddAsync([giorgos], Athens, NotificationKind.JoinApproved, "Athens Drama School: your request to join was approved.", "/");
-                await notifications.AddAsync([dimitra], Patras, NotificationKind.JoinApproved, "Patras Dance Studio: your request to join was approved.", "/");
+                await notifications.AddAsync([giorgos], Athens, NotificationKind.JoinApproved, Wording.Same("Athens Drama School: your request to join was approved."), "/");
+                await notifications.AddAsync([dimitra], Patras, NotificationKind.JoinApproved, Wording.Same("Patras Dance Studio: your request to join was approved."), "/");
                 await db.SaveChangesAsync();
             }
             await factory.SendQueuedEmailsAsync();

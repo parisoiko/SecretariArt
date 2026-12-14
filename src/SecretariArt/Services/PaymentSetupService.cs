@@ -150,10 +150,10 @@ public class PaymentSetupService(
     // What's wrong with one price, as it reads under the price's box (the box's label names the course).
     private string? PriceProblem(decimal price, bool emptyAllowed) => price switch
     {
-        < 0 => T["Prices.Negative"],
-        0 => emptyAllowed ? T["Prices.ZeroBundle"] : T["Prices.ZeroCourse"],
-        > PaymentDefaults.MaxPrice => T["Prices.TooHigh", DisplayNames.Money(PaymentDefaults.MaxPrice, Culture)],
-        _ when price != Math.Round(price, 2) => T["Prices.Cents"],
+        < 0 => T["Prices.Negative"].Value,
+        0 => emptyAllowed ? T["Prices.ZeroBundle"].Value : T["Prices.ZeroCourse"].Value,
+        > PaymentDefaults.MaxPrice => T["Prices.TooHigh", DisplayNames.Money(PaymentDefaults.MaxPrice, Culture)].Value,
+        _ when price != Math.Round(price, 2) => T["Prices.Cents"].Value,
         _ => null,
     };
 

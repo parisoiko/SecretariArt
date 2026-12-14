@@ -219,7 +219,7 @@ public sealed class NotificationEmailTests : IDisposable
     [MemberData(nameof(EmailedKinds))]
     public async Task AnEmailedKind_QueuesOneEmail_ToThePerson_AboutTheSchool_WithALink(NotificationKind kind)
     {
-        await _notifications.AddAsync([_giorgos.Id, _giorgos.Id], _athens, kind, "Athens Drama School: something of yours changed.", "/payments");
+        await _notifications.AddAsync([_giorgos.Id, _giorgos.Id], _athens, kind, Wording.Same("Athens Drama School: something of yours changed."), "/payments");
         await _db.SaveChangesAsync();
 
         Notification bell = Assert.Single(_db.Notifications.AsNoTracking());
@@ -239,7 +239,7 @@ public sealed class NotificationEmailTests : IDisposable
     [MemberData(nameof(BellOnlyKinds))]
     public async Task ABellOnlyKind_QueuesNoEmail(NotificationKind kind)
     {
-        await _notifications.AddAsync([_admin.Id, _giorgos.Id], _athens, kind, "Athens Drama School: Eleni made Maria an admin.", $"/admin/{_athens}/members");
+        await _notifications.AddAsync([_admin.Id, _giorgos.Id], _athens, kind, Wording.Same("Athens Drama School: Eleni made Maria an admin."), $"/admin/{_athens}/members");
         await _db.SaveChangesAsync();
 
         Assert.Equal(2, _db.Notifications.Count(n => n.Kind == kind));
@@ -262,7 +262,7 @@ public sealed class NotificationEmailTests : IDisposable
         Assert.Empty(_db.Notifications);
 
         // Added but never saved (the change was refused or abandoned): nothing either.
-        await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, "Athens Drama School: a change.", "/schedule");
+        await _notifications.AddAsync([_giorgos.Id], _athens, NotificationKind.ClassChanged, Wording.Same("Athens Drama School: a change."), "/schedule");
         _db.ChangeTracker.Clear();
         Assert.Empty(Outbox());
     }
@@ -523,7 +523,7 @@ public sealed class NotificationEmailTests : IDisposable
     {
         NotificationService noAddress = TestEmail.Notifications(_db, _clock, publicUrl: null);
 
-        await noAddress.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReminder, "Athens Drama School: €35.00 is due.", "/payments");
+        await noAddress.AddAsync([_giorgos.Id], _athens, NotificationKind.PaymentReminder, Wording.Same("Athens Drama School: €35.00 is due."), "/payments");
         await _db.SaveChangesAsync();
 
         OutgoingEmail email = Assert.Single(Outbox());
@@ -536,6 +536,6 @@ public sealed class NotificationEmailTests : IDisposable
     {
         var content = new EmailContent { Subject = "S", Greeting = "Hello,", Why = "Why." };
         await Assert.ThrowsAsync<ArgumentException>(() =>
-            _notifications.AddAsync([_giorgos.Id, _maria.Id], _athens, NotificationKind.Removed, "Text", null, content));
+            _notifications.AddAsync([_giorgos.Id, _maria.Id], _athens, NotificationKind.Removed, Wording.Same("Text"), null, content));
     }
 }

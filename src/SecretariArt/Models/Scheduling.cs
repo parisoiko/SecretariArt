@@ -58,6 +58,11 @@ public class Notification
     public NotificationKind Kind { get; set; }
 
     public string Text { get; set; } = "";
+
+    // The language Text was written in (Languages: "el" or "en", Greek step 6: each person's in their own). Null: a
+    // notice from before, written in English.
+    public string? Language { get; set; }
+
     public string? Url { get; set; }
 
     public DateTime CreatedAt { get; set; }

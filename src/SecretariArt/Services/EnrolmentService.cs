@@ -25,8 +25,8 @@ public class EnrolmentService(
     SecretariArtDbContext db, IMembershipService memberships, TimeProvider clock, INotificationService notifications,
     IStringLocalizer<AdminText> T) : IEnrolmentService
 {
-    // Answers to the admin who pressed, in their request's language (Greek step 4); notices to students stay English
-    // until Greek step 6.
+    // Answers to the admin who pressed, in their request's language (Greek step 4); notices to students in each
+    // one's own language (Greek step 6).
     private static CultureInfo Culture => CultureInfo.CurrentCulture;
 
     public async Task<List<StudentEnrolments>> GetStudentsAsync(int organizationId)
@@ -85,7 +85,7 @@ public class EnrolmentService(
         if (current != null)
         {
             string from = current.Group!.Name;
-            await CancelCheckInsAsync(db, notifications, clock, current, $"you moved to group {group.Name}");
+            await CancelCheckInsAsync(db, notifications, clock, current, Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Why.MovedGroup", c, group.Name)));
             current.GroupId = groupId;
             await db.SaveChangesAsync();
             return ServiceResult.Ok(T["Enrol.Moved", name, from, group.Name, group.Course!.Name]);
@@ -257,14 +257,15 @@ public class EnrolmentService(
     // Returns how many check-ins were cancelled. The enrolment needs its Course loaded; the caller saves.
     public static async Task<int> EndAsync(SecretariArtDbContext db, INotificationService? notifications, TimeProvider clock, Enrolment enrolment)
     {
-        int cancelled = await CancelCheckInsAsync(db, notifications, clock, enrolment, $"you're no longer enrolled in {enrolment.Course!.Name}");
+        int cancelled = await CancelCheckInsAsync(db, notifications, clock, enrolment,
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Why.NoLongerEnrolled", c, enrolment.Course!.Name)));
         db.Enrolments.Remove(enrolment);
         return cancelled;
     }
 
     // Leaving a group (or moving to another) cancels the student's upcoming check-ins to its classes.
     private static async Task<int> CancelCheckInsAsync(
-        SecretariArtDbContext db, INotificationService? notifications, TimeProvider clock, Enrolment enrolment, string why)
+        SecretariArtDbContext db, INotificationService? notifications, TimeProvider clock, Enrolment enrolment, Wording why)
     {
         var sessionIds = await db.ClassSessions.Where(s => s.GroupId == enrolment.GroupId).Select(s => s.Id).ToListAsync();
         return await BookingService.CancelUpcomingAsync(db, notifications, clock, sessionIds, why, enrolment.StudentId);

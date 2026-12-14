@@ -72,7 +72,7 @@ public static class DisplayNames
     public static int WeekIndex(this DayOfWeek day) => ((int)day + 6) % 7;
 
     // "Acting (group A)" / "Acting (τμήμα A)": how a group is named in messages and notifications; English without a
-    // culture (notices are worded in English until Greek step 6).
+    // culture (code wording for someone else passes their culture, as bell notices do since Greek step 6).
     public static string Title(this CourseGroup group, CultureInfo? culture = null) =>
         Resources.ResourceText.Format<Resources.SharedText>("Group.Title", Or(culture), group.Course?.Name, group.Name);
 
@@ -85,9 +85,21 @@ public static class DisplayNames
     public static string When(this ClassSession session, CultureInfo? culture = null) =>
         TimeRange(session.Day, session.Starts, session.Ends, culture);
 
-    // Cut to fit a column of this many characters, with "…" when it was cut.
-    public static string Truncate(string text, int maxLength) =>
-        text.Length <= maxLength ? text : text[..(maxLength - 1)] + "…";
+    // Cut to fit a column of this many characters, with "…" when it was cut. Never between the two halves of a
+    // character outside the basic plane (an emoji in a typed name): half of one is not a character, and would show as "�".
+    public static string Truncate(string text, int maxLength)
+    {
+        if (text.Length <= maxLength)
+        {
+            return text;
+        }
+        int keep = maxLength - 1;
+        if (keep > 0 && char.IsHighSurrogate(text[keep - 1]))
+        {
+            keep--;
+        }
+        return text[..keep] + "…";
+    }
 
     // Colours for organisations (and draft states) in the week views: site.css defines tone-0 to tone-5.
     public const int ToneCount = 6;

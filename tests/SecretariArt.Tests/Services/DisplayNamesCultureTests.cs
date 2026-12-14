@@ -102,4 +102,18 @@ public class DisplayNamesCultureTests
     {
         Assert.Equal(language, Languages.Of(CultureInfo.GetCultureInfo(culture)));
     }
+
+    // Truncate (a bell notice cut to its column) never splits a character outside the basic plane in two.
+    [Fact]
+    public void Truncate_NeverSplitsAnEmojiInTwo()
+    {
+        string text = "Athens 🎭 Drama";   // the mask is two UTF-16 units, at 7 and 8
+
+        Assert.Equal("Athens …", DisplayNames.Truncate(text, 9));      // would end on its first half: it goes whole
+        Assert.Equal("Athens 🎭…", DisplayNames.Truncate(text, 10));   // fits whole
+        Assert.Equal("Athens …", DisplayNames.Truncate(text, 8));
+        Assert.Equal(text, DisplayNames.Truncate(text, text.Length));
+        Assert.All(Enumerable.Range(2, text.Length), n => Assert.DoesNotContain('�', System.Text.Encoding.UTF8.GetString(
+            System.Text.Encoding.UTF8.GetBytes(DisplayNames.Truncate(text, n)))));
+    }
 }

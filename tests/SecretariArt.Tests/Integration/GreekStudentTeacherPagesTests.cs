@@ -11,7 +11,7 @@ namespace SecretariArt.Tests.Integration;
 // so Dimitra's Tuesday 18:00 clash and her check-ins are there to read.
 // "No English left" (GreekAccountPagesTests' check) allows, beside the site's name and "email", what the schools and
 // people typed (names of schools, cities, courses, bundles, groups, rooms, discounts, people), read from the database,
-// and text marked lang="en": the bell's notices, stored in English until Greek step 6.
+// and text marked lang="en": the bell's notices written in English (the demo's, from before Greek step 6).
 public class GreekStudentTeacherPagesTests(GreekStudentTeacherPagesTests.App factory) : IClassFixture<GreekStudentTeacherPagesTests.App>
 {
     // The demo, with the platform admin named like a person rather than "Platform Admin": names are allowed English,

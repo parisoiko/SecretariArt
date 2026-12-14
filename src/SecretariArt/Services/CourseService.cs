@@ -49,7 +49,7 @@ public class CourseService(
     TimeProvider clock, IStringLocalizer<AdminText> T) : ICourseService
 {
     // Answers and warnings are for the admin on the page, in their request's language (Greek step 4); notices to
-    // teachers and students stay English until Greek step 6.
+    // teachers and students in each one's own language (Greek step 6).
     private static CultureInfo Culture => CultureInfo.CurrentCulture;
 
     // ---- Courses ----
@@ -140,8 +140,10 @@ public class CourseService(
 
         var enrolments = await db.Enrolments.Where(e => e.CourseId == courseId).ToListAsync();
         var sessions = await db.ClassSessions.Where(s => s.Group!.CourseId == courseId).ToListAsync();
+        string organization = await OrganizationNameAsync(organizationId);
         await TakeOffTimetableAsync(organizationId, sessions, enrolments.Select(e => e.StudentId).Concat(course.Groups.Where(g => g.TeacherId != null).Select(g => g.TeacherId!)),
-            $"{course.Name} has been cancelled");
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Course.Cancelled", c, organization, course.Name)),
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Why.CourseCancelled", c, course.Name)));
         // Discounts given on this course go with it; charges already made keep theirs.
         db.StudentDiscounts.RemoveRange(await db.StudentDiscounts.Where(d => d.CourseId == courseId).ToListAsync());
         db.Enrolments.RemoveRange(enrolments);
@@ -218,14 +220,16 @@ public class CourseService(
         if (teacherChanges && await db.ClassSessions.AnyAsync(s => s.GroupId == groupId))
         {
             string organization = await OrganizationNameAsync(organizationId);
-            string title = group.Title();
+            // In each teacher's language (Greek step 6).
             if (newTeacher != null)
             {
-                await notifications.AddAsync([newTeacher], organizationId, NotificationKind.TeachingChanged, $"{organization}: you now teach {title}. It's in your Schedule.", "/schedule");
+                await notifications.AddAsync([newTeacher], organizationId, NotificationKind.TeachingChanged,
+                    Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Teaching.Now", c, organization, group.Title(c))), "/schedule");
             }
             if (previousTeacher != null)
             {
-                await notifications.AddAsync([previousTeacher], organizationId, NotificationKind.TeachingChanged, $"{organization}: you no longer teach {title}.", "/schedule");
+                await notifications.AddAsync([previousTeacher], organizationId, NotificationKind.TeachingChanged,
+                    Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Teaching.NoLonger", c, organization, group.Title(c))), "/schedule");
             }
         }
         await db.SaveChangesAsync();
@@ -243,8 +247,10 @@ public class CourseService(
 
         int enrolled = group.Enrolments.Count;
         var sessions = await db.ClassSessions.Where(s => s.GroupId == groupId).ToListAsync();
+        string organization = await OrganizationNameAsync(organizationId);
         await TakeOffTimetableAsync(organizationId, sessions, group.Enrolments.Select(e => e.StudentId).Concat(group.TeacherId == null ? [] : [group.TeacherId]),
-            $"group {group.Name} of {group.Course!.Name} has been closed");
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Group.Closed", c, organization, group.Name, group.Course!.Name)),
+            Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Why.GroupClosed", c, group.Name, group.Course!.Name)));
         db.Enrolments.RemoveRange(group.Enrolments);
         db.CourseGroups.Remove(group);
         await db.SaveChangesAsync();
@@ -473,14 +479,13 @@ public class CourseService(
 
     // Classes going because their course or group is: the people concerned are told (when there were classes), upcoming
     // check-ins are cancelled (and the students told), and past ones stay to be billed.
-    private async Task TakeOffTimetableAsync(int organizationId, List<ClassSession> sessions, IEnumerable<string> people, string what)
+    private async Task TakeOffTimetableAsync(int organizationId, List<ClassSession> sessions, IEnumerable<string> people, Wording notice, Wording why)
     {
         if (sessions.Count > 0)
         {
-            string organization = await OrganizationNameAsync(organizationId);
-            await notifications.AddAsync(people, organizationId, NotificationKind.ClassChanged, $"{organization}: {what}; its classes are off the timetable.", "/schedule");
+            await notifications.AddAsync(people, organizationId, NotificationKind.ClassChanged, notice, "/schedule");
         }
-        await BookingService.CancelUpcomingAsync(db, notifications, clock, sessions.Select(s => s.Id).ToList(), what);
+        await BookingService.CancelUpcomingAsync(db, notifications, clock, sessions.Select(s => s.Id).ToList(), why);
         db.ClassSessions.RemoveRange(sessions);
     }
 
