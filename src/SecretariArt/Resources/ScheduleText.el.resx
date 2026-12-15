@@ -688,10 +688,10 @@
     <value>Προτεινόμενες ώρες: {0}</value>
   </data>
   <data name="Editor.NoTeacherYet" xml:space="preserve">
-    <value>Χωρίς ανάθεση διδασκαλίας ακόμη</value>
+    <value>Χωρίς ανάθεση καθηγητή</value>
   </data>
   <data name="Editor.NoTeacher" xml:space="preserve">
-    <value>Χωρίς ανάθεση</value>
+    <value>Χωρίς καθηγητή</value>
   </data>
   <data name="Editor.TimetableOf" xml:space="preserve">
     <value>Ωρολόγιο πρόγραμμα: {0}</value>
@@ -721,7 +721,7 @@
     <value>Εκπαιδευτικός</value>
   </data>
   <data name="Class.NoTeacher" xml:space="preserve">
-    <value>Χωρίς ανάθεση ακόμη</value>
+    <value>Χωρίς ανάθεση καθηγητή</value>
   </data>
   <data name="Class.Students" xml:space="preserve">
     <value>Εγγραφές</value>

@@ -420,7 +420,7 @@ public sealed class GreekNoticesTests : IDisposable
             Text(_nikos, NotificationKind.AdminNotice));
         string greek = Text(greekAdmin, NotificationKind.AdminNotice);
         Assert.Equal("Athens Drama School: Dimitra Test: οι ρόλοι «Διαχειριστής» και «Εκπαιδευτικός» αφαιρέθηκαν. Τους αφαίρεσε: Eleni Test. " +
-                     "1 τμήμα είναι πλέον χωρίς ανάθεση διδασκαλίας.", greek);
+                     "1 τμήμα είναι πλέον χωρίς ανάθεση καθηγητή.", greek);
         AssertGreekOnly(greek, "Athens Drama School", "Dimitra Test", "Eleni Test");
         // Her removal email in Greek too (step 7).
         Assert.Contains(TestEmail.Queued(_db, _dimitra.Email),

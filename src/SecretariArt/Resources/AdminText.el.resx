@@ -172,16 +172,16 @@
     <value>Ρόλοι προς αφαίρεση</value>
   </data>
   <data name="Remove.Groups.You.One" xml:space="preserve">
-    <value>{0} τμήμα που διδάσκετε μένει χωρίς ανάθεση διδασκαλίας· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
+    <value>{0} τμήμα που διδάσκετε μένει χωρίς ανάθεση καθηγητή· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
   </data>
   <data name="Remove.Groups.You.Other" xml:space="preserve">
-    <value>{0} τμήματα που διδάσκετε μένουν χωρίς ανάθεση διδασκαλίας· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
+    <value>{0} τμήματα που διδάσκετε μένουν χωρίς ανάθεση καθηγητή· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
   </data>
   <data name="Remove.Groups.Them.One" xml:space="preserve">
-    <value>{0} τμήμα μένει χωρίς ανάθεση διδασκαλίας· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
+    <value>{0} τμήμα μένει χωρίς ανάθεση καθηγητή· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
   </data>
   <data name="Remove.Groups.Them.Other" xml:space="preserve">
-    <value>{0} τμήματα μένουν χωρίς ανάθεση διδασκαλίας· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
+    <value>{0} τμήματα μένουν χωρίς ανάθεση καθηγητή· οι ώρες μαθήματος μένουν στο ωρολόγιο πρόγραμμα:</value>
   </data>
   <data name="Remove.GroupLine.One" xml:space="preserve">
     <value>{1}, {0} ώρα μαθήματος την εβδομάδα</value>
@@ -337,7 +337,7 @@
     <value>Οι ρόλοι {0} μένουν όπως είναι, και το άτομο λαμβάνει ειδοποίηση γι' αυτό.</value>
   </data>
   <data name="MakeAdmin.Button" xml:space="preserve">
-    <value>Ανάθεση δικαιωμάτων διαχείρισης</value>
+    <value>Ανάθεση ρόλου διαχειριστή</value>
   </data>
   <data name="Reject.Title" xml:space="preserve">
     <value>Απόρριψη αιτήματος: {0}</value>
@@ -397,16 +397,16 @@
     <value>Κάτι άλλαξε την ίδια στιγμή· δοκιμάστε ξανά.</value>
   </data>
   <data name="Remove.Teacherless.One" xml:space="preserve">
-    <value>{0} τμήμα έμεινε χωρίς ανάθεση διδασκαλίας: επιλέξτε εκπαιδευτικό στη σελίδα του μαθήματος.</value>
+    <value>{0} τμήμα έμεινε χωρίς ανάθεση καθηγητή: επιλέξτε εκπαιδευτικό στη σελίδα του μαθήματος.</value>
   </data>
   <data name="Remove.Teacherless.Other" xml:space="preserve">
-    <value>{0} τμήματα έμειναν χωρίς ανάθεση διδασκαλίας: επιλέξτε εκπαιδευτικό στη σελίδα του μαθήματος.</value>
+    <value>{0} τμήματα έμειναν χωρίς ανάθεση καθηγητή: επιλέξτε εκπαιδευτικό στη σελίδα του μαθήματος.</value>
   </data>
   <data name="Remove.Teacherless.Others.One" xml:space="preserve">
-    <value>{0} τμήμα έμεινε χωρίς ανάθεση διδασκαλίας: την ανάθεση θα κάνει η υπόλοιπη διαχείριση.</value>
+    <value>{0} τμήμα έμεινε χωρίς ανάθεση καθηγητή: την ανάθεση θα κάνει η υπόλοιπη διαχείριση.</value>
   </data>
   <data name="Remove.Teacherless.Others.Other" xml:space="preserve">
-    <value>{0} τμήματα έμειναν χωρίς ανάθεση διδασκαλίας: την ανάθεση θα κάνει η υπόλοιπη διαχείριση.</value>
+    <value>{0} τμήματα έμειναν χωρίς ανάθεση καθηγητή: την ανάθεση θα κάνει η υπόλοιπη διαχείριση.</value>
   </data>
   <data name="Remove.Done.Self.One" xml:space="preserve">
     <value>Δεν έχετε πλέον τον ρόλο {0} στη σχολή {1}.</value>
@@ -736,7 +736,7 @@
     <value>{0} θέσεις, αλλά η μεγαλύτερη κατάλληλη αίθουσα χωράει {1}.</value>
   </data>
   <data name="Group.Warn.NoTeacher" xml:space="preserve">
-    <value>Χωρίς ανάθεση διδασκαλίας ακόμη.</value>
+    <value>Χωρίς ανάθεση καθηγητή.</value>
   </data>
   <data name="Course.NotFound" xml:space="preserve">
     <value>Δεν βρήκαμε αυτό το μάθημα.</value>
@@ -934,7 +934,7 @@
     <value>Τμήμα {0}</value>
   </data>
   <data name="Group.NoTeacherYet" xml:space="preserve">
-    <value>Χωρίς ανάθεση διδασκαλίας ακόμη</value>
+    <value>Χωρίς ανάθεση καθηγητή</value>
   </data>
   <data name="Group.PerClass" xml:space="preserve">
     <value>{0} · {1} ανά ώρα μαθήματος</value>
@@ -1018,7 +1018,7 @@
     <value>Εκπαιδευτικός</value>
   </data>
   <data name="Group.NotDecided" xml:space="preserve">
-    <value>Χωρίς ανάθεση ακόμη</value>
+    <value>Χωρίς ανάθεση καθηγητή</value>
   </data>
   <data name="Group.NoCourseTeachers" xml:space="preserve">
     <value>Το μάθημα δεν έχει ακόμη εκπαιδευτικούς.</value>

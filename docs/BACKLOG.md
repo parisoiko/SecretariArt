@@ -4,7 +4,7 @@ What's planned, why it matters to a school, and where it came from. Product deci
 records them. Updated 15 Dec 2026 (Greek alongside English done).
 
 ## Now
-- Nothing in progress. Open questions for the owner, from the Greek milestone (under "Decided / done" below): L7,
+- Nothing in progress. Open questions for the owner, from the Greek milestone (under "Decided / done" below):
   the overnight wording and defaults of steps 3–8 to confirm on QA, and the email notifications' turn-down limit.
 
 ## Next
@@ -33,16 +33,14 @@ records them. Updated 15 Dec 2026 (Greek alongside English done).
   L12 (My account gave a 500 after sitting open a while; older than Greek, both languages) and L11 (a merged email
   didn't mark sentences in the other language) fixed; L8 (discount percentages «12.5%» on Greek pages), L9 (money
   boxes pre-filled with a point), L10 (a quoted reason cut on the bell left its «…» open), L3 (a missing space on
-  check-in lists) and the wording findings L1, L2, L4–L6 fixed; L7 open (below).
-  - **Open question for the owner (L7):** «ώρα/ώρες μαθήματος» means both one weekly class (the glossary's word)
-    and the day's teaching hours («Ώρες μαθήματος Δευ–Σάβ, 09:00 έως 21:00»), and repeats in «Ώρες μαθήματος κάθε
-    μαθήματος». Keep it, or reword (for example «Μαθήματα Δευ–Σάβ, 09:00 έως 21:00», «Πόσες φορές την εβδομάδα
-    γίνεται κάθε μάθημα»)?
+  check-in lists) and the wording findings L1, L2, L4–L6 fixed; L7 decided (below).
+  - **L7, decided by the owner 15 Dec:** the rules summary's teaching hours read «Ώρες μαθημάτων Δευ–Σάβ, 09:00 έως
+    21:00»; «ώρα μαθήματος» stays the word for one class.
   - **Step 8's decisions, taken overnight, for the owner to confirm:** the demo people's languages (Dimitra and
     Giorgos Greek, Eleni and Nikos English) are set on a fresh seed only, so existing dev and QA databases keep
     theirs; a settings file with no `Localization` section means Greek on; the demo bells are seeded in each
-    person's language; a group's teacher status reads «Χωρίς ανάθεση ακόμη» (lists keep «χωρίς ανάθεση
-    διδασκαλίας»); the Make admin button reads «Ανάθεση δικαιωμάτων διαχείρισης»; and the QA wording fixes «όσοι
+    person's language; a group with no teacher reads «Χωρίς ανάθεση καθηγητή» (the owner's words, 15 Dec;
+    «Χωρίς καθηγητή» on timetable blocks); the Make admin button reads «Ανάθεση ρόλου διαχειριστή» (the owner's); and the QA wording fixes «όσοι
     επηρεάζονται», «ακυρώστε την», «{0} μαθημάτων την εβδομάδα», «όσο το δυνατόν συντομότερα», «δεν μπορούν», and a
     discount's scope as a phrase («για το μάθημα X» / «για το πακέτο μαθημάτων X» / «για όλα τα μαθήματα»;
     English unchanged).
@@ -56,7 +54,7 @@ records them. Updated 15 Dec 2026 (Greek alongside English done).
   outside the glossary (listed in `docs/NOTES.md` section 10, "Step 3"); and the week grid, roster and role badges follow
   the page's language on admin pages too, so admin pages are mixed in Greek until step 5. Step 4 also ran overnight;
   its defaults, for the owner to confirm: «ώ.» and «λεπ.» for short durations; "Αφαιρέθηκε στις {date} από τη
-  διαχείριση ({name})" (no gendered pronoun); «χωρίς ανάθεση διδασκαλίας» for a group with no teacher; «Το άτομο
+  διαχείριση ({name})" (no gendered pronoun); «χωρίς ανάθεση καθηγητή» for a group with no teacher (was «χωρίς ανάθεση διδασκαλίας», the owner changed it 15 Dec); «Το άτομο
   αυτό» / «το άτομο» for a person; «Δικαιώματα διαχείρισης» for Make admin; "{name}: …" when a typed name starts a
   sentence; «κατειλημμένες θέσεις»; «Με λίγα λόγια» for "In short"; slot choices «στο τέταρτο της ώρας / στη μισή
   ώρα / στην ακέραιη ώρα»; Greek placeholder examples («Α΄ έτος», «Μαύρο κουτί», «Απογευματινό»); «Ώρες μαθήματος» in

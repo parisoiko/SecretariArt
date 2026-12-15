@@ -1022,7 +1022,7 @@ properties read from `ValidationText`, as step 2 did for the account forms.
 **Overnight defaults, for the owner to confirm on QA.** Step 4 ran overnight, so these were chosen by default:
 1. Short durations «ώ.» and «λεπ.» ("1 ώ. 30 λεπ.").
 2. "Αφαιρέθηκε στις {date} από τη διαχείριση ({name})": the pattern avoids a gendered pronoun for the person removed.
-3. «χωρίς ανάθεση διδασκαλίας» for a group with no teacher.
+3. «χωρίς ανάθεση καθηγητή» for a group with no teacher (the owner's change, 15 Dec; first «χωρίς ανάθεση διδασκαλίας»).
 4. «Το άτομο αυτό» / «το άτομο» for a person in sentences.
 5. «Δικαιώματα διαχείρισης» for Make admin.
 6. A typed name that starts a sentence takes a colon: "{name}: εγκρίθηκε η ένταξη ως «Σπουδαστής»."
@@ -1215,13 +1215,13 @@ depend on the seed or on test order, and restore it afterwards (`KeepingLanguage
   have no name at all («Γεια σας,»), and roles are quoted labels («Σπουδαστής») for the same reason.
 
 **Overnight decisions, for the owner to confirm.** Demo languages on a fresh seed only; a missing `Localization`
-section means Greek on; demo bells in each person's language; «Χωρίς ανάθεση ακόμη» as a group's teacher status
-(lists keep «χωρίς ανάθεση διδασκαλίας»); Make admin's button «Ανάθεση δικαιωμάτων διαχείρισης»; «όσοι
+section means Greek on; demo bells in each person's language; «Χωρίς ανάθεση καθηγητή» for a group with no teacher
+(the owner's words, also in sentences; «Χωρίς καθηγητή» on timetable blocks); Make admin's button «Ανάθεση ρόλου
+διαχειριστή» (the owner's); «όσοι
 επηρεάζονται»; «ακυρώστε την»; «{0} μαθημάτων την εβδομάδα»; «όσο το δυνατόν συντομότερα»; «δεν μπορούν»; a
 discount's scope as a phrase («για το μάθημα X» / «για το πακέτο μαθημάτων X» / «για όλα τα μαθήματα»; English
-unchanged). **Open question (L7):** «ώρα/ώρες μαθήματος» means both one weekly class and the day's teaching hours
-(«Ώρες μαθήματος Δευ–Σάβ, 09:00 έως 21:00»), and repeats in «Ώρες μαθήματος κάθε μαθήματος». Keep it as the
-glossary says, or reword (for example «Μαθήματα Δευ–Σάβ, 09:00 έως 21:00»)?
+unchanged). **L7, decided by the owner:** the teaching hours read «Ώρες μαθημάτων Δευ–Σάβ, 09:00 έως 21:00»; «ώρα
+μαθήματος» stays one class.
 
 **Smaller things.** The empty week grid reads `Week.Nothing`; Administration's chooser is in both languages; the class
 form's day and start-time row stacks below 20rem (a container query) so «Επιλέξτε…» isn't cut. Two Greek screenshots

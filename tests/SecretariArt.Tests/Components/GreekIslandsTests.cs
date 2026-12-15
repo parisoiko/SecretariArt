@@ -30,7 +30,7 @@ public class GreekIslandsTests : WebAssemblyIslandTest
                 .Add(c => c.Saved, false)
                 .Add(c => c.SavedText, "Δεν έχει αποθηκευτεί ακόμη"));
 
-            Assert.Contains("Ώρες μαθήματος Δευ–Τετ, 10:00 έως 22:00", Spaced(cut.Find(".summary-list").TextContent));
+            Assert.Contains("Ώρες μαθημάτων Δευ–Τετ, 10:00 έως 22:00", Spaced(cut.Find(".summary-list").TextContent));
             Assert.Equal("Με λίγα λόγια", cut.Find("#summary").TextContent);
             Assert.Equal("Αποθήκευση κανόνων", cut.Find("button[type=submit]").TextContent);
             Assert.Equal(["Δευ", "Τρί", "Τετ", "Πέμ", "Παρ", "Σάβ", "Κυρ"], cut.FindAll(".day-toggle span").Select(s => s.TextContent));
@@ -44,7 +44,7 @@ public class GreekIslandsTests : WebAssemblyIslandTest
             cut.Find("#hours").Input("4");
 
             string summary = Spaced(cut.Find(".summary-list").TextContent);
-            Assert.Contains("Ώρες μαθήματος Δευ, Τρί, Τετ, Παρ, 10:00 έως 22:00", summary);
+            Assert.Contains("Ώρες μαθημάτων Δευ, Τρί, Τετ, Παρ, 10:00 έως 22:00", summary);
             Assert.Contains("Κανείς δεν διδάσκει πάνω από 4 ώ. την ημέρα", summary);
             Assert.Empty(GreekAccountPagesTests.EnglishWords(cut.Markup));
             return cut;
@@ -70,7 +70,7 @@ public class GreekIslandsTests : WebAssemblyIslandTest
             Assert.Equal(["Διαχειριστής", "Διαχειριστής", "Εκπαιδευτικός", "Σπουδαστής"], cut.FindAll(".role-badge").Select(b => b.TextContent));
             Assert.Contains("Ορίστηκε «Διαχειριστής» στις 7 Δεκ 2026 από τη διαχείριση (Eleni Papadopoulou)", cut.FindAll("td .text-muted.small").Select(e => Spaced(e.TextContent)));
             Assert.Equal("Αφαίρεση Petros Kostas…", cut.Find("a.btn-outline-danger").TextContent);
-            Assert.Equal("Ανάθεση δικαιωμάτων διαχείρισης Γιάννης Νικολάου…", cut.Find("a.btn-outline-secondary").TextContent);
+            Assert.Equal("Ανάθεση ρόλου διαχειριστή Γιάννης Νικολάου…", cut.Find("a.btn-outline-secondary").TextContent);
             Assert.Equal("Αναζήτηση με όνομα, email ή τηλέφωνο", cut.Find("input[type=search]").GetAttribute("placeholder"));
             Assert.Empty(GreekAccountPagesTests.EnglishWords(cut.Markup, ["Eleni Papadopoulou", "Petros Kostas", "EP", "PK"]));
 

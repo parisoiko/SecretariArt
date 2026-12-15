@@ -112,7 +112,7 @@ public partial class GreekResourcesTests
         };
         string[] lines = RulesSummary.Lines(rules, TestCulture.Greek).Select(l => l.Before + l.Strong + l.After).ToArray();
 
-        Assert.Equal("Ώρες μαθήματος Δευ–Τετ, 10:00 έως 22:00", lines[0]);
+        Assert.Equal("Ώρες μαθημάτων Δευ–Τετ, 10:00 έως 22:00", lines[0]);
         Assert.Equal("Κάθε ώρα μαθήματος διαρκεί 45 λεπ. έως 1 ώ. 30 λεπ. και αρχίζει στο τέταρτο της ώρας", lines[1]);
         Assert.Equal("Κάθε μάθημα γίνεται 1 έως 3 φορές την εβδομάδα", lines[2]);
         Assert.Equal("10 λεπ. ελεύθερα σε μια αίθουσα ανάμεσα σε ώρες μαθήματος", lines[3]);

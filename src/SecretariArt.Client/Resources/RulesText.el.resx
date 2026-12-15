@@ -100,7 +100,7 @@
     <value>Αποθήκευση κανόνων</value>
   </data>
   <data name="Summary.Classes" xml:space="preserve">
-    <value>Ώρες μαθήματος</value>
+    <value>Ώρες μαθημάτων</value>
   </data>
   <data name="Summary.Classes.Hours" xml:space="preserve">
     <value>, {0} έως {1}</value>

@@ -127,7 +127,7 @@ public class GreekAdminSetUpPagesTests(GreekStudentTeacherPagesTests.App factory
         Assert.Equal("Η ημέρα πρέπει να τελειώνει μετά την έναρξή της.", MessageOf(rulesCompared, "day-ends-error"));
         Assert.Equal("Συμπληρώστε και τις δύο ημερομηνίες της περιόδου ή καμία.", MessageOf(rulesCompared, "term-ends-error"));
         // The summary beside the form is worded in Greek too, from what was typed.
-        Assert.Contains("Ώρες μαθήματος Δευ, 18:00 έως 10:00", Regex.Replace(rulesCompared, "<[^>]+>", ""));
+        Assert.Contains("Ώρες μαθημάτων Δευ, 18:00 έως 10:00", Regex.Replace(rulesCompared, "<[^>]+>", ""));
 
         // ---- Classrooms ----
         string classrooms = Text(await Get("Classrooms", $"{root}/classrooms"));

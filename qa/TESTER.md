@@ -1279,7 +1279,7 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     whose class changed) stay English too. On Ρυθμίσεις, " via SecretariArt" after the school's name is English on
     purpose (marked `lang="en"`). Names that schools and people typed stay as typed. **For the owner to judge**
     (wording, not bugs): «ώ.» and «λεπ.» ("1 ώ. 30 λεπ."); "Αφαιρέθηκε στις {date} από τη διαχείριση ({name})";
-    «χωρίς ανάθεση διδασκαλίας»; «Το άτομο αυτό» / «το άτομο»; «Δικαιώματα διαχείρισης»; "{name}: …" when a name
+    «χωρίς ανάθεση καθηγητή»; «Το άτομο αυτό» / «το άτομο»; «Δικαιώματα διαχείρισης»; "{name}: …" when a name
     starts a sentence; «κατειλημμένες θέσεις»; «Με λίγα λόγια»; «στο τέταρτο της ώρας / στη μισή ώρα / στην ακέραιη
     ώρα»; the Greek placeholder examples («Α΄ έτος», «Μαύρο κουτί», «Απογευματινό»); «Ώρες μαθήματος» in the summary;
     «σε άλλον οργανισμό».
@@ -1311,7 +1311,7 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     - **Members' actions, in Greek.** Approve a waiting request ("{name}: εγκρίθηκε η ένταξη ως «Σπουδαστής»."),
       turn one down (with a reason), make someone admin (the heading "Δικαιώματα διαχείρισης: {name}", what they will
       be able to do, and "{name}: έχει ήδη δικαιώματα διαχείρισης εδώ." for an admin), remove a teacher of a group
-      (the preview: their groups and "χωρίς ανάθεση διδασκαλίας"), then the Removed list: "Αφαιρέθηκε στις {date}
+      (the preview: their groups and "χωρίς ανάθεση καθηγητή"), then the Removed list: "Αφαιρέθηκε στις {date}
       από τη διαχείριση ({name})". The notice and email the removed person gets stay English (step 6/7).
     - **At 390×844.** In Greek, every page above: the longer Greek words and the islands' filters wrap, the table
       stacks with Greek labels, buttons fit, nothing needs side-scrolling. `browser_console_messages`: no errors.
@@ -1507,9 +1507,9 @@ Retest them, in Greek and then English:
 - **L3:** a class's check-in list: a space between its two sentences, both languages.
 - **L1, L2, L4–L6:** the words now read «όσοι επηρεάζονται», «ακυρώστε την», «{N} μαθημάτων την εβδομάδα», «όσο το
   δυνατόν συντομότερα», «για το μάθημα X» / «για το πακέτο μαθημάτων X» / «για όλα τα μαθήματα», «δεν μπορούν».
-  Also Make admin's button «Ανάθεση δικαιωμάτων διαχείρισης», and a group with no teacher «Χωρίς ανάθεση ακόμη» on
-  its page (lists keep «χωρίς ανάθεση διδασκαλίας»).
-- **L7** is a question for the owner, not a finding: don't file it again.
+  Also Make admin's button «Ανάθεση ρόλου διαχειριστή», and a group with no teacher «Χωρίς ανάθεση καθηγητή»
+  (sentences too; «Χωρίς καθηγητή» on timetable blocks).
+- **L7** (decided): the rules summary reads «Ώρες μαθημάτων Δευ–Σάβ, …»; «ώρα μαθήματος» stays one class.
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.

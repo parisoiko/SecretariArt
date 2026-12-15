@@ -184,10 +184,10 @@
     <value>{0}: {2}: οι ρόλοι {3} αφαιρέθηκαν. Τους αφαίρεσε: {1}.</value>
   </data>
   <data name="Notice.Admins.NoTeacher.One" xml:space="preserve">
-    <value>{0} τμήμα είναι πλέον χωρίς ανάθεση διδασκαλίας.</value>
+    <value>{0} τμήμα είναι πλέον χωρίς ανάθεση καθηγητή.</value>
   </data>
   <data name="Notice.Admins.NoTeacher.Other" xml:space="preserve">
-    <value>{0} τμήματα είναι πλέον χωρίς ανάθεση διδασκαλίας.</value>
+    <value>{0} τμήματα είναι πλέον χωρίς ανάθεση καθηγητή.</value>
   </data>
   <data name="Notice.Admins.Made" xml:space="preserve">
     <value>{0}: {2}: έχει πλέον δικαιώματα διαχείρισης. Τα έδωσε: {1}.</value>
