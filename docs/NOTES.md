@@ -15,6 +15,7 @@ down. Paths are relative to `src/SecretariArt/`.
 8. [Messages](#8-messages)
 9. [Testing](#9-testing)
 10. [Two languages](#10-two-languages)
+11. [Calendar export](#11-calendar-export)
 
 ---
 
@@ -1229,3 +1230,59 @@ were added (`docs/screenshots/schedule-el.png`, `my-schedule-el.png`). The READM
 (`%TEMP%\sa-browser\readme-shots.mjs`, outside the repo) signs in as Dimitra and Giorgos, who now read Greek: run
 again, it would take `my-schedule.png` and `phone-schedule.png` in Greek. Press English first in it to keep them
 English. 1078 tests in all.
+
+## 11. Calendar export
+
+Students and teachers live by their phone's calendar. The calendar milestone puts their classes there
+(`docs/plans/2026-12-15-calendar-export.md`). Step 1 is the file itself and a download on My schedule; step 2 will
+add a personal subscription link, so the phone follows changes on its own.
+
+**Our own writer, not a library.** `Services/Calendar/ICalWriter.cs` is about 120 lines. We only *write* calendars:
+a handful of properties and one time zone. The parts RFC 5545 is strict about are few: escape `\ ; ,` and new lines,
+fold lines at 75 *bytes* without splitting a Greek letter (two bytes in UTF-8), end every line with CRLF. Ical.Net is
+a sound library, but it's mostly a parser and recurrence engine we'd never use, and every runtime package is one more
+to watch for advisories (CLAUDE.md pins versions for that reason). So Ical.Net is in the **test** project only: the
+tests read our output with it and expand the repeats, which checks our writer against an independent reader.
+The writer also drops control characters, invisible format characters (such as U+202E, which reverses text) and
+Unicode line separators from what a school typed, so a name can't break the file or disguise itself.
+
+**One calendar per person, not one per school.** Dimitra teaches at Athens and takes ballet at Patras. She wants one
+calendar, and one link to manage in step 2. Each event names its school (in its location and description), so
+nothing gets mixed up, and neither school learns anything about the other: the file is what My schedule already
+shows her. A class someone both teaches and attends appears once, as teaching. Students of a per-class course get
+only the dated classes they checked in to (the owner's choice): a weekly event for every class would fill the
+calendar with classes they don't plan to attend.
+
+**Repeating events, with an end.** A weekly class is one event that repeats (`RRULE:FREQ=WEEKLY`) until the term
+ends, so the phone says "every Tuesday" and the file stays small. An all-year school (no term end) gets 26 weeks
+ahead, moved on at every download, so a copy left on a phone runs out instead of repeating for ever.
+
+**Nothing before a class's last change.** A series starts at the latest of: the term's start, four weeks ago (so last
+month stays visible) and the day the class was last changed (`ClassSession.UpdatedAt`). The timetable keeps only a
+class's current day and time. If Eleni moves Acting I from Tuesday to Wednesday today, a series starting four weeks
+back would claim it met on Wednesdays all month. A missing past week is better than a wrong one. The cost: changing
+only the room hides the past weeks too. Past check-ins follow the same rule.
+
+**The SEQUENCE number.** A calendar app replaces its copy of an event only if the new one has a higher `SEQUENCE`
+(RFC 5545 3.8.7.4). So it must rise whenever an event's dates or times change: when the class changes, when the
+school's term changes, and when the four-week (or 26-week) window slides on and moves the series' first or last
+date. It's the minutes since 1 January 2020 of the latest of those, which stays within the 32-bit number the standard
+allows. A second download the same day gives the same number.
+
+**Stable identities, with a fixed ending.** Each event's `UID` is `class-{id}@secretariart` or
+`checkin-{id}@secretariart`. The UID is how a calendar app knows "this is the same event, updated", so a moved class
+updates in place, and a class taken off the timetable simply isn't in the next file. The ending is fixed rather than
+the site's address: if `Email:PublicUrl` ever changed, every event in everyone's calendar would otherwise be
+duplicated. Never change the format.
+
+**Words in the person's saved language.** "Teaching: Acting I · A" or «Διδασκαλία: Acting I · A», and the
+calendar's name, follow `ApplicationUser.Language`, else English, never the request's. A calendar app fetching the
+step 2 link sends no cookie, and the download says the same as the link will. What the school typed stays as typed.
+
+**No one else's name.** No teacher, no other student, no email address (the owner's choice). Google or Apple keep
+a copy of a subscribed calendar, so it should carry no one else's personal data. The teacher is one tap away on
+My schedule, which every event links to.
+
+**The download isn't cached.** `GET /schedule/calendar.ics` answers `Cache-Control: no-store`: it's someone's
+timetable, and a shared computer's browser shouldn't keep it. It reads only the signed-in person, and takes nothing
+from the address.

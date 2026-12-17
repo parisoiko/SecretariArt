@@ -987,4 +987,25 @@
   <data name="DraftPage.GenerateAgain" xml:space="preserve">
     <value>Generate the draft again to see why.</value>
   </data>
+  <data name="Calendar.Name" xml:space="preserve">
+    <value>SecretariArt: My classes</value>
+  </data>
+  <data name="Calendar.Teaching" xml:space="preserve">
+    <value>Teaching: {0}</value>
+  </data>
+  <data name="Calendar.Link" xml:space="preserve">
+    <value>Your schedule: {0}</value>
+  </data>
+  <data name="Calendar.Card.Title" xml:space="preserve">
+    <value>Your classes in your calendar</value>
+  </data>
+  <data name="Calendar.Card.Download.Intro" xml:space="preserve">
+    <value>Download your classes as a file, and open it in your phone's or computer's calendar.</value>
+  </data>
+  <data name="Calendar.Card.Download.Copy" xml:space="preserve">
+    <value>The file is a copy of your timetable as it is today: if a class changes later, download it again. Notifications and emails still tell you about changes.</value>
+  </data>
+  <data name="Calendar.Card.Download" xml:space="preserve">
+    <value>Download for your calendar</value>
+  </data>
 </root>

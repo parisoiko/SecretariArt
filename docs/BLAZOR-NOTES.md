@@ -51,6 +51,7 @@ had moved (step 16), and MVC was removed in step 17.
 30. [After milestone 7: words for a reader you haven't met yet (Greek step 6)](#30-after-milestone-7-words-for-a-reader-you-havent-met-yet-greek-step-6)
 31. [After milestone 7: a language that travels with the data (Greek step 7)](#31-after-milestone-7-a-language-that-travels-with-the-data-greek-step-7)
 32. [After milestone 7: guard on the last thing loaded (Greek step 8)](#32-after-milestone-7-guard-on-the-last-thing-loaded-greek-step-8)
+33. [After milestone 7: a file to download from a static page (calendar step 1)](#33-after-milestone-7-a-file-to-download-from-a-static-page-calendar-step-1)
 
 ---
 
@@ -2798,3 +2799,46 @@ Greek. Without the flag it gives the same 500 QA saw.
 
 **Try it:** as Giorgos, open **Ο λογαριασμός μου**, wait more than two minutes (the re-check's interval), and save the
 email settings: «Οι ρυθμίσεις email σας αποθηκεύτηκαν.», no error.
+
+## 33. After milestone 7: a file to download from a static page (calendar step 1)
+Calendar step 1 adds "Download for your calendar" to My schedule's Week tab: an `.ics` file of your classes, for your
+phone's or computer's calendar. Most of the step is plain C# (an iCalendar writer and a service, see
+`docs/NOTES.md` section 11). The Blazor part is small: how a page built from components hands out a file.
+
+**The concept: a component renders HTML, an endpoint answers with anything.** A Razor component's job is to
+produce a page. A file isn't a page, so the file comes from a minimal-API endpoint, and the page only links to it.
+The link has to stay an *ordinary* link. Since step 17 Blazor's enhanced navigation catches clicks on links, fetches
+the address itself and swaps the answer into the page as if it were HTML. That's what we want for pages, never for a
+file. So the link says it twice: `download` tells the browser to save what comes back, and `data-enhance-nav="false"`
+tells Blazor to keep its hands off (as the skip link does, section 17).
+
+**Where it is in our code.**
+- `Components/Pages/MySchedule.razor:110`, the link:
+  ```razor
+  <a class="btn btn-outline-primary" href="@CalendarHref" download data-enhance-nav="false" aria-describedby="calendar-copy">
+  ```
+  Line 283 makes `CalendarHref` relative (`schedule/calendar.ics`), like the tabs' links, because `App.razor` sets
+  `<base href="/" />`.
+- `Extensions/MyScheduleEndpoints.cs:32`, the endpoint, signed in only (`.RequireAuthorization()`), reading the
+  person from their own session and nothing from the address:
+  ```csharp
+  http.Response.Headers.CacheControl = "no-store";
+  return Results.File(new UTF8Encoding(false).GetBytes(file), "text/calendar; charset=utf-8", "secretariart-classes.ics");
+  ```
+  The third argument is the file name the browser saves it as. `no-store` keeps someone's timetable out of a shared
+  computer's browser cache. `UTF8Encoding(false)` writes no byte-order mark, which some calendar apps show as a
+  stray character.
+- Line 351 of the page: the card shows only when `ICalendarService.HasEventsAsync` says the file would hold
+  something, so nobody downloads an empty calendar.
+
+**What it replaced.** In MVC this would be a controller action returning `File(bytes, "text/calendar", name)`, and
+the view an `<a asp-action="Calendar">`. `Results.File` is the minimal-API twin of that `FileResult`. The only new
+thing is enhanced navigation, which MVC never had.
+
+**Tests.** `Integration/CalendarDownloadTests.cs`: the answer is `text/calendar`, `no-store`, with the person's own
+classes; signed out it asks to sign in; the card is there for Giorgos and missing when the file would be empty; a
+Greek file has no English left. `Services/CalendarServiceTests.cs` (24 tests) reads the file back with Ical.Net.
+
+**Try it:** as Giorgos (Greek), open **Πρόγραμμα**, scroll to «Οι ώρες μαθημάτων σας στο ημερολόγιό σας» and press
+«Λήψη για το ημερολόγιό σας». Open the file in a text editor: «SecretariArt: Τα μαθήματά μου», one `VEVENT` per
+class, each with `RRULE:FREQ=WEEKLY;UNTIL=…`.

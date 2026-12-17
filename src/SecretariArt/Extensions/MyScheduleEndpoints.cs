@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using Microsoft.Extensions.Localization;
 using SecretariArt.Components.Pages;
 using SecretariArt.Models;
@@ -15,7 +16,30 @@ public static class MyScheduleEndpoints
     // organisation's fields at once; a form name per organisation would fail for one the teacher has just left.)
     // Replaces MyScheduleController.AddAvailability. Any signed-in person may post; the service only saves times where
     // they're an approved teacher.
-    public static void MapMyScheduleEndpoints(this WebApplication app) =>
+    public static void MapMyScheduleEndpoints(this WebApplication app)
+    {
+        MapAvailability(app);
+        MapCalendarDownload(app);
+    }
+
+    // Calendar milestone, step 1: "Download for your calendar" on My schedule. The signed-in person's own classes as an
+    // .ics file to import, a snapshot that doesn't follow later changes (the page says so). It reads only the person
+    // signed in, from their own session, so it takes nothing from the address. Not cached anywhere: it's someone's
+    // timetable, and a shared computer's browser shouldn't keep it.
+    public const string CalendarPath = "/schedule/calendar.ics";
+
+    private static void MapCalendarDownload(WebApplication app) =>
+        app.MapGet(CalendarPath, async (HttpContext http, ICalendarService calendars) =>
+                {
+                    HttpRequest request = http.Request;
+                    string file = await calendars.BuildAsync(http.User.UserId(), $"{request.Scheme}://{request.Host}{request.PathBase}/");
+                    http.Response.Headers.CacheControl = "no-store";
+                    // UTF-8 without a byte-order mark: some calendar apps show one as a stray character.
+                    return Results.File(new UTF8Encoding(false).GetBytes(file), "text/calendar; charset=utf-8", "secretariart-classes.ics");
+                })
+            .RequireAuthorization();
+
+    private static void MapAvailability(WebApplication app) =>
         app.MapPost("/schedule/availability",
                 async (HttpRequest request, IAvailabilityService availability, IMembershipService memberships, FlashMessageService flash,
                     IStringLocalizer<ScheduleText> T) =>

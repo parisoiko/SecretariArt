@@ -4,12 +4,18 @@ What's planned, why it matters to a school, and where it came from. Product deci
 records them. Updated 15 Dec 2026 (Greek alongside English done).
 
 ## Now
-- Nothing in progress. Open questions for the owner, from the Greek milestone (under "Decided / done" below):
-  the overnight wording and defaults of steps 3–8 to confirm on QA, and the email notifications' turn-down limit.
+- **Calendar export (iCal): in progress: step 1 (the download) built 16 Dec; step 2 (the subscription link) next.** Teachers and students
+  see their classes in their phone's calendar, so a moved class follows on its own and the office stops getting "what
+  time is my class?" calls. One calendar per person across all their schools (Dimitra's Athens teaching and Patras
+  ballet together, each naming its school), worded in their own language. Three steps: the calendar and a one-off
+  download, the personal subscription link (make new / turn off), then QA and docs. Owner's answers (15 Dec): link plus download; per-class courses show only checked-in classes; no
+  names in events; the card lives on My schedule. Design: `docs/plans/2026-12-15-calendar-export.md`. Source: README idea, owner's choice (15 Dec).
+- Open questions for the owner, from the Greek milestone (under "Decided / done" below): the overnight wording and
+  defaults of steps 3–8 to confirm on QA, and the email notifications' turn-down limit.
 
 ## Next
-- Not chosen yet: the owner picks from Later (online payments, membership history, cleaning up never-confirmed
-  accounts, calendar export).
+- Not chosen yet: after calendar export, the owner picks from Later (online payments, membership history, cleaning
+  up never-confirmed accounts, a school-wide calendar for admins).
 
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
@@ -21,7 +27,10 @@ records them. Updated 15 Dec 2026 (Greek alongside English done).
   address (its owner can still take it back with Forgot password). Removing them after some days, perhaps with a
   reminder first, keeps mistyped and abandoned sign-ups out of the database. Source: email notifications step 9 (10 Dec);
   kept in Later by the owner (11 Dec), not picked now.
-- **Calendar export (iCal)**: teachers and students see their classes in their phone's calendar.
+- ~~Calendar export (iCal)~~: picked by the owner 15 Dec, now in "Now".
+- **A school-wide calendar for admins**: the office subscribes to the whole timetable (every room, every group) in its
+  own calendar. Left out of calendar export on purpose: one person's feed is enough to start with, and a school-wide
+  link carries every teacher's and group's times. Source: calendar export design (15 Dec), default 10.
 - ~~Greek alongside English~~: done 15 Dec (see below).
 
 ## Decided / done
@@ -157,3 +166,7 @@ records them. Updated 15 Dec 2026 (Greek alongside English done).
 - On SQL Server the hourly reminder run holds its claimed charges until it commits, so recording a payment on one of
   them can wait a few seconds while the run renders its emails. Committing every N charges would shorten it.
   Source: code review, email step 4 (10 Dec).
+- My schedule at phone width (390px), from before the calendar export: axe reports heading-order (the week's agenda
+  goes from the page's h1 straight to h3 day headings) and the red clash text in the agenda at 3.85:1 contrast
+  (#dc3545 on #fde8e6, below 4.5:1). The crawl runs axe at desktop width only, so it doesn't count them.
+  Source: calendar step 1 browser check (16 Dec).

@@ -1424,6 +1424,53 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     - **Old rows.** Any email queued before this step (an older round's, still waiting) goes in English. Not a finding.
     - **At 390×844.** Open a Greek `.html`: long Greek subjects and buttons wrap, nothing needs side-scrolling.
 
+### Calendar export: the download (round 56)
+56. **Your classes as a calendar file** (calendar step 1, `docs/plans/2026-12-15-calendar-export.md`). My schedule's
+    **Week** tab now ends with a card, "Your classes in your calendar" («Οι ώρες μαθημάτων σας στο ημερολόγιό σας»),
+    with one button, "Download for your calendar" («Λήψη για το ημερολόγιό σας»). It saves
+    `secretariart-classes.ics`: the person's classes across all their schools, worded in their **saved** language. Click
+    the button as a person would (don't type the file's address), then read the saved file with the Read tool: it's
+    plain text. If you can open it in a calendar app on this machine, do that too; if not, say so in the report (the
+    owner will try it on a phone). There's no subscription link yet (step 2): its absence isn't a finding. **For the
+    owner to judge** (wording, not bugs): the card's words in both languages, and "Teaching:" / «Διδασκαλία:».
+    - **A student (Giorgos' part).** As a monthly student of `admin-1`'s school saved as **Ελληνικά**, download. The
+      file starts `BEGIN:VCALENDAR`, has `X-WR-CALNAME:SecretariArt: Τα μαθήματά μου`, one `VTIMEZONE` for
+      `Europe/Athens`, and one `VEVENT` per weekly class: `SUMMARY` "{Course} · {Group}" as typed, `LOCATION`
+      "{Room}, {School}", `DESCRIPTION` the school and «Το πρόγραμμά σας:» with an address that starts with the QA
+      app's and ends `/schedule`, `DTSTART;TZID=Europe/Athens:` on the class's day and hour, and
+      `RRULE:FREQ=WEEKLY;UNTIL=…Z`. Check against the Week tab: same classes, days, hours and rooms. The first date is
+      the latest of the term's start, four weeks ago and the day the class was last changed; the `UNTIL` falls on the
+      last meeting on or before the term's end (in UTC, so two or three hours earlier than the class's start).
+    - **Both schools, teaching first (Dimitra's part).** As `multi-1` (teacher at A, student at B), saved as
+      **Ελληνικά**: one file with both schools, the classes she teaches marked «Διδασκαλία: …», each event naming its
+      own school in `LOCATION` and `DESCRIPTION`. A class she both teaches and takes (set one up in one school if
+      none exists) is there **once**, as teaching.
+    - **In English.** Press **English** (it saves the account's language too) and download again: "SecretariArt: My
+      classes", "Teaching: …", "Your schedule: …"; course, group, room and school names unchanged. Then put the account
+      back as the ledger says. The browser's own language (Accept-Language) alone changes nothing: the file follows
+      the saved language.
+    - **No names.** Search the file for the teacher's name, other students' names and any email address: none.
+      (`UID:class-{n}@secretariart` and `UID:checkin-{n}@secretariart` are identities, not addresses.) No prices, no
+      clash notes.
+    - **A moved class.** Note one class's `UID`, `DTSTART` and `SEQUENCE`. As `admin-1`, move that class to another day
+      and hour. Download again as the student: the **same** `UID`, the new day and hour, a higher `SEQUENCE`, and the
+      first date no earlier than today (nothing in the past at the new time). Change only its room: same `UID`, new
+      `LOCATION`, `SEQUENCE` higher again. Delete a class: it's gone from the next file. Downloading twice in a row
+      with no change gives the same `SEQUENCE`.
+    - **Per-class students.** A student whose only course is paid per class attended, with no check-ins: **no** card on
+      the Week tab. Check in to two dated classes: the card appears, and the file has two single events (`UID:checkin-…`,
+      no `RRULE`). Cancel one: it's gone from the next file. That course's teacher gets it as a weekly series.
+    - **Card hidden when the file would be empty.** No card for an admin with no classes, for an account with no live
+      membership, for someone removed from their only school, or (if you can set it on a spare school's Rules) when the
+      term ended yesterday. A removed `multi-1` at B keeps only A's classes in the file.
+    - **Typed names.** On a spare school, name a course or room with `;`, `,`, a backslash, Greek letters and an emoji,
+      and one name over 80 characters. The file shows `\;`, `\,` and `\\`, long lines are cut and carry on the next
+      line after one space, never in the middle of a Greek letter or emoji; read back in a calendar app (if you have
+      one) the names look as typed.
+    - **Signed out.** Copy the button's address while signed in, sign out, and open it by hand (an access-control
+      probe): the sign-in page, never a file.
+    - **At 390×844.** The card fits, the button is reachable, nothing needs side-scrolling; in Greek too.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -1606,6 +1653,13 @@ viewed through `Accept-Language` only, so kept what they had. Check the report i
 add a "Greek retest" section: per finding, the account, its language, what you did and "fixed" or "still open",
 with the `.eml`/`.html` or screenshot.
 
+## Ledger for calendar export
+Add a "Calendar" section. From round 56: per download, the account, its saved language, the date and time, the saved
+file's name (rename each, for example `round56-student-3-el.ics`, and keep them under `qa/reports/`), how many events
+it held (weekly and check-ins) and whether they matched the Week tab; for the moved class, its `UID` and the
+`DTSTART`, `LOCATION` and `SEQUENCE` before and after each change; the accounts that showed no card and why; the
+typed names you used; and whether you opened a file in a calendar app (which one) or read it as text only.
+
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
 islands are tested in rounds 32–34, the payment toggle probes, the field errors and focus probes, and round 37 (which
@@ -1733,5 +1787,11 @@ the reader's language; step 8 was the QA run in both languages. Since step 8, no
 in Greek except typed text: file it. Unless a round says
 otherwise, run the older rounds in English (press **English** first): their expected texts are English.
 `qa/start-qa-app.ps1` raises the new `ChangeLanguage` limit (30 presses a minute) like the others.
+
+Calendar export (`docs/plans/2026-12-15-calendar-export.md`, three steps) is in progress. Step 1 (the calendar file
+and its download on My schedule) is round 56. From then on, in **every** round that visits My schedule's Week tab,
+the page ends with the calendar card (for anyone whose file would hold a class): it's expected, not a finding. Step 2
+(a personal subscription link, make new / turn off) will add to that card and get its own round; step 3 is the
+milestone's QA run in both languages, with a phone and a desktop calendar app.
 
 If you find a link to something unfinished, note it in the report.

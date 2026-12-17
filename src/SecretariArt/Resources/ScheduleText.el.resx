@@ -987,4 +987,25 @@
   <data name="DraftPage.GenerateAgain" xml:space="preserve">
     <value>Δημιουργήστε ξανά το πρόχειρο για να δείτε τον λόγο.</value>
   </data>
+  <data name="Calendar.Name" xml:space="preserve">
+    <value>SecretariArt: Τα μαθήματά μου</value>
+  </data>
+  <data name="Calendar.Teaching" xml:space="preserve">
+    <value>Διδασκαλία: {0}</value>
+  </data>
+  <data name="Calendar.Link" xml:space="preserve">
+    <value>Το πρόγραμμά σας: {0}</value>
+  </data>
+  <data name="Calendar.Card.Title" xml:space="preserve">
+    <value>Οι ώρες μαθημάτων σας στο ημερολόγιό σας</value>
+  </data>
+  <data name="Calendar.Card.Download.Intro" xml:space="preserve">
+    <value>Κατεβάστε τις ώρες μαθημάτων σας σε ένα αρχείο και ανοίξτε το στο ημερολόγιο του κινητού ή του υπολογιστή σας.</value>
+  </data>
+  <data name="Calendar.Card.Download.Copy" xml:space="preserve">
+    <value>Το αρχείο είναι αντίγραφο του προγράμματός σας όπως είναι σήμερα: αν αλλάξει κάποια ώρα μαθήματος, κατεβάστε το ξανά. Για τις αλλαγές σάς ενημερώνουν πάντα οι ειδοποιήσεις και τα email.</value>
+  </data>
+  <data name="Calendar.Card.Download" xml:space="preserve">
+    <value>Λήψη για το ημερολόγιό σας</value>
+  </data>
 </root>

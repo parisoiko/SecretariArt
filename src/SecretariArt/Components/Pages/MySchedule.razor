@@ -6,6 +6,7 @@
 @inject IScheduleService ScheduleService
 @inject IAvailabilityService Availability
 @inject IBookingService Bookings
+@inject ICalendarService Calendars
 @inject FlashMessageService Flash
 @inject TimeProvider Clock
 @inject NavigationManager Navigation
@@ -93,6 +94,24 @@
     }
 
     <WeekGrid Grid="grid" />
+
+    @*
+        Calendar milestone: the person's classes for their own calendar app, at the bottom of the week they export
+        (owner, Q4 A). Step 1 is the download, a file of today's timetable; step 2 adds a subscription link here. Only
+        for someone whose file would hold something (ICalendarService.HasEventsAsync). A plain link, not enhanced
+        navigation (which would fetch the file as a page); the endpoint is MyScheduleEndpoints.CalendarPath.
+    *@
+    @if (hasClasses)
+    {
+        <section class="form-card mt-4" aria-labelledby="calendar-title">
+            <h2 class="section-title" id="calendar-title"><i class="bi bi-calendar-plus" aria-hidden="true"></i> @T["Calendar.Card.Title"]</h2>
+            <p>@T["Calendar.Card.Download.Intro"]</p>
+            <p class="text-muted small" id="calendar-copy">@T["Calendar.Card.Download.Copy"]</p>
+            <a class="btn btn-outline-primary" href="@CalendarHref" download data-enhance-nav="false" aria-describedby="calendar-copy">
+                <i class="bi bi-download" aria-hidden="true"></i> @T["Calendar.Card.Download"]
+            </a>
+        </section>
+    }
 }
 else if (tab == ScheduleTabs.Book)
 {
@@ -258,6 +277,10 @@ else @* Availability *@
     private Dictionary<int, int> tones = [];
 
     private bool canBook, hasCheckIns;
+    private bool hasClasses;
+
+    // Relative, like the tabs' links: the page's base address is the site's.
+    private static readonly string CalendarHref = MyScheduleEndpoints.CalendarPath.TrimStart('/');
     private List<ClassDate> classes = [];
     private IReadOnlyDictionary<int, PaymentSettings> cancelRules = new Dictionary<int, PaymentSettings>();
     private List<TeachingPlace> places = [];
@@ -323,6 +346,9 @@ else @* Availability *@
     {
         var sessions = await ScheduleService.GetPersonalAsync(userId);
         clashes = sessions.Where(s => s.Clash != null).ToList();
+        // The same rules as the file itself: no card for a calendar that would be empty (a term that's over, or only
+        // per-class courses with no check-in yet).
+        hasClasses = await Calendars.HasEventsAsync(userId);
         var blocks = sessions.Select(p => new WeekBlock(
             p.Session.Day, p.Session.Starts, p.Session.Ends,
             p.Teaching ? T["Week.Teaching", p.Session.Group!.Course!.Name] : p.Session.Group!.Course!.Name,

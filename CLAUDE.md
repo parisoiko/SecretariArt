@@ -83,6 +83,16 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   organisation and re-checks it with ScheduleChecker before using it. Check-ins keep their `CourseId` and outlive their
   class: removing or moving classes cancels upcoming check-ins via `BookingService.CancelUpcomingAsync` (call it
   wherever classes go away).
+- Calendar export (`docs/plans/2026-12-15-calendar-export.md`): `Services/Calendar/` (`ICalWriter`, our own RFC 5545
+  writer: escaping, 75-octet folding, CRLF, Europe/Athens `VTIMEZONE`; Ical.Net only in tests, to read it back).
+  `CalendarService.BuildAsync` = one calendar per person, every live membership and role (from `GetPersonalAsync`;
+  taught and attended = once, as teaching); weekly classes are one `RRULE` series (term, or 26 weeks ahead all-year),
+  from the latest of term start, 4 weeks back and the class's last change; per-class students get only their live
+  check-ins. UIDs `class-{id}@secretariart` / `checkin-{id}@secretariart` never change (fixed suffix, not the site's
+  address). `SEQUENCE`/`LAST-MODIFIED` must rise whenever an event's dates change (class, rules, window sliding).
+  Words in the person's saved language, else English (never the request's); no person's name or address in a file.
+  `HasEventsAsync` follows the same rules (My schedule's card shows only then). Download: signed-in
+  `GET /schedule/calendar.ics` (`MyScheduleEndpoints`, `no-store`). Step 2 (subscription link) not built yet.
 
 ## Conventions
 - Registrations live in `Extensions/ServiceCollectionExtensions.cs`; `Program.cs` stays short.
@@ -237,7 +247,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(done, 8 steps). Next: see `docs/BACKLOG.md`.
+(done, 8 steps) · calendar export (iCal; in progress: step 1 of 3 built, the download). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

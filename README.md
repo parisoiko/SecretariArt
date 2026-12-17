@@ -37,6 +37,10 @@ other commitments, a solver that drafts the whole week, and payment books that k
   on their account. Pages, messages, bell notices and emails follow each person's own language, so from one class
   move Giorgos reads a Greek notice and Maria an English one. Dates and amounts read the Greek way in Greek
   ("Πέμπτη 4 Δεκεμβρίου", "1.234,50 €"). What a school typed (course, room and school names, a reason) stays as typed.
+- **Classes in your own calendar:** My schedule offers your classes as a calendar file (`.ics`) for your phone or
+  computer: every school you teach or study at in one calendar, each class repeating weekly to the end of term, in
+  your own language, with no one else's name in it. Per-class students get the classes they checked in to. A
+  subscription link that keeps your calendar up to date by itself is next.
 
 | Generated draft | A student's statement |
 |---|---|
@@ -123,7 +127,8 @@ src/SecretariArt/           the web app (runs on the server)
 ├── Extensions/       service registration, endpoints for forms several pages share, rate limits,
 │                     security headers, hosting
 ├── Models/           entities: organisations, memberships, courses, sessions, charges…
-├── Services/         business rules, each returning a ServiceResult; the checker and the generator
+├── Services/         business rules, each returning a ServiceResult; the checker, the generator,
+│                     Calendar/ (the .ics writer)
 ├── ViewModels/       one per form, [Required] always explicit
 └── wwwroot/          CSS and site.js (small shared behaviour: confirmations, focus, scrolling)
 src/SecretariArt.Client/    the WebAssembly islands (Rules, Members, Courses, Payments), plus code both sides
@@ -278,7 +283,8 @@ daily limit, request outcomes and the overdue notice, the school as sender, and 
 checked by its own QA run · Greek alongside English (a language switch on every page, saved on the account; every
 page, message, bell notice and email in each person's own language), checked by a QA run in both languages. Along the
 way: removing a member who has left, with several admins per school.
-Ideas for later: online payments, calendar export (iCal) and a full membership history.
+In progress: calendar export (iCal); the download is built, the subscription link comes next.
+Ideas for later: online payments, a school-wide calendar for admins and a full membership history.
 
 ## Licence
 
