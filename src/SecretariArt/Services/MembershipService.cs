@@ -375,7 +375,14 @@ public class MembershipService(
 
         bool student = removing.Any(m => m.Role == MembershipRole.Student);
         bool admin = removing.Any(m => m.Role == MembershipRole.Admin);
+        bool classes = removing.Any(m => m.Role is MembershipRole.Teacher or MembershipRole.Student);
         await using var transaction = await db.Database.BeginTransactionAsync();
+        if (classes)
+        {
+            // First of all (before the admins' lock, so every removal takes the two in the same order): see
+            // DropCalendarFeedIfLastAsync.
+            await LockCalendarFeedAsync(userId);
+        }
         if (admin)
         {
             // First, before anything else is written: every removal of an admin here queues behind this one from
@@ -435,6 +442,10 @@ public class MembershipService(
             {
                 groups = await RemoveTeacherSideAsync(organizationId, userId);
             }
+            if (classes)
+            {
+                await DropCalendarFeedIfLastAsync(userId);
+            }
             ApplicationUser person = removing[0].User!;
             school = await db.Organizations.Where(o => o.Id == organizationId).Select(o => o.Name).SingleAsync();
             string? publicUrl = emailSettings.Value.PublicUrl is { Length: > 0 } configured ? configured : siteBaseUrl;
@@ -482,6 +493,28 @@ public class MembershipService(
     // isn't rewritten.
     private Task<int> LockAdminsAsync(int organizationId) =>
         Admins(organizationId).ExecuteUpdateAsync(set => set.SetProperty(m => m.DecidedAt, m => m.DecidedAt));
+
+    // Calendar milestone, step 2: someone who no longer teaches or studies anywhere loses their calendar subscription
+    // link. They can't open My schedule any more to turn it off, and coming back later must not bring an old link
+    // (perhaps one that leaked) back to life: they start with none. Being removed from one school of several keeps it;
+    // that school simply leaves the feed.
+    //
+    // Two removals of the same person at two schools at once would each still see the other's role as live (read
+    // committed snapshot reads the committed value), and neither would drop the link. So each takes the person's link
+    // row first (a no-op update, held until the end of the transaction): the second waits for the first to commit,
+    // and its later statements see that removal. No link, nothing to lock and nothing to drop. SQLite runs removals
+    // one at a time anyway (see LockAdminsAsync).
+    private Task<int> LockCalendarFeedAsync(string userId) =>
+        db.CalendarFeeds.Where(f => f.UserId == userId).ExecuteUpdateAsync(set => set.SetProperty(f => f.CreatedAt, f => f.CreatedAt));
+
+    // After the claim, in the same transaction: a rolled-back removal keeps the link.
+    private async Task DropCalendarFeedIfLastAsync(string userId)
+    {
+        if (!await db.Memberships.Live().AnyAsync(m => m.UserId == userId && m.Role != MembershipRole.Admin))
+        {
+            await db.CalendarFeeds.Where(f => f.UserId == userId).ExecuteDeleteAsync();
+        }
+    }
 
     // The school's admins, by the one definition this removal uses (see RemoveAsync).
     private IQueryable<Membership> Admins(int organizationId) =>

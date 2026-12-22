@@ -93,6 +93,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IBookingService, BookingService>();
         // Calendar milestone: one person's classes as an iCalendar file.
         services.AddScoped<ICalendarService, CalendarService>();
+        services.AddScoped<ICalendarFeedService, CalendarFeedService>();
         services.AddScoped<IBillingService, BillingService>();
         services.AddScoped<IPaymentSetupService, PaymentSetupService>();
         services.AddHostedService<BillingWorker>();

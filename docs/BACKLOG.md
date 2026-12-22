@@ -4,7 +4,7 @@ What's planned, why it matters to a school, and where it came from. Product deci
 records them. Updated 15 Dec 2026 (Greek alongside English done).
 
 ## Now
-- **Calendar export (iCal): in progress: step 1 (the download) built 16 Dec; step 2 (the subscription link) next.** Teachers and students
+- **Calendar export (iCal): in progress: step 1 (the download) built 16 Dec; step 2 (the subscription link) built 20 Dec; step 3 (QA and docs) next.** Teachers and students
   see their classes in their phone's calendar, so a moved class follows on its own and the office stops getting "what
   time is my class?" calls. One calendar per person across all their schools (Dimitra's Athens teaching and Patras
   ballet together, each naming its school), worded in their own language. Three steps: the calendar and a one-off

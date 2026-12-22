@@ -52,6 +52,22 @@ public class RateLimitSettings
     // The language switch at the top of every page (Greek milestone), signed in or out. It changes only the person's own
     // setting, but each post signed in writes to the database: far above anyone clicking it, a cap on a script.
     public RateLimit ChangeLanguage { get; set; } = new(30, 60);
+
+    // Calendar milestone, step 2: a calendar app reading someone's subscription link (/calendar/{token}.ics). Unlike the
+    // limits above, it counts reads (the link is only ever read), and it isn't a policy: CalendarFeedLimits counts it
+    // in the endpoint, per link (its owner), once the link is known to be real. Not per address: Google and Apple fetch
+    // from a few shared servers, so a limit per address would let one busy provider lock everyone else out. Far above
+    // any calendar app's refresh (Google every 8 to 24 hours, Apple and Outlook every few minutes at most).
+    public RateLimit CalendarFeed { get; set; } = new(60, 3600);
+
+    // Fetches with a token that isn't anyone's (made up, or a link made new or turned off), per address: guessing is
+    // pointless against 256 bits, and this keeps a script from keeping the database busy trying. An address over it
+    // gets no look-up at all until the window frees up, its real links included.
+    public RateLimit CalendarFeedUnknown { get; set; } = new(30, 60);
+
+    // "Make a subscription link", "Make a new link" and "Turn off" on My schedule, per person: each writes a row, and a
+    // new link breaks the old one in every calendar. Far above anyone pressing them, a cap on a script.
+    public RateLimit CalendarLink { get; set; } = new(10, 600);
 }
 
 // A plain class (not a positional record), so configuration can override one value and keep the other.
@@ -77,6 +93,7 @@ public static class RateLimitPolicies
     public const string NotifyingChanges = "notifying-changes";
     public const string TurnOffEmails = "turn-off-emails";
     public const string ChangeLanguage = "change-language";
+    public const string CalendarLink = "calendar-link";
 
     // Where the "too many requests" page reads how long to wait.
     public const string RetryAfterItem = "RetryAfterSeconds";
@@ -85,16 +102,23 @@ public static class RateLimitPolicies
     public static IServiceCollection AddSecretariArtRateLimiting(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<RateLimitSettings>(configuration.GetSection("RateLimits"));
+        services.AddSingleton<CalendarFeedLimits>();
 
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-            // Everything except the error pages: the "too many requests" page itself must always be reachable.
+            // Everything except the error pages (the "too many requests" page itself must always be reachable) and the
+            // calendar feed endpoint itself (GET/HEAD /calendar/{token}.ics, marked CalendarFeedEndpoints.FeedEndpoint):
+            // calendar apps fetch it from a few shared servers (Google's, Apple's), so a flood guard per address would
+            // let one busy provider lock out everyone's calendar. It has bounded limits of its own instead
+            // (CalendarFeedLimits: per link, and per address for tokens that are no one's).
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
                 context.Request.Path.StartsWithSegments("/error")
                     ? RateLimitPartition.GetNoLimiter("error-pages")
-                    : Window(context, s => s.Global, "global"));
+                    : context.GetEndpoint()?.Metadata.GetMetadata<CalendarFeedEndpoints.FeedEndpoint>() != null
+                        ? RateLimitPartition.GetNoLimiter("calendar-links")
+                        : Window(context, s => s.Global, "global"));
 
             options.AddPolicy(SignIn, context => Action(context, s => s.SignIn, SignIn, byAddress: true));
             options.AddPolicy(Register, context => Action(context, s => s.Register, Register, byAddress: true));
@@ -111,25 +135,36 @@ public static class RateLimitPolicies
             options.AddPolicy(NotifyingChanges, context => Action(context, s => s.NotifyingChanges, NotifyingChanges));
             options.AddPolicy(TurnOffEmails, context => Action(context, s => s.TurnOffEmails, TurnOffEmails, byAddress: true));
             options.AddPolicy(ChangeLanguage, context => Action(context, s => s.ChangeLanguage, ChangeLanguage));
+            options.AddPolicy(CalendarLink, context => Action(context, s => s.CalendarLink, CalendarLink));
 
             options.OnRejected = (context, _) =>
             {
                 HttpContext http = context.HttpContext;
-                int? seconds = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter)
+                Refused(http, context.Lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter)
                     ? (int)Math.Ceiling(retryAfter.TotalSeconds)
-                    : http.Items[SegmentItem] as int?;
-                if (seconds > 0)
-                {
-                    http.Response.Headers.RetryAfter = seconds.ToString();
-                    http.Items[RetryAfterItem] = seconds;
-                }
-                http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("SecretariArt.RateLimiting")
-                    .LogWarning("Rate limit hit on {Path} by {Partition}.", http.Request.Path, PartitionKey(http, byAddress: false));
+                    : http.Items[SegmentItem] as int?);
                 return ValueTask.CompletedTask;
             };
         });
         return services;
     }
+
+    // A refused request: how long to wait (the header, and the "too many requests" page), and one log line. The path
+    // of a calendar link holds its token, the only thing protecting someone's timetable, so it's cut out: logs are read
+    // by more people, and kept longer, than the link should be (calendar milestone, step 2).
+    public static void Refused(HttpContext http, int? seconds)
+    {
+        if (seconds > 0)
+        {
+            http.Response.Headers.RetryAfter = seconds.ToString();
+            http.Items[RetryAfterItem] = seconds;
+        }
+        http.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("SecretariArt.RateLimiting")
+            .LogWarning("Rate limit hit on {Path} by {Partition}.", LoggablePath(http.Request.Path), PartitionKey(http, byAddress: false));
+    }
+
+    public static string LoggablePath(PathString path) =>
+        path.StartsWithSegments(Services.CalendarFeedService.PathPrefix) ? $"{Services.CalendarFeedService.PathPrefix}/…" : path.ToString();
 
     // A sliding window (four segments), so a burst at the edge of one window can't double the limit. Sign-in and
     // registration are counted per address even when someone is signed in: they are what an attacker scripts.
@@ -148,18 +183,81 @@ public static class RateLimitPolicies
         RateLimit limit = pick(context.RequestServices.GetRequiredService<IOptionsMonitor<RateLimitSettings>>().CurrentValue);
         // A sliding window frees permits one segment at a time: the longest wait if this one refuses.
         context.Items[SegmentItem] = (int)Math.Ceiling(limit.WindowSeconds / 4.0);
-        return RateLimitPartition.GetSlidingWindowLimiter($"{policy}:{PartitionKey(context, byAddress)}", _ => new SlidingWindowRateLimiterOptions
-        {
-            PermitLimit = limit.PermitLimit,
-            Window = TimeSpan.FromSeconds(limit.WindowSeconds),
-            SegmentsPerWindow = 4,
-            QueueLimit = 0,
-        });
+        return RateLimitPartition.GetSlidingWindowLimiter($"{policy}:{PartitionKey(context, byAddress)}", _ => SlidingWindow(limit));
     }
+
+    public static SlidingWindowRateLimiterOptions SlidingWindow(RateLimit limit) => new()
+    {
+        PermitLimit = limit.PermitLimit,
+        Window = TimeSpan.FromSeconds(limit.WindowSeconds),
+        SegmentsPerWindow = 4,
+        QueueLimit = 0,
+    };
 
     // Behind a reverse proxy, RemoteIpAddress is the proxy's: configure forwarded headers there (see CLAUDE.md).
     private static string PartitionKey(HttpContext context, bool byAddress) =>
         !byAddress && context.User.FindFirstValue(ClaimTypes.NameIdentifier) is string userId
             ? $"user:{userId}"
             : $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
+}
+
+// Calendar milestone, step 2: the limits on /calendar/{token}.ics, counted by the endpoint itself. They can't be rate
+// limiter policies: a policy decides before the endpoint runs, without awaiting, and whether a token is someone's
+// needs the database. So, in this order:
+//   1. an address with no permits left for unknown tokens is refused before any look-up (AddressHasRoom);
+//   2. a token that is no one's (or not shaped like one) counts against its address (CountUnknown);
+//   3. a real link counts against itself, keyed by its owner (CountLink).
+// Only real links ever get a counter of their own, so a script sending made-up tokens can't fill memory with them,
+// and a real link is never counted as unknown.
+public sealed class CalendarFeedLimits : IDisposable
+{
+    private readonly IOptionsMonitor<RateLimitSettings> _settings;
+    private readonly PartitionedRateLimiter<string> _unknown;
+    private readonly PartitionedRateLimiter<string> _links;
+    private int _linkCounters;
+
+    public CalendarFeedLimits(IOptionsMonitor<RateLimitSettings> settings)
+    {
+        _settings = settings;
+        _unknown = PartitionedRateLimiter.Create<string, string>(address =>
+            RateLimitPartition.GetSlidingWindowLimiter(address, _ => RateLimitPolicies.SlidingWindow(settings.CurrentValue.CalendarFeedUnknown)));
+        _links = PartitionedRateLimiter.Create<string, string>(owner =>
+            RateLimitPartition.GetSlidingWindowLimiter(owner, _ =>
+            {
+                Interlocked.Increment(ref _linkCounters);
+                return RateLimitPolicies.SlidingWindow(settings.CurrentValue.CalendarFeed);
+            }));
+    }
+
+    // How many per-link counters were ever made (tests: made-up tokens make none).
+    public int LinkCountersMade => Volatile.Read(ref _linkCounters);
+
+    // Whether this address may still try a token that could be no one's. Takes nothing (a request for 0 permits asks
+    // only whether any are left); refuses (Retry-After, the log line) when none are.
+    public bool AddressHasRoom(HttpContext http) => Try(http, _unknown, Address(http), 0, _settings.CurrentValue.CalendarFeedUnknown);
+
+    public bool CountUnknown(HttpContext http) => Try(http, _unknown, Address(http), 1, _settings.CurrentValue.CalendarFeedUnknown);
+
+    public bool CountLink(HttpContext http, string ownerId) => Try(http, _links, ownerId, 1, _settings.CurrentValue.CalendarFeed);
+
+    private static string Address(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private static bool Try(HttpContext http, PartitionedRateLimiter<string> limiter, string key, int permits, RateLimit limit)
+    {
+        using RateLimitLease lease = limiter.AttemptAcquire(key, permits);
+        if (lease.IsAcquired)
+        {
+            return true;
+        }
+        RateLimitPolicies.Refused(http, lease.TryGetMetadata(MetadataName.RetryAfter, out TimeSpan retryAfter)
+            ? (int)Math.Ceiling(retryAfter.TotalSeconds)
+            : (int)Math.Ceiling(limit.WindowSeconds / 4.0));
+        return false;
+    }
+
+    public void Dispose()
+    {
+        _unknown.Dispose();
+        _links.Dispose();
+    }
 }

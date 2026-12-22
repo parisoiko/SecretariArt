@@ -1234,8 +1234,8 @@ English. 1078 tests in all.
 ## 11. Calendar export
 
 Students and teachers live by their phone's calendar. The calendar milestone puts their classes there
-(`docs/plans/2026-12-15-calendar-export.md`). Step 1 is the file itself and a download on My schedule; step 2 will
-add a personal subscription link, so the phone follows changes on its own.
+(`docs/plans/2026-12-15-calendar-export.md`). Step 1 is the file itself and a download on My schedule; step 2 adds
+a personal subscription link, so the phone follows changes on its own (its decisions are at the end of this section).
 
 **Our own writer, not a library.** `Services/Calendar/ICalWriter.cs` is about 120 lines. We only *write* calendars:
 a handful of properties and one time zone. The parts RFC 5545 is strict about are few: escape `\ ; ,` and new lines,
@@ -1286,3 +1286,71 @@ My schedule, which every event links to.
 **The download isn't cached.** `GET /schedule/calendar.ics` answers `Cache-Control: no-store`: it's someone's
 timetable, and a shared computer's browser shouldn't keep it. It reads only the signed-in person, and takes nothing
 from the address.
+
+### The subscription link (step 2)
+
+A subscription link is an address like `/calendar/{token}.ics` that the person pastes into Google, Apple or Outlook
+once. The calendar app then fetches it by itself every few hours, with no cookie and no sign-in. So the token in the
+address is the only thing standing between a stranger and someone's timetable, as with an email's turn-off link.
+Everything below follows from that. The code: `Models/CalendarFeed.cs`, `Services/Calendar/CalendarFeedService.cs`,
+`Extensions/CalendarFeedEndpoints.cs`, `CalendarFeedLimits` in `Extensions/RateLimiting.cs`.
+
+**One link per person, 256 random bits.** `CalendarFeed` has the user's id as its key, so there's at most one. The
+token is 32 random bytes from `RandomNumberGenerator`, written as base64url (43 characters of `A–Z a–z 0–9 - _`).
+Guessing one is hopeless, so nothing else (no expiry, no second secret) is needed. Like `EmailPreference` it has no
+`OrganizationId`: one link covers every school, and the feed is built fresh from live memberships at each fetch.
+
+**The token is stored as it is, not hashed.** We hash passwords because a stolen table mustn't open accounts. Here
+the trade is different. Dimitra adds the link to her phone, then a week later to her laptop: My schedule must show
+the same link again. With a hash it couldn't, so she'd have to make a new one and her phone would stop updating. And
+anyone who can read the `CalendarFeeds` table can already read every timetable those links would show, so a hash
+would protect nothing extra.
+
+**An exact match, case and all.** In base64url `aB` and `Ab` are different tokens. SQL Server's usual collation
+ignores case, so the column uses `Latin1_General_BIN2` (byte by byte, set in the migration). As a second guard,
+`OwnerAsync` compares the token it found with the one asked for in full, with `CryptographicOperations.FixedTimeEquals`
+(fixed time, so how long the answer takes says nothing). Anything not shaped like a token isn't looked up at all.
+
+**Every dead link looks the same.** A made-up token, an old one after "Make a new link", and a turned-off one all get
+the site's ordinary 404. Nobody can tell a link that once worked from one that never did. Every answer, the 404 too,
+carries `X-Robots-Tag: noindex` (no search engine keeps the address) and `Referrer-Policy: no-referrer` (a link
+followed from wherever it shows doesn't pass the address on). `SecurityHeaders` used to overwrite every response's
+Referrer-Policy with `same-origin`; it now only adds one when the response hasn't chosen its own.
+
+**Why the feed's limits are counted inside the endpoint.** Our other limits are rate limiter policies, which decide
+*before* the endpoint runs and can't wait for the database. The feed's fair limit depends on a database answer: is
+this token someone's? So `CalendarFeedLimits` counts in the endpoint, in this order:
+1. an address that has used up its tries at unknown tokens (`CalendarFeedUnknown`, 30 a minute) gets 429 with no
+   look-up at all, until its window frees up;
+2. a token that is no one's counts against its address and gets 404;
+3. a real link counts against itself, keyed by its owner (`CalendarFeed`, 60 an hour).
+
+Only real links get a counter, so a script sending made-up tokens can't fill memory. And `/calendar/` is left out of
+the global per-address flood guard: Google and Apple fetch everyone's calendars from a few shared servers, so a
+per-address limit would let one busy provider lock out everyone. The cost: a provider address that also keeps
+fetching many dead links can be refused for its live ones for up to a minute. The two buttons on My schedule have a
+limit of their own, `CalendarLink` (10 in 10 minutes, per person, not per address: pupils at one school share one).
+
+**Caching.** The feed answers `Cache-Control: private, max-age=900`: the calendar app may keep it 15 minutes,
+nothing shared (a proxy) may keep it at all. My schedule itself answers `no-store` whenever it shows the link,
+because the page then holds the key.
+
+**The link goes with the last class role.** When a removal leaves someone teaching or studying nowhere,
+`MembershipService.RemoveAsync` deletes their link in the same transaction. They can no longer open My schedule to
+turn it off, and if they join again later, an old link (perhaps one that leaked) mustn't come back to life: they
+start with none. Removed from one school of several, or losing only an admin role, the link stays and that school
+simply leaves the feed. Two removals of the same person at two schools at once could each still see the other's role
+as live and both skip the delete, so each first locks the person's link row (a no-op update, taken before the admins'
+lock so every removal locks in the same order). Removal is the only way a live teacher or student role ends;
+deleting an account deletes its link with it (cascade).
+
+**Warning: what else could write the token down.** The app's own log lines never hold a token: the rate limiter's
+refusal line writes `/calendar/…` (`RateLimitPolicies.LoggablePath`). But three things outside our code would write
+the full address, token and all:
+- **request logging scopes** (`RequestPath`), printed by any logger with `IncludeScopes` turned on, JSON console
+  loggers included;
+- **raising `Microsoft.AspNetCore` to Information**, which logs every request's start and finish lines with its path;
+- **a reverse proxy's access log** (nginx, IIS, a cloud load balancer).
+
+A deployment should leave these off, or scrub `/calendar/…` paths from them, or treat its logs as holding everyone's
+calendar links (and limit who can read them, and for how long).

@@ -1008,4 +1008,79 @@
   <data name="Calendar.Card.Download" xml:space="preserve">
     <value>Λήψη για το ημερολόγιό σας</value>
   </data>
+  <data name="Calendar.Card.Link.Title" xml:space="preserve">
+    <value>Το ημερολόγιό σας πάντα ενημερωμένο</value>
+  </data>
+  <data name="Calendar.Card.Link.Intro" xml:space="preserve">
+    <value>Φτιάξτε έναν προσωπικό σύνδεσμο για την εφαρμογή ημερολογίου σας. Ακολουθεί μόνος του το πρόγραμμά σας: όταν αλλάζει μια ώρα μαθήματος, αλλάζει και στο ημερολόγιό σας.</value>
+  </data>
+  <data name="Calendar.Card.Link.Make" xml:space="preserve">
+    <value>Δημιουργία συνδέσμου συνδρομής</value>
+  </data>
+  <data name="Calendar.Card.Link.Label" xml:space="preserve">
+    <value>Ο προσωπικός σύνδεσμος του ημερολογίου σας</value>
+  </data>
+  <data name="Calendar.Card.Link.Copy" xml:space="preserve">
+    <value>Αντιγραφή συνδέσμου</value>
+  </data>
+  <data name="Calendar.Card.Link.Copied" xml:space="preserve">
+    <value>Ο σύνδεσμος αντιγράφηκε</value>
+  </data>
+  <data name="Calendar.Card.Link.Prompt" xml:space="preserve">
+    <value>Αντιγράψτε τον σύνδεσμο του ημερολογίου σας:</value>
+  </data>
+  <data name="Calendar.Card.Link.Open" xml:space="preserve">
+    <value>Άνοιγμα στην εφαρμογή ημερολογίου</value>
+  </data>
+  <data name="Calendar.Card.Link.Private" xml:space="preserve">
+    <value>Όποιος έχει αυτόν τον σύνδεσμο βλέπει τις ώρες μαθημάτων σας χωρίς να συνδεθεί, γι' αυτό κρατήστε τον για τον εαυτό σας. Αν μπορεί να τον έχει κάποιος άλλος, φτιάξτε νέο.</value>
+  </data>
+  <data name="Calendar.Card.Link.HowTo" xml:space="preserve">
+    <value>Για να τον προσθέσετε με το χέρι:</value>
+  </data>
+  <data name="Calendar.Card.Link.Google" xml:space="preserve">
+    <value>σε υπολογιστή, προσθέστε άλλο ημερολόγιο από τη διεύθυνσή του στο διαδίκτυο και επικολλήστε τον σύνδεσμο. Θα το βλέπετε και στο κινητό σας.</value>
+  </data>
+  <data name="Calendar.Card.Link.Apple" xml:space="preserve">
+    <value>πατήστε «Άνοιγμα στην εφαρμογή ημερολογίου» ή προσθέστε ημερολόγιο με συνδρομή και επικολλήστε τον σύνδεσμο.</value>
+  </data>
+  <data name="Calendar.Card.Link.Outlook" xml:space="preserve">
+    <value>προσθέστε ημερολόγιο με συνδρομή από το διαδίκτυο και επικολλήστε τον σύνδεσμο.</value>
+  </data>
+  <data name="Calendar.Card.Link.Refresh" xml:space="preserve">
+    <value>Οι εφαρμογές ημερολογίου ελέγχουν για αλλαγές όποτε το ορίζουν οι ίδιες, κάποιες μόνο μία φορά την ημέρα, γι' αυτό για μια αλλαγή της τελευταίας στιγμής σάς ενημερώνουν πάντα οι ειδοποιήσεις και τα email.</value>
+  </data>
+  <data name="Calendar.Card.Link.New" xml:space="preserve">
+    <value>Νέος σύνδεσμος</value>
+  </data>
+  <data name="Calendar.Card.Link.NewQuestion" xml:space="preserve">
+    <value>Να φτιαχτεί νέος σύνδεσμος; Ο παλιός σταματά αμέσως να λειτουργεί και τα ημερολόγια που τον χρησιμοποιούν δεν θα ενημερώνονται, μέχρι να προσθέσετε τον νέο.</value>
+  </data>
+  <data name="Calendar.Card.Link.Off" xml:space="preserve">
+    <value>Απενεργοποίηση</value>
+  </data>
+  <data name="Calendar.Card.Link.OffLabel" xml:space="preserve">
+    <value>Απενεργοποίηση του συνδέσμου ημερολογίου σας</value>
+  </data>
+  <data name="Calendar.Card.Link.OffQuestion" xml:space="preserve">
+    <value>Να απενεργοποιηθεί ο σύνδεσμος του ημερολογίου σας; Σταματά αμέσως να λειτουργεί και τα ημερολόγια που τον χρησιμοποιούν δεν θα ενημερώνονται πια.</value>
+  </data>
+  <data name="Calendar.Card.Download.Title" xml:space="preserve">
+    <value>Ή κατεβάστε ένα αντίγραφο</value>
+  </data>
+  <data name="Calendar.Feed.Made" xml:space="preserve">
+    <value>Ο σύνδεσμος του ημερολογίου σας είναι έτοιμος: προσθέστε τον στην εφαρμογή ημερολογίου σας.</value>
+  </data>
+  <data name="Calendar.Feed.Renewed" xml:space="preserve">
+    <value>Ορίστε ο νέος σύνδεσμος του ημερολογίου σας. Ο παλιός δεν λειτουργεί πια.</value>
+  </data>
+  <data name="Calendar.Feed.TurnedOff" xml:space="preserve">
+    <value>Ο σύνδεσμος του ημερολογίου σας απενεργοποιήθηκε και δεν λειτουργεί πια.</value>
+  </data>
+  <data name="Calendar.Feed.Race" xml:space="preserve">
+    <value>Ο σύνδεσμος του ημερολογίου σας άλλαξε την ίδια στιγμή σε άλλο παράθυρο. Δοκιμάστε ξανά.</value>
+  </data>
+  <data name="Calendar.Feed.NoClasses" xml:space="preserve">
+    <value>Δεν διδάσκετε ούτε παρακολουθείτε μαθήματα σε κάποια σχολή πια, οπότε δεν υπάρχουν μαθήματα για το ημερολόγιο.</value>
+  </data>
 </root>

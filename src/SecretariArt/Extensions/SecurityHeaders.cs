@@ -30,7 +30,8 @@ public static class SecurityHeaders
                     "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
                 headers.XFrameOptions = "DENY";  // for browsers without frame-ancestors
                 headers.XContentTypeOptions = "nosniff";
-                headers["Referrer-Policy"] = "same-origin";
+                // Unless the response chose a stricter one (a calendar link: no-referrer, as its address is its key).
+                headers.TryAdd("Referrer-Policy", "same-origin");
                 headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
                 return Task.CompletedTask;
             });

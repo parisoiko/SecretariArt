@@ -1431,7 +1431,8 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     `secretariart-classes.ics`: the person's classes across all their schools, worded in their **saved** language. Click
     the button as a person would (don't type the file's address), then read the saved file with the Read tool: it's
     plain text. If you can open it in a calendar app on this machine, do that too; if not, say so in the report (the
-    owner will try it on a phone). There's no subscription link yet (step 2): its absence isn't a finding. **For the
+    owner will try it on a phone). Since step 2 the card also holds the subscription link (round 57), above the
+    download under "Or download a copy". **For the
     owner to judge** (wording, not bugs): the card's words in both languages, and "Teaching:" / «Διδασκαλία:».
     - **A student (Giorgos' part).** As a monthly student of `admin-1`'s school saved as **Ελληνικά**, download. The
       file starts `BEGIN:VCALENDAR`, has `X-WR-CALNAME:SecretariArt: Τα μαθήματά μου`, one `VTIMEZONE` for
@@ -1462,7 +1463,8 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
       no `RRULE`). Cancel one: it's gone from the next file. That course's teacher gets it as a weekly series.
     - **Card hidden when the file would be empty.** No card for an admin with no classes, for an account with no live
       membership, for someone removed from their only school, or (if you can set it on a spare school's Rules) when the
-      term ended yesterday. A removed `multi-1` at B keeps only A's classes in the file.
+      term ended yesterday (since step 2 the card still shows, without the download, for someone with a link). A
+      removed `multi-1` at B keeps only A's classes in the file.
     - **Typed names.** On a spare school, name a course or room with `;`, `,`, a backslash, Greek letters and an emoji,
       and one name over 80 characters. The file shows `\;`, `\,` and `\\`, long lines are cut and carry on the next
       line after one space, never in the middle of a Greek letter or emoji; read back in a calendar app (if you have
@@ -1470,6 +1472,63 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     - **Signed out.** Copy the button's address while signed in, sign out, and open it by hand (an access-control
       probe): the sign-in page, never a file.
     - **At 390×844.** The card fits, the button is reachable, nothing needs side-scrolling; in Greek too.
+
+### Calendar export: the subscription link (round 57)
+57. **A private link your calendar app follows** (calendar step 2, `docs/plans/2026-12-15-calendar-export.md`, "As
+    built (20 Dec)"). The calendar card on My schedule's **Week** tab now starts with "Keep your calendar up to date"
+    («Το ημερολόγιό σας πάντα ενημερωμένο») and a button, "Make a subscription link" («Δημιουργία συνδέσμου
+    συνδρομής»); the download from round 56 follows under "Or download a copy" («Ή κατεβάστε ένα αντίγραφο»). With a
+    link, the card shows it in a read-only box, "Copy link", "Open in calendar app", short Google, Apple and Outlook
+    instructions, "Make a new link" and "Turn off" (both ask first). The link is `/calendar/{43 characters}.ics` and
+    opens **without signing in**. Google can't reach `localhost`, so subscribing from Google isn't possible here: not a
+    finding (step 3 checks it with a public address). The three new limits (`CalendarFeed`, `CalendarFeedUnknown`,
+    `CalendarLink`) run at their real values unless `qa/start-qa-app.ps1` raises them: if you get "too many
+    requests" after about 10 presses of the buttons in 10 minutes, note it and wait, it's not a finding. **For the
+    owner to judge** (wording, not bugs): the card's words and the two questions, in both languages.
+    - **Make it (Greek).** As `student-3` saved as **Ελληνικά**, press «Δημιουργία συνδέσμου συνδρομής». The page comes
+      back at the card with «Ο σύνδεσμος του ημερολογίου σας είναι έτοιμος: …», the link in the box (starting with
+      the QA app's address), «Αντιγραφή συνδέσμου», «Άνοιγμα στην εφαρμογή ημερολογίου» (its address starts
+      `webcal://`), the instructions and the two buttons. Reload: the same link (it's shown again, not made again).
+      With a link showing, the page's response has `Cache-Control: no-store`.
+    - **Copy.** Press «Αντιγραφή συνδέσμου»: it says «Ο σύνδεσμος αντιγράφηκε», and the clipboard holds exactly the
+      box's text (if the browser refuses the clipboard, a prompt offers the link: copy from there). With JavaScript
+      off (or before the page has finished starting), there's **no** copy button at all, just the box: no dead
+      control.
+    - **Anonymous fetch.** Open the link in a fresh browser context with no cookies: a calendar file, not a page or
+      the sign-in screen, `Content-Type: text/calendar; charset=utf-8`, `Cache-Control: private, max-age=900`,
+      `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. Its events match round 56's download for the same
+      person, in **Greek** (the saved language), even though the fresh context sends English (Accept-Language).
+      A `HEAD` request (if you can send one) answers the same headers with no body.
+    - **New link, old one 404.** Note the link, press «Νέος σύνδεσμος», answer the question: a different link and
+      «Ορίστε ο νέος σύνδεσμος του ημερολογίου σας. …». The **old** address now gives the site's ordinary 404 page,
+      the same as a made-up token of 43 characters and as `/calendar/abc.ics`; the new one works. Compare the three
+      404s: no difference beyond the page's hidden form token and the address it names.
+    - **Case matters.** Take the working link and swap the case of one letter in the token (`a`↔`A`): 404. Swap a
+      `-` for `_`: 404.
+    - **Turn off.** Press «Απενεργοποίηση», answer the question: «Ο σύνδεσμος του ημερολογίου σας απενεργοποιήθηκε…»,
+      the card is back to the «Δημιουργία…» button, and the old link gives the same 404. Turning on again gives a new
+      link, never the old one.
+    - **In English.** Press **English** and repeat make, copy, new link and turn off: "Make a subscription link",
+      "Copy link" / "Link copied", "Open in calendar app", "Make a new link", "Turn off", and the flash messages
+      "Your calendar link is ready…", "Here's your new calendar link…", "Your calendar link is turned off…". The
+      feed's text is now English too (it follows the saved language). Put the account back as the ledger says.
+    - **Two schools, one link (Dimitra's part).** As `multi-1`, make a link: one feed with both schools, as her
+      round 56 download. As `admin-2` (school B), remove `multi-1` from B: the same link still works, and B's classes
+      are gone from it.
+    - **Removed from the only school.** Use a spare student with a link who studies at one school only. As that
+      school's admin, remove them: their link gives 404 at once. Let them join again with the invite code and be
+      approved: the card offers «Δημιουργία…» / "Make a subscription link", **no** link, and the old address stays
+      404. Someone who is both admin and teacher at one school, removed with only **Admin** ticked, keeps their link.
+    - **The card for a link with no classes.** Someone with a link whose classes are all gone (a term ended, or a
+      per-class student whose check-ins were cancelled) still sees the card with the link and "Turn off", but no
+      download.
+    - **Signed out, the buttons.** Signed out, post to `/schedule/calendar-link` by hand (an access-control probe):
+      the sign-in page, nothing made. Signed in, a post without the page's form token is refused (400).
+    - **Nothing leaks.** The link appears in no email and no bell notice (check the `.eml` files after making one).
+      List every token you used in the report; if you can read the QA app's console output, search it for each
+      token: it must not appear (a refused fetch logs `/calendar/…`, no token).
+    - **At 390×844.** In Greek and English: the box, copy and open buttons and the two small buttons wrap, nothing
+      needs side-scrolling, and the long link stays inside the box (it may scroll within it).
 
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
@@ -1659,6 +1718,10 @@ file's name (rename each, for example `round56-student-3-el.ics`, and keep them 
 it held (weekly and check-ins) and whether they matched the Week tab; for the moved class, its `UID` and the
 `DTSTART`, `LOCATION` and `SEQUENCE` before and after each change; the accounts that showed no card and why; the
 typed names you used; and whether you opened a file in a calendar app (which one) or read it as text only.
+From round 57: per link made, the account, its saved language, when it was made, made new and turned off, and its
+token (the QA database only: these are test accounts); which address you expected to 404 and whether it did; the
+removals you made (who, which school, by whom) and whether the link survived; and every account whose language you
+changed, with what you put it back to.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1790,8 +1853,9 @@ otherwise, run the older rounds in English (press **English** first): their expe
 
 Calendar export (`docs/plans/2026-12-15-calendar-export.md`, three steps) is in progress. Step 1 (the calendar file
 and its download on My schedule) is round 56. From then on, in **every** round that visits My schedule's Week tab,
-the page ends with the calendar card (for anyone whose file would hold a class): it's expected, not a finding. Step 2
-(a personal subscription link, make new / turn off) will add to that card and get its own round; step 3 is the
-milestone's QA run in both languages, with a phone and a desktop calendar app.
+the page ends with the calendar card (for anyone whose file would hold a class, or who has a link): it's expected,
+not a finding. Step 2 (the personal subscription link, make new / turn off) is round 57; the card now starts with
+it, above the download. Step 3 is the milestone's QA run in both languages, with a phone and a desktop calendar app
+subscribed to the QA app (Google only once the app has a public address).
 
 If you find a link to something unfinished, note it in the report.

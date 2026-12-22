@@ -52,6 +52,7 @@ had moved (step 16), and MVC was removed in step 17.
 31. [After milestone 7: a language that travels with the data (Greek step 7)](#31-after-milestone-7-a-language-that-travels-with-the-data-greek-step-7)
 32. [After milestone 7: guard on the last thing loaded (Greek step 8)](#32-after-milestone-7-guard-on-the-last-thing-loaded-greek-step-8)
 33. [After milestone 7: a file to download from a static page (calendar step 1)](#33-after-milestone-7-a-file-to-download-from-a-static-page-calendar-step-1)
+34. [After milestone 7: one island on two pages, and buttons with a limit of their own (calendar step 2)](#34-after-milestone-7-one-island-on-two-pages-and-buttons-with-a-limit-of-their-own-calendar-step-2)
 
 ---
 
@@ -2813,11 +2814,11 @@ file. So the link says it twice: `download` tells the browser to save what comes
 tells Blazor to keep its hands off (as the skip link does, section 17).
 
 **Where it is in our code.**
-- `Components/Pages/MySchedule.razor:110`, the link:
+- `Components/Pages/MySchedule.razor:172`, the link:
   ```razor
   <a class="btn btn-outline-primary" href="@CalendarHref" download data-enhance-nav="false" aria-describedby="calendar-copy">
   ```
-  Line 283 makes `CalendarHref` relative (`schedule/calendar.ics`), like the tabs' links, because `App.razor` sets
+  Line 346 makes `CalendarHref` relative (`schedule/calendar.ics`), like the tabs' links, because `App.razor` sets
   `<base href="/" />`.
 - `Extensions/MyScheduleEndpoints.cs:32`, the endpoint, signed in only (`.RequireAuthorization()`), reading the
   person from their own session and nothing from the address:
@@ -2828,8 +2829,9 @@ tells Blazor to keep its hands off (as the skip link does, section 17).
   The third argument is the file name the browser saves it as. `no-store` keeps someone's timetable out of a shared
   computer's browser cache. `UTF8Encoding(false)` writes no byte-order mark, which some calendar apps show as a
   stray character.
-- Line 351 of the page: the card shows only when `ICalendarService.HasEventsAsync` says the file would hold
-  something, so nobody downloads an empty calendar.
+- Line 422 of the page: the card shows only when `ICalendarService.HasEventsAsync` says the file would hold
+  something, so nobody downloads an empty calendar. (Since step 2 it also shows for someone who has a subscription
+  link, so they can still turn it off; the download part keeps this rule.)
 
 **What it replaced.** In MVC this would be a controller action returning `File(bytes, "text/calendar", name)`, and
 the view an `<a asp-action="Calendar">`. `Results.File` is the minimal-API twin of that `FileResult`. The only new
@@ -2842,3 +2844,66 @@ Greek file has no English left. `Services/CalendarServiceTests.cs` (24 tests) re
 **Try it:** as Giorgos (Greek), open **Πρόγραμμα**, scroll to «Οι ώρες μαθημάτων σας στο ημερολόγιό σας» and press
 «Λήψη για το ημερολόγιό σας». Open the file in a text editor: «SecretariArt: Τα μαθήματά μου», one `VEVENT` per
 class, each with `RRULE:FREQ=WEEKLY;UNTIL=…`.
+
+## 34. After milestone 7: one island on two pages, and buttons with a limit of their own (calendar step 2)
+Calendar step 2 adds a private subscription link to My schedule's calendar card: copy it, open it in a calendar app,
+make a new one, turn it off. The security decisions are in `docs/NOTES.md` section 11. Two Blazor lessons come
+with it.
+
+**The concept (1): a component grows by optional parameters.** "Copy link" is the same WebAssembly island as Members'
+"Copy invite link" (section 20). Rather than a second, nearly identical component, `CopyLinkButton` gained
+parameters that each have a default, so Members, which passes none of them, works exactly as before:
+- `Label`, `DoneLabel`, `PromptLabel`: the page's own words. When they're null the button uses its own invite-link
+  words (`??`).
+- `LiveOnly`: render *nothing* until the island runs in the browser, instead of a disabled button. On My schedule the
+  link also sits in a read-only box, so someone without JavaScript copies it by hand and never sees a dead button.
+- `Class` and `DescribedBy`: the look, and the hint a screen reader reads with the button.
+
+**Where it is in our code.**
+- `src/SecretariArt.Client/Members/CopyLinkButton.razor:14`, the `LiveOnly` rule:
+  ```razor
+  @if (!LiveOnly || RendererInfo.IsInteractive)
+  ```
+  Line 17 adds `data-live="on"` once it runs, so tests know when to click.
+- `Components/Pages/MySchedule.razor:130`, the island on its new page:
+  ```razor
+  <CopyLinkButton @rendermode="InteractiveWebAssembly" @key="renderKey" Link="@feedAddress" LiveOnly="true"
+                  Class="btn btn-outline-primary" DescribedBy="calendar-link-private"
+                  Label="@T["Calendar.Card.Link.Copy"]" DoneLabel="@T["Calendar.Card.Link.Copied"]" ... />
+  ```
+  The words are looked up on the server, in the page's language, and travel to the browser as plain strings: the
+  island needs no resource file of its own for them. `renderKey` (line 354) is new for every request, so after
+  "Make a new link" enhanced navigation starts the island afresh with the new address instead of keeping the old one.
+
+**The concept (2): a button that posts somewhere else.** A rate limit on a Blazor page (`[EnableRateLimiting]`)
+covers every form posted *to that page*, because the page is one endpoint. "Make a new link" and "Turn off" need a
+strict limit (each breaks the old link in every calendar), but My schedule's own forms (`book`, `cancel-booking`,
+`remove-availability`, lines 36–38) must not share it. So the two buttons are plain `<form action="…" method="post">` with `<AntiforgeryToken />`, posting to
+minimal-API endpoints that carry their own policy.
+
+**Where it is in our code.**
+- `Components/Pages/MySchedule.razor:118`: `<form action="@MakeAction" method="post">`; `MakeAction` (line 347) is
+  `CalendarFeedEndpoints.MakePath` made relative, like `CalendarHref`.
+- `Extensions/CalendarFeedEndpoints.cs:73`, the endpoint:
+  ```csharp
+  app.MapPost(MakePath, async (HttpContext http, ICalendarFeedService feeds, FlashMessageService flash) => { ... })
+      .RequireAuthorization()
+      .RequireAntiforgeryToken()
+      .RequireRateLimiting(RateLimitPolicies.CalendarLink);
+  ```
+  It reports through the flash cookie and redirects back to `/schedule#calendar-title`, the usual post/redirect/get.
+  No `FormName`, no `[SupplyParameterFromForm]`: the buttons send nothing but the antiforgery token, because the
+  link can only ever be the signed-in person's own.
+
+**What it replaced.** In MVC a partial view with its own `<form asp-action>` posting to a separate controller action,
+each action with its own `[EnableRateLimiting]`. In MVC that came for free, since every action is its own endpoint.
+In Blazor a page's forms all share the page's endpoint, so a separate limit means a separate endpoint.
+
+**Tests.** `Integration/CalendarFeedTests.cs` presses the real buttons (make, new, turn off; a fetch with no cookie;
+the old link 404 like a made-up one; the Greek card has no English left; the log holds no token).
+`Integration/CalendarFeedLimitTests.cs` covers the per-link, per-address and per-person limits and the removal rule.
+`Components/CopyLinkButtonTests.cs` keeps Members' button as it was.
+
+**Try it:** as Giorgos (Greek), open **Πρόγραμμα**, press «Δημιουργία συνδέσμου συνδρομής», then «Αντιγραφή
+συνδέσμου» and paste the address into a private browser window: the calendar file, with no sign-in. Press «Νέος
+σύνδεσμος» and open the old address again: the site's ordinary 404.

@@ -31,6 +31,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
     public DbSet<Payment> Payments => Set<Payment>();
     public DbSet<OutgoingEmail> OutgoingEmails => Set<OutgoingEmail>();
     public DbSet<EmailPreference> EmailPreferences => Set<EmailPreference>();
+    public DbSet<CalendarFeed> CalendarFeeds => Set<CalendarFeed>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -99,7 +100,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
         });
 
         ConfigureAdministration(builder);
-        ConfigureScheduling(builder);
+        ConfigureScheduling(builder, Database.IsSqlServer());
         ConfigurePayments(builder);
         ConfigureGeneration(builder);
     }
@@ -204,7 +205,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
 
     // Milestone 3. Sessions go with their group (the services delete them explicitly and notify the people involved);
     // a classroom with sessions can't be deleted.
-    private static void ConfigureScheduling(ModelBuilder builder)
+    private static void ConfigureScheduling(ModelBuilder builder, bool sqlServer)
     {
         builder.Entity<ClassSession>(session =>
         {
@@ -265,6 +266,23 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             preference.HasKey(p => new { p.UserId, p.Kind });
             preference.Property(p => p.Kind).HasConversion<string>().HasMaxLength(40);
             preference.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        // Calendar milestone, step 2: one subscription link per person (CalendarFeedService). The feed finds its owner by
+        // the token, so it has a unique index. An account deleted takes its link with it.
+        builder.Entity<CalendarFeed>(feed =>
+        {
+            feed.HasKey(f => f.UserId);
+            feed.Property(f => f.Token).HasMaxLength(64);
+            // A token's case is part of it: SQL Server's default collation would match "aB" for "Ab", so the column
+            // compares byte by byte (CalendarFeedService also compares the token found in full). SQLite already does.
+            if (sqlServer)
+            {
+                feed.Property(f => f.Token).UseCollation("Latin1_General_BIN2");
+            }
+            feed.HasIndex(f => f.Token).IsUnique();
+            feed.HasOne(f => f.User).WithOne().HasForeignKey<CalendarFeed>(f => f.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
     }

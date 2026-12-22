@@ -1008,4 +1008,79 @@
   <data name="Calendar.Card.Download" xml:space="preserve">
     <value>Download for your calendar</value>
   </data>
+  <data name="Calendar.Card.Link.Title" xml:space="preserve">
+    <value>Keep your calendar up to date</value>
+  </data>
+  <data name="Calendar.Card.Link.Intro" xml:space="preserve">
+    <value>Make a private link for your calendar app. It follows your timetable by itself: when a class moves, it moves in your calendar too.</value>
+  </data>
+  <data name="Calendar.Card.Link.Make" xml:space="preserve">
+    <value>Make a subscription link</value>
+  </data>
+  <data name="Calendar.Card.Link.Label" xml:space="preserve">
+    <value>Your private calendar link</value>
+  </data>
+  <data name="Calendar.Card.Link.Copy" xml:space="preserve">
+    <value>Copy link</value>
+  </data>
+  <data name="Calendar.Card.Link.Copied" xml:space="preserve">
+    <value>Link copied</value>
+  </data>
+  <data name="Calendar.Card.Link.Prompt" xml:space="preserve">
+    <value>Copy your calendar link:</value>
+  </data>
+  <data name="Calendar.Card.Link.Open" xml:space="preserve">
+    <value>Open in calendar app</value>
+  </data>
+  <data name="Calendar.Card.Link.Private" xml:space="preserve">
+    <value>Anyone who has this link can see your classes without signing in, so keep it to yourself. If someone else may have it, make a new one.</value>
+  </data>
+  <data name="Calendar.Card.Link.HowTo" xml:space="preserve">
+    <value>To add it by hand:</value>
+  </data>
+  <data name="Calendar.Card.Link.Google" xml:space="preserve">
+    <value>on a computer, add another calendar from its web address and paste the link. Your phone shows it too.</value>
+  </data>
+  <data name="Calendar.Card.Link.Apple" xml:space="preserve">
+    <value>press Open in calendar app, or add a subscribed calendar and paste the link.</value>
+  </data>
+  <data name="Calendar.Card.Link.Outlook" xml:space="preserve">
+    <value>add a calendar by subscribing from the web, and paste the link.</value>
+  </data>
+  <data name="Calendar.Card.Link.Refresh" xml:space="preserve">
+    <value>Calendar apps check for changes on their own schedule, some only once a day, so notifications and emails are still how you hear about a change at short notice.</value>
+  </data>
+  <data name="Calendar.Card.Link.New" xml:space="preserve">
+    <value>Make a new link</value>
+  </data>
+  <data name="Calendar.Card.Link.NewQuestion" xml:space="preserve">
+    <value>Make a new link? The old one stops working at once, and calendars that use it stop updating until you add the new one.</value>
+  </data>
+  <data name="Calendar.Card.Link.Off" xml:space="preserve">
+    <value>Turn off</value>
+  </data>
+  <data name="Calendar.Card.Link.OffLabel" xml:space="preserve">
+    <value>Turn off your calendar link</value>
+  </data>
+  <data name="Calendar.Card.Link.OffQuestion" xml:space="preserve">
+    <value>Turn off your calendar link? It stops working at once, and calendars that use it stop updating.</value>
+  </data>
+  <data name="Calendar.Card.Download.Title" xml:space="preserve">
+    <value>Or download a copy</value>
+  </data>
+  <data name="Calendar.Feed.Made" xml:space="preserve">
+    <value>Your calendar link is ready: add it to your calendar app.</value>
+  </data>
+  <data name="Calendar.Feed.Renewed" xml:space="preserve">
+    <value>Here's your new calendar link. The old one no longer works.</value>
+  </data>
+  <data name="Calendar.Feed.TurnedOff" xml:space="preserve">
+    <value>Your calendar link is turned off and no longer works.</value>
+  </data>
+  <data name="Calendar.Feed.Race" xml:space="preserve">
+    <value>Your calendar link changed in another window at the same moment. Please try again.</value>
+  </data>
+  <data name="Calendar.Feed.NoClasses" xml:space="preserve">
+    <value>You don't teach or study at any school now, so there are no classes to put in a calendar.</value>
+  </data>
 </root>

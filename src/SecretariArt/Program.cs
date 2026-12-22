@@ -56,6 +56,7 @@ app.MapCourseEndpoints();
 app.MapEnrolmentEndpoints();
 app.MapPaymentEndpoints();
 app.MapMyScheduleEndpoints();
+app.MapCalendarFeedEndpoints();
 app.MapEmailEndpoints();
 app.MapLanguageEndpoints();
 // The Blazor pages (Components/). Since step 17 they are the whole front end; the endpoints above answer the small

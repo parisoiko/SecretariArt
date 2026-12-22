@@ -43,6 +43,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   Leaving: `MembershipService.RemoveAsync` marks the row Removed (never delete a membership); joining again re-opens it as Pending.
   The person gets one bell + one email (`RemovalNotice`).
   A removed teacher comes off groups (classes stay, no teacher), course lists and availability there.
+  When the removal ends the person's last live Teacher/Student role anywhere, their `CalendarFeed` is deleted in the
+  same transaction (its row locked first, before `LockAdminsAsync`); coming back starts with no link.
   One transaction that claims the rows (Active → Removed, conditional update); race tests use `RemovalRaces.cs`.
   Admins: any admin can remove another or themselves, never the last. With Admin ticked, `LockAdminsAsync` (a no-op
   update on the school's admin rows, kept small by the index on OrganizationId + Role + Status) runs first in the
@@ -53,7 +55,7 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   person (bell + email, `Join…`/`Organization…` kinds) in the same transaction; the loser of a race gets "already handled".
 - Claims: change a row with `ExecuteUpdate` only while it's still as read (one decision, one notice); then
   `db.AsStored(tracked, e => …)` (`Data/StoredUpdates.cs`) updates a tracked copy without re-saving it, so later changes still save.
-- Everything requires sign-in (fallback policy). Organisation admin pages use the `OrganizationAdmin` policy, which reads
+- Everything requires sign-in (fallback policy; token-only exceptions: email turn-off links, the calendar feed). Organisation admin pages use the `OrganizationAdmin` policy, which reads
   `{organizationId}` from the route: every admin route must contain it. Pages and endpoints read the organisation from
   the route only; the policy refuses a request whose form or query names another organisation.
 - Any organisation-owned data must carry `OrganizationId`, and queries must filter by it.
@@ -92,7 +94,14 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   address). `SEQUENCE`/`LAST-MODIFIED` must rise whenever an event's dates change (class, rules, window sliding).
   Words in the person's saved language, else English (never the request's); no person's name or address in a file.
   `HasEventsAsync` follows the same rules (My schedule's card shows only then). Download: signed-in
-  `GET /schedule/calendar.ics` (`MyScheduleEndpoints`, `no-store`). Step 2 (subscription link) not built yet.
+  `GET /schedule/calendar.ics` (`MyScheduleEndpoints`, `no-store`). Subscription link (step 2): `CalendarFeed` (one per
+  person, key `UserId`, no `OrganizationId`; token = 32 random bytes base64url, stored as-is so the link can be shown
+  again; column `Latin1_General_BIN2` on SQL Server + a fixed-time compare in `CalendarFeedService.OwnerAsync`: case
+  counts; not token-shaped = no look-up). Anonymous `GET/HEAD /calendar/{token}.ics` (`CalendarFeedEndpoints`):
+  `private, max-age=900`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` (`SecurityHeaders` only `TryAdd`s
+  its own); made-up, replaced and turned-off tokens get the same ordinary 404. Make/new and turn off post to endpoints
+  (antiforgery, `CalendarLink`), not page forms. Never log a `/calendar/` path (`RateLimitPolicies.LoggablePath`);
+  never email or notify the link; My schedule sends `no-store` while it shows one.
 
 ## Conventions
 - Registrations live in `Extensions/ServiceCollectionExtensions.cs`; `Program.cs` stays short.
@@ -110,8 +119,11 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   the link share it), invite codes, organisation requests,
   timetable generation, member changes (`MemberChanges`: remove, make admin, approve or turn down join and organisation
   requests) and every admin action that notifies people (`NotifyingChanges`) (per person),
-  and turning emails off from a link (`TurnOffEmails`, per IP) and the language switch (`ChangeLanguage`, per person or IP). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
-  (the policies count posts only). Behind a reverse proxy, set `ForwardedHeaders:*` (`Extensions/HostingExtensions.cs`),
+  and turning emails off from a link (`TurnOffEmails`, per IP) and the language switch (`ChangeLanguage`, per person or IP),
+  the calendar link buttons (`CalendarLink`, per person). Add `[EnableRateLimiting(...)]` to any new page or endpoint someone could script
+  (the policies count posts only). The calendar feed counts reads in its endpoint (`CalendarFeedLimits`: an IP over
+  `CalendarFeedUnknown` gets 429 before any look-up; unknown tokens count per IP; `CalendarFeed` per link, by owner,
+  only after a hit); only the feed endpoint (marked `CalendarFeedEndpoints.FeedEndpoint`, not the `/calendar/` prefix) is exempt from the global flood guard (shared provider IPs); Make refuses anyone with no live Teacher/Student role. Behind a reverse proxy, set `ForwardedHeaders:*` (`Extensions/HostingExtensions.cs`),
   or every visitor shares the proxy's address. Tests raise the limits (`SecretariArtFactory.Limits`).
 - Content Security Policy (`Extensions/SecurityHeaders.cs`): scripts only from files (the site's, jsdelivr), plus
   `'wasm-unsafe-eval'` for WebAssembly: no inline `<script>` blocks, no inline event handlers (`onclick=`), no
@@ -247,7 +259,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(done, 8 steps) · calendar export (iCal; in progress: step 1 of 3 built, the download). Next: see `docs/BACKLOG.md`.
+(done, 8 steps) · calendar export (iCal; in progress: steps 1–2 of 3 built, the download and the subscription link). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

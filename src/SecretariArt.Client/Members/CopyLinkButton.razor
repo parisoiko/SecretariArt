@@ -7,13 +7,31 @@
     "Copy invite link" on Members: a WebAssembly island (step 20) that calls the browser's clipboard through JavaScript
     interop. C# can't reach browser APIs such as navigator.clipboard directly; IJSRuntime calls a JavaScript function by
     its name, here the browser's own navigator.clipboard.writeText, so there's no script of ours to write.
+    Also "Copy link" for the calendar subscription link on My schedule (calendar milestone, step 2): the page passes its
+    own words, and LiveOnly, so the button isn't there at all until it can work (the link is in a box beside it to copy
+    by hand without JavaScript).
 *@
-<button type="button" class="btn btn-primary btn-sm invite-copy" @onclick="CopyAsync" disabled="@(!RendererInfo.IsInteractive)">
-    <i class="bi bi-link-45deg" aria-hidden="true"></i> <span>@T[copied ? "CopyLink.Done" : "CopyLink.Idle"]</span>
-</button>
+@if (!LiveOnly || RendererInfo.IsInteractive)
+{
+    <button type="button" class="@Class" @onclick="CopyAsync" disabled="@(!RendererInfo.IsInteractive)"
+            data-live="@(RendererInfo.IsInteractive ? "on" : null)" aria-describedby="@DescribedBy">
+        <i class="bi bi-link-45deg" aria-hidden="true"></i> <span>@(copied ? DoneLabel ?? T["CopyLink.Done"] : Label ?? T["CopyLink.Idle"])</span>
+    </button>
+}
 
 @code {
     [Parameter, EditorRequired] public string Link { get; set; } = "";
+
+    // The words, when they aren't the invite link's (Resources/MembersText): already in the page's language.
+    [Parameter] public string? Label { get; set; }
+    [Parameter] public string? DoneLabel { get; set; }
+    [Parameter] public string? PromptLabel { get; set; }
+
+    // Render nothing before it runs in the browser, rather than a button that's off.
+    [Parameter] public bool LiveOnly { get; set; }
+
+    [Parameter] public string Class { get; set; } = "btn btn-primary btn-sm invite-copy";
+    [Parameter] public string? DescribedBy { get; set; }
 
     // In the page's language (Resources/MembersText): the words are looked up as it renders.
     private bool copied;
@@ -28,7 +46,7 @@
         catch (JSException)
         {
             // No clipboard (an older browser, or permission refused): show the link to copy by hand.
-            await JS.InvokeAsync<string?>("prompt", T["CopyLink.Prompt"].Value, Link);
+            await JS.InvokeAsync<string?>("prompt", PromptLabel ?? T["CopyLink.Prompt"].Value, Link);
             return;
         }
         StateHasChanged();

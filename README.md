@@ -39,8 +39,9 @@ other commitments, a solver that drafts the whole week, and payment books that k
   ("Πέμπτη 4 Δεκεμβρίου", "1.234,50 €"). What a school typed (course, room and school names, a reason) stays as typed.
 - **Classes in your own calendar:** My schedule offers your classes as a calendar file (`.ics`) for your phone or
   computer: every school you teach or study at in one calendar, each class repeating weekly to the end of term, in
-  your own language, with no one else's name in it. Per-class students get the classes they checked in to. A
-  subscription link that keeps your calendar up to date by itself is next.
+  your own language, with no one else's name in it. Per-class students get the classes they checked in to. Or make
+  a private subscription link once, add it to Google, Apple or Outlook, and a moved class moves in your calendar by
+  itself; make a new link or turn it off at any time.
 
 | Generated draft | A student's statement |
 |---|---|
@@ -128,7 +129,7 @@ src/SecretariArt/           the web app (runs on the server)
 │                     security headers, hosting
 ├── Models/           entities: organisations, memberships, courses, sessions, charges…
 ├── Services/         business rules, each returning a ServiceResult; the checker, the generator,
-│                     Calendar/ (the .ics writer)
+│                     Calendar/ (the .ics writer, the subscription link)
 ├── ViewModels/       one per form, [Required] always explicit
 └── wwwroot/          CSS and site.js (small shared behaviour: confirmations, focus, scrolling)
 src/SecretariArt.Client/    the WebAssembly islands (Rules, Members, Courses, Payments), plus code both sides
@@ -236,6 +237,11 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 
 `GET /health` answers 200 when the database is reachable, for a load balancer to probe.
 
+Calendar subscription links (`/calendar/{token}.ics`) open without signing in, so their address is a secret. The
+app's own log lines never contain one, but these would: logging scopes (`IncludeScopes`, which adds each request's
+path), raising `Microsoft.AspNetCore` above `Warning` to `Information`, and a reverse proxy's access log. Leave them
+off, scrub `/calendar/…` paths, or treat those logs as holding everyone's links (`docs/NOTES.md` section 11).
+
 ### Sending email
 
 Each message goes out as plain text and HTML (one layout for every email, no images or tracking) through the SMTP server in the settings above; a
@@ -283,7 +289,7 @@ daily limit, request outcomes and the overdue notice, the school as sender, and 
 checked by its own QA run · Greek alongside English (a language switch on every page, saved on the account; every
 page, message, bell notice and email in each person's own language), checked by a QA run in both languages. Along the
 way: removing a member who has left, with several admins per school.
-In progress: calendar export (iCal); the download is built, the subscription link comes next.
+In progress: calendar export (iCal); the download and the subscription link are built, its QA run comes next.
 Ideas for later: online payments, a school-wide calendar for admins and a full membership history.
 
 ## Licence

@@ -32,7 +32,7 @@ public static class MyScheduleEndpoints
         app.MapGet(CalendarPath, async (HttpContext http, ICalendarService calendars) =>
                 {
                     HttpRequest request = http.Request;
-                    string file = await calendars.BuildAsync(http.User.UserId(), $"{request.Scheme}://{request.Host}{request.PathBase}/");
+                    string file = await calendars.BuildAsync(http.User.UserId(), CalendarFeedEndpoints.SiteUrl(request));
                     http.Response.Headers.CacheControl = "no-store";
                     // UTF-8 without a byte-order mark: some calendar apps show one as a stray character.
                     return Results.File(new UTF8Encoding(false).GetBytes(file), "text/calendar; charset=utf-8", "secretariart-classes.ics");

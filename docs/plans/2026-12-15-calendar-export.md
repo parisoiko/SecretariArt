@@ -178,11 +178,69 @@ review, M two to three days.
    - the log never holds the token;
    - the "no English left" detector reads the card;
    - the forms share My account's sign-in limit.
+
+   **As built (20 Dec), decisions not in the plan above, for review.** Items marked *(coordinator, for the owner)*
+   were decided after review and security on 20 Dec; the owner may overrule them.
+   - *The token is stored as it is* (as planned). The column compares byte by byte on SQL Server
+     (`Latin1_General_BIN2`, set in the migration), since a base64url token's case is part of it, and the service
+     compares the token it found in full again (fixed time) in case a column ever ignores case. Anything not shaped
+     like a token (43 characters of `A–Z a–z 0–9 - _`) isn't looked up at all.
+   - *Make a new link / Turn off post to endpoints* (`/schedule/calendar-link`, `/schedule/calendar-link/off`,
+     `Extensions/CalendarFeedEndpoints.cs`), not to My schedule's own forms, so their rate limit doesn't cover My
+     schedule's check-ins. Plain forms, so they work without JavaScript. If a second tab turns the link off at the very
+     moment a first link is being made, the press says "changed in another window, try again" rather than claiming a
+     link; any other database failure (an account deleted meanwhile) is not hidden. Make refuses, with words of its
+     own, anyone with no live teacher or student role (an admin only, or a tab left open after their last removal).
+     *Residual:* a Make pressed in the same instant as that last removal can pass its check just before the removal
+     commits and save just after it, leaving a link for someone with no classes (an empty calendar, gone at their next
+     removal, or they can turn it off once back). Closing it would mean Make taking the removal's lock too; not done.
+   - *(coordinator, for the owner) Their limit is per person:* a new policy `CalendarLink` (`RateLimits:CalendarLink`,
+     10 presses in 10 minutes), not the per-address sign-in limit the plan named. Pupils at one school share an address,
+     and these buttons need a signed-in person anyway.
+   - *(coordinator, for the owner) The feed's limits are counted in the endpoint* (`CalendarFeedLimits`), not by a
+     rate limiter policy, which decides before the endpoint and can't wait for the database. In order: an address
+     that has used up its tries at unknown tokens (`RateLimits:CalendarFeedUnknown`, 30 a minute) gets 429 with no
+     database look-up at all, its real links included, until its window frees up; a token that isn't anyone's counts
+     against its address and gets 404; a real link counts against itself, keyed by its owner
+     (`RateLimits:CalendarFeed`, 60 an hour). Only real links get a counter, so made-up tokens can't fill memory, and a
+     real link is never counted as unknown. The global per-address flood guard leaves the feed endpoint alone (marked
+     with metadata, so any other address under `/calendar/`, or a POST to the feed's, is still guarded): calendar
+     apps fetch from a few shared servers (Google's, Apple's), and the feed's own limits are bounded. The cost: a
+     provider address that also fetches many turned-off links can be refused for its live ones for up to a minute.
+   - *The 404 is the site's ordinary 404 page*, the same for a turned-off, replaced or made-up token, apart from its
+     fresh antiforgery token and the address asked for (the language switch comes back to it). `X-Robots-Tag:
+     noindex` and `Referrer-Policy: no-referrer` are on the 404 too. `SecurityHeaders` now keeps a response's own
+     `Referrer-Policy` instead of overwriting it with `same-origin`.
+   - *Cache:* the feed answers `Cache-Control: private, max-age=900` (the plan's default 7, not `no-store`). My schedule
+     sends `no-store` whenever it shows a link.
+   - *The card shows for someone with a link even when the calendar would be empty* (a term that's over), so they can
+     still turn it off; the download part shows only when the file has events, as in step 1.
+   - *(coordinator, for the owner) The link goes with the last class role.* When a removal leaves someone teaching or
+     studying nowhere (`MembershipService.RemoveAsync`, in its transaction), their link is deleted: they could no
+     longer open My schedule to turn it off, and coming back later must not revive an old link that may have leaked.
+     They start with none. Removed from one school of several, or losing only an admin role, the link stays and that
+     school leaves the feed. Each such removal first takes a lock on the person's link row, so two removals of the
+     same person at two schools at once can't each miss the other. Removal is the only way a live teacher or student
+     role ends (turning down applies to pending requests; an organisation is rejected only while pending; deleting an
+     account deletes the link with it).
+   - *Copy* reuses `CopyLinkButton` with new optional parameters (the page's own words, `LiveOnly` so nothing renders
+     until it can work, a class and `aria-describedby`); Members is unchanged apart from `data-live="on"` once live.
+     Without JavaScript the link is in a read-only box to copy by hand.
+   - *Product names* ("Google Calendar", "Apple Calendar", "Outlook") are marked `lang="en"` in both languages; the
+     instructions name no menu paths that change between versions, and nothing about the site's address (Google can't
+     reach localhost, but that's for QA to know, not the card).
+   - *Logging:* the rejection log line writes `/calendar/…` (see step 3 for what else could record a token).
 3. **QA, docs (S).** QA rounds in Greek and English. Download on a phone and open it in its calendar. Subscribe from
    a desktop calendar (Outlook, Thunderbird or Apple Calendar) to the QA app on :5200. Move a class, refresh, and check
    there's no duplicate. Turn off. Google Calendar can't reach a localhost address, so subscribing from Google is
    checked once the app has a public address. Then `docs/NOTES.md` (why hand-written, why a stored token, logging
    warning), CLAUDE.md domain rules, the README, `qa/TESTER.md` and BACKLOG.
+   - *Logging warning for `docs/NOTES.md` (from step 2's security review):* the app's own lines never hold a token,
+     but three things outside them would write the feed's address, token and all: request logging scopes
+     (`RequestPath`, printed by any logger with `IncludeScopes` on, JSON console loggers included), raising
+     `Microsoft.AspNetCore` to Information (request start and finish lines), and a reverse proxy's access log (nginx,
+     IIS, a cloud load balancer). A deployment should leave these off, or scrub `/calendar/…` paths, or treat its logs
+     as holding everyone's links.
 
 ## QA probes this makes possible
 - **Moves follow:** subscribe as Giorgos, move Acting I A from Tuesday to Wednesday as Eleni, then refresh. The

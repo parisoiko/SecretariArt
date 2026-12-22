@@ -335,6 +335,28 @@ namespace SecretariArt.Data.Migrations
                     b.ToTable("BundleCourses");
                 });
 
+            modelBuilder.Entity("SecretariArt.Models.CalendarFeed", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)")
+                        .UseCollation("Latin1_General_BIN2");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("CalendarFeeds");
+                });
+
             modelBuilder.Entity("SecretariArt.Models.Charge", b =>
                 {
                     b.Property<int>("Id")
@@ -1406,6 +1428,17 @@ namespace SecretariArt.Data.Migrations
                     b.Navigation("Bundle");
 
                     b.Navigation("Course");
+                });
+
+            modelBuilder.Entity("SecretariArt.Models.CalendarFeed", b =>
+                {
+                    b.HasOne("SecretariArt.Models.ApplicationUser", "User")
+                        .WithOne()
+                        .HasForeignKey("SecretariArt.Models.CalendarFeed", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SecretariArt.Models.Charge", b =>

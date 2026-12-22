@@ -741,3 +741,11 @@ a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inheri
 @container (max-width: 20rem) {
     .session-when > .col-6 { flex: 0 0 100%; max-width: 100%; }
 }
+
+/* The calendar subscription link on My schedule (calendar milestone, step 2): the address in a box, with Copy and
+   "Open in calendar app" beside it where there's room and under it on a phone. The address is long and unbroken:
+   the box scrolls within itself rather than widening the page. */
+.calendar-link { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.calendar-link input { flex: 1 1 20rem; min-width: 0; font-family: ui-monospace, "Cascadia Code", monospace; font-size: 0.85rem; }
+.calendar-link-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.calendar-link-actions .btn { display: inline-flex; align-items: center; gap: 0.35rem; }

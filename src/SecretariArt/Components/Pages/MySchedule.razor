@@ -2,11 +2,13 @@
 @using System.Globalization
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
+@using SecretariArt.Client.Members
 @inject ICurrentUserMemberships CurrentMemberships
 @inject IScheduleService ScheduleService
 @inject IAvailabilityService Availability
 @inject IBookingService Bookings
 @inject ICalendarService Calendars
+@inject ICalendarFeedService Feeds
 @inject FlashMessageService Flash
 @inject TimeProvider Clock
 @inject NavigationManager Navigation
@@ -97,19 +99,80 @@
 
     @*
         Calendar milestone: the person's classes for their own calendar app, at the bottom of the week they export
-        (owner, Q4 A). Step 1 is the download, a file of today's timetable; step 2 adds a subscription link here. Only
-        for someone whose file would hold something (ICalendarService.HasEventsAsync). A plain link, not enhanced
-        navigation (which would fetch the file as a page); the endpoint is MyScheduleEndpoints.CalendarPath.
+        (owner, Q4 A). Step 2: the subscription link (a calendar app follows it by itself) with copy, "Open in calendar
+        app", a new link and turn off; step 1: the download, a file of today's timetable. For someone whose file would
+        hold something (ICalendarService.HasEventsAsync), or who has a link (so they can still turn it off when their
+        term is over). The two buttons post to endpoints (CalendarFeedEndpoints), plain forms that work without
+        JavaScript. Copy is an island that's only there once it can work; the box beside it copies by hand.
+        The link is never emailed or put in a notification: it shows only here.
     *@
-    @if (hasClasses)
+    @if (hasClasses || feedAddress != null)
     {
         <section class="form-card mt-4" aria-labelledby="calendar-title">
             <h2 class="section-title" id="calendar-title"><i class="bi bi-calendar-plus" aria-hidden="true"></i> @T["Calendar.Card.Title"]</h2>
-            <p>@T["Calendar.Card.Download.Intro"]</p>
-            <p class="text-muted small" id="calendar-copy">@T["Calendar.Card.Download.Copy"]</p>
-            <a class="btn btn-outline-primary" href="@CalendarHref" download data-enhance-nav="false" aria-describedby="calendar-copy">
-                <i class="bi bi-download" aria-hidden="true"></i> @T["Calendar.Card.Download"]
-            </a>
+
+            <h3 class="h6 mt-3">@T["Calendar.Card.Link.Title"]</h3>
+            @if (feedAddress == null)
+            {
+                <p>@T["Calendar.Card.Link.Intro"]</p>
+                <form action="@MakeAction" method="post">
+                    <AntiforgeryToken />
+                    <button type="submit" class="btn btn-primary"><i class="bi bi-link-45deg" aria-hidden="true"></i> @T["Calendar.Card.Link.Make"]</button>
+                </form>
+            }
+            else
+            {
+                <label class="form-label" for="calendar-link">@T["Calendar.Card.Link.Label"]</label>
+                <div class="calendar-link mb-2">
+                    <input class="form-control" type="text" id="calendar-link" value="@feedAddress" readonly
+                           spellcheck="false" autocomplete="off" aria-describedby="calendar-link-private" />
+                    <div class="calendar-link-actions">
+                        <CopyLinkButton @rendermode="InteractiveWebAssembly" @key="renderKey" Link="@feedAddress" LiveOnly="true"
+                                        Class="btn btn-outline-primary" DescribedBy="calendar-link-private"
+                                        Label="@T["Calendar.Card.Link.Copy"]" DoneLabel="@T["Calendar.Card.Link.Copied"]" PromptLabel="@T["Calendar.Card.Link.Prompt"]" />
+                        <a class="btn btn-primary" href="@CalendarFeedService.Webcal(feedAddress)">
+                            <i class="bi bi-calendar-plus" aria-hidden="true"></i> @T["Calendar.Card.Link.Open"]
+                        </a>
+                    </div>
+                </div>
+                <p class="small" id="calendar-link-private">@T["Calendar.Card.Link.Private"]</p>
+                <p class="small mb-1">@T["Calendar.Card.Link.HowTo"]</p>
+                <ul class="small">
+                    <li><strong lang="en">Google Calendar</strong>: @T["Calendar.Card.Link.Google"]</li>
+                    <li><strong lang="en">Apple Calendar</strong>: @T["Calendar.Card.Link.Apple"]</li>
+                    <li><strong lang="en">Outlook</strong>: @T["Calendar.Card.Link.Outlook"]</li>
+                </ul>
+                <p class="text-muted small">@T["Calendar.Card.Link.Refresh"]</p>
+                <div class="d-flex flex-wrap gap-2">
+                    <form action="@MakeAction" method="post">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" data-confirm="@T["Calendar.Card.Link.NewQuestion"]">
+                            <i class="bi bi-arrow-repeat" aria-hidden="true"></i> @T["Calendar.Card.Link.New"]
+                        </button>
+                    </form>
+                    <form action="@TurnOffAction" method="post">
+                        <AntiforgeryToken />
+                        <button type="submit" class="btn btn-outline-danger btn-sm" data-confirm="@T["Calendar.Card.Link.OffQuestion"]"
+                                aria-label="@T["Calendar.Card.Link.OffLabel"]">
+                            <i class="bi bi-x-circle" aria-hidden="true"></i> @T["Calendar.Card.Link.Off"]
+                        </button>
+                    </form>
+                </div>
+            }
+
+            @*
+                A plain link, not enhanced navigation (which would fetch the file as a page); the endpoint is
+                MyScheduleEndpoints.CalendarPath.
+            *@
+            @if (hasClasses)
+            {
+                <h3 class="h6 mt-4">@T["Calendar.Card.Download.Title"]</h3>
+                <p>@T["Calendar.Card.Download.Intro"]</p>
+                <p class="text-muted small" id="calendar-copy">@T["Calendar.Card.Download.Copy"]</p>
+                <a class="btn btn-outline-primary" href="@CalendarHref" download data-enhance-nav="false" aria-describedby="calendar-copy">
+                    <i class="bi bi-download" aria-hidden="true"></i> @T["Calendar.Card.Download"]
+                </a>
+            }
         </section>
     }
 }
@@ -281,6 +344,14 @@ else @* Availability *@
 
     // Relative, like the tabs' links: the page's base address is the site's.
     private static readonly string CalendarHref = MyScheduleEndpoints.CalendarPath.TrimStart('/');
+    private static readonly string MakeAction = CalendarFeedEndpoints.MakePath.TrimStart('/');
+    private static readonly string TurnOffAction = CalendarFeedEndpoints.TurnOffPath.TrimStart('/');
+
+    // The person's subscription link in full, or null when they have none.
+    private string? feedAddress;
+
+    // The copy island's key, new for every request (enhanced navigation must start it afresh with the new link).
+    private readonly string renderKey = Guid.NewGuid().ToString("N");
     private List<ClassDate> classes = [];
     private IReadOnlyDictionary<int, PaymentSettings> cancelRules = new Dictionary<int, PaymentSettings>();
     private List<TeachingPlace> places = [];
@@ -349,6 +420,12 @@ else @* Availability *@
         // The same rules as the file itself: no card for a calendar that would be empty (a term that's over, or only
         // per-class courses with no check-in yet).
         hasClasses = await Calendars.HasEventsAsync(userId);
+        if (await Feeds.TokenAsync(userId) is string token)
+        {
+            feedAddress = Feeds.Address(token, CalendarFeedEndpoints.SiteUrl(HttpContext.Request));
+            // The page holds the key to someone's timetable: no browser or proxy keeps a copy.
+            HttpContext.Response.Headers.CacheControl = "no-store";
+        }
         var blocks = sessions.Select(p => new WeekBlock(
             p.Session.Day, p.Session.Starts, p.Session.Ends,
             p.Teaching ? T["Week.Teaching", p.Session.Group!.Course!.Name] : p.Session.Group!.Course!.Name,
