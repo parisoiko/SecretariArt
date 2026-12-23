@@ -1,6 +1,6 @@
-# Calendar export (iCal) (15 Dec 2026, decided, ready to build)
+# Calendar export (iCal) (15 Dec 2026; done 22 Dec)
 
-**Status: design only. Nothing built yet.** The owner picked this from BACKLOG "Later" on 15 Dec. This plan follows
+**Status: done 22 Dec (step 1 8201928, step 2 c5a0f08, step 3 QA + fixes).** The owner picked this from BACKLOG "Later" on 15 Dec. This plan follows
 the four product answers below (Q1–Q4); everything else is a technical default the owner can overrule.
 
 Source: README idea (BACKLOG "Later"), the owner's choice (15 Dec). Comes after Greek alongside English (done, b0ee438).
@@ -241,6 +241,29 @@ review, M two to three days.
      `Microsoft.AspNetCore` to Information (request start and finish lines), and a reverse proxy's access log (nginx,
      IIS, a cloud load balancer). A deployment should leave these off, or scrub `/calendar/…` paths, or treat its logs
      as holding everyone's links.
+
+   **Step 3, QA fixes (22 Dec).** From `qa/reports/2026-12-22-calendar-run.md` (C1–C5). Defaults the coordinator
+   chose, for the owner to confirm:
+   - *C2, SEQUENCE counts seconds since 2020-01-01 UTC* (was minutes), so two changes of dates in one minute each
+     raise it. Still a 32-bit INTEGER until 2088; values already sent (minutes) only jump up, so it keeps rising. Still
+     the latest of the class's `UpdatedAt`, the rules' `UpdatedAt` and the window-slide day. Two changes in the same
+     second would still tie (not reachable by hand).
+   - *C1, "nothing before the class's last change" is the moment, not the day.* A weekly series starts at the first
+     meeting (on or after term start and four weeks back) whose start, in school time, is after the class's
+     `UpdatedAt`: moved at 18:28 to 09:00 today, it starts next week; moved at 08:00 to 09:00 today, today's 09:00 is
+     in. A check-in for a class that started before the class's `UpdatedAt` is left out the same way.
+   - *C3, any other address under `/calendar/`* (the link without `.ics`, a trailing `/`, anything) answers the same
+     ordinary 404 anonymously, any method, with `noindex` and `no-referrer`, never a redirect to sign-in with the
+     token in `ReturnUrl`. Not counted with the unknown tokens (`CalendarFeedUnknown`): apps that trim `.ics` fetch
+     from shared provider addresses and would use up that budget, getting the address's real feeds refused. It carries
+     no `FeedEndpoint` mark, so the global flood guard covers it.
+   - *C5, the feed sends `Content-Disposition: inline; filename="secretariart-classes.ics"`*, the download's name
+     (`CalendarService.FileName`, shared), so a browser that saves it never names the file after the token.
+   - *C4, known, not fixed:* renaming a room, group, course or school changes LOCATION, SUMMARY or DESCRIPTION but
+     not SEQUENCE or LAST-MODIFIED, because none of those tables tracks an `UpdatedAt` (only `ClassSession` and
+     `OrganizationRules` do), and no column was added just for this. Most calendar apps replace a subscribed
+     calendar's events on every refresh anyway; one that compares SEQUENCE may keep an old name until the class's
+     next change. Adding `UpdatedAt` to those four tables would close it, if the owner wants.
 
 ## QA probes this makes possible
 - **Moves follow:** subscribe as Giorgos, move Acting I A from Tuesday to Wednesday as Eleni, then refresh. The

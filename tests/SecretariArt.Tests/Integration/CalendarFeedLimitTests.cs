@@ -61,6 +61,7 @@ public sealed class CountingFeeds(ICalendarFeedService inner, CountingFeeds.Coun
 
 public class FeedReadsLimitFactory() : LoggedTinyLimitFactory("CalendarFeed", 2);
 public class UnknownFeedsLimitFactory() : LoggedTinyLimitFactory("CalendarFeedUnknown", 2);
+public class TrimmedLinksLimitFactory() : LoggedTinyLimitFactory("CalendarFeedUnknown", 2);
 public class GlobalFeedLimitFactory() : LoggedTinyLimitFactory("Global", 20);
 public class CalendarButtonsLimitFactory() : LoggedTinyLimitFactory("CalendarLink", 3);
 
@@ -163,6 +164,29 @@ public class UnknownFeedsLimitTests(UnknownFeedsLimitFactory factory) : IClassFi
         Assert.Equal(HttpStatusCode.TooManyRequests, realToo.StatusCode);
         Assert.Equal(looked, factory.Lookups.Count);
         FeedLinks.AssertNoTokenIn(factory.Logs, [giorgos, .. guesses]);
+    }
+}
+
+// QA C3 follow-up: the link with ".ics" trimmed (or anything else under /calendar/ that isn't the feed) is a plain 404
+// and isn't counted with the unknown tokens: apps that trim it fetch from shared provider addresses, whose real feeds
+// must not be refused because of it. Its own factory, so no other test has used up the address's budget.
+public class TrimmedLinksLimitTests(TrimmedLinksLimitFactory factory) : IClassFixture<TrimmedLinksLimitFactory>
+{
+    [Fact]
+    public async Task ManyTrimmedLinks_FromOneAddress_DontStopItsRealFeeds()
+    {
+        string giorgos = await FeedLinks.MakeAsync(factory, "giorgos@demo.secretariart.app");
+        string trimmed = giorgos[..^".ics".Length];
+        HttpClient app = FeedLinks.CalendarApp(factory);
+
+        for (int i = 0; i < 10; i++)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await app.GetAsync(i % 2 == 0 ? trimmed : $"/calendar/x{i}")).StatusCode);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await app.GetAsync(giorgos)).StatusCode);
+        // The unknown-token budget (2) is untouched: a made-up token still gets its 404.
+        Assert.Equal(HttpStatusCode.NotFound, (await app.GetAsync(FeedLinks.MadeUp())).StatusCode);
     }
 }
 

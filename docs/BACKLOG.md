@@ -1,21 +1,16 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 15 Dec 2026 (Greek alongside English done).
+records them. Updated 22 Dec 2026 (calendar export done).
 
 ## Now
-- **Calendar export (iCal): in progress: step 1 (the download) built 16 Dec; step 2 (the subscription link) built 20 Dec; step 3 (QA and docs) next.** Teachers and students
-  see their classes in their phone's calendar, so a moved class follows on its own and the office stops getting "what
-  time is my class?" calls. One calendar per person across all their schools (Dimitra's Athens teaching and Patras
-  ballet together, each naming its school), worded in their own language. Three steps: the calendar and a one-off
-  download, the personal subscription link (make new / turn off), then QA and docs. Owner's answers (15 Dec): link plus download; per-class courses show only checked-in classes; no
-  names in events; the card lives on My schedule. Design: `docs/plans/2026-12-15-calendar-export.md`. Source: README idea, owner's choice (15 Dec).
-- Open questions for the owner, from the Greek milestone (under "Decided / done" below): the overnight wording and
-  defaults of steps 3–8 to confirm on QA, and the email notifications' turn-down limit.
+- Nothing in progress. Open questions for the owner (under "Decided / done" below): calendar export's defaults to
+  confirm, the Greek milestone's overnight wording and defaults of steps 3–8 to confirm on QA, and the email
+  notifications' turn-down limit.
 
 ## Next
-- Not chosen yet: after calendar export, the owner picks from Later (online payments, membership history, cleaning
-  up never-confirmed accounts, a school-wide calendar for admins).
+- Not chosen yet: the owner picks from Later (online payments, membership history, cleaning up never-confirmed
+  accounts, a school-wide calendar for admins).
 
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
@@ -27,13 +22,38 @@ records them. Updated 15 Dec 2026 (Greek alongside English done).
   address (its owner can still take it back with Forgot password). Removing them after some days, perhaps with a
   reminder first, keeps mistyped and abandoned sign-ups out of the database. Source: email notifications step 9 (10 Dec);
   kept in Later by the owner (11 Dec), not picked now.
-- ~~Calendar export (iCal)~~: picked by the owner 15 Dec, now in "Now".
+- ~~Calendar export (iCal)~~: done 22 Dec (see below).
 - **A school-wide calendar for admins**: the office subscribes to the whole timetable (every room, every group) in its
   own calendar. Left out of calendar export on purpose: one person's feed is enough to start with, and a school-wide
   link carries every teacher's and group's times. Source: calendar export design (15 Dec), default 10.
 - ~~Greek alongside English~~: done 15 Dec (see below).
 
 ## Decided / done
+- **Calendar export (iCal): done 22 Dec 2026.** Teachers and students see their classes in their phone's calendar, so
+  a moved class follows on its own and the office stops getting "what time is my class?" calls. One calendar per
+  person across all their schools, each event naming its school, worded in their own language. Step 1, the calendar
+  file and its download on My schedule, done 16 Dec; step 2, the personal subscription link (make new / turn off),
+  done 20 Dec; step 3, QA and docs, done 22 Dec. Owner's answers (15 Dec): link plus download; per-class courses show
+  only checked-in classes; no names in events; the card lives on My schedule. QA run
+  `qa/reports/2026-12-22-calendar-run.md` (rounds 56–57, Greek and English): C2 (two changes in one minute gave the
+  same `SEQUENCE`), C1 (a class changed today could appear earlier today, at a time or in a room it never had), C3 (the
+  link without ".ics" sent the token to the sign-in page) and C5 (a browser saved the feed under the token's name)
+  fixed. Design: `docs/plans/2026-12-15-calendar-export.md`. Source: README idea, owner's choice (15 Dec).
+  - **Defaults chosen along the way, for the owner to confirm:**
+    - a moved class's past is hidden: its series starts at the first meeting after its last change (even a room
+      change hides the weeks before), since the timetable only knows the class's current time and room;
+    - event identities end `@secretariart` (fixed, not the site's address, so a new address never duplicates events);
+    - the wording «Λήψη για το ημερολόγιό σας» (the download button) and «Το πρόγραμμά σας: {link}» (in each event);
+    - the link is deleted when a removal ends the person's last teacher or student role anywhere (joining again
+      starts with no link); losing only Admin keeps it;
+    - calendar apps may keep the feed for 15 minutes (`private, max-age=900`), so a change can take that long to
+      show, on top of the app's own refresh;
+    - a tiny race, left as it is: if a removal ending the person's last class role lands in the instant between
+      "Make a link"'s check and its save, a link is left behind. It shows an empty calendar (the feed reads live
+      memberships at every fetch), but it isn't deleted, so it would still work if they joined again;
+    - C4, known: renaming a room, group, course or school changes the event's words but not its `SEQUENCE`, so a
+      calendar app that compares it may keep an old name until the class's next change. Adding a "last changed"
+      date to those four tables would close it.
 - **Greek alongside English: done 15 Dec 2026.** Glossary agreed 11 Dec; step 1, groundwork and the switch, done
   11 Dec; step 2, account pages and form messages, done 14 Dec; steps 3–8 (student and teacher pages, the school's
   set-up admin pages, timetable, payment and platform admin pages, bell notices and emails in each person's language,

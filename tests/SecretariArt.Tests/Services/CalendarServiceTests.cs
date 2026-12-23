@@ -605,4 +605,122 @@ public sealed class CalendarServiceTests : IDisposable
         Assert.DoesNotContain("checkin-", text);
         Assert.DoesNotContain("Patras", text);
     }
+
+    // ---- QA fixes (22 Dec) ----
+
+    // Sets the clock to this school wall-clock time.
+    private void SetSchoolTime(DateOnly day, int hour, int minute)
+    {
+        DateTime utc = TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(new TimeOnly(hour, minute)), SchoolTime.Zone);
+        _clock.Advance(utc - _clock.GetUtcNow().UtcDateTime);
+    }
+
+    // Moves a class to this day and start, changed now.
+    private void Move(ClassSession session, DayOfWeek day, int hour)
+    {
+        DateTime now = _clock.GetUtcNow().UtcDateTime;
+        int minutes = session.Minutes;
+        _db.ClassSessions.Where(s => s.Id == session.Id).ExecuteUpdate(set => set
+            .SetProperty(s => s.Day, day).SetProperty(s => s.Starts, new TimeOnly(hour, 0))
+            .SetProperty(s => s.Ends, new TimeOnly(hour, 0).AddMinutes(minutes)).SetProperty(s => s.UpdatedAt, now));
+    }
+
+    // C1: "nothing before the class's last change" is the moment, not the day. Ballet (Patras, no term) moved this
+    // evening to 09:00 today: this morning's 09:00 never met, so the series starts next week.
+    [Fact]
+    public async Task AClassMovedThisEvening_ToAnEarlierHourToday_StartsNextWeek()
+    {
+        DateOnly tuesday = new(2026, 10, 6);
+        SetSchoolTime(tuesday, 18, 28);
+        Move(_ballet, DayOfWeek.Tuesday, 9);
+
+        List<DateOnly> dates = Dates(Event((await BuildAsync(_dimitra)).Calendar, "Ballet · A"));
+
+        Assert.Equal(tuesday.AddDays(7), dates[0]);
+    }
+
+    // C1, the other side: moved at 08:00 to 09:00 today, today's 09:00 is still ahead, so it's there.
+    [Fact]
+    public async Task AClassMovedThisMorning_ToLaterToday_KeepsToday()
+    {
+        DateOnly tuesday = new(2026, 10, 6);
+        SetSchoolTime(tuesday, 8, 0);
+        Move(_ballet, DayOfWeek.Tuesday, 9);
+
+        CalendarEvent ballet = Event((await BuildAsync(_dimitra)).Calendar, "Ballet · A");
+
+        Assert.Equal(tuesday, Dates(ballet)[0]);
+        Assert.Equal(new TimeOnly(9, 0), TimeOnly.FromDateTime(ballet.DtStart!.Value));
+    }
+
+    // C1 for check-ins: a check-in for today's class, which the change moved to a time already past, is left out; one
+    // still ahead stays.
+    [Fact]
+    public async Task ACheckInForAClassMovedToAnHourAlreadyPast_IsLeftOut()
+    {
+        DateOnly thursday = new(2026, 10, 8);
+        SetSchoolTime(thursday, 18, 28);
+        Booking today = CheckIn(_dimitra, _contemporary, thursday);
+        Booking nextWeek = CheckIn(_dimitra, _contemporary, thursday.AddDays(7));
+        Move(_contemporary, DayOfWeek.Thursday, 9);
+
+        (string text, _) = await BuildAsync(_dimitra);
+
+        Assert.DoesNotContain($"checkin-{today.Id}@", text);
+        Assert.Contains($"checkin-{nextWeek.Id}@", text);
+
+        // A fortnight on, moved in the morning to 19:00 that day instead: still ahead, so it stays.
+        SetSchoolTime(thursday.AddDays(14), 8, 0);
+        Booking later = CheckIn(_dimitra, _contemporary, thursday.AddDays(14));
+        Move(_contemporary, DayOfWeek.Thursday, 19);
+        Assert.Contains($"checkin-{later.Id}@", (await BuildAsync(_dimitra)).Text);
+    }
+
+    // C1 boundary: a change at the very moment a meeting starts leaves that meeting out (it must start after the change).
+    [Fact]
+    public async Task AChangeAtTheExactStartOfAMeeting_LeavesItOut()
+    {
+        DateOnly tuesday = new(2026, 10, 6);
+        SetSchoolTime(tuesday, 18, 0);
+        Move(_ballet, DayOfWeek.Tuesday, 18);
+
+        Assert.Equal(tuesday.AddDays(7), Dates(Event((await BuildAsync(_dimitra)).Calendar, "Ballet · A"))[0]);
+    }
+
+    // C1 boundary: a change made on the four-week window's first day, after that day's meeting, pushes the first date a
+    // week on. The window's "since" doesn't describe that date, so LAST-MODIFIED never lies ahead of now.
+    [Fact]
+    public async Task AChangeOnTheWindowsFirstDay_PushingAWeek_DatesFromTheChange_NotTheFuture()
+    {
+        DateOnly windowDay = new(2026, 10, 6);
+        SetSchoolTime(windowDay, 18, 28);
+        Move(_ballet, DayOfWeek.Tuesday, 9);
+        DateTime changed = _clock.GetUtcNow().UtcDateTime;
+        SetSchoolTime(windowDay.AddDays(7 * CalendarService.WeeksBack), 12, 0);
+
+        CalendarEvent ballet = Event((await BuildAsync(_dimitra)).Calendar, "Ballet · A");
+
+        Assert.Equal(windowDay.AddDays(7), Dates(ballet)[0]);
+        // Patras has no term end, so the 26-week end may have moved since (today, here): never later than now.
+        Assert.InRange(ballet.LastModified!.AsUtc, changed, _clock.GetUtcNow().UtcDateTime);
+    }
+
+    // C2: two changes of dates seconds apart, in the same minute, each raise SEQUENCE.
+    [Fact]
+    public async Task TwoMovesSecondsApart_EachRaiseTheSequence()
+    {
+        SetSchoolTime(new DateOnly(2026, 10, 6), 18, 29);
+        int before = Event((await BuildAsync(_giorgos)).Calendar, "Acting · A").Sequence;
+
+        _clock.Advance(TimeSpan.FromSeconds(13));
+        Move(_acting, DayOfWeek.Wednesday, 11);
+        CalendarEvent first = Event((await BuildAsync(_giorgos)).Calendar, "Acting · A");
+        _clock.Advance(TimeSpan.FromSeconds(6));
+        Move(_acting, DayOfWeek.Tuesday, 10);
+        CalendarEvent second = Event((await BuildAsync(_giorgos)).Calendar, "Acting · A");
+
+        Assert.True(first.Sequence > before, $"{first.Sequence} after {before}");
+        Assert.True(second.Sequence > first.Sequence, $"{second.Sequence} after {first.Sequence}");
+        Assert.NotEqual(first.DtStart!.Value, second.DtStart!.Value);
+    }
 }

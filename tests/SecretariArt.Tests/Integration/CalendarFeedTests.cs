@@ -133,6 +133,10 @@ public partial class CalendarFeedTests(CalendarFeedTests.App factory) : IClassFi
         Assert.Equal("noindex", response.Headers.GetValues("X-Robots-Tag").Single());
         Assert.Equal("no-referrer", response.Headers.GetValues("Referrer-Policy").Single());
         Assert.False(response.Headers.Contains("Set-Cookie"));
+        // Opened in a browser: shown, and if saved, under the download's name, never the token (QA C5).
+        Assert.Equal("inline", response.Content.Headers.ContentDisposition!.DispositionType);
+        Assert.Equal("secretariart-classes.ics", response.Content.Headers.ContentDisposition.FileName!.Trim('"'));
+        Assert.DoesNotContain(TokenOf(link), response.Content.Headers.ContentDisposition.ToString());
         string text = await response.Content.ReadAsStringAsync();
         Assert.Contains("X-WR-CALNAME:SecretariArt: Τα μαθήματά μου", text);
         IcalCalendar calendar = IcalCalendar.Load(text)!;
@@ -201,13 +205,44 @@ public partial class CalendarFeedTests(CalendarFeedTests.App factory) : IClassFi
 
     // The 404 page carries a fresh antiforgery token (its language switch) on every request, and the address asked for
     // (where the switch comes back to): everything else is the same.
-    private static string Comparable(string html) => AskedFor().Replace(AntiforgeryValue().Replace(html, "value=\"…\""), "/calendar/….ics");
+    private static string Comparable(string html) => AskedFor().Replace(AntiforgeryValue().Replace(html, "value=\"…\""), "/calendar/…");
 
     [GeneratedRegex(@"value=""CfDJ8[^""]*""")]
     private static partial Regex AntiforgeryValue();
 
-    [GeneratedRegex(@"/calendar/[A-Za-z0-9_-]{43}\.ics")]
+    [GeneratedRegex(@"/calendar/[A-Za-z0-9_-]{43}(\.ics)?")]
     private static partial Regex AskedFor();
+
+    // QA C3: the live link with ".ics" cut off (some apps trim it), or anything else under /calendar/, signed out: the
+    // same ordinary 404 as a made-up token, never a trip to sign-in carrying the token in ReturnUrl.
+    [Fact]
+    public async Task TheLinkWithoutItsEnding_IsTheOrdinary404_NeverSignIn()
+    {
+        using IDisposable _ = factory.KeepingLanguages();
+        HttpClient giorgos = await ReadingAsync(Giorgos, Languages.English);
+        string token = TokenOf(ShownLink(await MakeLinkAsync(giorgos)));
+
+        HttpResponseMessage madeUp = await CalendarApp().GetAsync($"/calendar/{CalendarFeedService.NewToken()}.ics");
+        foreach (string path in new[] { $"/calendar/{token}", $"/calendar/{token}/", $"/calendar/{token}.ics/extra" })
+        {
+            HttpResponseMessage response = await CalendarApp().GetAsync(path);
+
+            Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+            Assert.Null(response.Headers.Location);
+            Assert.Equal("noindex", response.Headers.GetValues("X-Robots-Tag").Single());
+            Assert.Equal("no-referrer", response.Headers.GetValues("Referrer-Policy").Single());
+            string body = await response.Content.ReadAsStringAsync();
+            Assert.DoesNotContain("ReturnUrl=%2Fcalendar", body, StringComparison.OrdinalIgnoreCase);
+            if (path == $"/calendar/{token}")
+            {
+                Assert.Equal(Comparable(await madeUp.Content.ReadAsStringAsync()), Comparable(body));
+            }
+        }
+        // A POST there doesn't reach sign-in either.
+        HttpResponseMessage posted = await CalendarApp().PostAsync($"/calendar/{token}", new StringContent(""));
+        Assert.Equal(HttpStatusCode.NotFound, posted.StatusCode);
+        Assert.Null(posted.Headers.Location);
+    }
 
     [Fact]
     public async Task SomeoneElsesFeed_HoldsOnlyTheirClasses_AndNoOnesNameOrAddress()

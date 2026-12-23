@@ -280,17 +280,17 @@ set `Email__Delivery=Smtp`, `Email__From=no-reply@secretariart.local`, `Email__S
 
 ## Status
 
-Built in ten milestones: accounts and organisations · administration · schedules by hand · payments · automatic
+Built in eleven milestones: accounts and organisations · administration · schedules by hand · payments · automatic
 timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation) · a
 new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run ·
 plain messages (a refusal shows under the field that can fix it, in our own words) · email notifications (real
 delivery by SMTP, notifications by email with settings and one-click unsubscribe, grouping, night-time waiting and a
 daily limit, request outcomes and the overdue notice, the school as sender, and email confirmation before sign-in),
 checked by its own QA run · Greek alongside English (a language switch on every page, saved on the account; every
-page, message, bell notice and email in each person's own language), checked by a QA run in both languages. Along the
-way: removing a member who has left, with several admins per school.
-In progress: calendar export (iCal); the download and the subscription link are built, its QA run comes next.
-Ideas for later: online payments, a school-wide calendar for admins and a full membership history.
+page, message, bell notice and email in each person's own language), checked by a QA run in both languages ·
+calendar export (your classes as a calendar file, or a private subscription link your calendar app follows),
+checked by its own QA run. Along the way: removing a member who has left, with several admins per school.
+What comes next isn't chosen yet. Ideas for later: online payments, a school-wide calendar for admins and a full membership history.
 
 ## Licence
 

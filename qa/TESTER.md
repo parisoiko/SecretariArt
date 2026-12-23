@@ -1440,12 +1440,15 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
       "{Room}, {School}", `DESCRIPTION` the school and «Το πρόγραμμά σας:» with an address that starts with the QA
       app's and ends `/schedule`, `DTSTART;TZID=Europe/Athens:` on the class's day and hour, and
       `RRULE:FREQ=WEEKLY;UNTIL=…Z`. Check against the Week tab: same classes, days, hours and rooms. The first date is
-      the latest of the term's start, four weeks ago and the day the class was last changed; the `UNTIL` falls on the
-      last meeting on or before the term's end (in UTC, so two or three hours earlier than the class's start).
+      the first meeting, on or after the term's start and four weeks ago, that **starts after** the class was last
+      changed (the moment, not the day: changed at 21:20 on a Thursday, a 10:00 Thursday class starts the next week);
+      the `UNTIL` falls on the last meeting on or before the term's end (in UTC, so two or three hours earlier than
+      the class's start).
     - **Both schools, teaching first (Dimitra's part).** As `multi-1` (teacher at A, student at B), saved as
       **Ελληνικά**: one file with both schools, the classes she teaches marked «Διδασκαλία: …», each event naming its
       own school in `LOCATION` and `DESCRIPTION`. A class she both teaches and takes (set one up in one school if
-      none exists) is there **once**, as teaching.
+      none exists: as that school's admin, enrol the group's teacher, who is also a student there, in their own
+      group) is there **once**, as teaching. The 22 Dec run had no such case: do this one.
     - **In English.** Press **English** (it saves the account's language too) and download again: "SecretariArt: My
       classes", "Teaching: …", "Your schedule: …"; course, group, room and school names unchanged. Then put the account
       back as the ledger says. The browser's own language (Accept-Language) alone changes nothing: the file follows
@@ -1456,15 +1459,32 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     - **A moved class.** Note one class's `UID`, `DTSTART` and `SEQUENCE`. As `admin-1`, move that class to another day
       and hour. Download again as the student: the **same** `UID`, the new day and hour, a higher `SEQUENCE`, and the
       first date no earlier than today (nothing in the past at the new time). Change only its room: same `UID`, new
-      `LOCATION`, `SEQUENCE` higher again. Delete a class: it's gone from the next file. Downloading twice in a row
-      with no change gives the same `SEQUENCE`.
+      `LOCATION`, `SEQUENCE` higher again. Downloading twice in a row with no change gives the same `SEQUENCE`.
+    - **Moved to earlier today (C1).** In the afternoon, move a class to an hour **earlier today** (say 09:00 on
+      today's weekday): the series starts **next week** at 09:00, not this morning (a class that never happened).
+      Change only the room of a class that met earlier today: it also starts next week, so this morning's class
+      never shows in the new room. Then move a class to an hour **later today**: today's meeting is in.
+    - **Two changes in one minute (C2).** Move a class to Wednesday, fetch, move it straight back (within the same
+      minute), fetch again: `SEQUENCE` is higher each time, never the same with different `DTSTART`s. It's the
+      seconds since 2020 now (about 220 million), not minutes (about 3.6 million): the first fetch after the fix
+      jumps up, which is expected.
+    - **Deleting a class.** As the school's admin, delete one weekly class (on a spare school, or one you can put
+      back): it's gone from the next file and the feed, and any upcoming check-ins to it are gone too. The 22 Dec run
+      didn't delete one: do this.
+    - **Renaming (C4, known).** Renaming a room, group, course or school changes `LOCATION`, `SUMMARY` or
+      `DESCRIPTION` but **not** `SEQUENCE` or `LAST-MODIFIED` (those tables don't record when they changed). Known
+      and accepted for now: note it, don't file it.
     - **Per-class students.** A student whose only course is paid per class attended, with no check-ins: **no** card on
       the Week tab. Check in to two dated classes: the card appears, and the file has two single events (`UID:checkin-…`,
       no `RRULE`). Cancel one: it's gone from the next file. That course's teacher gets it as a weekly series.
     - **Card hidden when the file would be empty.** No card for an admin with no classes, for an account with no live
-      membership, for someone removed from their only school, or (if you can set it on a spare school's Rules) when the
-      term ended yesterday (since step 2 the card still shows, without the download, for someone with a link). A
-      removed `multi-1` at B keeps only A's classes in the file.
+      membership, for someone removed from their only school, or when the term ended yesterday (since step 2 the card
+      still shows, without the download, for someone with a link). A removed `multi-1` at B keeps only A's classes in
+      the file.
+    - **A term that ended yesterday.** On a spare school's Rules, set the term's end to yesterday. Its students and
+      teachers who study or teach nowhere else get no card and no download; someone with a link keeps the card (link,
+      "Turn off", no download) and the feed is an empty calendar (200, no `VEVENT`). Someone at a second school keeps
+      only that school's classes. Put the date back. The 22 Dec run didn't do this.
     - **Typed names.** On a spare school, name a course or room with `;`, `,`, a backslash, Greek letters and an emoji,
       and one name over 80 characters. The file shows `\;`, `\,` and `\\`, long lines are cut and carry on the next
       line after one space, never in the middle of a Greek letter or emoji; read back in a calendar app (if you have
@@ -1496,15 +1516,21 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
       control.
     - **Anonymous fetch.** Open the link in a fresh browser context with no cookies: a calendar file, not a page or
       the sign-in screen, `Content-Type: text/calendar; charset=utf-8`, `Cache-Control: private, max-age=900`,
-      `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`. Its events match round 56's download for the same
-      person, in **Greek** (the saved language), even though the fresh context sends English (Accept-Language).
-      A `HEAD` request (if you can send one) answers the same headers with no body.
+      `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`, and `Content-Disposition: inline;
+      filename="secretariart-classes.ics"`. Its events match round 56's download for the same person, in **Greek**
+      (the saved language), even though the fresh context sends English (Accept-Language). A `HEAD` request (if you
+      can send one) answers the same headers with no body. If the browser saves the file, it's named
+      `secretariart-classes.ics`, never after the token (C5).
     - **New link, old one 404.** Note the link, press «Νέος σύνδεσμος», answer the question: a different link and
       «Ορίστε ο νέος σύνδεσμος του ημερολογίου σας. …». The **old** address now gives the site's ordinary 404 page,
       the same as a made-up token of 43 characters and as `/calendar/abc.ics`; the new one works. Compare the three
       404s: no difference beyond the page's hidden form token and the address it names.
     - **Case matters.** Take the working link and swap the case of one letter in the token (`a`↔`A`): 404. Swap a
       `-` for `_`: 404.
+    - **Anything else under `/calendar/` (C3).** Signed out, open the working link with `.ics` cut off, then
+      `/calendar/abc`, `/calendar/a/b` and `/calendar/` itself, and send a `POST` to the link without `.ics` (if you
+      can): each gives the same ordinary 404 as a dead token, with `X-Robots-Tag: noindex` and `Referrer-Policy:
+      no-referrer`, **never** a redirect to sign-in (no token in any `ReturnUrl`). Signed in, the same.
     - **Turn off.** Press «Απενεργοποίηση», answer the question: «Ο σύνδεσμος του ημερολογίου σας απενεργοποιήθηκε…»,
       the card is back to the «Δημιουργία…» button, and the old link gives the same 404. Turning on again gives a new
       link, never the old one.
@@ -1518,7 +1544,10 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     - **Removed from the only school.** Use a spare student with a link who studies at one school only. As that
       school's admin, remove them: their link gives 404 at once. Let them join again with the invite code and be
       approved: the card offers «Δημιουργία…» / "Make a subscription link", **no** link, and the old address stays
-      404. Someone who is both admin and teacher at one school, removed with only **Admin** ticked, keeps their link.
+      404.
+    - **Losing only Admin.** Set one up if none exists: at a school with two admins, make a teacher who has classes
+      an admin too (Make admin), have them make a link, then, as the other admin, remove them with only **Admin**
+      ticked. Their link still works and their classes are still in it. The 22 Dec run had no such account: do this.
     - **The card for a link with no classes.** Someone with a link whose classes are all gone (a term ended, or a
       per-class student whose check-ins were cancelled) still sees the card with the link and "Turn off", but no
       download.
@@ -1526,7 +1555,11 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
       the sign-in page, nothing made. Signed in, a post without the page's form token is refused (400).
     - **Nothing leaks.** The link appears in no email and no bell notice (check the `.eml` files after making one).
       List every token you used in the report; if you can read the QA app's console output, search it for each
-      token: it must not appear (a refused fetch logs `/calendar/…`, no token).
+      token: it must not appear.
+    - **The refused-fetch log line.** Start the QA app with `-RealRateLimits` (or ask the operator to), then fetch
+      made-up tokens from one address until you get 429 (`CalendarFeedUnknown`, 30 a minute). The app's console
+      shows the refusal with the path written `/calendar/…`, never a token; search it for the tokens you sent. The
+      22 Dec run couldn't reach this line (limits raised).
     - **At 390×844.** In Greek and English: the box, copy and open buttons and the two small buttons wrap, nothing
       needs side-scrolling, and the long link stays inside the box (it may scroll within it).
 
@@ -1616,6 +1649,10 @@ Retest them, in Greek and then English:
   Also Make admin's button «Ανάθεση ρόλου διαχειριστή», and a group with no teacher «Χωρίς ανάθεση καθηγητή»
   (sentences too; «Χωρίς καθηγητή» on timetable blocks).
 - **L7** (decided): the rules summary reads «Ώρες μαθημάτων Δευ–Σάβ, …»; «ώρα μαθήματος» stays one class.
+
+The calendar run (`qa/reports/2026-12-22-calendar-run.md`, rounds 56–57) found C1–C5; C1, C2, C3 and C5 were fixed
+after it. Retest them with the probes named after them in rounds 56–57 ("Moved to earlier today", "Two changes in
+one minute", "Anything else under `/calendar/`", and the anonymous fetch's file name). C4 is known: don't file it.
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
@@ -1721,7 +1758,9 @@ typed names you used; and whether you opened a file in a calendar app (which one
 From round 57: per link made, the account, its saved language, when it was made, made new and turned off, and its
 token (the QA database only: these are test accounts); which address you expected to 404 and whether it did; the
 removals you made (who, which school, by whom) and whether the link survived; and every account whose language you
-changed, with what you put it back to.
+changed, with what you put it back to. When retesting C1–C5, add a "Calendar retest" section: per finding, the
+account, what you did, the time (UTC and Athens) of each change and fetch, the `DTSTART` and `SEQUENCE` you saw, and
+"fixed" or "still open", with the kept `.ics` file's name.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1851,11 +1890,16 @@ in Greek except typed text: file it. Unless a round says
 otherwise, run the older rounds in English (press **English** first): their expected texts are English.
 `qa/start-qa-app.ps1` raises the new `ChangeLanguage` limit (30 presses a minute) like the others.
 
-Calendar export (`docs/plans/2026-12-15-calendar-export.md`, three steps) is in progress. Step 1 (the calendar file
-and its download on My schedule) is round 56. From then on, in **every** round that visits My schedule's Week tab,
-the page ends with the calendar card (for anyone whose file would hold a class, or who has a link): it's expected,
-not a finding. Step 2 (the personal subscription link, make new / turn off) is round 57; the card now starts with
-it, above the download. Step 3 is the milestone's QA run in both languages, with a phone and a desktop calendar app
-subscribed to the QA app (Google only once the app has a public address).
+Calendar export (`docs/plans/2026-12-15-calendar-export.md`, three steps) is done: rounds 56–57 ran on 22 Dec in
+Greek and English (`qa/reports/2026-12-22-calendar-run.md`), and C1, C2, C3 and C5 were fixed after it (retest them,
+see "Retesting"); C4 (renames don't raise `SEQUENCE`) is known and accepted for now. Gaps that run left, now probes
+in those rounds: a class both taught and taken, deleting a class, a term that ended yesterday, an admin + teacher
+losing only Admin, and the refused-fetch log line. No calendar app was available, so the files were checked by a
+parser only: open them in a real calendar app when you can (Google only once the app has a public address). Cover
+the gaps when you can, but don't add new rounds for this milestone. Step 1 (the calendar file and its download on My
+schedule) is round 56. From then on, in **every** round that visits My schedule's Week tab, the page ends with the
+calendar card (for anyone whose file would hold a class, or who has a link): it's expected, not a finding. Step 2
+(the personal subscription link, make new / turn off) is round 57; the card starts with it, above the download.
+Step 3 was the QA run and its fixes.
 
 If you find a link to something unfinished, note it in the report.

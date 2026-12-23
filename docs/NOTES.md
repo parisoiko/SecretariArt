@@ -1235,7 +1235,8 @@ English. 1078 tests in all.
 
 Students and teachers live by their phone's calendar. The calendar milestone puts their classes there
 (`docs/plans/2026-12-15-calendar-export.md`). Step 1 is the file itself and a download on My schedule; step 2 adds
-a personal subscription link, so the phone follows changes on its own (its decisions are at the end of this section).
+a personal subscription link, so the phone follows changes on its own; step 3 was the QA run and its fixes (both at
+the end of this section).
 
 **Our own writer, not a library.** `Services/Calendar/ICalWriter.cs` is about 120 lines. We only *write* calendars:
 a handful of properties and one time zone. The parts RFC 5545 is strict about are few: escape `\ ; ,` and new lines,
@@ -1257,8 +1258,8 @@ calendar with classes they don't plan to attend.
 ends, so the phone says "every Tuesday" and the file stays small. An all-year school (no term end) gets 26 weeks
 ahead, moved on at every download, so a copy left on a phone runs out instead of repeating for ever.
 
-**Nothing before a class's last change.** A series starts at the latest of: the term's start, four weeks ago (so last
-month stays visible) and the day the class was last changed (`ClassSession.UpdatedAt`). The timetable keeps only a
+**Nothing before a class's last change.** A series starts at the first meeting on or after the term's start and four
+weeks ago (so last month stays visible) that *starts after* the class was last changed (`ClassSession.UpdatedAt`). The timetable keeps only a
 class's current day and time. If Eleni moves Acting I from Tuesday to Wednesday today, a series starting four weeks
 back would claim it met on Wednesdays all month. A missing past week is better than a wrong one. The cost: changing
 only the room hides the past weeks too. Past check-ins follow the same rule.
@@ -1266,8 +1267,8 @@ only the room hides the past weeks too. Past check-ins follow the same rule.
 **The SEQUENCE number.** A calendar app replaces its copy of an event only if the new one has a higher `SEQUENCE`
 (RFC 5545 3.8.7.4). So it must rise whenever an event's dates or times change: when the class changes, when the
 school's term changes, and when the four-week (or 26-week) window slides on and moves the series' first or last
-date. It's the minutes since 1 January 2020 of the latest of those, which stays within the 32-bit number the standard
-allows. A second download the same day gives the same number.
+date. It's the seconds since 1 January 2020 of the latest of those, which stays within the 32-bit number the standard
+allows until 2088. A second download with nothing changed gives the same number.
 
 **Stable identities, with a fixed ending.** Each event's `UID` is `class-{id}@secretariart` or
 `checkin-{id}@secretariart`. The UID is how a calendar app knows "this is the same event, updated", so a moved class
@@ -1354,3 +1355,37 @@ the full address, token and all:
 
 A deployment should leave these off, or scrub `/calendar/…` paths from them, or treat its logs as holding everyone's
 calendar links (and limit who can read them, and for how long).
+
+### What the QA run taught us (step 3)
+
+The QA run (`qa/reports/2026-12-22-calendar-run.md`) read every file as text and with a real calendar parser. It
+found five things; four are fixed, one is known.
+
+**The moment, not the day (C1).** "Nothing before the class's last change" used to mean the *day* of the change. At
+18:28 Eleni moved a class to 09:00 the same Tuesday, and the calendar showed it at 09:00 that morning, a class that
+never happened (it met at 10:00). The same with a room change: this afternoon's class showed in the new room. So now
+the series starts at the first meeting whose start, in school time, is after the change: moved at 18:28 to 09:00
+today, it starts next week; moved at 08:00 to 09:00 today, today's class is in. Past check-ins follow the same rule.
+
+**Seconds, not minutes (C2).** Two moves in one minute (Wednesday, then back to Tuesday) gave the same `SEQUENCE`, so a
+calendar app that fetched in between could keep Wednesday. Counting seconds since 2020 makes each change rise. Numbers
+already sent, in minutes, are much smaller, so the switch only ever goes up. Two changes in the same second would
+still tie, which nobody can do by hand.
+
+**Every other `/calendar/` address is an ordinary 404 (C3).** The link with ".ics" cut off (some apps trim it) wasn't
+the feed, so the sign-in rule caught it and redirected to sign-in with the whole address, token included, in
+`ReturnUrl`: into browser history and any log of the query. Now a catch-all (`MapNotTheFeed` in
+`CalendarFeedEndpoints`) answers anything else under `/calendar/`, any method, with the same anonymous 404 as a dead
+token. It is not counted as an unknown try (apps that trim ".ics" fetch from shared provider addresses, and
+counting them would get those addresses' real feeds refused); it doesn't carry the feed's mark, so the global flood guard still
+covers it.
+
+**A file name that isn't the token (C5).** Opening the link in a browser saved a file named after the token, leaving
+the secret in the Downloads folder. The feed now sends `Content-Disposition: inline;
+filename="secretariart-classes.ics"`, the download's name (`CalendarService.FileName`, shared by both).
+
+**Known: renames don't raise SEQUENCE (C4).** Renaming a room, group, course or school changes the event's location,
+title or description, but not `SEQUENCE` or `LAST-MODIFIED`: only classes and school rules record when they changed
+(`UpdatedAt`). Most calendar apps replace a subscribed calendar's events at every refresh anyway; one that compares
+`SEQUENCE` may keep an old name until the class's next change. Adding `UpdatedAt` to those four tables would close
+it, if the owner wants.

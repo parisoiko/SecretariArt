@@ -13,6 +13,7 @@ public static class CalendarFeedEndpoints
     public static void MapCalendarFeedEndpoints(this WebApplication app)
     {
         MapFeed(app);
+        MapNotTheFeed(app);
         MapButtons(app);
     }
 
@@ -60,11 +61,28 @@ public static class CalendarFeedEndpoints
                     string file = await calendars.BuildAsync(owner, SiteUrl(http.Request));
                     // The calendar app may keep it for 15 minutes; nothing shared (a proxy) may keep it at all.
                     http.Response.Headers.CacheControl = "private, max-age=900";
+                    // Shown, not saved, if a browser opens the link; and if it saves it anyway, under the download's
+                    // name, never the token (QA C5).
+                    http.Response.Headers.ContentDisposition = $"inline; filename=\"{CalendarService.FileName}\"";
                     // UTF-8 without a byte-order mark, as the download (some calendar apps show one as a stray character).
                     return Results.File(new UTF8Encoding(false).GetBytes(file), "text/calendar; charset=utf-8");
                 })
             .AllowAnonymous()
             .WithMetadata(new FeedEndpoint());
+
+    // Any other address under /calendar/ (the link with ".ics" cut off by an app, say): the same ordinary 404 as an
+    // unknown token, anonymously. Otherwise the fallback policy would send it to sign-in with the whole address, token
+    // included, in ReturnUrl (QA C3). Not counted with the unknown tokens: apps that trim ".ics" fetch from shared
+    // provider addresses, and would use up that budget and get the address's real feeds refused. No FeedEndpoint mark,
+    // so the global flood guard covers it instead. Any method: a POST must not reach sign-in either.
+    private static void MapNotTheFeed(WebApplication app) =>
+        app.Map($"{CalendarFeedService.PathPrefix}/{{**rest}}", (HttpContext http) =>
+                {
+                    http.Response.Headers["X-Robots-Tag"] = "noindex";
+                    http.Response.Headers["Referrer-Policy"] = "no-referrer";
+                    return Results.NotFound();
+                })
+            .AllowAnonymous();
 
     // "Make a subscription link" / "Make a new link" and "Turn off": the signed-in person's own link only, so they take
     // nothing from the form but the antiforgery token. Endpoints rather than the page's own forms, so they get a rate

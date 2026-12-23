@@ -34,8 +34,13 @@ public class CalendarService(SecretariArtDbContext db, IScheduleService schedule
     // Email:PublicUrl would otherwise duplicate every event in everyone's calendar.
     public const string UidSuffix = "@secretariart";
 
-    // SEQUENCE counts minutes since this moment: it must grow whenever an event's times or dates change (RFC 5545
-    // 3.8.7.4), and stay a 32-bit number (RFC 5545 INTEGER), which ticks or seconds since 1970 wouldn't for long.
+    // The file's name, for the download and the subscription link alike (a browser opening the link saves it under
+    // this name, never under the secret token).
+    public const string FileName = "secretariart-classes.ics";
+
+    // SEQUENCE counts seconds since this moment: it must grow whenever an event's times or dates change (RFC 5545
+    // 3.8.7.4), even twice in one minute (QA C2: minutes tied), and stay a 32-bit number (RFC 5545 INTEGER), which
+    // seconds since 2020 do until 2088 (ticks wouldn't). Values once counted in minutes only jump up, so it still rises.
     private static readonly DateTime SequenceEpoch = new(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc);
 
     public async Task<string> BuildAsync(string userId, string? siteUrl = null)
@@ -97,7 +102,7 @@ public class CalendarService(SecretariArtDbContext db, IScheduleService schedule
                 continue;
             }
             OrganizationRules? schoolRules = rules.GetValueOrDefault(session.OrganizationId);
-            if (Series(session.Day, schoolRules, today, SchoolDate(session.UpdatedAt)) is not { } series)
+            if (Series(session.Day, session.Starts, schoolRules, today, session.UpdatedAt) is not { } series)
             {
                 continue;
             }
@@ -130,9 +135,10 @@ public class CalendarService(SecretariArtDbContext db, IScheduleService schedule
         return bookings
             // A class they also teach is already there every week, as teaching.
             .Where(b => !weekly.Contains(b.SessionId!.Value))
-            // Only what the class's current times truly describe: a check-in from before the class last changed (moved,
-            // or a new room) could show the wrong hour or day, and a missing past class is better than a wrong one.
-            .Where(b => b.Date.DayOfWeek == b.Session!.Day && b.Date >= SchoolDate(b.Session.UpdatedAt))
+            // Only what the class's current times truly describe: a check-in for a class that started before the class
+            // last changed (moved, or a new room; the moment, not the day: QA C1) could show the wrong hour or day, and
+            // a missing past class is better than a wrong one.
+            .Where(b => b.Date.DayOfWeek == b.Session!.Day && StartsAfter(b.Date, b.Session.Starts, b.Session.UpdatedAt))
             .Select(b => new CalendarEntry(
                 $"checkin-{b.Id}{UidSuffix}", b.Session!, organizations[b.OrganizationId], false, b.Date, null,
                 Latest(b.BookedAt, b.Session!.UpdatedAt, null)))
@@ -140,13 +146,15 @@ public class CalendarService(SecretariArtDbContext db, IScheduleService schedule
     }
 
     // The dates a weekly class on this day runs between, in this school's term (plan default 2): from the first
-    // meeting on or after the latest of the term's start, four weeks ago and the class's last change (its past
-    // before that would show at its new time, wrongly), to the last meeting on or before the term's end, or 26 weeks
-    // from today when the school has no term end. Null when no meeting falls in between (a term that's over, or one
-    // starting after the all-year window).
+    // meeting on or after the term's start and four weeks ago that starts after the class's last change (a meeting
+    // before that moment, even earlier the same day, would show at its new time or room, wrongly: QA C1), to the last
+    // meeting on or before the term's end, or 26 weeks from today when the school has no term end. Null when no
+    // meeting falls in between (a term that's over, or one starting after the all-year window).
     // Since: the school date from which today's answer holds as it is (the day the four-week or 26-week window last
-    // moved the first or last date; earliest possible otherwise), so SEQUENCE can rise when the window slides on.
-    public static (DateOnly First, DateOnly Last, DateOnly Since)? Series(DayOfWeek day, OrganizationRules? rules, DateOnly today, DateOnly? notBefore = null)
+    // moved the first or last date; earliest possible otherwise), so SEQUENCE can rise when the window slides on. A
+    // first date a change pushed a week on answers from that change, which LAST-MODIFIED counts already.
+    public static (DateOnly First, DateOnly Last, DateOnly Since)? Series(
+        DayOfWeek day, TimeOnly starts, OrganizationRules? rules, DateOnly today, DateTime? changedUtc = null)
     {
         DateOnly window = today.AddDays(-7 * WeeksBack);
         DateOnly from = window;
@@ -154,12 +162,18 @@ public class CalendarService(SecretariArtDbContext db, IScheduleService schedule
         {
             from = termStarts;
         }
-        if (notBefore is DateOnly changed && changed > from)
+        if (changedUtc is DateTime changed && SchoolDate(changed) > from)
         {
-            from = changed;
+            from = SchoolDate(changed);
         }
         DateOnly to = rules?.TermEnds ?? today.AddDays(7 * AllYearWeeksAhead);
         DateOnly first = from.AddDays(((int)day - (int)from.DayOfWeek + 7) % 7);
+        // Changed on that day after (or as) its meeting began: the series starts a week later.
+        bool afterTheChange = changedUtc is not DateTime change || StartsAfter(first, starts, change);
+        if (!afterTheChange)
+        {
+            first = first.AddDays(7);
+        }
         DateOnly last = to.AddDays(-(((int)to.DayOfWeek - (int)day + 7) % 7));
         if (first > last)
         {
@@ -167,7 +181,7 @@ public class CalendarService(SecretariArtDbContext db, IScheduleService schedule
         }
 
         DateOnly since = DateOnly.MinValue;
-        if (from == window)
+        if (from == window && afterTheChange)
         {
             // The first meeting on or after (today - 28) stays this one from 22 days after it to 28 days after it.
             since = first.AddDays(7 * WeeksBack - 6);
@@ -228,7 +242,11 @@ public class CalendarService(SecretariArtDbContext db, IScheduleService schedule
         return DateTime.SpecifyKind(latest, DateTimeKind.Utc);
     }
 
-    private static int Sequence(DateTime modified) => (int)Math.Min(int.MaxValue, (modified - SequenceEpoch).TotalMinutes);
+    private static int Sequence(DateTime modified) => (int)Math.Min(int.MaxValue, (modified - SequenceEpoch).TotalSeconds);
+
+    // Whether the class on this school date, at this school time, starts after this UTC moment.
+    private static bool StartsAfter(DateOnly date, TimeOnly starts, DateTime utc) =>
+        AthensToUtc(date.ToDateTime(starts)) > DateTime.SpecifyKind(utc, DateTimeKind.Utc);
 
     // The school date of a moment stored in UTC.
     private static DateOnly SchoolDate(DateTime utc) => DateOnly.FromDateTime(utc.ToSchoolTime());

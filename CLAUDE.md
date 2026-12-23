@@ -89,9 +89,11 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   writer: escaping, 75-octet folding, CRLF, Europe/Athens `VTIMEZONE`; Ical.Net only in tests, to read it back).
   `CalendarService.BuildAsync` = one calendar per person, every live membership and role (from `GetPersonalAsync`;
   taught and attended = once, as teaching); weekly classes are one `RRULE` series (term, or 26 weeks ahead all-year),
-  from the latest of term start, 4 weeks back and the class's last change; per-class students get only their live
-  check-ins. UIDs `class-{id}@secretariart` / `checkin-{id}@secretariart` never change (fixed suffix, not the site's
-  address). `SEQUENCE`/`LAST-MODIFIED` must rise whenever an event's dates change (class, rules, window sliding).
+  from the first meeting (on or after term start and 4 weeks back) that starts after the class's last change (the
+  moment, not the day); per-class students get only their live check-ins, minus any that started before that change.
+  UIDs `class-{id}@secretariart` / `checkin-{id}@secretariart` never change (fixed suffix, not the site's address).
+  `SEQUENCE` (seconds since 2020, 32-bit) / `LAST-MODIFIED` must rise whenever an event's dates change (class, rules,
+  window sliding); renaming a room, group, course or school doesn't raise them (no `UpdatedAt` there; known).
   Words in the person's saved language, else English (never the request's); no person's name or address in a file.
   `HasEventsAsync` follows the same rules (My schedule's card shows only then). Download: signed-in
   `GET /schedule/calendar.ics` (`MyScheduleEndpoints`, `no-store`). Subscription link (step 2): `CalendarFeed` (one per
@@ -99,7 +101,9 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   again; column `Latin1_General_BIN2` on SQL Server + a fixed-time compare in `CalendarFeedService.OwnerAsync`: case
   counts; not token-shaped = no look-up). Anonymous `GET/HEAD /calendar/{token}.ics` (`CalendarFeedEndpoints`):
   `private, max-age=900`, `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer` (`SecurityHeaders` only `TryAdd`s
-  its own); made-up, replaced and turned-off tokens get the same ordinary 404. Make/new and turn off post to endpoints
+  its own), `Content-Disposition: inline` named `CalendarService.FileName` (never the token); made-up, replaced and
+  turned-off tokens, and any other `/calendar/...` address (any method; not counted as unknown, only the flood guard), get the same ordinary
+  404 anonymously, never a sign-in redirect carrying the token. Make/new and turn off post to endpoints
   (antiforgery, `CalendarLink`), not page forms. Never log a `/calendar/` path (`RateLimitPolicies.LoggablePath`);
   never email or notify the link; My schedule sends `no-store` while it shows one.
 
@@ -259,7 +263,7 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(done, 8 steps) · calendar export (iCal; in progress: steps 1–2 of 3 built, the download and the subscription link). Next: see `docs/BACKLOG.md`.
+(done, 8 steps) · calendar export (iCal; done, 3 steps). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:
