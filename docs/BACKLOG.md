@@ -1,29 +1,38 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 22 Dec 2026 (calendar export done).
+records them. Updated 28 Dec 2026 (membership history and cleanup designed and answered).
 
 ## Now
-- Nothing in progress. Open questions for the owner (under "Decided / done" below): calendar export's defaults to
-  confirm, the Greek milestone's overnight wording and defaults of steps 3–8 to confirm on QA, and the email
-  notifications' turn-down limit.
+- **Cleaning up never-confirmed accounts** (part A of one milestone, steps 1–2 of 6, first). An account whose address
+  was never confirmed stays for good, holding the address; a mistyped address at the front desk leaves a stranger's
+  address in the database. Removing them (the person just registers again; the account holds nothing) keeps mistyped
+  and abandoned sign-ups out. Never a confirmed account, never one holding data, never one with a live link.
+  Owner's answers (28 Dec): removed after 14 days, no reminder (Q1); both a one-off clean-up in the migration at
+  install and a check in code once a night, at 02:00 Athens time (Q2). Design:
+  `docs/plans/2026-12-28-membership-history-and-cleanup.md`. Source: email notifications step 9 (10 Dec); owner's
+  choice (28 Dec).
+- Other open questions for the owner (under "Decided / done" below): calendar export's defaults to confirm, the Greek
+  milestone's overnight wording and defaults of steps 3–8 to confirm on QA, and the email notifications' turn-down
+  limit.
 
 ## Next
-- Not chosen yet: the owner picks from Later (online payments, membership history, cleaning up never-confirmed
-  accounts, a school-wide calendar for admins).
+- **Membership history** (part B of the same milestone, steps 3–5, then QA and docs for both in step 6). Every
+  request, approval, turn-down, removal and re-join for a person at a school, with who decided and when, rather than
+  only the latest state: today each role is one row that a re-join re-opens, so Petros's removal in October vanishes
+  when he's approved again in December. Owner's answers (28 Dec): that school's admins only (Q3); what the app
+  already kept is filled in, marked "earlier changes weren't recorded one by one" (Q4); each turn-down keeps its own
+  reason (Q5); both a History link per person on Members and a school-wide "Member changes" list, newest first,
+  searchable by name, in pages (Q6). Design: same plan. Source: QA 8 Dec (B6 probes), owner's choice (28 Dec).
+- Not chosen yet: online payments (in Later).
 
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
 - ~~Real email delivery~~: done as the email notifications milestone (owner, 4 Dec; done 11 Dec).
-- **Membership history**: every removal and re-join listed for a person, rather than only who is removed now. Today
-  each role is one row that a re-join re-opens, so Members' Removed list shows the latest state, not a log. Source:
-  QA 8 Dec (B6 probes), owner's decision.
-- **Cleaning up never-confirmed accounts**: an account whose address was never confirmed stays for good, holding the
-  address (its owner can still take it back with Forgot password). Removing them after some days, perhaps with a
-  reminder first, keeps mistyped and abandoned sign-ups out of the database. Source: email notifications step 9 (10 Dec);
-  kept in Later by the owner (11 Dec), not picked now.
+- ~~Membership history~~ and ~~cleaning up never-confirmed accounts~~: picked by the owner 28 Dec (see Now / Next).
 - ~~Calendar export (iCal)~~: done 22 Dec (see below).
-- **A school-wide calendar for admins**: the office subscribes to the whole timetable (every room, every group) in its
+- ~~A school-wide calendar for admins~~: dropped by the owner 28 Dec (a calendar with every class would be too
+  cluttered; the Timetable page already shows the whole week). Was: the office subscribes to the whole timetable (every room, every group) in its
   own calendar. Left out of calendar export on purpose: one person's feed is enough to start with, and a school-wide
   link carries every teacher's and group's times. Source: calendar export design (15 Dec), default 10.
 - ~~Greek alongside English~~: done 15 Dec (see below).

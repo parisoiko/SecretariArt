@@ -1,7 +1,9 @@
 using System.Collections.Concurrent;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using SecretariArt.Data;
 using SecretariArt.Extensions;
 using SecretariArt.Models;
 using SecretariArt.Resources;
@@ -138,12 +140,25 @@ public class AccountEmailWorker(AccountEmailQueue queue, IServiceScopeFactory sc
 // Builds and sends one account email (in the worker, after the page has answered). From "SecretariArt" with no
 // Reply-To: these are the platform's emails, about the account, not a school's.
 public class AccountEmailSender(
-    UserManager<ApplicationUser> users, IEmailSender sender, EmailRenderer renderer, IOptions<EmailSettings> emailSettings)
+    UserManager<ApplicationUser> users, SecretariArtDbContext db, IEmailSender sender, EmailRenderer renderer,
+    IOptions<EmailSettings> emailSettings, TimeProvider clock)
 {
     public async Task SendAsync(AccountEmailRequest request, CancellationToken cancellationToken = default)
     {
         // Nothing for an address without an account (Forgot password, Send the link again): the page said the same.
         if (await users.FindByEmailAsync(request.Email.Trim()) is not ApplicationUser user || string.IsNullOrEmpty(user.Email))
+        {
+            return;
+        }
+        // Already confirmed (asked twice, or confirmed in between): no confirmation to send, so no link made.
+        if (request.Kind == AccountEmailKind.Confirmation && user.EmailConfirmed)
+        {
+            return;
+        }
+        // Every other email here carries a link to the account: note when, before the link is made, so the clean-up
+        // of never-confirmed accounts (which skips an account sent one lately) can't take the account from under it.
+        // If the account went a moment ago, the update finds no row and nothing is sent: nobody gets a dead link.
+        if (!await StampLinkAsync(user, cancellationToken))
         {
             return;
         }
@@ -154,23 +169,29 @@ public class AccountEmailSender(
         // Looked up here, after the page has answered, so the answer and its timing stay the same for every address.
         // A new account's confirmation follows its page either way: its saved language is that page's.
         string language = Languages.IsKnown(user.Language) ? user.Language! : request.Language;
-        EmailContent? content = request.Kind switch
+        EmailContent content = request.Kind switch
         {
             AccountEmailKind.PasswordReset =>
                 PasswordResetService.ResetEmail(user.EmailConfirmed ? user.FirstName : null, await ResetLinkAsync(user, site), language),
-            // Already confirmed (asked twice, or confirmed in between): nothing to send.
-            AccountEmailKind.Confirmation when !user.EmailConfirmed =>
+            AccountEmailKind.Confirmation =>
                 ConfirmationEmail(await ConfirmLinkAsync(user, site, returnUrl), ForgotPasswordLink(site, user.Email), language),
-            AccountEmailKind.Confirmation => null,
             AccountEmailKind.AlreadyRegistered => user.EmailConfirmed
                 ? AlreadyRegisteredEmail(user.FirstName, SignInLink(site, user.Email, returnUrl), await ResetLinkAsync(user, site), language)
                 : NotYetConfirmedEmail(await NewStampThenResetLinkAsync(user, site), language),
             _ => throw new ArgumentOutOfRangeException(nameof(request)),
         };
-        if (content != null)
-        {
-            await sender.SendAsync(await renderer.RenderAsync(user.Email, content), cancellationToken);
-        }
+        await sender.SendAsync(await renderer.RenderAsync(user.Email, content), cancellationToken);
+    }
+
+    // One conditional update on the account's row (the clean-up deletes by one conditional statement too, so the
+    // database row decides which comes first). False: the account is gone.
+    private async Task<bool> StampLinkAsync(ApplicationUser user, CancellationToken cancellationToken)
+    {
+        DateTime now = clock.GetUtcNow().UtcDateTime;
+        int stamped = await db.Users.Where(u => u.Id == user.Id)
+            .ExecuteUpdateAsync(set => set.SetProperty(u => u.LastAccountLinkAt, now), cancellationToken);
+        db.AsStored(user, u => u.LastAccountLinkAt = now);
+        return stamped == 1;
     }
 
     private async Task<string> ResetLinkAsync(ApplicationUser user, string site)

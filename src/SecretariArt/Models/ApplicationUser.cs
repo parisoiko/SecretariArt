@@ -13,6 +13,16 @@ public class ApplicationUser : IdentityUser
     // before the Greek milestone that never chose.
     public string? Language { get; set; }
 
+    // When the account was made (UTC, from TimeProvider): the clean-up of never-confirmed accounts counts its days from
+    // here. Null: a confirmed account from before it was recorded (nothing reads it for them). Unconfirmed accounts from
+    // before then were given the moment the migration ran (AccountCreatedAndLinkTimes), so none is judged on a guess.
+    public DateTime? CreatedAt { get; set; }
+
+    // When an account email last carried a link to this account (confirmation, reset, "choose a password"; UTC). Stamped
+    // by AccountEmailSender with a conditional update before the link is made, so the clean-up never removes an account
+    // whose link could still work. Written only by that update (never by SaveChanges, see SecretariArtDbContext).
+    public DateTime? LastAccountLinkAt { get; set; }
+
     public string FullName => $"{FirstName} {LastName}";
 
     // "ΑΠ" for Ανδρέας Παπαδόπουλος: the round avatar in lists and the header.

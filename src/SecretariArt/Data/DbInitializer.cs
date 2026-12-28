@@ -34,20 +34,22 @@ public static class DbInitializer
         }
 
         var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
-        await SeedPlatformAdminAsync(users, configuration.GetSection("PlatformAdmin"));
+        // Accounts made here get their creation time from the app's clock, as Register's do.
+        DateTime created = scope.ServiceProvider.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
+        await SeedPlatformAdminAsync(users, configuration.GetSection("PlatformAdmin"), created);
 
         if (configuration.GetValue<bool>("SeedDemoData"))
         {
             if (!await db.Organizations.AnyAsync())
             {
-                await SeedDemoDataAsync(db, users);
+                await SeedDemoDataAsync(db, users, created);
             }
 
             // Milestone 2's demo data is added on its own check, so a database seeded before it gets it too.
             if (!await db.Classrooms.AnyAsync() &&
                 await db.Organizations.AnyAsync(o => o.InviteCode == "ATHENS26" || o.InviteCode == "PATRAS26"))
             {
-                await SeedDemoAdministrationAsync(db, users);
+                await SeedDemoAdministrationAsync(db, users, created);
             }
 
             // Milestone 3: a timetable, availability and a few notifications, once the groups exist.
@@ -66,7 +68,7 @@ public static class DbInitializer
 
     // The platform admin approves new organisations. Credentials come from configuration (user secrets or
     // environment variables in production), never from code.
-    private static async Task SeedPlatformAdminAsync(UserManager<ApplicationUser> users, IConfigurationSection settings)
+    private static async Task SeedPlatformAdminAsync(UserManager<ApplicationUser> users, IConfigurationSection settings, DateTime created)
     {
         string? email = settings["Email"];
         string? password = settings["Password"];
@@ -85,6 +87,7 @@ public static class DbInitializer
                 EmailConfirmed = true,
                 FirstName = settings["FirstName"] ?? "Platform",
                 LastName = settings["LastName"] ?? "Admin",
+                CreatedAt = created,
             };
             ThrowIfFailed(await users.CreateAsync(admin, password));
         }
@@ -97,7 +100,7 @@ public static class DbInitializer
 
     // Development only (SeedDemoData): two active organisations, one waiting for approval, and people with
     // every kind of membership, including one person who teaches in one place and studies in another.
-    private static async Task SeedDemoDataAsync(SecretariArtDbContext db, UserManager<ApplicationUser> users)
+    private static async Task SeedDemoDataAsync(SecretariArtDbContext db, UserManager<ApplicationUser> users, DateTime created)
     {
         // language: what the person chose with the switch (Greek milestone, default 11), so the demo shows two
         // languages from one school at once. Only on a fresh seed: an existing database keeps what people chose.
@@ -106,7 +109,7 @@ public static class DbInitializer
             var user = new ApplicationUser
             {
                 UserName = email, Email = email, EmailConfirmed = true,
-                FirstName = first, LastName = last, PhoneNumber = phone, Language = language,
+                FirstName = first, LastName = last, PhoneNumber = phone, Language = language, CreatedAt = created,
             };
             ThrowIfFailed(await users.CreateAsync(user, DemoPassword));
             return user;
@@ -158,7 +161,7 @@ public static class DbInitializer
 
     // Development only: rules, classrooms, courses with groups, a bundle and enrolments for the two demo organisations,
     // plus a second Athens teacher and more Athens students, so every administration tab has something to show.
-    private static async Task SeedDemoAdministrationAsync(SecretariArtDbContext db, UserManager<ApplicationUser> users)
+    private static async Task SeedDemoAdministrationAsync(SecretariArtDbContext db, UserManager<ApplicationUser> users, DateTime created)
     {
         DateTime now = DateTime.UtcNow;
         Organization? athens = await db.Organizations.FirstOrDefaultAsync(o => o.InviteCode == "ATHENS26");
@@ -172,7 +175,7 @@ public static class DbInitializer
                 user = new ApplicationUser
                 {
                     UserName = email, Email = email, EmailConfirmed = true, FirstName = first, LastName = last,
-                    PhoneNumber = "+30 690 555 0" + Random.Shared.Next(200, 999),
+                    PhoneNumber = "+30 690 555 0" + Random.Shared.Next(200, 999), CreatedAt = created,
                 };
                 ThrowIfFailed(await users.CreateAsync(user, DemoPassword));
             }

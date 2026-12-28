@@ -1902,4 +1902,9 @@ calendar card (for anyone whose file would hold a class, or who has a link): it'
 (the personal subscription link, make new / turn off) is round 57; the card starts with it, above the download.
 Step 3 was the QA run and its fixes.
 
+Membership history and cleaning up never-confirmed accounts (`docs/plans/2026-12-28-membership-history-and-cleanup.md`,
+six steps) is in progress; its rounds come with step 6. Step 1 only records two times on each account (when it was
+made, and when an account email last carried a link): nothing on any page or in any email changes, so it adds no round
+or probe. Registering, confirming and Forgot password work exactly as in rounds 25 and 48.
+
 If you find a link to something unfinished, note it in the report.

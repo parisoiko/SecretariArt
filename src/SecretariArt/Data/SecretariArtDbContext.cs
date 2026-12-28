@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata;
 using SecretariArt.Models;
 
 namespace SecretariArt.Data;
@@ -42,6 +43,12 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             user.Property(u => u.FirstName).HasMaxLength(100);
             user.Property(u => u.LastName).HasMaxLength(100);
             user.Property(u => u.Language).HasMaxLength(8);
+            // Set once, on insert, or (the link stamp) only by ExecuteUpdate. Identity saves an account with
+            // Context.Update, which writes every column from its copy: a copy loaded before a link was stamped (a wrong
+            // password counted on Sign in at the same moment) would otherwise put the old time back, and the clean-up
+            // could take an account whose link was just sent. Ignored after the insert, EF never writes them again.
+            user.Property(u => u.CreatedAt).Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
+            user.Property(u => u.LastAccountLinkAt).Metadata.SetAfterSaveBehavior(PropertySaveBehavior.Ignore);
         });
 
         builder.Entity<Organization>(organization =>

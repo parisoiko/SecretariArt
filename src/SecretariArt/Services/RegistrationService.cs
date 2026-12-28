@@ -58,7 +58,8 @@ public interface IRegistrationService
 }
 
 public class RegistrationService(
-    UserManager<ApplicationUser> users, EmailConfirmationTokens tokens, AccountEmailQueue queue, IPasswordHasher<ApplicationUser> hasher)
+    UserManager<ApplicationUser> users, EmailConfirmationTokens tokens, AccountEmailQueue queue, IPasswordHasher<ApplicationUser> hasher,
+    TimeProvider clock)
     : IRegistrationService
 {
     // A hash of nothing anyone would type, made once, to check an unknown address's password against.
@@ -70,6 +71,9 @@ public class RegistrationService(
     {
         // The work is the same for a new and a taken address up to the very end: Identity checks and hashes the password
         // first, then finds the address taken (or saves the account). Only the saving differs, a single insert.
+        // The creation time goes on the new account's row in that same insert (for a taken address it's simply never
+        // saved), so it adds no step to either.
+        user.CreatedAt = clock.GetUtcNow().UtcDateTime;
         IdentityResult result = await users.CreateAsync(user, password);
         if (result.Succeeded)
         {

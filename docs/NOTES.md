@@ -16,6 +16,7 @@ down. Paths are relative to `src/SecretariArt/`.
 9. [Testing](#9-testing)
 10. [Two languages](#10-two-languages)
 11. [Calendar export](#11-calendar-export)
+12. [Cleaning up never-confirmed accounts](#12-cleaning-up-never-confirmed-accounts)
 
 ---
 
@@ -1389,3 +1390,44 @@ title or description, but not `SEQUENCE` or `LAST-MODIFIED`: only classes and sc
 (`UpdatedAt`). Most calendar apps replace a subscribed calendar's events at every refresh anyway; one that compares
 `SEQUENCE` may keep an old name until the class's next change. Adding `UpdatedAt` to those four tables would close
 it, if the owner wants.
+
+## 12. Cleaning up never-confirmed accounts
+
+An account whose address is never confirmed would stay for good, holding the address: a mistyped address at the front
+desk leaves a stranger's address in our database. The owner chose to remove such accounts after 14 days, with no
+reminder, once at install and then every night at 02:00 Athens time
+(`docs/plans/2026-12-28-membership-history-and-cleanup.md`, part A). Step 1 only records two times; step 2 deletes.
+
+**Two times on the account** (`Models/ApplicationUser.cs`, migration `AccountCreatedAndLinkTimes`). `CreatedAt` is
+when the account was made, from `TimeProvider`: `RegistrationService.RegisterAsync` sets it in the same insert
+(for a taken address it's never saved, so Register's work and timing stay the same for every address), and the seeds
+set it too. `LastAccountLinkAt` is when an account email last carried a link to the account. No creation time was
+kept before, so the migration gives every account still waiting to be confirmed the moment it runs: none is judged on
+a guess, and such accounts go 14 days later, never at once. Confirmed accounts keep `CreatedAt` empty ("from before
+it was recorded"): the clean-up never touches a confirmed account, so nothing reads it for them.
+
+**The stamp comes before the link.** `AccountEmailSender` makes every confirmation, reset and "choose a password"
+link, after the page has answered. Before it makes one, it stamps `LastAccountLinkAt` with one conditional
+`ExecuteUpdate` on the account's row. Step 2 will delete only accounts not sent a link in the last 2 days (longer
+than the 24-hour confirmation link and the 2-hour reset link), and it will delete with one conditional statement too.
+So the database row decides which comes first. If the stamp wins, the clean-up skips the account and the link works.
+If the clean-up wins, the stamp finds no row and nothing is sent: nobody gets a link to an account that's gone.
+Stamping *after* sending would leave a gap where the email is on its way and the account can still be deleted.
+An already-confirmed account asking for a confirmation is turned away before the stamp: no link, no stamp.
+
+**Write-only after the insert.** Both columns have `SetAfterSaveBehavior(PropertySaveBehavior.Ignore)`
+(`Data/SecretariArtDbContext.cs`): EF writes them on the insert and never again. The reason is Identity. It saves an
+account with `Context.Update`, which writes *every* column from its copy. A copy loaded before the stamp (Sign in
+counting a wrong password at the same moment, say) would put the old `LastAccountLinkAt` back, and the clean-up could
+then take an account whose link had just been sent. The trap: changing either property on a tracked account and
+calling `SaveChanges` (or `UserManager.UpdateAsync`) does nothing, with no error. Change them only with
+`ExecuteUpdate`, in tests too; `AccountEmailSender` then uses `db.AsStored` so its own copy agrees (section 7).
+
+**For step 2** (decided now, so they aren't lost):
+- **An empty `CreatedAt` is never deleted.** The condition is a plain `CreatedAt < cutoff`; in SQL a comparison with
+  NULL is never true, so a confirmed account from before step 1 (or any row the migration missed) is skipped without a
+  separate check. Don't write `CreatedAt IS NULL OR …`.
+- **The nightly check reads "now" from `TimeProvider`** (the worker waits for the next 02:00 with
+  `Task.Delay(…, clock)`), so tests move time with `ManualClock` instead of waiting for a night.
+- **Step 1 must be live before step 2 runs.** The install clean-up trusts `CreatedAt` and `LastAccountLinkAt`; they
+  mean something only once step 1 has been recording them. Ship step 1 first, on its own.

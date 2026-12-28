@@ -36,6 +36,11 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   confirms too. Account emails with a one-use link (reset, confirmation, already-registered) go after the response via
   `AccountEmailQueue` (in memory, one per kind per address per 5 min), never the outbox. Notification emails go only
   to confirmed addresses. Never say whether an address has an account, in words or in time taken (except the lockout).
+- Account times (for the never-confirmed clean-up, `docs/plans/2026-12-28-membership-history-and-cleanup.md`):
+  `ApplicationUser.CreatedAt` is set on insert (Register, seeds; null = confirmed before it was kept);
+  `AccountEmailSender` stamps `LastAccountLinkAt` by conditional `ExecuteUpdate` *before* making any link, and sends
+  nothing if no row was stamped (account gone). Both are write-only after insert (`SetAfterSaveBehavior(Ignore)`): a
+  tracked save or `UpdateAsync` silently drops changes to them, so change them only with `ExecuteUpdate`, tests included.
 - New organisations: requested by any user → approved by a platform admin (Identity role `PlatformAdmin`) → requester becomes Admin.
   Names with invisible characters are refused; names that could pass for a site or SecretariArt are flagged on the
   approval page (`OrganizationNameCheck`), never refused.
@@ -263,7 +268,8 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(done, 8 steps) · calendar export (iCal; done, 3 steps). Next: see `docs/BACKLOG.md`.
+(done, 8 steps) · calendar export (iCal; done, 3 steps) · membership history and never-confirmed clean-up (6 steps;
+in progress). Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:
