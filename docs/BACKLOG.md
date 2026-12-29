@@ -1,14 +1,12 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 28 Dec 2026 (membership history and never-confirmed clean-up done, six steps; next not chosen).
+records them. Updated 29 Dec 2026 (membership history and never-confirmed clean-up done, six steps; every open confirmation
+confirmed; next not chosen).
 
 ## Now
 - Nothing in progress. The next milestone isn't chosen; online payments is the idea left in Later.
-- **Open confirmations for the owner** (details under "Decided / done" below):
-  - calendar export's seven defaults;
-  - the Greek milestone's overnight wording and the defaults of steps 3–8, to confirm on QA;
-  - the email notifications' turn-down limit (do turn-downs need a tighter limit than 20 a day?).
+- No open confirmations: the owner confirmed every earlier default and wording on 29 Dec ("ok to all").
 
 ## Next
 - **Small: the invite bar's copy button at 320px.** On Members at 320px wide in Greek, the «Αντιγραφή συνδέσμου
@@ -69,7 +67,7 @@ records them. Updated 28 Dec 2026 (membership history and never-confirmed clean-
   same `SEQUENCE`), C1 (a class changed today could appear earlier today, at a time or in a room it never had), C3 (the
   link without ".ics" sent the token to the sign-in page) and C5 (a browser saved the feed under the token's name)
   fixed. Design: `docs/plans/2026-12-15-calendar-export.md`. Source: README idea, owner's choice (15 Dec).
-  - **Defaults chosen along the way, for the owner to confirm:**
+  - **Defaults chosen along the way, confirmed by the owner (29 Dec):**
     - a moved class's past is hidden: its series starts at the first meeting after its last change (even a room
       change hides the weeks before), since the timetable only knows the class's current time and room;
     - event identities end `@secretariart` (fixed, not the site's address, so a new address never duplicates events);
@@ -95,7 +93,7 @@ records them. Updated 28 Dec 2026 (membership history and never-confirmed clean-
   check-in lists) and the wording findings L1, L2, L4–L6 fixed; L7 decided (below).
   - **L7, decided by the owner 15 Dec:** the rules summary's teaching hours read «Ώρες μαθημάτων Δευ–Σάβ, 09:00 έως
     21:00»; «ώρα μαθήματος» stays the word for one class.
-  - **Step 8's decisions, taken overnight, for the owner to confirm:** the demo people's languages (Dimitra and
+  - **Step 8's decisions, taken overnight, confirmed by the owner (29 Dec):** the demo people's languages (Dimitra and
     Giorgos Greek, Eleni and Nikos English) are set on a fresh seed only, so existing dev and QA databases keep
     theirs; a settings file with no `Localization` section means Greek on; the demo bells are seeded in each
     person's language; a group with no teacher reads «Χωρίς ανάθεση καθηγητή» (the owner's words, 15 Dec;
@@ -103,7 +101,7 @@ records them. Updated 28 Dec 2026 (membership history and never-confirmed clean-
     επηρεάζονται», «ακυρώστε την», «{0} μαθημάτων την εβδομάδα», «όσο το δυνατόν συντομότερα», «δεν μπορούν», and a
     discount's scope as a phrase («για το μάθημα X» / «για το πακέτο μαθημάτων X» / «για όλα τα μαθήματα»;
     English unchanged).
-  - **Earlier steps' choices, still for the owner to confirm on QA.** Owner's decision in step 2 (14 Dec): an email to an existing account (already registered, password
+  - **Earlier steps' choices, all confirmed by the owner (29 Dec).** Owner's decision in step 2 (14 Dec): an email to an existing account (already registered, password
   reset, the link sent again) is in the account's saved language, otherwise the page's; still to confirm on QA:
   "κωδικός πρόσβασης", "Διατήρηση της σύνδεσης", roles as quoted labels («Σπουδαστής»), "δικαιώματα διαχείρισης" and
   the organisation types' Greek names. Step 3 ran overnight; its defaults, for the owner to confirm: Home greets in
@@ -170,9 +168,8 @@ records them. Updated 28 Dec 2026 (membership history and never-confirmed clean-
     - Sign in's lockout message ("Too many failed attempts…") stays as it is, although it tells anyone who tries
       five wrong passwords that the address has an account (kept on 3 Dec, confirmed 11 Dec; question closed).
     - Never-confirmed accounts stay for good for now; cleaning them up stays in Later, not picked (11 Dec).
-  - **Open question for the owner:**
-    - Turned-down requests count under the 20-a-day limit, which caps how many of an admin's own words a person can
-      be sent. Is that enough, or should turn-downs have a tighter limit of their own?
+  - **Question closed (owner, 29 Dec):** turned-down requests count under the 20-a-day limit, with no tighter limit
+    of their own.
 - **B6 (remove a member): done 8 Dec 2026.** Eight steps: the Removed status and a student's side, a teacher's side,
   the remove page, the bell and email, coming back through the invite code, make admin, removing an admin (never the
   last), then QA and docs. QA run `qa/reports/2026-12-08-run.md` (rounds 39–43): R1 (a removed student's payments page
