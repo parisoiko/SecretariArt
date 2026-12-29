@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SecretariArt.Models;
 using SecretariArt.Services;
@@ -126,6 +128,88 @@ public class MemberRemoveAdminPageTests(SecretariArtFactory factory)
         finally
         {
             TakeAdminRowsAway(id);
+        }
+    }
+
+    // QA H1: someone who took their own role off reads as History words it, "Removed themselves", with no "by" and
+    // their own name: on the Removed list, and on their request when they ask to come back. Both languages.
+    [Fact]
+    public async Task SomeoneWhoRemovedThemselves_ReadsSo_OnMembers_WithNoBy()
+    {
+        using IDisposable languages = factory.KeepingLanguages();
+        var (id, _, iakovos) = await NewAdminAsync("Iakovos");
+        var (otherId, _, other) = await NewAdminAsync("Ourania");
+        try
+        {
+            await iakovos.SubmitFormPairsAsync(RemovePage(id), RemovePage(id), Ticked(MembershipRole.Admin));
+            Assert.Equal(MembershipStatus.Removed, AdminStatusOf(id));
+            // Ourania takes her own teacher role off and asks to come back as a teacher.
+            await other.SubmitFormPairsAsync(RemovePage(otherId), RemovePage(otherId), Ticked(MembershipRole.Teacher));
+            await other.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = "Teacher" });
+
+            const string When = @"\d{1,2} \w{3} \d{4}, \d\d:\d\d";
+            HttpClient eleni = factory.CreateBrowser();
+            await eleni.SignInReadingAsync(Eleni, Languages.English);
+            string members = Regex.Replace(WebUtility.HtmlDecode(await eleni.GetStringAsync(MembersPage)), @"\s+", " ");
+            Assert.Matches($@"Iakovos Tester</span> <span class=""role-badge role-admin""[^>]*>.*?Removed themselves on {When}</span>", members);
+            Assert.DoesNotContain("by Iakovos Tester", members);
+            Assert.Matches(@"Ourania Tester</span>.*?They removed themselves on \d{1,2} \w{3} \d{4}</p>", members);
+            Assert.DoesNotContain("Ourania Tester removed them", members);
+
+            HttpClient greek = factory.CreateBrowser();
+            await greek.SignInReadingAsync(Eleni, Languages.Greek);
+            string inGreek = Regex.Replace(WebUtility.HtmlDecode(await greek.GetStringAsync(MembersPage)), @"\s+", " ");
+            Assert.Matches($@"Iakovos Tester</span> <span class=""role-badge role-admin""[^>]*>.*?Αποχώρησε στις {When}</span>", inGreek);
+            Assert.Matches(@"Ourania Tester</span>.*?Αποχώρησε στις \d{1,2} \w{3} \d{4}</p>", inGreek);
+            Assert.DoesNotContain("από τη διαχείριση", inGreek);
+        }
+        finally
+        {
+            TakeAdminRowsAway(id);
+            TakeAdminRowsAway(otherId);
+            factory.Query(db => db.Memberships.Where(m => m.UserId == otherId && m.Status == MembershipStatus.Pending)
+                .ExecuteUpdate(set => set.SetProperty(m => m.Status, MembershipStatus.Removed)));
+        }
+    }
+
+    // Review of H1: the reader who took their own role off reads it in the second person, on the Removed list and on
+    // their request to come back. Both languages.
+    [Fact]
+    public async Task YourOwnRemoval_ReadsInTheSecondPerson_OnMembers()
+    {
+        using IDisposable languages = factory.KeepingLanguages();
+        var (id, email, phoebe) = await NewAdminAsync("Phoebe");
+        try
+        {
+            await phoebe.SubmitFormPairsAsync(RemovePage(id), RemovePage(id), Ticked(MembershipRole.Teacher));
+            const string When = @"\d{1,2} \w{3} \d{4}";
+
+            HttpClient english = factory.CreateBrowser();
+            await english.SignInReadingAsync(email, Languages.English);
+            string members = Regex.Replace(WebUtility.HtmlDecode(await english.GetStringAsync(MembersPage)), @"\s+", " ");
+            Assert.Matches($@"Phoebe Tester</span> <span class=""role-badge role-teacher""[^>]*>.*?Removed yourself on {When}, \d\d:\d\d</span>", members);
+            Assert.DoesNotContain("by you", members);
+            HttpClient greek = factory.CreateBrowser();
+            await greek.SignInReadingAsync(email, Languages.Greek);
+            string inGreek = Regex.Replace(WebUtility.HtmlDecode(await greek.GetStringAsync(MembersPage)), @"\s+", " ");
+            Assert.Matches($@"Phoebe Tester</span> <span class=""role-badge role-teacher""[^>]*>.*?Αποχωρήσατε στις {When}, \d\d:\d\d</span>", inGreek);
+
+            // She asks to come back as a teacher: her own request says so too.
+            await phoebe.SubmitFormAsync("/join", "/join", new() { ["Input.InviteCode"] = "ATHENS26", ["Input.Role"] = "Teacher" });
+            members = Regex.Replace(WebUtility.HtmlDecode(await english.GetStringAsync(MembersPage)), @"\s+", " ");
+            Assert.Matches($@"Phoebe Tester</span>.*?You removed yourself on {When}</p>", members);
+            inGreek = Regex.Replace(WebUtility.HtmlDecode(await greek.GetStringAsync(MembersPage)), @"\s+", " ");
+            Assert.Matches($@"Phoebe Tester</span>.*?Αποχωρήσατε στις {When}</p>", inGreek);
+            // Another admin still reads the third person.
+            HttpClient eleni = await EleniAsync();
+            Assert.Matches($@"Phoebe Tester</span>.*?They removed themselves on {When}</p>",
+                Regex.Replace(WebUtility.HtmlDecode(await eleni.GetStringAsync(MembersPage)), @"\s+", " "));
+        }
+        finally
+        {
+            TakeAdminRowsAway(id);
+            factory.Query(db => db.Memberships.Where(m => m.UserId == id && m.Status == MembershipStatus.Pending)
+                .ExecuteUpdate(set => set.SetProperty(m => m.Status, MembershipStatus.Removed)));
         }
     }
 

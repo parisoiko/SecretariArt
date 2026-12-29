@@ -105,31 +105,100 @@ public class MembershipService(
                 // Asking again re-opens the old request instead of adding a duplicate. LastRejectedAt, the reason and
                 // DecidedById (who turned it down) stay, so the admin sees this person was turned away before, and by
                 // whom.
-                existing.Status = MembershipStatus.Pending;
-                existing.RequestedAt = Now;
-                existing.DecidedAt = null;
-                break;
+                return await ReopenAsync(existing, organization.Name, MembershipEventKind.AskedAgainAfterTurnDown);
             case MembershipStatus.Removed:
                 // Coming back after a removal (B6, Q5): the same row becomes a request again, for the admin to
-                // decide. RemovedAt and RemovedById stay, so the admin sees they removed this person before.
-                existing.Status = MembershipStatus.Pending;
-                existing.RequestedAt = Now;
-                existing.DecidedAt = null;
-                // Who approved them before says nothing about this request.
-                existing.DecidedById = null;
-                break;
+                // decide. RemovedAt and RemovedById stay, so the admin sees they removed this person before. Who
+                // approved them before says nothing about this request (ReopenAsync clears it).
+                return await ReopenAsync(existing, organization.Name, MembershipEventKind.AskedAgainAfterRemoval);
             default:
-                db.Memberships.Add(new Membership
+                var membership = new Membership
                 {
                     UserId = userId,
                     OrganizationId = organization.Id,
                     Role = role,
                     RequestedAt = Now,
-                });
-                break;
+                };
+                db.Memberships.Add(membership);
+                // Saved with the new row, so a request not saved records nothing.
+                MembershipHistory.Add(db, membership, MembershipEventKind.Asked, membership.RequestedAt, userId);
+                try
+                {
+                    await db.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    // A second click at the same moment: the unique index refused this row (and its event), the other
+                    // click's request stands. Anything else is a real error.
+                    db.ChangeTracker.Clear();
+                    ServiceResult? lost = await LostToAnotherClickAsync(userId, organization.Id, role, organization.Name);
+                    if (lost == null)
+                    {
+                        throw;
+                    }
+                    return lost;
+                }
+                return ServiceResult.Ok();
         }
+    }
 
+    // After a join that lost to another click at the same moment: what the person is told, from the row as it is now
+    // (waiting, or already approved if an admin was quick). Null when there's no such row: the failure was something else.
+    private async Task<ServiceResult?> LostToAnotherClickAsync(string userId, int organizationId, MembershipRole role, string school)
+    {
+        MembershipStatus? now = await db.Memberships.AsNoTracking()
+            .Where(m => m.UserId == userId && m.OrganizationId == organizationId && m.Role == role)
+            .Select(m => (MembershipStatus?)m.Status).FirstOrDefaultAsync();
+        return now switch
+        {
+            MembershipStatus.Active => ServiceResult.Fail(text[$"Join.Refused.Already.{role}", school]),
+            MembershipStatus.Pending => ServiceResult.Fail(text[$"Join.Refused.Waiting.{role}", school]),
+            _ => null,
+        };
+    }
+
+    // A turned-down or removed row becomes a request again (membership history, step 3): claimed by conditional update
+    // on the status as read (and, after a turn-down, on that turn-down: one decided again in between is another), with
+    // its event in the same transaction, so two clicks at once re-open it once and record one "asked again"; the slower
+    // one is told how the request stands now.
+    private async Task<ServiceResult> ReopenAsync(Membership existing, string school, MembershipEventKind kind)
+    {
+        DateTime now = Now;
+        MembershipStatus was = existing.Status;
+        DateTime? turnedDownAt = existing.LastRejectedAt;
+        bool forgetDecider = was == MembershipStatus.Removed;
+        IQueryable<Membership> row = db.Memberships
+            .Where(m => m.Id == existing.Id && m.OrganizationId == existing.OrganizationId && m.Status == was);
+        if (was == MembershipStatus.Rejected)
+        {
+            row = row.Where(m => m.LastRejectedAt == turnedDownAt);
+        }
+        await using var transaction = await db.Database.BeginTransactionAsync();
+        int claimed = await row
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(m => m.Status, MembershipStatus.Pending)
+                .SetProperty(m => m.RequestedAt, now)
+                .SetProperty(m => m.DecidedAt, (DateTime?)null)
+                .SetProperty(m => m.DecidedById, m => forgetDecider ? null : m.DecidedById));
+        if (claimed == 0)
+        {
+            await transaction.RollbackAsync();
+            return await LostToAnotherClickAsync(existing.UserId, existing.OrganizationId, existing.Role, school)
+                ?? ServiceResult.Fail(text[$"Join.Refused.Waiting.{existing.Role}", school]);
+        }
+        db.AsStored(existing, m =>
+        {
+            m.Status = MembershipStatus.Pending;
+            m.RequestedAt = now;
+            m.DecidedAt = null;
+            if (forgetDecider)
+            {
+                m.DecidedById = null;
+            }
+        });
+        MembershipHistory.Add(db, existing, kind, now, existing.UserId);
         await db.SaveChangesAsync();
+        await transaction.CommitAsync();
         return ServiceResult.Ok();
     }
 
@@ -195,6 +264,7 @@ public class MembershipService(
             m.DecidedAt = now;
             m.DecidedById = decidedById;
         });
+        MembershipHistory.Add(db, membership, MembershipEventKind.Approved, now, decidedById);
         // Approved in the database already (the update above, in this transaction), so the email's footer says
         // "because you're a student at …".
         await notifications.AddAsync([membership.UserId], organizationId, NotificationKind.JoinApproved,
@@ -248,6 +318,8 @@ public class MembershipService(
             m.LastRejectedAt = now;
             m.RejectionReason = reasonGiven;
         });
+        // Each turn-down keeps its own reason (owner, Q5); the row keeps only the latest.
+        MembershipHistory.Add(db, membership, MembershipEventKind.TurnedDown, now, decidedById, reasonGiven);
         // The reason is what the form asked for "so the person knows why": it goes to them, never to the log. A long
         // one is cut on the bell (its column's limit); Home shows it whole.
         await notifications.AddAsync([membership.UserId], organizationId, NotificationKind.JoinTurnedDown,
@@ -425,6 +497,12 @@ public class MembershipService(
         foreach (var entry in db.ChangeTracker.Entries<Membership>().Where(e => ids.Contains(e.Entity.Id)).ToList())
         {
             await entry.ReloadAsync();
+        }
+        // One event per role claimed, saved with the removal: one rolled back below (or a lost race above) records
+        // nothing, and ChangeTracker.Clear drops these with the rest.
+        foreach (Membership membership in removing)
+        {
+            MembershipHistory.Add(db, membership, MembershipEventKind.Removed, now, byUserId);
         }
 
         List<CourseGroup> groups = [];
@@ -721,16 +799,19 @@ public class MembershipService(
             .Where(m => m.OrganizationId == organizationId && m.Role == MembershipRole.Admin && m.UserId != userId && m.UserId != byUserId)
             .Select(m => m.UserId).ToListAsync();
         DateTime now = Now;
+        bool adding = false;
         await using var transaction = await db.Database.BeginTransactionAsync();
         try
         {
             if (admin == null)
             {
-                db.Memberships.Add(new Membership
+                admin = new Membership
                 {
                     UserId = userId, OrganizationId = organizationId, Role = MembershipRole.Admin,
                     Status = MembershipStatus.Active, RequestedAt = now, DecidedAt = now, DecidedById = byUserId,
-                });
+                };
+                db.Memberships.Add(admin);
+                adding = true;
             }
             else
             {
@@ -747,6 +828,8 @@ public class MembershipService(
                     return AlreadyAdmin(name);
                 }
             }
+            // With the new row (the unique index refuses a second one, and this with it) or after the claim.
+            MembershipHistory.Add(db, admin, MembershipEventKind.MadeAdmin, now, byUserId);
             // Each in their own language (Greek step 6).
             await notifications.AddAsync([userId], organizationId, NotificationKind.MadeAdmin,
                 Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.MadeAdmin", c, school)), $"/admin/{organizationId}/members");
@@ -755,7 +838,7 @@ public class MembershipService(
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
         }
-        catch (DbUpdateException) when (admin == null)
+        catch (DbUpdateException) when (adding)
         {
             // The unique index: another admin's new row was saved first. Anything else is a real error. No explicit
             // rollback: disposing the transaction does it, and a rollback that failed here would hide the real error.

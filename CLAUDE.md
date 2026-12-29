@@ -41,11 +41,18 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `AccountEmailSender` stamps `LastAccountLinkAt` by conditional `ExecuteUpdate` *before* making any link, and sends
   nothing if no row was stamped (account gone). Both are write-only after insert (`SetAfterSaveBehavior(Ignore)`): a
   tracked save or `UpdateAsync` silently drops changes to them, so change them only with `ExecuteUpdate`, tests included.
+- Never-confirmed clean-up (`Services/UnconfirmedAccountCleanup.cs`, settings `Accounts:UnconfirmedDays` 14): one
+  conditional `ExecuteDelete` per batch of 100 removes an account only if unconfirmed, `CreatedAt < cutoff` (never
+  `IS NULL OR`), no link in the last 2 days, and it holds nothing (`HoldsNothing`: NOT EXISTS on every restricting
+  foreign key; add any new one there, and in migration `AccountCleanupAtInstall`'s SQL if its table existed then).
+  Never a confirmed account.
+  Logs counts only. Every Check-your-email page and the confirmation email say the days, the same for every address.
 - New organisations: requested by any user → approved by a platform admin (Identity role `PlatformAdmin`) → requester becomes Admin.
   Names with invisible characters are refused; names that could pass for a site or SecretariArt are flagged on the
   approval page (`OrganizationNameCheck`), never refused.
 - Joining: invite code / link (`/join/{code}`) → pending membership → an admin of that organisation approves.
-  Leaving: `MembershipService.RemoveAsync` marks the row Removed (never delete a membership); joining again re-opens it as Pending.
+  Leaving: `MembershipService.RemoveAsync` marks the row Removed (never delete a membership); joining again re-opens it
+  as Pending (a conditional claim, like a decision).
   The person gets one bell + one email (`RemovalNotice`).
   A removed teacher comes off groups (classes stay, no teacher), course lists and availability there.
   When the removal ends the person's last live Teacher/Student role anywhere, their `CalendarFeed` is deleted in the
@@ -58,6 +65,18 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   other admins get a bell). Who decided goes in `DecidedById` beside `DecidedAt` (approve, turn down, make admin).
   Deciding a join or organisation request claims it by conditional update on the status as loaded, and tells the
   person (bell + email, `Join…`/`Organization…` kinds) in the same transaction; the loser of a race gets "already handled".
+- Membership history (`MembershipEvent`: facts, `OrganizationId`, `FromBefore` = filled in from old rows; NOTES §13)
+  is for showing only: what someone can do is always the `Membership` row's. Write events only with
+  `MembershipHistory.Add`, after the change's claim succeeded, in its transaction (a lost race records nothing). Every
+  change to a membership writes one (one per role). Pages filter by the route's `OrganizationId`: a person's
+  History (`Admin/MemberHistory.razor`, `IMembershipHistoryService.GetPersonAsync`: no membership row here = null,
+  read nothing more, `NotFound()`, the same 404 as a made-up id); word an event only with `Shared/MembershipEventLine`
+  (FirstAdmin names nobody from the platform). History's turn-down reasons are for that school's admins only, shown
+  as plain text: never in an island or a log, never emailed again. Member changes (`Admin/MemberChanges.razor`,
+  `GetChangesAsync`): 50 a page, cursor `?older=`/`?newer=` `{ticks}-{id}` (`ChangesCursor.Parse`: bad = the top);
+  `?q=` first/last name only (`Search`: 100 chars, spaces collapsed), word by word in any order (each word in the
+  first or last name, so "Last First" works), matched with `TextMatch` in memory over this school's memberships, then
+  `EF.Parameter(ids).Contains`. Members words a self-removal "Removed themselves" (`RemovedById == UserId`; "yourself" on your own row), as History does.
 - Claims: change a row with `ExecuteUpdate` only while it's still as read (one decision, one notice); then
   `db.AsStored(tracked, e => …)` (`Data/StoredUpdates.cs`) updates a tracked copy without re-saving it, so later changes still save.
 - Everything requires sign-in (fallback policy; token-only exceptions: email turn-off links, the calendar feed). Organisation admin pages use the `OrganizationAdmin` policy, which reads
@@ -122,6 +141,10 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   `User.UserId()`; `ChargeKeys` (stored formats, never change them); `PaymentDefaults` for payment constants.
 - Primary constructors for injection; `TimeProvider` for "now" and for waits (`Task.Delay(…, clock)`; the client
   registers it too), so tests move time themselves (`ManualClock`).
+- Background jobs (`BackgroundService`, each off in tests by a setting, the work a scoped service tests call):
+  `BillingWorker` hourly, `EmailWorker` every minute, `AccountCleanupWorker` nightly at 02:00 Athens (never 03:00:
+  DST skips or doubles it; `Accounts:CleanUpInBackground`; the QA app keeps it on). Catch with
+  `when (!stoppingToken.IsCancellationRequested)`, not `ex is not OperationCanceledException` (a database timeout is one).
 - Enums are stored as strings. Read every migration before applying it.
 - Rate limits (`Extensions/RateLimiting.cs`, section `RateLimits`): a global flood guard per person or IP, and stricter
   sliding windows on sign-in (My account shares it), registration and password recovery (per IP; confirm and resend
@@ -140,6 +163,8 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   without rerunning scripts; per-page work runs on Blazor's `enhancedload` too).
 - Static files: `MapStaticAssets()` (anonymous, no rate limit); link them with `@Assets["…"]` in `App.razor`; no
   `<ImportMap />` (inline script, CSP). A file added to `wwwroot` while running needs a rebuild.
+- A scroll box must be `position: relative` (`.table-responsive` is): a `visually-hidden` span (absolute) inside it
+  otherwise escapes and widens the whole page at phone width.
 - Emails go through `IEmailSender`: `Email:Delivery` picks `Pickup` (`.eml` files in `Email:PickupDirectory`; the
   default in Development, tests, QA) or `Smtp` (MailKit, `Email:From` + `Email:Smtp:*`); both build with `EmailMime.Build`,
   which cleans header values. `EmailSettingsValidator` checks it all at start; SMTP user name/password only from env
@@ -197,6 +222,10 @@ it was MVC until milestone 7), EF Core 10 (SQL Server LocalDB), ASP.NET Core Ide
   (`RenderKey` on admin pages; SessionForm has its own; siblings need distinct keys), one island around a whole table,
   `data-live="on"` on islands that render state once started (tests wait for it). Controls that only work live render
   only when `RendererInfo.IsInteractive` (no dead controls without JavaScript).
+- A page showing personal notes or someone's history sets `Cache-Control: no-store` itself (the History pages, My
+  schedule with a link); don't count on antiforgery's "no-cache, no-store", which comes only with a form.
+- A long id list in a query: `EF.Parameter(ids).Contains(...)` sends one JSON parameter (OPENJSON / json_each), never
+  one per id (SQL Server's 2,100 limit).
 - Re-executed error pages (404/403/429) don't await components' async work: layout data comes preloaded
   (`UseErrorPageNavigation`, `MainNavData`). Test such gaps with a deliberately slow service (SQLite answers at once).
 - An Interactive Server island re-checks authorisation itself, on start and on every call, with a fresh scope per call.
@@ -268,8 +297,8 @@ enrolments; done) · 3 schedules by hand (availability, editor with conflict che
 (drafts: fill the gaps or start over; done) · 6 polish (account self-service, security review, accessibility,
 deployment: Dockerfile, /health; docs/NOTES.md and README; done) · 7 Blazor front end (static SSR + islands;
 done, `docs/BLAZOR-NOTES.md`) · 8 plain messages (done) · 9 email notifications (done) · Greek alongside English
-(done, 8 steps) · calendar export (iCal; done, 3 steps) · membership history and never-confirmed clean-up (6 steps;
-in progress). Next: see `docs/BACKLOG.md`.
+(done, 8 steps) · calendar export (iCal; done, 3 steps) · membership history and never-confirmed clean-up (done, 6 steps).
+Next: see `docs/BACKLOG.md`.
 
 ## Agents (`.claude/agents/`)
 The main session coordinates. It talks to the user, asks the product questions, and commits only on their word. The agents:

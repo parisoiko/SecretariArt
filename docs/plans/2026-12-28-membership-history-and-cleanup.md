@@ -1,6 +1,6 @@
 # Membership history and cleaning up never-confirmed accounts (28 Dec 2026)
 
-**Status: the owner answered Q1–Q6 on 28 Dec (below). Six steps; step 1 (account times) done 28 Dec; step 2 (the clean-up) next, only once step 1 is live.** The owner picked both items from BACKLOG
+**Status: done 28 Dec 2026. Six steps, all 28 Dec: steps 1–2 the clean-up (step 1 30a56b1), steps 3–5 the history (recording, History page, Member changes), step 6 QA (`qa/reports/2026-12-28-run.md`, rounds 58–60, no blocker/major/minor) and its fixes (H1 "Removed themselves/yourself" on Members, H2 the People search shows its whole hint, H4 word-by-word search in any order, English "turned down"; H3 decided: Newer needing a second press is correct). Open for the owner: turn-down reasons kept for good; the Greek wording (FirstAdmin, MadeAdmin, «από τη διαχείριση ({name})», «Αποχώρησε ως/στις», «Αποχωρήσατε στις»); "Removed themselves on {date}" in English (NOTES §13, BACKLOG).** The owner picked both items from BACKLOG
 "Later" on 28 Dec. Everything not asked below is a technical default the owner can overrule.
 
 Source: BACKLOG "Later": membership history (QA 8 Dec, B6 probes; owner's decision to leave it for later) and cleaning

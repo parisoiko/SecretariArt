@@ -53,6 +53,9 @@ had moved (step 16), and MVC was removed in step 17.
 32. [After milestone 7: guard on the last thing loaded (Greek step 8)](#32-after-milestone-7-guard-on-the-last-thing-loaded-greek-step-8)
 33. [After milestone 7: a file to download from a static page (calendar step 1)](#33-after-milestone-7-a-file-to-download-from-a-static-page-calendar-step-1)
 34. [After milestone 7: one island on two pages, and buttons with a limit of their own (calendar step 2)](#34-after-milestone-7-one-island-on-two-pages-and-buttons-with-a-limit-of-their-own-calendar-step-2)
+35. [After milestone 7: a setting on a page, and a job that waits for 02:00 (clean-up step 2)](#35-after-milestone-7-a-setting-on-a-page-and-a-job-that-waits-for-0200-clean-up-step-2)
+36. [After milestone 7: one line, two pages, and a 404 that tells nothing (membership history step 4)](#36-after-milestone-7-one-line-two-pages-and-a-404-that-tells-nothing-membership-history-step-4)
+37. [After milestone 7: pages you move through by links, and a header the page sets (membership history step 5)](#37-after-milestone-7-pages-you-move-through-by-links-and-a-header-the-page-sets-membership-history-step-5)
 
 ---
 
@@ -2907,3 +2910,233 @@ the old link 404 like a made-up one; the Greek card has no English left; the log
 **Try it:** as Giorgos (Greek), open **Πρόγραμμα**, press «Δημιουργία συνδέσμου συνδρομής», then «Αντιγραφή
 συνδέσμου» and paste the address into a private browser window: the calendar file, with no sign-in. Press «Νέος
 σύνδεσμος» and open the old address again: the site's ordinary 404.
+
+## 35. After milestone 7: a setting on a page, and a job that waits for 02:00 (clean-up step 2)
+Clean-up step 2 removes accounts nobody confirmed, after 14 days, every night at 02:00 Athens time. The rules and the
+reasons are in `docs/NOTES.md` section 12. Two lessons come with it, one Blazor, one ASP.NET Core.
+
+**The concept (1): a component can read settings itself.** The "14 days" must be the same number the clean-up uses,
+so it comes from the `Accounts` settings section, not from the words. Settings are bound once to a plain class
+(`AccountCleanupSettings`) and handed out as `IOptions<T>`. A component asks for it with `@inject`, just as it asks
+for a localizer, and reads `.Value`.
+
+**Where it is in our code.**
+- `Extensions/ServiceCollectionExtensions.cs:133`, binding the section and checking it when the app starts:
+  ```csharp
+  services.AddOptions<AccountCleanupSettings>()
+      .Bind(configuration.GetSection(AccountCleanupSettings.Section))
+      .Validate(s => s.UnconfirmedDays >= 1, "Accounts:UnconfirmedDays must be at least 1.")
+      .ValidateOnStart();
+  ```
+  `ValidateOnStart` means a bad value stops the app at once, not at the first sign-up.
+- `Components/Pages/Account/Register.razor:14` and `:32`:
+  ```razor
+  @inject Microsoft.Extensions.Options.IOptions<AccountCleanupSettings> Cleanup
+  <p class="text-muted">@T.Plural("CheckEmail.RemovedAfter", Cleanup.Value.UnconfirmedDays)</p>
+  ```
+  `T.Plural` picks "day" or "days" (section 25). `ResendConfirmation.razor:52` does the same, and so does the
+  confirmation email (`Services/AccountEmails.cs:245`), which has no page around it, so the number is passed in.
+
+**The concept (2): a background job that waits for a time of day.** A `BackgroundService` is a class the host starts
+with the app and stops with it. Ours doesn't tick every hour like `BillingWorker`. It works out when the next 02:00
+in Athens is, waits until then, runs, and works it out again. The wait goes through the app's `TimeProvider`, so a
+test can move a `ManualClock` forward a whole night in a line of code.
+
+**Where it is in our code.**
+- `Services/UnconfirmedAccountCleanup.cs:131`, `NextRun`: the next 02:00 in school time, as a UTC moment. Line 163
+  waits for it:
+  ```csharp
+  await Task.Delay(wait, clock, stoppingToken);
+  ```
+- Line 172, the catch that keeps the job alive:
+  ```csharp
+  catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+  ```
+  "Unless the app is stopping, log it and try again next night." `Services/BillingWorker.cs:33` now says the same:
+  it used to let every `OperationCanceledException` through, and a database timeout is one of those, so a slow
+  night could end the job.
+
+**What it replaced.** Nothing from MVC. In an MVC view you'd also `@inject IOptions<T>`, or the controller would put
+the number in the view model; and background jobs were the same `BackgroundService` there. This step only shows
+both from a Blazor page.
+
+**Tests.** `Services/AccountCleanupWorkerTests.cs` checks 02:00 every night for a year, across both clock changes,
+and that a failed run doesn't stop the next. `Integration/AccountCleanupTests.cs` checks who goes and who stays, the
+migration's SQL against the code, and the sentence on both pages and in the email, in both languages.
+
+**Try it:** sign out, press **Ελληνικά** and create an account with a new address. Under «Ελέγξτε το email σας»:
+«…μέσα σε 14 ημέρες, η εγγραφή διαγράφεται…». The newest `.eml` under `src/SecretariArt/App_Data/mail` says the same.
+
+## 36. After milestone 7: one line, two pages, and a 404 that tells nothing (membership history step 4)
+Step 4 adds a person's History page: their roles at the school, then every change, newest first. The design choices
+are in `docs/NOTES.md` section 13. Two Blazor lessons come with it, and one CSS trap.
+
+**The concept (1): a display component that turns facts into words.** Step 5's school-wide "Member changes" list will
+show the same events as this page. Rather than word them twice, one small component takes one event (a plain record of
+facts: kind, role, time, who) and renders its sentence in the page's language. Both pages put it in their own list;
+neither knows how an event is worded. It is the same idea as `<RoleBadge>` (section 6), only with more rules inside.
+
+**Where it is in our code.**
+- `Components/Shared/MembershipEventLine.razor`: two parameters, the event and who is reading:
+  ```razor
+  [Parameter, EditorRequired] public MembershipHistoryEntry Event { get; set; } = default!;
+  [Parameter] public string? Me { get; set; }
+  ```
+  `Who()` (line 59) decides what follows the time: "by you" when `Event.ById == Me`, "by {name}" through
+  `<NamedText>` (line 25, section 28), or "when SecretariArt approved the school" for a school's first admin
+  (line 68), whatever the event records. A turn-down's reason (line 35) goes in as `@T["Members.Reason", Event.Reason]`:
+  Blazor encodes it, so whatever an admin typed shows as text, never as markup.
+- `Components/Pages/Admin/MemberHistory.razor:89`, the page using it inside a small `RenderFragment` helper (section 14's
+  trick), called once for recorded events and once for the old ones under their note:
+  ```razor
+  <MembershipEventLine Event="entry" Me="@me" />
+  ```
+
+**The concept (2): a 404 that gives nothing away.** `Navigation.NotFound()` (section 10) answers 404 from a component.
+The new part is *what you read before calling it*. If the page loaded the person first and only then checked their
+membership, a name in the title or a different page could tell an Athens admin that a user id exists
+at Patras. So the service reads this school's membership rows first and returns null when there are none, before it
+reads the name or any event.
+
+**Where it is in our code.**
+- `Services/MembershipHistoryService.cs:39`: `if (rows.Count == 0) { return null; }`, with the name taken from those
+  same rows.
+- `Components/Pages/Admin/MemberHistory.razor:96`, in `LoadAsync` (the page inherits `OrganizationPage`, section 9):
+  ```csharp
+  history = await History.GetPersonAsync(OrganizationId, UserId);
+  if (history == null)
+  {
+      Navigation.NotFound();
+      return;
+  }
+  ```
+  The page's first line, `@if (!Loaded || history == null) { return; }`, means nothing of the person is ever drawn.
+
+**What it replaced.** In MVC, a partial view (`_MembershipEvent.cshtml`) rendered with `<partial model="…">` from two
+views, and `return NotFound()` in the controller action. A component is the partial's replacement, with typed
+parameters the compiler checks.
+
+**The CSS trap.** Each History, Make admin and Remove button in the people table carries its person's name in a
+`visually-hidden` span, for screen readers. Bootstrap hides it with `position: absolute`, and an absolute element is
+placed against the nearest *positioned* ancestor. The table's scroll box (`.table-responsive`) wasn't positioned, so
+on a phone those spans sat outside it and widened the whole page. `wwwroot/css/site.css:132` makes it
+`position: relative`. The same file (line 137) lets the three buttons wrap below 992px.
+
+**Tests.** `Components/MembershipEventLineTests.cs` words every kind in both languages and checks who is named (you,
+an admin, nobody from the platform) and that a reason with markup stays text. `Integration/MemberHistoryPageTests.cs`
+checks the order, the old rows under their note, that a Patras-only person and a made-up id give the same page word for
+word, that teachers, students and Patras' admin are refused, and the History links on Members.
+
+**Try it:** as Eleni, open **Members** and press **History** on Giorgos' row: his request and approval, newest first,
+under the note about earlier changes (the demo's rows are filled in, section 13 of the notes). Press **Ελληνικά** and
+open Eleni's own History: «Ορίστηκε πρώτος διαχειριστής της σχολής», then «… · όταν το SecretariArt ενέκρινε τη σχολή».
+
+## 37. After milestone 7: pages you move through by links, and a header the page sets (membership history step 5)
+Step 5 adds Member changes: every change to anyone's roles at the school, newest first, 50 a page, with a search by
+name. The design is in `docs/NOTES.md` section 13. The search box is a GET form, exactly like Enrolments' (section 12):
+no `@formname`, no anti-forgery token, the words go in the address. Two new lessons, and one more whitespace trap.
+
+**The concept (1): paging with plain links, by "where to start".** A static page can't keep "which page am I on"
+anywhere but the address. So the Newer and Older buttons are ordinary `<a href>` links, and each carries the last
+event it showed: `?older=638712345678901234-412` is "the 50 older than event 412, recorded at that moment" (the long
+number is the time in ticks, .NET's count of 100-nanosecond steps). The page reads it back with
+`[SupplyParameterFromQuery]`, as Enrolments reads `?search=`. No JavaScript, so it works with scripts off, and a page
+can be bookmarked.
+
+**Where it is in our code.**
+- `Components/Pages/Admin/MemberChanges.razor:99-101`, three values from the address:
+  ```csharp
+  [SupplyParameterFromQuery(Name = "q")] private string? Search { get; set; }
+  [SupplyParameterFromQuery(Name = "older")] private string? OlderThan { get; set; }
+  [SupplyParameterFromQuery(Name = "newer")] private string? NewerThan { get; set; }
+  ```
+  `[SupplyParameterFromQuery]` only binds; it can't refuse a bad value. So the page takes strings and line 126 parses
+  them with `ChangesCursor.Parse` (`Services/MembershipHistoryService.cs:45`): anything that isn't two plain numbers
+  gives null, and null means "start at the newest". A typed-in `?older=abc` shows the first page, never an error.
+- Line 132, `Url(...)`, builds each link's address, keeping the search: `?q=petros&older=…`. Lines 81 and 87 use it,
+  with `rel="prev"` and `rel="next"` so a screen reader and the browser know which way they go.
+- `Services/MembershipHistoryService.cs:190`, `After(...)`: "strictly older than (time, id)" is
+  `e.At < at || (e.At == at && e.Id < id)`. The id breaks ties between events at the same moment.
+
+**The concept (2): a response header from a page.** A static page can reach the HTTP response through the
+`HttpContext` cascading parameter (section 1) and set headers before the HTML goes out. These pages show people's
+names and admins' notes about them, so they tell browsers and proxies to keep no copy.
+
+**Where it is in our code.** `Components/Pages/Admin/MemberChanges.razor:123` (and `MemberHistory.razor:103`):
+```csharp
+HttpContext.Response.Headers.CacheControl = "no-store";
+```
+Why say it when the response already carried "no-cache, no-store"? That came from the anti-forgery token in the
+layout's forms, not from anyone deciding it. The test that checks the header could never have failed, so it proved
+nothing. Now the page decides, and the test asks for exactly `no-store`.
+
+**One more whitespace trap.** The "no matches" line is a sentence, then a space, then a "Show every change" link.
+Section 22e's rule says Razor drops whitespace next to code, and here even `<text> </text>` came out empty. Line 51
+writes the space as a C# string, which Razor always keeps:
+```razor
+<NamedText Text="@T["Changes.NoMatches", "{0}"]" Name="@term" />
+@(" ")<a href="@Url()">@T["Changes.ShowAll"]</a>
+```
+
+**What it replaced.** In MVC, the controller action would take `string? older` as a parameter and pass the links in a
+view model; `Response.Headers` was set in the action. The paging idea (often called "keyset" or "cursor" paging) is
+not Blazor's: it's about the query, and works the same anywhere.
+
+**Tests.** `Services/MemberChangesTests.cs`: 50 a page in time-then-id order, an event added between two pages neither
+repeats nor skips a row, the search in Greek without accents, never who decided or the reason, a search matching
+thousands of people, and another school's cursor. `Integration/MemberChangesPageTests.cs`: the links work without
+JavaScript, bad cursors give the top page, a long search is cut, only this school's admins get in, and both history
+pages send `no-store`.
+
+**Try it:** as Eleni, open **Members** and press **Member changes**. Type `  GIORGOS   alexiou ` (capitals, extra
+spaces): Giorgos Alexiou's changes, and the box shows `GIORGOS alexiou`. Then type `xyz`: "No changes for anyone
+matching "xyz"", with the link back. On a long list, press **Older**, then **Newer**, and watch the address.
+
+## 38. After milestone 7: the order of an `else if`, and an island styled by the page (membership history step 6)
+Step 6 was the QA run for the whole milestone (`qa/reports/2026-12-28-run.md`) and its fixes. What the run found, and
+why one finding (H3) needed no change, is in `docs/NOTES.md` section 13. Two small lessons come with the fixes.
+
+**The concept (1): in an `@if … else if` chain, the order is the rule.** Razor runs the first branch whose test is
+true and skips the rest, exactly as C# does. Members' Removed list asked "did *I* remove them?" and then "who removed
+them?", but never "did they remove *themselves*?". So an admin who took off their own Admin role read "Removed … by
+{their own name}" (H1). The fix is two new branches, put *first*, because they're the most specific: "it was me, on my
+own row" must win over "it was me", and "it was them" over "someone named".
+
+**Where it is in our code.** `Components/Pages/Admin/Members.razor:242`, the Removed list:
+```razor
+else if (membership.RemovedById == membership.UserId && membership.UserId == me)
+{
+    @T["Members.Removed.WhenYourself", when]
+}
+else if (membership.RemovedById == membership.UserId)
+{
+    @T["Members.Removed.WhenThemselves", when]
+}
+else if (membership.RemovedById == me) ...
+```
+Line 119 does the same for a waiting request from someone removed before. The words now match History's
+`MembershipEventLine` (section 36): "Removed themselves on {date}", in Greek «Αποχώρησε στις {date}».
+
+**The concept (2): an island wears the page's stylesheet.** The People table is a WebAssembly island (section 20),
+built in `SecretariArt.Client`, but its HTML lands in the same page as everything else, so the server's
+`wwwroot/css/site.css` styles it like any other markup. No CSS travels with the island. To give one search box more
+room without changing every other (H2), the island adds a second class, and the stylesheet says what it means.
+
+**Where it is in our code.**
+- `src/SecretariArt.Client/Members/PeopleTable.razor:29`: `<label class="search-box search-box-wide">`.
+- `src/SecretariArt/wwwroot/css/site.css:516`: `.search-box-wide { min-width: 21rem; }`, and at lines 593–594, inside
+  the phone-width rule, a little less padding and smaller type, so the Greek hint fits there too.
+
+**And one that isn't Blazor: search word by word.** Member changes now splits the search into words and keeps a person
+only if every word is in their first or last name (`Services/MembershipHistoryService.cs:126-128`, `words.All(...)`),
+so "Last First" works as well as "First Last" (H4).
+
+**What it replaced.** In MVC the `@if … else if` chain looks the same in a `.cshtml` view, and the extra class would
+go on a tag helper's markup. Nothing here is new to Blazor; it's here because the bugs were.
+
+**Tests.** `Integration/MemberRemoveAdminPageTests.cs:137` reads Members in both languages after two admins remove
+themselves, and checks no "by" appears. `Services/MemberChangesTests.cs:181` searches in both orders, in Greek without
+accents, and checks that one word each from two people finds nobody.
+
+**Try it:** as Eleni, open **Members** → **Member changes** and type `alexiou giorgos`: Giorgos Alexiou's changes, the
+surname first.

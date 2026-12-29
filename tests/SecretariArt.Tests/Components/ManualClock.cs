@@ -16,6 +16,18 @@ public sealed class ManualClock : TimeProvider
         }
     }
 
+    // When the earliest waiting timer fires (null: none waiting): what a background worker is waiting for.
+    public DateTimeOffset? NextDue
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _timers.Count == 0 ? null : _timers.Min(t => t.DueAt);
+            }
+        }
+    }
+
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
         var timer = new Timer(this, callback, state);

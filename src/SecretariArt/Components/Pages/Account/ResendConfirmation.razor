@@ -6,6 +6,7 @@
 @using SecretariArt.Extensions
 @using SecretariArt.ViewModels
 @inject IStringLocalizer<AccountText> T
+@inject Microsoft.Extensions.Options.IOptions<AccountCleanupSettings> Cleanup
 @inject IRegistrationService Registration
 @inject NavigationManager Navigation
 
@@ -47,6 +48,8 @@ else
     <p>@T["Resend.Sent.Before"] <strong><EmailText Value="@sentTo" /></strong>@T["Resend.Sent.After"]</p>
     <p class="text-muted">@T["Resend.NothingArrived"]
        <a href="@WithReturnUrl($"account/forgot-password?email={Uri.EscapeDataString(sentTo)}")">@T["Resend.ChooseNew"]</a>.</p>
+    @* The same for every address (it reveals nothing): an account nobody confirms is removed after these days. *@
+    <p class="text-muted">@T.Plural("CheckEmail.RemovedAfter", Cleanup.Value.UnconfirmedDays)</p>
 
     <a class="btn btn-primary w-100 mt-2" href="@WithReturnUrl($"account/login?email={Uri.EscapeDataString(sentTo)}")">@T["Common.GoToSignIn"]</a>
 }

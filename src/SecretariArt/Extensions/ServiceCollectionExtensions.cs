@@ -81,6 +81,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IInviteCodeGenerator, InviteCodeGenerator>();
         services.AddScoped<IOrganizationService, OrganizationService>();
         services.AddScoped<IMembershipService, MembershipService>();
+        services.AddScoped<IMembershipHistoryService, MembershipHistoryService>();
         services.AddScoped<IRulesService, RulesService>();
         services.AddScoped<IClassroomService, ClassroomService>();
         services.AddScoped<ICourseService, CourseService>();
@@ -129,6 +130,13 @@ public static class ServiceCollectionExtensions
         services.AddHostedService<AccountEmailWorker>();
         services.AddScoped<IPasswordResetService, PasswordResetService>();
         services.AddScoped<IRegistrationService, RegistrationService>();
+        // Never-confirmed accounts go after Accounts:UnconfirmedDays (owner: 14), checked every night at 02:00 Athens time.
+        services.AddOptions<AccountCleanupSettings>()
+            .Bind(configuration.GetSection(AccountCleanupSettings.Section))
+            .Validate(s => s.UnconfirmedDays >= 1, "Accounts:UnconfirmedDays must be at least 1.")
+            .ValidateOnStart();
+        services.AddScoped<IUnconfirmedAccountCleanup, UnconfirmedAccountCleanup>();
+        services.AddHostedService<AccountCleanupWorker>();
         services.AddScoped<FlashMessageService>();
         // Greek alongside English: the request's language, the switch, the .resx files (Extensions/LocalizationExtensions.cs).
         services.AddSecretariArtLocalization(configuration);

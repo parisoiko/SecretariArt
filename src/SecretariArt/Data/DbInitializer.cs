@@ -40,9 +40,11 @@ public static class DbInitializer
 
         if (configuration.GetValue<bool>("SeedDemoData"))
         {
+            bool seededMembers = false;
             if (!await db.Organizations.AnyAsync())
             {
                 await SeedDemoDataAsync(db, users, created);
+                seededMembers = true;
             }
 
             // Milestone 2's demo data is added on its own check, so a database seeded before it gets it too.
@@ -50,6 +52,17 @@ public static class DbInitializer
                 await db.Organizations.AnyAsync(o => o.InviteCode == "ATHENS26" || o.InviteCode == "PATRAS26"))
             {
                 await SeedDemoAdministrationAsync(db, users, created);
+                seededMembers = true;
+            }
+
+            // Membership history (step 3): the demo memberships are added after the migrations ran, so the migration's
+            // fill-in found nothing. The same fill-in, once, gives a fresh demo database the history an upgraded one
+            // got: who asked and was approved, and each school's first admin, marked "earlier changes weren't recorded
+            // one by one" (FromBefore). The demo has nobody turned down or removed, so none of those. Only when this
+            // start seeded them and nothing is recorded yet, so it never doubles an upgraded database's events.
+            if (seededMembers && !await db.MembershipEvents.AnyAsync())
+            {
+                await db.Database.ExecuteSqlRawAsync(Migrations.MembershipEvents.BackfillSql);
             }
 
             // Milestone 3: a timetable, availability and a few notifications, once the groups exist.

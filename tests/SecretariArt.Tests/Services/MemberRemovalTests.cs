@@ -739,6 +739,9 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.Single(ChargesOf(_atelier), c => c.Key!.StartsWith("PR:"));
         Assert.Single(await _db.Notifications.AsNoTracking().Where(n => n.UserId == _maria.Id).ToListAsync());
         Assert.Equal(_maria.Email, Assert.Single(TestEmail.Queued(_db)).To);
+        // One Removed event, the winner's (membership history, step 3).
+        MembershipEvent removal = Assert.Single(_db.MembershipEvents.AsNoTracking().Where(e => e.UserId == _maria.Id && e.Kind == MembershipEventKind.Removed));
+        Assert.Equal((removed.Id, _admin.Id, firstAt), (removal.MembershipId, removal.ById, removal.At));
     }
 
     [Fact]
@@ -774,8 +777,11 @@ public sealed class MemberRemovalTests : IDisposable
         Assert.False(await _db.Notifications.AnyAsync(n => n.UserId == _maria.Id));
         // The email was in the save that rolled back: nothing queued.
         Assert.Empty(TestEmail.Queued(_db));
-        // And trying again works.
+        // Nor recorded (membership history, step 3): the event was in the save that rolled back.
+        Assert.False(await _db.MembershipEvents.AnyAsync(e => e.UserId == _maria.Id && e.Kind == MembershipEventKind.Removed));
+        // And trying again works, recorded once.
         Assert.True((await RemoveStudent(_atelier, _maria)).Succeeded);
+        Assert.Single(_db.MembershipEvents.AsNoTracking().Where(e => e.UserId == _maria.Id && e.Kind == MembershipEventKind.Removed));
     }
 
     [Fact]

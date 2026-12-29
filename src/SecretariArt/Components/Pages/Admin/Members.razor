@@ -26,20 +26,26 @@
 <PageTitle>@T["Members.Title"] · @model.Organization.Name · SecretariArt</PageTitle>
 
 <AdminHeading Title="@T["Members.Title"]" Intro="@T["Members.Intro"]">
-    <div class="invite-bar">
-        <span class="invite-bar-label">@T["Members.InviteCode"]</span>
-        <span class="invite-bar-code">@model.Organization.InviteCode</span>
-        @* Copies with the browser's clipboard, through JavaScript interop (a WebAssembly island, step 20). *@
-        <CopyLinkButton @rendermode="InteractiveWebAssembly" @key="RenderKey" Link="@model.InviteLink" />
-        @* A form without a model: @formname names it, @onsubmit runs on the post. It is rendered inside the heading's
-           aside, through a section, and still posts to this page. *@
-        <form method="post" @formname="invite-code" @onsubmit="NewInviteCodeAsync"
-              data-confirm="@T["Members.NewCode.Confirm"]">
-            <AntiforgeryToken />
-            <button class="btn btn-outline-secondary btn-sm invite-new" aria-label="@T["Members.NewCode.Label"]" title="@T["Members.NewCode.Label"]">
-                <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
-            </button>
-        </form>
+    <div class="heading-actions">
+        @* Every change to anyone's roles here, newest first (membership history, step 5). *@
+        <a class="btn btn-outline-secondary btn-sm" href="admin/@OrganizationId/members/changes">
+            <i class="bi bi-clock-history" aria-hidden="true"></i> @T["Changes.Title"]
+        </a>
+        <div class="invite-bar">
+            <span class="invite-bar-label">@T["Members.InviteCode"]</span>
+            <span class="invite-bar-code">@model.Organization.InviteCode</span>
+            @* Copies with the browser's clipboard, through JavaScript interop (a WebAssembly island, step 20). *@
+            <CopyLinkButton @rendermode="InteractiveWebAssembly" @key="RenderKey" Link="@model.InviteLink" />
+            @* A form without a model: @formname names it, @onsubmit runs on the post. It is rendered inside the heading's
+               aside, through a section, and still posts to this page. *@
+            <form method="post" @formname="invite-code" @onsubmit="NewInviteCodeAsync"
+                  data-confirm="@T["Members.NewCode.Confirm"]">
+                <AntiforgeryToken />
+                <button class="btn btn-outline-secondary btn-sm invite-new" aria-label="@T["Members.NewCode.Label"]" title="@T["Members.NewCode.Label"]">
+                    <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
+                </button>
+            </form>
+        </div>
     </div>
 </AdminHeading>
 
@@ -89,6 +95,8 @@
                     <div class="request-who">
                         <p class="mb-0 fw-semibold"><span lang="@user.FullName.Language()">@user.FullName</span> <RoleBadge Role="membership.Role" /></p>
                         <p class="request-meta"><EmailText Value="@user.Email" />@(user.PhoneNumber != null ? $" · {user.PhoneNumber}" : "") · @T["Members.Asked", DisplayNames.DayMonth(membership.RequestedAt.ToSchoolTime(), Culture)]</p>
+                        @* Under the details, not among the buttons: on a phone those fill the row's width. *@
+                        <p class="request-meta"><a href="@HistoryUrl(user)" aria-label="@T["Members.HistoryLabel", user.FullName]">@T["Members.History"]</a></p>
                     </div>
                     <div class="request-actions">
                         @* A page of its own: it names the person and asks for the reason they'll see. *@
@@ -101,14 +109,22 @@
                 </div>
                 @if (membership.RemovedAt is DateTime removedAt)
                 {
-                    @* They were here before and an admin removed them (B6, Q5): say so, as for a turned-down request.
+                    @* They were here before and were removed, by an admin or themselves (B6, Q5): say so, as for a turned-down request.
                        Approving gives the role back only: their old places, discounts and groups don't return. *@
                     <div class="note-amber request-note">
                         <i class="bi bi-person-dash" aria-hidden="true"></i>
                         <div>
                             @{ string removedOn = DisplayNames.DayMonthYear(removedAt.ToSchoolTime(), Culture); }
                             <p class="mb-0 fw-semibold">
-                                @if (membership.RemovedById == me)
+                                @if (membership.RemovedById == membership.UserId && membership.UserId == me)
+                                {
+                                    @T["Members.RemovedYourself", removedOn]
+                                }
+                                else if (membership.RemovedById == membership.UserId)
+                                {
+                                    @T["Members.RemovedThemselves", removedOn]
+                                }
+                                else if (membership.RemovedById == me)
                                 {
                                     @T["Members.RemovedByYou", removedOn]
                                 }
@@ -187,6 +203,7 @@
                     </div>
                     <span class="text-muted"><EmailText Value="@user.Email" /></span>
                     <span class="text-muted text-nowrap">@(membership.DecidedAt is DateTime decidedAt ? DisplayNames.DayMonth(decidedAt.ToSchoolTime(), Culture) : null)</span>
+                    <a class="btn btn-link btn-sm" href="@HistoryUrl(user)" aria-label="@T["Members.HistoryLabel", user.FullName]">@T["Members.History"]</a>
                     <form action="admin/@OrganizationId/members/@membership.Id/approve" method="post">
                         <AntiforgeryToken />
                         <button class="btn btn-outline-secondary btn-sm" aria-label="@T["Members.ApproveAfterAllLabel", user.FullName]">@T["Members.ApproveAfterAll"]</button>
@@ -222,6 +239,15 @@
                         {
                             @T["Members.Removed.When", when]
                         }
+                        else if (membership.RemovedById == membership.UserId && membership.UserId == me)
+                        {
+                            @T["Members.Removed.WhenYourself", when]
+                        }
+                        else if (membership.RemovedById == membership.UserId)
+                        {
+                            @* They took their own role off (an admin can): no "by", as History words it. *@
+                            @T["Members.Removed.WhenThemselves", when]
+                        }
                         else if (membership.RemovedById == me)
                         {
                             @T["Members.Removed.WhenByYou", when]
@@ -231,6 +257,7 @@
                             <NamedText Text="@T["Members.Removed.WhenBy", "{0}", when]" Name="@membership.RemovedBy.FullName" />
                         }
                     </span>
+                    <a class="btn btn-link btn-sm" href="@HistoryUrl(user)" aria-label="@T["Members.HistoryLabel", user.FullName]">@T["Members.History"]</a>
                 </div>
             }
         </details>
@@ -292,8 +319,12 @@
                 ? $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/remove" : null,
             // An approved teacher or student who isn't an admin yet can be made one (B6 step 6).
             person.Any(m => m.Role == MembershipRole.Admin) ? null : $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/make-admin",
-            MadeAdmin(person.FirstOrDefault(m => m.Role == MembershipRole.Admin)));
+            MadeAdmin(person.FirstOrDefault(m => m.Role == MembershipRole.Admin)),
+            HistoryUrl(user));
     }
+
+    // Their membership history here (step 4): every list on this page links to it.
+    private string HistoryUrl(ApplicationUser user) => $"admin/{OrganizationId}/members/{Uri.EscapeDataString(user.Id)}/history";
 
     // Who made them an admin here and when (B6 step 6), when that was recorded: not for an organisation's first admin
     // (the platform approved the organisation), nor for admin roles given before it was recorded.

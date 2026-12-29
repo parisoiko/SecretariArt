@@ -863,6 +863,62 @@ namespace SecretariArt.Data.Migrations
                     b.ToTable("Memberships");
                 });
 
+            modelBuilder.Entity("SecretariArt.Models.MembershipEvent", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("At")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ById")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("FromBefore")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("nvarchar(40)");
+
+                    b.Property<int>("MembershipId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ById");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("MembershipId", "OrganizationId");
+
+                    b.HasIndex("OrganizationId", "At");
+
+                    b.HasIndex("OrganizationId", "UserId", "At");
+
+                    b.ToTable("MembershipEvents");
+                });
+
             modelBuilder.Entity("SecretariArt.Models.Notification", b =>
                 {
                     b.Property<int>("Id")
@@ -1651,6 +1707,41 @@ namespace SecretariArt.Data.Migrations
                     b.Navigation("Organization");
 
                     b.Navigation("RemovedBy");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("SecretariArt.Models.MembershipEvent", b =>
+                {
+                    b.HasOne("SecretariArt.Models.ApplicationUser", "By")
+                        .WithMany()
+                        .HasForeignKey("ById")
+                        .OnDelete(DeleteBehavior.NoAction);
+
+                    b.HasOne("SecretariArt.Models.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SecretariArt.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("SecretariArt.Models.Membership", "Membership")
+                        .WithMany()
+                        .HasForeignKey("MembershipId", "OrganizationId")
+                        .HasPrincipalKey("Id", "OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("By");
+
+                    b.Navigation("Membership");
+
+                    b.Navigation("Organization");
 
                     b.Navigation("User");
                 });

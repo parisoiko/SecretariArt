@@ -84,4 +84,7 @@
   <data name="Role.Student" xml:space="preserve">
     <value>Student</value>
   </data>
+  <data name="People.History" xml:space="preserve">
+    <value>History</value>
+  </data>
 </root>

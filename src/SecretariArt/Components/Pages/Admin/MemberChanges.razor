@@ -1,0 +1,145 @@
+@page "/admin/{OrganizationId:int}/members/changes"
+@inherits OrganizationPage
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IMembershipHistoryService History
+@inject IStringLocalizer<AdminText> T
+
+@*
+    Member changes: every change to anyone's roles at this school, newest first, 50 a page (membership history, step 5;
+    plan docs/plans/2026-12-28-membership-history-and-cleanup.md, part B; owner Q6: both this list and each person's
+    page). For this school's admins only (the folder's policy). The school comes from the route only; the address's
+    search (?q=) and where to start (?older= / ?newer=, two numbers) only narrow this school's list. Static and read
+    only: a GET form searches, and Newer / Older are plain links, so it all works without JavaScript. Each row names the
+    person (their name now, never an address) with a link to their history, then the event as their page words it.
+*@
+
+@if (!Loaded || changes == null)
+{
+    return;
+}
+
+<PageTitle>@T["Changes.Title"] · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="@T["Changes.Title"]" Intro="@T["Changes.Intro"]">
+    <a class="btn btn-outline-secondary btn-sm" href="admin/@OrganizationId/members">@T["Remove.BackToMembers"]</a>
+</AdminHeading>
+
+<section class="panel" aria-labelledby="changes-list">
+    <div class="panel-head changes-head">
+        <h2 id="changes-list">@T["History.Changes"]</h2>
+        @* A GET form: the search goes into the address and needs no anti-forgery token. A new search starts at the top. *@
+        <form method="get" action="admin/@OrganizationId/members/changes" autocomplete="off" class="changes-search" role="search">
+            <label class="search-box">
+                <i class="bi bi-search" aria-hidden="true"></i>
+                <input type="search" name="q" value="@term" maxlength="@MembershipHistoryService.SearchMaxLength"
+                       placeholder="@T["Changes.SearchPlaceholder"]" aria-label="@T["Changes.SearchLabel"]" />
+            </label>
+            <button class="btn btn-sm btn-outline-secondary" type="submit">@T["Changes.Search"]</button>
+        </form>
+    </div>
+
+    @if (changes.Changes.Count == 0)
+    {
+        <p class="panel-body text-muted mb-0">
+            @if (term == null)
+            {
+                @T["History.Empty"]
+            }
+            else
+            {
+                <NamedText Text="@T["Changes.NoMatches", "{0}"]" Name="@term" />
+                @(" ")<a href="@Url()">@T["Changes.ShowAll"]</a>
+            }
+        </p>
+    }
+    else
+    {
+        @* Filled-in events (FromBefore) are older than every recorded one (the fill-in ran when recording began), so they
+           come last, under the note that says they're only what the old rows kept (owner, Q4), as on a person's page. *@
+        var recorded = changes.Changes.Where(c => !c.Event.FromBefore).ToList();
+        var filledIn = changes.Changes.Where(c => c.Event.FromBefore).ToList();
+        @if (recorded.Count > 0)
+        {
+            @Rows(recorded)
+        }
+        @if (filledIn.Count > 0)
+        {
+            <p class="history-from-before mb-0">
+                <i class="bi bi-info-circle" aria-hidden="true"></i>
+                <span>@T["History.FromBefore"]</span>
+            </p>
+            @Rows(filledIn)
+        }
+    }
+</section>
+
+@if (changes.Newer != null || changes.Older != null)
+{
+    <nav class="changes-pager" aria-label="@T["Changes.Pages"]">
+        @if (changes.Newer is ChangesCursor newer)
+        {
+            <a class="btn btn-outline-secondary btn-sm" href="@Url(newer)" rel="prev">
+                <i class="bi bi-chevron-left" aria-hidden="true"></i> @T["Changes.Newer"]
+            </a>
+        }
+        @if (changes.Older is ChangesCursor older)
+        {
+            <a class="btn btn-outline-secondary btn-sm ms-auto" href="@Url(older)" rel="next">
+                @T["Changes.Older"] <i class="bi bi-chevron-right" aria-hidden="true"></i>
+            </a>
+        }
+    </nav>
+}
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    // Filters from the address, never the school: that's the route's.
+    [SupplyParameterFromQuery(Name = "q")] private string? Search { get; set; }
+    [SupplyParameterFromQuery(Name = "older")] private string? OlderThan { get; set; }
+    [SupplyParameterFromQuery(Name = "newer")] private string? NewerThan { get; set; }
+
+    private SchoolChangesPage? changes;
+    private string? term;
+    private string? me;
+
+    private RenderFragment Rows(List<SchoolChange> rows) =>
+        @<ol class="history-list">
+            @foreach (SchoolChange change in rows)
+            {
+                <li class="history-item">
+                    <p class="changes-who mb-0">
+                        <a href="admin/@OrganizationId/members/@Uri.EscapeDataString(change.Event.UserId)/history" lang="@change.FullName.Language()">@change.FullName</a>
+                    </p>
+                    <MembershipEventLine Event="change.Event" Me="@me" />
+                </li>
+            }
+        </ol>;
+
+    protected override async Task LoadAsync()
+    {
+        // People's names and an admin's words about them (turn-down reasons): no browser or proxy keeps a copy.
+        HttpContext.Response.Headers.CacheControl = "no-store";
+        term = MembershipHistoryService.Search(Search);
+        // Older wins when an address carries both; anything that isn't two numbers starts at the newest change.
+        ChangesCursor? cursor = ChangesCursor.Parse(OlderThan, older: true) ?? ChangesCursor.Parse(NewerThan, older: false);
+        changes = await History.GetChangesAsync(OrganizationId, term, cursor);
+        me = (await AuthenticationState).User.UserId();
+    }
+
+    // This page's address, with the search kept and where to start.
+    private string Url(ChangesCursor? from = null)
+    {
+        var query = new List<string>();
+        if (from != null && term != null)
+        {
+            query.Add($"q={Uri.EscapeDataString(term)}");
+        }
+        if (from != null)
+        {
+            query.Add($"{(from.Older ? "older" : "newer")}={from.Value}");
+        }
+        return $"admin/{OrganizationId}/members/changes" + (query.Count > 0 ? "?" + string.Join("&", query) : "");
+    }
+}

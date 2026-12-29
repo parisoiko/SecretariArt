@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
 using SecretariArt.Models;
 
 namespace SecretariArt.Tests.Integration;
@@ -42,7 +43,7 @@ public class GreekAdminSetUpPagesTests(GreekStudentTeacherPagesTests.App factory
             .. db.Organizations.Select(o => o.Name), .. db.Organizations.Select(o => o.City), .. db.Courses.Select(c => c.Name),
             .. db.Courses.Select(c => c.Description), .. db.Bundles.Select(b => b.Name), .. db.Bundles.Select(b => b.Description),
             .. db.CourseGroups.Select(g => g.Name), .. db.Classrooms.Select(c => c.Name), .. db.Classrooms.Select(c => c.Notes),
-            .. db.Memberships.Select(m => m.RejectionReason),
+            .. db.Memberships.Select(m => m.RejectionReason), .. db.MembershipEvents.Select(e => e.Reason),
             .. members.SelectMany(u => new[] { u.FirstName, u.FullName, u.Initials }),
         ];
         return words.Where(w => !string.IsNullOrWhiteSpace(w)).Select(w => w!).Distinct().ToArray();
@@ -198,6 +199,95 @@ public class GreekAdminSetUpPagesTests(GreekStudentTeacherPagesTests.App factory
             .ToList();
         Assert.True(problems.Count == 0, "English left on Greek pages:\n" + string.Join("\n", problems));
         Assert.True(pages.Count >= 35, $"Only {pages.Count} pages read.");
+    }
+
+    // Membership history, steps 4 and 5: a person's history and the school's Member changes in Greek, filled in from the demo's rows (the note that earlier
+    // changes weren't recorded one by one, the school's first admin) and recorded as it happens (a turn-down with its
+    // reason, asking again, a removal, "by you", another admin by name, removing themselves). The recorded events are
+    // added for the test and taken away after.
+    [Fact]
+    public async Task HistoryPages_InGreek_HaveNoEnglishLeft()
+    {
+        int athens = Athens;
+        string root = $"/admin/{athens}/members";
+        string eleni = UserId(Eleni), katerina = UserId(Katerina), petros = UserId(Petros);
+        HttpClient browser = await GreekAsync(Eleni);
+        var pages = new List<(string What, string Html)>();
+        async Task<string> Get(string what, string url)
+        {
+            HttpResponseMessage response = await browser.GetAsync(url);
+            Assert.True(response.StatusCode == HttpStatusCode.OK, $"{what}: {response.StatusCode}");
+            string html = await response.Content.ReadAsStringAsync();
+            pages.Add((what, html));
+            return Text(html);
+        }
+
+        string own = await Get("History: the first admin", $"{root}/{eleni}/history");
+        Assert.Contains("Ιστορικό: Eleni Papadopoulou", own);
+        Assert.Contains("Ορίστηκε πρώτος διαχειριστής της σχολής", own);
+        Assert.Contains("όταν το SecretariArt ενέκρινε τη σχολή", own);
+        Assert.Contains("Οι παλαιότερες αλλαγές δεν καταγράφονταν μία μία", own);
+        await Get("History: a teacher", $"{root}/{UserId(Petros)}/history");
+        string giorgos = await Get("History: a student", $"{root}/{UserId(Giorgos)}/history");
+        Assert.Contains("Εγκρίθηκε ως «Σπουδαστής»", giorgos);
+
+        int membership = factory.Query(db => db.Memberships.Single(m => m.OrganizationId == athens && m.UserId == katerina).Id);
+        DateTime now = factory.UtcNow;
+        List<int> added = factory.Query(db =>
+        {
+            var events = new List<MembershipEvent>
+            {
+                new() { Kind = MembershipEventKind.TurnedDown, At = now.AddMinutes(1), ById = eleni, Reason = "No places this term" },
+                new() { Kind = MembershipEventKind.AskedAgainAfterTurnDown, At = now.AddMinutes(2), ById = katerina },
+                new() { Kind = MembershipEventKind.Approved, At = now.AddMinutes(3), ById = eleni },
+                new() { Kind = MembershipEventKind.Removed, At = now.AddMinutes(4), ById = eleni },
+                new() { Kind = MembershipEventKind.AskedAgainAfterRemoval, At = now.AddMinutes(5), ById = katerina },
+                // Decided by someone else (named), and a removal of their own doing.
+                new() { Kind = MembershipEventKind.Approved, At = now.AddMinutes(6), ById = petros },
+                new() { Kind = MembershipEventKind.Removed, At = now.AddMinutes(7), ById = katerina },
+            };
+            foreach (MembershipEvent e in events)
+            {
+                (e.OrganizationId, e.MembershipId, e.UserId, e.Role) = (athens, membership, katerina, MembershipRole.Student);
+            }
+            db.MembershipEvents.AddRange(events);
+            db.SaveChanges();
+            return events.Select(e => e.Id).ToList();
+        });
+        string[] typed;
+        try
+        {
+            string recorded = await Get("History: recorded changes", $"{root}/{katerina}/history");
+            Assert.Contains("Απορρίφθηκε το αίτημα εγγραφής ως «Σπουδαστής»", recorded);
+            Assert.Contains("Αιτιολογία: «No places this term»", recorded);
+            Assert.Contains("από εσάς", recorded);
+            Assert.Contains("από τη διαχείριση (Petros Antoniou)", Regex.Replace(recorded, "<[^>]+>", ""));
+            Assert.Contains("Αποχώρησε ως «Σπουδαστής»", recorded);
+            Assert.Contains("σε αναμονή έγκρισης", recorded);
+
+            // Step 5: the school's Member changes, whole and searched (the recorded events above at its top).
+            string changes = await Get("Member changes", $"{root}/changes");
+            Assert.Contains("Αλλαγές μελών", changes);
+            Assert.Contains("Απορρίφθηκε το αίτημα εγγραφής ως «Σπουδαστής»", changes);
+            string searched = await Get("Member changes: a search", $"{root}/changes?q=Katerina");
+            Assert.Contains("Αποχώρησε ως «Σπουδαστής»", searched);
+            string none = await Get("Member changes: nothing found", $"{root}/changes?q={Uri.EscapeDataString("Κανένας")}");
+            Assert.Contains("Δεν βρέθηκαν αλλαγές για κανένα μέλος που να ταιριάζει με «Κανένας».", Regex.Replace(none, "<[^>]+>", ""));
+        }
+        finally
+        {
+            // What was typed, the added reason with it, before it goes.
+            typed = Typed();
+            factory.Query(db => db.MembershipEvents.Where(e => added.Contains(e.Id)).ExecuteDelete());
+        }
+
+        var problems = pages
+            .Select(p => (p.What, Lang: Regex.Match(p.Html, "<html lang=\"([^\"]*)\"").Groups[1].Value,
+                Words: GreekAccountPagesTests.EnglishWords(p.Html, typed)))
+            .Where(p => p.Lang != "el-GR" || p.Words.Count > 0)
+            .Select(p => $"{p.What} ({p.Lang}): {string.Join(", ", p.Words)}")
+            .ToList();
+        Assert.True(problems.Count == 0, "English left on Greek pages:\n" + string.Join("\n", problems));
     }
 
     // The answers to the admin who pressed are theirs: a refusal that changes nothing, said in Greek at the top of the

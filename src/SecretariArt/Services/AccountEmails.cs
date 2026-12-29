@@ -141,7 +141,7 @@ public class AccountEmailWorker(AccountEmailQueue queue, IServiceScopeFactory sc
 // Reply-To: these are the platform's emails, about the account, not a school's.
 public class AccountEmailSender(
     UserManager<ApplicationUser> users, SecretariArtDbContext db, IEmailSender sender, EmailRenderer renderer,
-    IOptions<EmailSettings> emailSettings, TimeProvider clock)
+    IOptions<EmailSettings> emailSettings, IOptions<AccountCleanupSettings> cleanup, TimeProvider clock)
 {
     public async Task SendAsync(AccountEmailRequest request, CancellationToken cancellationToken = default)
     {
@@ -174,7 +174,7 @@ public class AccountEmailSender(
             AccountEmailKind.PasswordReset =>
                 PasswordResetService.ResetEmail(user.EmailConfirmed ? user.FirstName : null, await ResetLinkAsync(user, site), language),
             AccountEmailKind.Confirmation =>
-                ConfirmationEmail(await ConfirmLinkAsync(user, site, returnUrl), ForgotPasswordLink(site, user.Email), language),
+                ConfirmationEmail(await ConfirmLinkAsync(user, site, returnUrl), ForgotPasswordLink(site, user.Email), language, cleanup.Value.UnconfirmedDays),
             AccountEmailKind.AlreadyRegistered => user.EmailConfirmed
                 ? AlreadyRegisteredEmail(user.FirstName, SignInLink(site, user.Email, returnUrl), await ResetLinkAsync(user, site), language)
                 : NotYetConfirmedEmail(await NewStampThenResetLinkAsync(user, site), language),
@@ -228,7 +228,10 @@ public class AccountEmailSender(
     // forgotPasswordLink: confirming asks for the account's password (review, step 9), so the email says where to go
     // without it, for someone who didn't start this account or has forgotten what they chose.
     // language: "el" or "en" (Greek step 2); the words are EmailsText's Confirm.* keys.
-    public static EmailContent ConfirmationEmail(string link, string forgotPasswordLink, string language = Languages.English)
+    // removedAfterDays: Accounts:UnconfirmedDays, said to everyone who gets this email (it reveals nothing): an account
+    // nobody confirms is removed after that many days (UnconfirmedAccountCleanup).
+    public static EmailContent ConfirmationEmail(string link, string forgotPasswordLink, string language = Languages.English,
+        int removedAfterDays = AccountCleanupSettings.DefaultUnconfirmedDays)
     {
         var words = new Words(language);
         return new()
@@ -239,7 +242,7 @@ public class AccountEmailSender(
             Paragraphs = [words["Confirm.Text"]],
             Link = new EmailLink(words["Confirm.Lead"], words["Confirm.Button"], link),
             OtherLink = new EmailLink(words["Confirm.OtherLead"], words["Link.ChooseNewPassword"], forgotPasswordLink),
-            After = [words["Confirm.After"]],
+            After = [words.Plural("Confirm.RemovedAfter", removedAfterDays), words["Confirm.After"]],
             Why = words["Confirm.Why"],
         };
     }
@@ -287,5 +290,7 @@ public class AccountEmailSender(
         public string Language { get; } = language == Languages.Greek ? Languages.Greek : Languages.English;
 
         public string this[string key] => ResourceText.Get<EmailsText>(key, Languages.Culture(Language));
+
+        public string Plural(string key, int count) => ResourceText.Plural<EmailsText>(key, count, Languages.Culture(Language));
     }
 }

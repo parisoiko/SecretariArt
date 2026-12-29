@@ -11,6 +11,7 @@
 @inject Microsoft.Extensions.Options.IOptions<SecretariArt.Extensions.LocalizationSettings> Localization
 @inject NavigationManager Navigation
 @inject IStringLocalizer<AccountText> T
+@inject Microsoft.Extensions.Options.IOptions<AccountCleanupSettings> Cleanup
 
 @*
     Create an account. Replaces AccountController.Register (GET and POST) and Views/Account/Register.cshtml.
@@ -27,6 +28,8 @@
     <p>@T["Register.Sent.Before"] <strong><EmailText Value="@sentTo" /></strong>@T["Register.Sent.After"]</p>
     <p class="text-muted">@T["Register.NothingArrived"]
        <a href="@WithReturnUrl($"account/resend-confirmation?email={Uri.EscapeDataString(sentTo)}")">@T["Register.SendAgain"]</a>.</p>
+    @* The same for every address (it reveals nothing): an account nobody confirms is removed after these days. *@
+    <p class="text-muted">@T.Plural("CheckEmail.RemovedAfter", Cleanup.Value.UnconfirmedDays)</p>
 
     <a class="btn btn-primary w-100 mt-2" href="@WithReturnUrl($"account/login?email={Uri.EscapeDataString(sentTo)}")">@T["Common.GoToSignIn"]</a>
     return;

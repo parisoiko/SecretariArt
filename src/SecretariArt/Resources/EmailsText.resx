@@ -54,6 +54,12 @@
   <data name="Confirm.After" xml:space="preserve">
     <value>If you didn't create an account and don't want one, ignore this email: without the link, nothing happens.</value>
   </data>
+  <data name="Confirm.RemovedAfter.One" xml:space="preserve">
+    <value>If you don't confirm your email address within {0} day, the sign-up is removed and you can simply register again.</value>
+  </data>
+  <data name="Confirm.RemovedAfter.Other" xml:space="preserve">
+    <value>If you don't confirm your email address within {0} days, the sign-up is removed and you can simply register again.</value>
+  </data>
   <data name="Confirm.Why" xml:space="preserve">
     <value>You get this email because someone created a SecretariArt account with this address.</value>
   </data>

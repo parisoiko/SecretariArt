@@ -42,6 +42,8 @@ public class SecretariArtFactory : WebApplicationFactory<Program>
         builder.UseSetting("Billing:RunInBackground", "false");
         // The same for the email worker: tests send what the outbox holds themselves (SendQueuedEmailsAsync).
         builder.UseSetting("Email:RunInBackground", "false");
+        // And the nightly clean-up of never-confirmed accounts: AccountCleanupTests run it themselves on a ManualClock.
+        builder.UseSetting("Accounts:CleanUpInBackground", "false");
         // Every test comes from the same in-memory address and signs in many times: limits high enough never to
         // get in the way (RateLimitTests checks them with low ones).
         foreach ((string limit, int permits) in Limits)

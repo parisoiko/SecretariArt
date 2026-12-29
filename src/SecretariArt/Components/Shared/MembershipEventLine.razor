@@ -1,0 +1,78 @@
+@using System.Globalization
+@inject IStringLocalizer<AdminText> T
+
+@*
+    One membership event, worded when shown in the page's language (membership history, step 4; step 5's Member changes
+    uses it too): what happened, to which role, then when (school time) and who did it. Facts in, words out: the event
+    stores its kind, role, time and who; the name is whoever did it as their account is named now, never an address.
+    Nobody from the platform is named: a school's first admin was made "when SecretariArt approved the school".
+    A turn-down's reason is an admin's own words about the person: shown as plain text (Blazor encodes it), and only
+    here, on pages for that school's admins.
+*@
+
+<p class="history-what mb-0">@What()</p>
+@* The separator carries its own spaces: Razor drops the whitespace between the parts. *@
+<p class="history-meta mb-0">
+    <span>@DisplayNames.DayMonthYearTime(Event.At.ToSchoolTime(), Culture)</span>
+    @switch (Who())
+    {
+        case Actor.You:
+            <span aria-hidden="true"> · </span>
+            <span>@T["History.ByYou"]</span>
+            break;
+        case Actor.Named:
+            <span aria-hidden="true"> · </span>
+            <span><NamedText Text="@T["History.By", "{0}"]" Name="@(Event.ByName!)" /></span>
+            break;
+        case Actor.Platform:
+            <span aria-hidden="true"> · </span>
+            <span>@T["History.BySecretariArt"]</span>
+            break;
+    }
+</p>
+@if (Event.Kind == MembershipEventKind.TurnedDown && !string.IsNullOrWhiteSpace(Event.Reason))
+{
+    <p class="history-reason mb-0">@T["Members.Reason", Event.Reason]</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public MembershipHistoryEntry Event { get; set; } = default!;
+
+    // The admin reading the page: their own decisions read "by you".
+    [Parameter] public string? Me { get; set; }
+
+    private static CultureInfo Culture => CultureInfo.CurrentCulture;
+
+    // The person removed themselves (an admin can): "Removed themselves as …", with no "by".
+    private bool Themselves => Event.Kind == MembershipEventKind.Removed && Event.ById == Event.UserId;
+
+    private string What()
+    {
+        string key = Themselves ? "History.Kind.RemovedThemselves" : $"History.Kind.{Event.Kind}";
+        return T[key, DisplayNames.RolesInSentence([Event.Role], article: true, culture: Culture)];
+    }
+
+    private enum Actor { None, You, Named, Platform }
+
+    // Who the "by" part after the time names. Asking is the person's own doing, as is removing themselves: the sentence
+    // says so already. Old decisions whose decider wasn't kept (filled in, FromBefore) name nobody.
+    private Actor Who()
+    {
+        if (Themselves || Event.Kind is MembershipEventKind.Asked or MembershipEventKind.AskedAgainAfterTurnDown
+                or MembershipEventKind.AskedAgainAfterRemoval)
+        {
+            return Actor.None;
+        }
+        // A school's first admin was made by the platform's approval, whatever ById holds: platform staff are never
+        // named to a school.
+        if (Event.Kind == MembershipEventKind.FirstAdmin)
+        {
+            return Actor.Platform;
+        }
+        if (Event.ById == null)
+        {
+            return Actor.None;
+        }
+        return Event.ById == Me ? Actor.You : Event.ByName != null ? Actor.Named : Actor.None;
+    }
+}

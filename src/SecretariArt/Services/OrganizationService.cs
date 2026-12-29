@@ -107,8 +107,9 @@ public partial class OrganizationService(
             return AlreadyHandled;
         }
 
-        // Whoever asked for the organisation becomes its first admin.
-        db.Memberships.Add(new Membership
+        // Whoever asked for the organisation becomes its first admin. Recorded with no one as its decider: the
+        // platform approved the school, and platform staff aren't named to schools (membership history, step 3).
+        var firstAdmin = new Membership
         {
             UserId = organization!.RequestedById,
             OrganizationId = organization.Id,
@@ -116,7 +117,9 @@ public partial class OrganizationService(
             Status = MembershipStatus.Active,
             RequestedAt = organization.RequestedAt,
             DecidedAt = now,
-        });
+        };
+        db.Memberships.Add(firstAdmin);
+        MembershipHistory.Add(db, firstAdmin, MembershipEventKind.FirstAdmin, now, byId: null);
         await notifications.AddAsync([organization.RequestedById], organization.Id, NotificationKind.OrganizationApproved,
             Wording.Of(c => ResourceText.Format<NotificationsText>("Notice.Organization.Approved", c, organization.Name)), "/");
         await db.SaveChangesAsync();

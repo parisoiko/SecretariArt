@@ -319,7 +319,7 @@ public class OrganizationFlowTests(SecretariArtFactory factory) : IAsyncLifetime
 
         string afterReject = await (await admin.SubmitFormAsync(rejectUrl, rejectUrl, new() { ["Input.Reason"] = "Our spring classes are full." }))
             .Content.ReadAsStringAsync();
-        Assert.Contains("Irini Tester&#x27;s request to join as a student was rejected", afterReject);
+        Assert.Contains("Irini Tester&#x27;s request to join as a student was turned down", afterReject);
         Assert.Contains("under Turned down recently", afterReject);  // the section's name on Members (QA, B2)
         Assert.Contains("Our spring classes are full.", afterReject);
         Assert.Contains("Approve after all", afterReject);

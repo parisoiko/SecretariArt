@@ -50,7 +50,7 @@ public class GreekEveryPageTests(GreekStudentTeacherPagesTests.App factory) : IC
             .. db.Organizations.Select(o => o.Name), .. db.Organizations.Select(o => o.City), .. db.Organizations.Select(o => o.RejectionReason),
             .. db.Courses.Select(c => c.Name), .. db.Courses.Select(c => c.Description), .. db.Bundles.Select(b => b.Name),
             .. db.Bundles.Select(b => b.Description), .. db.CourseGroups.Select(g => g.Name), .. db.Classrooms.Select(c => c.Name),
-            .. db.Classrooms.Select(c => c.Notes), .. db.Memberships.Select(m => m.RejectionReason),
+            .. db.Classrooms.Select(c => c.Notes), .. db.Memberships.Select(m => m.RejectionReason), .. db.MembershipEvents.Select(e => e.Reason),
             .. db.Discounts.Select(d => d.Name), .. db.StudentDiscounts.Select(d => d.Reason), .. db.Charges.Select(c => c.DiscountNote),
             .. db.Charges.Where(c => c.Kind == ChargeKind.Other).Select(c => c.Description), .. db.Charges.Select(c => c.CancelReason),
             .. db.Payments.Select(p => p.Reference),
@@ -111,6 +111,11 @@ public class GreekEveryPageTests(GreekStudentTeacherPagesTests.App factory) : IC
         await Get("Remove a student", $"{root}/members/{dimitra}/remove");
         await Get("Remove yourself, the only admin", $"{root}/members/{nikos}/remove");
         await Get("Make admin", $"{root}/members/{elena}/make-admin");
+        await Get("History: a teacher", $"{root}/members/{elena}/history");
+        await Get("History: a student who teaches elsewhere", $"{root}/members/{dimitra}/history");
+        await Get("History: the first admin, yourself", $"{root}/members/{nikos}/history");
+        await Get("Member changes", $"{root}/members/changes");
+        await Get("Member changes: a search", $"{root}/members/changes?q=Dimitra");
         await Get("Rules", $"{root}/rules");
         await Get("Classrooms", $"{root}/classrooms");
         await Get("Classroom: new", $"{root}/classrooms/new");
@@ -246,6 +251,8 @@ public class GreekEveryPageTests(GreekStudentTeacherPagesTests.App factory) : IC
         ["/admin/{OrganizationId:int}/members/{MembershipId:int}/reject"] = nameof(GreekAdminSetUpPagesTests),
         ["/admin/{OrganizationId:int}/members/{UserId}/make-admin"] = nameof(GreekAdminSetUpPagesTests) + ", " + nameof(GreekEveryPageTests),
         ["/admin/{OrganizationId:int}/members/{UserId}/remove"] = nameof(GreekAdminSetUpPagesTests) + ", " + nameof(GreekEveryPageTests),
+        ["/admin/{OrganizationId:int}/members/{UserId}/history"] = nameof(GreekAdminSetUpPagesTests) + ", " + nameof(GreekEveryPageTests),
+        ["/admin/{OrganizationId:int}/members/changes"] = nameof(GreekAdminSetUpPagesTests) + ", " + nameof(GreekEveryPageTests),
         ["/admin/{OrganizationId:int}/rules"] = nameof(GreekAdminSetUpPagesTests) + ", " + nameof(GreekEveryPageTests),
         ["/admin/{OrganizationId:int}/classrooms"] = nameof(GreekAdminSetUpPagesTests) + ", " + nameof(GreekEveryPageTests),
         ["/admin/{OrganizationId:int}/classrooms/new"] = nameof(GreekAdminSetUpPagesTests) + ", " + nameof(GreekEveryPageTests),

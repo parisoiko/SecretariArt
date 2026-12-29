@@ -19,7 +19,7 @@ other commitments, a solver that drafts the whole week, and payment books that k
 
 | Who | What they can do |
 |---|---|
-| **Admin** | sets the school's rules (days, hours, changeover time, teaching limits); sets the office email that replies to the school's emails go to; manages classrooms with their features, courses with groups and bundles, and enrolments; builds the timetable by hand or has it **generated**; sets prices and discounts; records payments and chases overdue ones; approves who joins, removes who leaves and makes others admins (or removes them; a school always keeps one) |
+| **Admin** | sets the school's rules (days, hours, changeover time, teaching limits); sets the office email that replies to the school's emails go to; manages classrooms with their features, courses with groups and bundles, and enrolments; builds the timetable by hand or has it **generated**; sets prices and discounts; records payments and chases overdue ones; approves who joins, removes who leaves and makes others admins (or removes them; a school always keeps one); reads each person's history at the school (every request, decision and removal, with who and when) and every change at the school in one list, searchable by name |
 | **Teacher** | posts their weekly availability; sees what they teach, where and when, across every school; marks no-shows on check-in lists |
 | **Student** | sees their week across every school they attend, with clashes flagged; checks in to pay-per-class sessions; sees what they owe and when it's due |
 | **Platform admin** | approves new organisations (names that could pass for a website or for SecretariArt are flagged) |
@@ -32,7 +32,8 @@ other commitments, a solver that drafts the whole week, and payment books that k
 - **Self-service accounts:** confirm your email address before you first sign in (the link asks for your password, so
   nobody else can finish an account with your address), edit your details, change your password, reset a forgotten
   one by email. Registering never reveals whether an address already has an account: that news goes to the address
-  itself, by email.
+  itself, by email. A sign-up nobody confirms is removed after 14 days (checked every night at 02:00 Athens time),
+  so a mistyped address doesn't stay in the database; the person can simply register again.
 - **Greek and English:** everyone picks Ελληνικά or English with the switch on every page, and the choice is saved
   on their account. Pages, messages, bell notices and emails follow each person's own language, so from one class
   move Giorgos reads a Greek notice and Maria an English one. Dates and amounts read the Greek way in Greek
@@ -233,6 +234,7 @@ Settings (environment variables use `__` for nesting, e.g. `Email__PublicUrl`):
 | `ForwardedHeaders:Enabled`, `:KnownProxies`, `:KnownNetworks` | behind a reverse proxy: trust its `X-Forwarded-For`/`-Proto`, so rate limits see real visitors and HTTPS is detected |
 | `RateLimits:*` | per-action limits (see `Extensions/RateLimiting.cs`) |
 | `Generation:TimeLimitSeconds`, `:MaxConcurrent` | how long one timetable generation may take, and how many may run at once |
+| `Accounts:UnconfirmedDays`, `:CleanUpInBackground` | how many days an account whose address was never confirmed is kept (default 14; at least 1), and whether the nightly clean-up at 02:00 Athens time runs (default `true`). Only accounts that hold nothing and were sent no link in the last 2 days are removed; confirmed accounts never are. The first migration with it also removes, once, those already past their days |
 | `Localization:Greek` | Greek alongside English, with a language switch on every page: on by default (also when the setting is missing); `false` makes the site English only, with no switch |
 
 `GET /health` answers 200 when the database is reachable, for a load balancer to probe.
@@ -280,7 +282,7 @@ set `Email__Delivery=Smtp`, `Email__From=no-reply@secretariart.local`, `Email__S
 
 ## Status
 
-Built in eleven milestones: accounts and organisations · administration · schedules by hand · payments · automatic
+Built in twelve milestones: accounts and organisations · administration · schedules by hand · payments · automatic
 timetable generation · polish (account self-service, a security review, accessibility, deployment, documentation) · a
 new front end in Blazor (it was ASP.NET Core MVC until then), checked in production mode and by a final QA run ·
 plain messages (a refusal shows under the field that can fix it, in our own words) · email notifications (real
@@ -289,8 +291,9 @@ daily limit, request outcomes and the overdue notice, the school as sender, and 
 checked by its own QA run · Greek alongside English (a language switch on every page, saved on the account; every
 page, message, bell notice and email in each person's own language), checked by a QA run in both languages ·
 calendar export (your classes as a calendar file, or a private subscription link your calendar app follows),
-checked by its own QA run. Along the way: removing a member who has left, with several admins per school.
-What comes next isn't chosen yet. Ideas for later: online payments, a school-wide calendar for admins and a full membership history.
+checked by its own QA run · membership history and clean-up (each person's History page and a school-wide Member
+changes list for the school's admins, and sign-ups nobody confirmed removed after 14 days), checked by its own QA run.
+Along the way: removing a member who has left, with several admins per school. Ideas for later: online payments.
 
 ## Licence
 

@@ -28,7 +28,9 @@ public class BillingWorker(IServiceScopeFactory scopes, IConfiguration configura
             {
                 await RunOnceAsync(stoppingToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            // Anything but the app stopping: a database timeout is an OperationCanceledException too, and must not end the
+            // worker (or stop the app).
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "Billing run failed; trying again in {Minutes} minutes.", Every.TotalMinutes);
             }

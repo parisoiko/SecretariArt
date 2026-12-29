@@ -81,6 +81,12 @@
   <data name="Members.RemovedBy" xml:space="preserve">
     <value>{0} removed them on {1}</value>
   </data>
+  <data name="Members.RemovedThemselves" xml:space="preserve">
+    <value>They removed themselves on {0}</value>
+  </data>
+  <data name="Members.RemovedYourself" xml:space="preserve">
+    <value>You removed yourself on {0}</value>
+  </data>
   <data name="Members.RemovedOn" xml:space="preserve">
     <value>They were removed on {0}</value>
   </data>
@@ -143,6 +149,12 @@
   </data>
   <data name="Members.Removed.WhenBy" xml:space="preserve">
     <value>Removed {1} by {0}</value>
+  </data>
+  <data name="Members.Removed.WhenThemselves" xml:space="preserve">
+    <value>Removed themselves on {0}</value>
+  </data>
+  <data name="Members.Removed.WhenYourself" xml:space="preserve">
+    <value>Removed yourself on {0}</value>
   </data>
   <data name="Remove.Title" xml:space="preserve">
     <value>Remove {0}</value>
@@ -382,13 +394,13 @@
     <value>Give a reason, so the person knows why.</value>
   </data>
   <data name="Reject.Done.Student" xml:space="preserve">
-    <value>{0}'s request to join as a student was rejected. You'll find it under Turned down recently if you change your mind.</value>
+    <value>{0}'s request to join as a student was turned down. You'll find it under Turned down recently if you change your mind.</value>
   </data>
   <data name="Reject.Done.Teacher" xml:space="preserve">
-    <value>{0}'s request to join as a teacher was rejected. You'll find it under Turned down recently if you change your mind.</value>
+    <value>{0}'s request to join as a teacher was turned down. You'll find it under Turned down recently if you change your mind.</value>
   </data>
   <data name="Reject.Done.Admin" xml:space="preserve">
-    <value>{0}'s request to join as an admin was rejected. You'll find it under Turned down recently if you change your mind.</value>
+    <value>{0}'s request to join as an admin was turned down. You'll find it under Turned down recently if you change your mind.</value>
   </data>
   <data name="Remove.NoLongerAdmin" xml:space="preserve">
     <value>You're no longer an admin here.</value>
@@ -1376,5 +1388,104 @@
   </data>
   <data name="AdminIndex.Intro" xml:space="preserve">
     <value>Choose the organisation to manage.</value>
+  </data>
+  <data name="History.Title" xml:space="preserve">
+    <value>History: {0}</value>
+  </data>
+  <data name="History.Intro" xml:space="preserve">
+    <value>Each change to their roles here, newest first. Only this school's admins can see it.</value>
+  </data>
+  <data name="History.Roles" xml:space="preserve">
+    <value>Roles at this school</value>
+  </data>
+  <data name="History.Status.Pending" xml:space="preserve">
+    <value>waiting for approval</value>
+  </data>
+  <data name="History.Status.Rejected" xml:space="preserve">
+    <value>turned down</value>
+  </data>
+  <data name="History.Status.Removed" xml:space="preserve">
+    <value>removed</value>
+  </data>
+  <data name="History.Changes" xml:space="preserve">
+    <value>Changes</value>
+  </data>
+  <data name="History.Empty" xml:space="preserve">
+    <value>Nothing recorded yet.</value>
+  </data>
+  <data name="History.FromBefore" xml:space="preserve">
+    <value>Earlier changes weren't recorded one by one; this is what was kept.</value>
+  </data>
+  <data name="History.By" xml:space="preserve">
+    <value>by {0}</value>
+  </data>
+  <data name="History.ByYou" xml:space="preserve">
+    <value>by you</value>
+  </data>
+  <data name="History.BySecretariArt" xml:space="preserve">
+    <value>when SecretariArt approved the school</value>
+  </data>
+  <data name="History.Kind.Asked" xml:space="preserve">
+    <value>Asked to join as {0}</value>
+  </data>
+  <data name="History.Kind.AskedAgainAfterTurnDown" xml:space="preserve">
+    <value>Asked again to join as {0}, after being turned down</value>
+  </data>
+  <data name="History.Kind.AskedAgainAfterRemoval" xml:space="preserve">
+    <value>Asked again to join as {0}, after being removed</value>
+  </data>
+  <data name="History.Kind.Approved" xml:space="preserve">
+    <value>Approved as {0}</value>
+  </data>
+  <data name="History.Kind.TurnedDown" xml:space="preserve">
+    <value>Request to join as {0} turned down</value>
+  </data>
+  <data name="History.Kind.Removed" xml:space="preserve">
+    <value>Removed as {0}</value>
+  </data>
+  <data name="History.Kind.RemovedThemselves" xml:space="preserve">
+    <value>Removed themselves as {0}</value>
+  </data>
+  <data name="History.Kind.MadeAdmin" xml:space="preserve">
+    <value>Made an admin</value>
+  </data>
+  <data name="History.Kind.FirstAdmin" xml:space="preserve">
+    <value>Made the first admin</value>
+  </data>
+  <data name="Members.History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="Members.HistoryLabel" xml:space="preserve">
+    <value>History: {0}</value>
+  </data>
+  <data name="Changes.Title" xml:space="preserve">
+    <value>Member changes</value>
+  </data>
+  <data name="Changes.Intro" xml:space="preserve">
+    <value>Every change to people's roles at this school, newest first. Only this school's admins can see it.</value>
+  </data>
+  <data name="Changes.SearchLabel" xml:space="preserve">
+    <value>Search by name</value>
+  </data>
+  <data name="Changes.SearchPlaceholder" xml:space="preserve">
+    <value>First or last name</value>
+  </data>
+  <data name="Changes.Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Changes.NoMatches" xml:space="preserve">
+    <value>No changes for anyone matching “{0}”.</value>
+  </data>
+  <data name="Changes.ShowAll" xml:space="preserve">
+    <value>Show every change</value>
+  </data>
+  <data name="Changes.Pages" xml:space="preserve">
+    <value>Pages of changes</value>
+  </data>
+  <data name="Changes.Newer" xml:space="preserve">
+    <value>Newer</value>
+  </data>
+  <data name="Changes.Older" xml:space="preserve">
+    <value>Older</value>
   </data>
 </root>

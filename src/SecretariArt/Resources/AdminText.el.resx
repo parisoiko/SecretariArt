@@ -81,6 +81,12 @@
   <data name="Members.RemovedBy" xml:space="preserve">
     <value>Αφαιρέθηκε στις {1} από τη διαχείριση ({0})</value>
   </data>
+  <data name="Members.RemovedThemselves" xml:space="preserve">
+    <value>Αποχώρησε στις {0}</value>
+  </data>
+  <data name="Members.RemovedYourself" xml:space="preserve">
+    <value>Αποχωρήσατε στις {0}</value>
+  </data>
   <data name="Members.RemovedOn" xml:space="preserve">
     <value>Αφαιρέθηκε στις {0}</value>
   </data>
@@ -143,6 +149,12 @@
   </data>
   <data name="Members.Removed.WhenBy" xml:space="preserve">
     <value>Αφαιρέθηκε στις {1} από τη διαχείριση ({0})</value>
+  </data>
+  <data name="Members.Removed.WhenThemselves" xml:space="preserve">
+    <value>Αποχώρησε στις {0}</value>
+  </data>
+  <data name="Members.Removed.WhenYourself" xml:space="preserve">
+    <value>Αποχωρήσατε στις {0}</value>
   </data>
   <data name="Remove.Title" xml:space="preserve">
     <value>Αφαίρεση: {0}</value>
@@ -1376,5 +1388,104 @@
   </data>
   <data name="AdminIndex.Intro" xml:space="preserve">
     <value>Επιλέξτε τον οργανισμό που θα διαχειριστείτε.</value>
+  </data>
+  <data name="History.Title" xml:space="preserve">
+    <value>Ιστορικό: {0}</value>
+  </data>
+  <data name="History.Intro" xml:space="preserve">
+    <value>Όλες οι αλλαγές στους ρόλους του μέλους σε αυτή τη σχολή, με τις πιο πρόσφατες πρώτα.</value>
+  </data>
+  <data name="History.Roles" xml:space="preserve">
+    <value>Ρόλοι στη σχολή</value>
+  </data>
+  <data name="History.Status.Pending" xml:space="preserve">
+    <value>σε αναμονή έγκρισης</value>
+  </data>
+  <data name="History.Status.Rejected" xml:space="preserve">
+    <value>απορρίφθηκε</value>
+  </data>
+  <data name="History.Status.Removed" xml:space="preserve">
+    <value>αφαιρέθηκε</value>
+  </data>
+  <data name="History.Changes" xml:space="preserve">
+    <value>Αλλαγές</value>
+  </data>
+  <data name="History.Empty" xml:space="preserve">
+    <value>Δεν έχει καταγραφεί τίποτα ακόμη.</value>
+  </data>
+  <data name="History.FromBefore" xml:space="preserve">
+    <value>Οι παλαιότερες αλλαγές δεν καταγράφονταν μία μία· αυτά είναι όσα κρατήθηκαν.</value>
+  </data>
+  <data name="History.By" xml:space="preserve">
+    <value>από τη διαχείριση ({0})</value>
+  </data>
+  <data name="History.ByYou" xml:space="preserve">
+    <value>από εσάς</value>
+  </data>
+  <data name="History.BySecretariArt" xml:space="preserve">
+    <value>όταν το SecretariArt ενέκρινε τη σχολή</value>
+  </data>
+  <data name="History.Kind.Asked" xml:space="preserve">
+    <value>Ζήτησε εγγραφή ως {0}</value>
+  </data>
+  <data name="History.Kind.AskedAgainAfterTurnDown" xml:space="preserve">
+    <value>Ζήτησε ξανά εγγραφή ως {0}, μετά από απόρριψη</value>
+  </data>
+  <data name="History.Kind.AskedAgainAfterRemoval" xml:space="preserve">
+    <value>Ζήτησε ξανά εγγραφή ως {0}, μετά από αφαίρεση</value>
+  </data>
+  <data name="History.Kind.Approved" xml:space="preserve">
+    <value>Εγκρίθηκε ως {0}</value>
+  </data>
+  <data name="History.Kind.TurnedDown" xml:space="preserve">
+    <value>Απορρίφθηκε το αίτημα εγγραφής ως {0}</value>
+  </data>
+  <data name="History.Kind.Removed" xml:space="preserve">
+    <value>Αφαιρέθηκε ως {0}</value>
+  </data>
+  <data name="History.Kind.RemovedThemselves" xml:space="preserve">
+    <value>Αποχώρησε ως {0}</value>
+  </data>
+  <data name="History.Kind.MadeAdmin" xml:space="preserve">
+    <value>Ανατέθηκε ο ρόλος «Διαχειριστής»</value>
+  </data>
+  <data name="History.Kind.FirstAdmin" xml:space="preserve">
+    <value>Ορίστηκε πρώτος διαχειριστής της σχολής</value>
+  </data>
+  <data name="Members.History" xml:space="preserve">
+    <value>Ιστορικό</value>
+  </data>
+  <data name="Members.HistoryLabel" xml:space="preserve">
+    <value>Ιστορικό: {0}</value>
+  </data>
+  <data name="Changes.Title" xml:space="preserve">
+    <value>Αλλαγές μελών</value>
+  </data>
+  <data name="Changes.Intro" xml:space="preserve">
+    <value>Όλες οι αλλαγές στους ρόλους των μελών αυτής της σχολής, με τις πιο πρόσφατες πρώτα. Τις βλέπουν μόνο οι διαχειριστές της σχολής.</value>
+  </data>
+  <data name="Changes.SearchLabel" xml:space="preserve">
+    <value>Αναζήτηση κατά όνομα</value>
+  </data>
+  <data name="Changes.SearchPlaceholder" xml:space="preserve">
+    <value>Όνομα ή επώνυμο</value>
+  </data>
+  <data name="Changes.Search" xml:space="preserve">
+    <value>Αναζήτηση</value>
+  </data>
+  <data name="Changes.NoMatches" xml:space="preserve">
+    <value>Δεν βρέθηκαν αλλαγές για κανένα μέλος που να ταιριάζει με «{0}».</value>
+  </data>
+  <data name="Changes.ShowAll" xml:space="preserve">
+    <value>Εμφάνιση όλων των αλλαγών</value>
+  </data>
+  <data name="Changes.Pages" xml:space="preserve">
+    <value>Σελίδες αλλαγών</value>
+  </data>
+  <data name="Changes.Newer" xml:space="preserve">
+    <value>Νεότερες</value>
+  </data>
+  <data name="Changes.Older" xml:space="preserve">
+    <value>Παλαιότερες</value>
   </data>
 </root>

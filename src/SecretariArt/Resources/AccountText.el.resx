@@ -87,6 +87,12 @@
   <data name="Register.SendAgain" xml:space="preserve">
     <value>στείλτε ξανά τον σύνδεσμο</value>
   </data>
+  <data name="CheckEmail.RemovedAfter.One" xml:space="preserve">
+    <value>Αν δεν επιβεβαιώσετε τη διεύθυνση email σας μέσα σε {0} ημέρα, η εγγραφή διαγράφεται και μπορείτε απλώς να εγγραφείτε ξανά.</value>
+  </data>
+  <data name="CheckEmail.RemovedAfter.Other" xml:space="preserve">
+    <value>Αν δεν επιβεβαιώσετε τη διεύθυνση email σας μέσα σε {0} ημέρες, η εγγραφή διαγράφεται και μπορείτε απλώς να εγγραφείτε ξανά.</value>
+  </data>
   <data name="SignIn.Title" xml:space="preserve">
     <value>Σύνδεση</value>
   </data>

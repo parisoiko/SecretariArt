@@ -17,6 +17,7 @@ down. Paths are relative to `src/SecretariArt/`.
 10. [Two languages](#10-two-languages)
 11. [Calendar export](#11-calendar-export)
 12. [Cleaning up never-confirmed accounts](#12-cleaning-up-never-confirmed-accounts)
+13. [Membership history](#13-membership-history)
 
 ---
 
@@ -1423,11 +1424,277 @@ then take an account whose link had just been sent. The trap: changing either pr
 calling `SaveChanges` (or `UserManager.UpdateAsync`) does nothing, with no error. Change them only with
 `ExecuteUpdate`, in tests too; `AccountEmailSender` then uses `db.AsStored` so its own copy agrees (section 7).
 
-**For step 2** (decided now, so they aren't lost):
-- **An empty `CreatedAt` is never deleted.** The condition is a plain `CreatedAt < cutoff`; in SQL a comparison with
-  NULL is never true, so a confirmed account from before step 1 (or any row the migration missed) is skipped without a
-  separate check. Don't write `CreatedAt IS NULL OR …`.
-- **The nightly check reads "now" from `TimeProvider`** (the worker waits for the next 02:00 with
-  `Task.Delay(…, clock)`), so tests move time with `ManualClock` instead of waiting for a night.
-- **Step 1 must be live before step 2 runs.** The install clean-up trusts `CreatedAt` and `LastAccountLinkAt`; they
-  mean something only once step 1 has been recording them. Ship step 1 first, on its own.
+### The clean-up (step 2)
+
+**When an account goes** (`Services/UnconfirmedAccountCleanup.cs`). All of these must hold:
+- its address was never confirmed. A confirmed account is never deleted, whatever else;
+- `CreatedAt < cutoff`, the cutoff being `Accounts:UnconfirmedDays` (14) before now. It's a plain comparison: in SQL
+  a comparison with NULL is never true, so an empty `CreatedAt` (a confirmed account from before step 1, or any row
+  the migration missed) never matches, with no separate check. Never write `CreatedAt IS NULL OR …`;
+- no account link was sent to it in the last 2 days (`LastAccountLinkAt`). That's longer than the 24-hour
+  confirmation link and the 2-hour reset link, so a link that still works always finds its account;
+- it holds nothing (`HoldsNothing`, below).
+
+Each batch of 100 is one conditional `ExecuteDelete` that repeats every condition, so they're checked at the moment
+of deleting, not when the candidates were read. An address confirmed or a link stamped in between keeps the account
+(step 1's "the stamp comes before the link"). Small batches keep locks on the accounts table short. Two app
+instances running it at once is harmless: each delete is conditional.
+
+**"Holds nothing" goes beyond the plan.** The plan listed memberships, organisation requests, Identity roles,
+charges, enrolments and check-ins. The code checks `NOT EXISTS` on *every* foreign key that would refuse the delete:
+also being someone's `DecidedBy` or `RemovedBy` on a membership, student discounts, courses and groups taught, and
+`Payments.RecordedBy`. None of these can exist for an account that never signed in. But if one ever did (a seeding
+mistake, a future feature), a missing check would make the whole batch's delete fail on it, every night. With the
+check, that account is skipped and counted as "kept, holding data". A new foreign key to the accounts table that
+doesn't cascade must be added to `HoldsNothing`, and to the migration's SQL if its table existed when that migration
+ran. Membership events (section 13) are the first: they're in `HoldsNothing` but not in the migration, whose SQL runs
+before their table exists. What does cascade goes with the
+account: Identity's claims, logins, tokens and roles, notifications, outgoing emails, email preferences, the calendar
+link and teaching availability (normally none exist).
+
+**02:00 Athens time, not 03:00** (`AccountCleanupWorker`). Athens changes its clocks at 03:00 local time. On the last
+Sunday of March 03:00 never happens (the clock jumps to 04:00); on the last Sunday of October it happens twice. 02:00
+happens exactly once every night. `NextRun` works out the next 02:00 in school time and the worker waits for it with
+`Task.Delay(…, clock)`, so tests move a `ManualClock` across both clock changes instead of waiting for nights
+(`Services/AccountCleanupWorkerTests.cs`). If the app is down at 02:00, nothing runs at start: the next night catches
+up. If the timer wakes late (the machine slept), it runs once, then waits for the next 02:00, rather than running
+every missed night in a row. An account kept one more day is harmless. It's also far from billing's 08:00 overdue run
+and from anyone at a front desk.
+
+**The one-off clean-up at install deletes nothing on day one** (migration `AccountCleanupAtInstall`). It runs the
+same conditions, written once as SQL (`AccountCleanupTests` runs that SQL on SQLite and checks it deletes exactly what
+the code would). But step 1, shipped the same day, gave every account then waiting to be confirmed `CreatedAt` = the
+moment its migration ran, since no creation time was ever kept before. So on 28 Dec none is 14 days old, and every
+account made since is younger still. Nobody is deleted on a guess; the first of them go 14 days later, in the nightly
+run. The migration matters for a database where step 2 arrives more than 14 days after step 1: there it clears what has
+waited long enough, at once, instead of at the first 02:00.
+
+**The sentence.** Check your email (after Register and after Send the link again) and the confirmation email now say
+"If you don't confirm your email address within 14 days, the sign-up is removed and you can simply register
+again." It reads the same for every address, so it reveals nothing about whether one has an account. The number
+comes from the setting, through `T.Plural` (`CheckEmail.RemovedAfter` in `AccountText`, `Confirm.RemovedAfter` in
+`EmailsText`). No reminder email (owner, Q1).
+
+**Logs and tests.** The run logs counts only ("Removed 3 never-confirmed accounts; kept 0 holding data"), never an
+address, name or id, and nothing when both are 0. Tests switch the worker off (`Accounts:CleanUpInBackground=false`
+in `SecretariArtFactory`) and call `RunAsync` themselves. The QA app keeps it on, on purpose: unconfirmed tester
+accounts disappear 14 days after they were made.
+
+**A worker that survives a timeout.** `BillingWorker` caught `ex is not OperationCanceledException`, meaning "not the
+app stopping". But a database command that times out also throws an `OperationCanceledException`, which then ended
+the worker (and, with the host's default, stopped the app). It now catches
+`when (!stoppingToken.IsCancellationRequested)`, as `EmailWorker` and the account email worker already did, and the
+new `AccountCleanupWorker` does the same: only the app's own stop is let through.
+
+**Known, accepted by the owner (28 Dec): a sign-up kept alive by someone else.** Someone who registers *another person's* address can
+keep that sign-up from being removed by pressing "Send the link again" every 2 days, since each link sent restarts
+the 2-day window. They gain little: they still can't confirm without the email, and the real owner can always take
+the address back with Register (which emails them a "Choose a password" link) or Forgot password. The owner
+accepted it, and approved the 14-day sentence in both languages (28 Dec). Closing it would mean deleting an account while a link to it still works, which is worse.
+
+**QA (step 6, round 58, `qa/reports/2026-12-28-run.md`): passed, no findings.** The sentence is on Check your
+email and in both parts of the confirmation email, in both languages; the already-registered email doesn't have it;
+the three Send-the-link-again answers (unknown, confirmed, waiting) read the same apart from the address. The removal
+itself, at 02:00 after 14 days, can't be seen in one run: the tests cover it, and the QA app runs it for real.
+
+## 13. Membership history
+
+Each person's role at a school is one `Membership` row, and it keeps only the latest of everything: when they asked,
+who decided, the last turn-down and its reason, the last removal. A re-join re-opens the same row, so when Petros is
+removed in October and approved again in December, the removal is gone from view. The owner asked for the whole story,
+for that school's admins only (`docs/plans/2026-12-28-membership-history-and-cleanup.md`, part B). Step 3 records it;
+steps 4 and 5 add the pages that show it.
+
+**A table of events, not more columns** (`Models/MembershipEvent.cs`). One row per thing that happened to one role of
+one person at one school: `Kind` (asked, asked again after a turn-down or a removal, approved, turned down, removed,
+made admin, first admin), `Role`, `At` (UTC), `ById` (who did it), `Reason` (turn-downs only) and `FromBefore`. More
+columns on `Membership` could only ever hold "the last N"; a list of events holds every one. Facts only, as with
+charges (section 8): the pages will word them in the reader's language, from the kind, the role, the current name of
+whoever did it and the time in school time.
+
+**History shows; the membership decides.** Nothing that decides what someone may do reads the events: the Members page,
+the policies and every rule still read the `Membership` row. So a missing or odd event can at worst show something
+wrong, never let someone in or keep them out.
+
+**One door in, after the claim** (`Data/MembershipHistory.cs`). `MembershipHistory.Add` is the only code that writes
+an event, and every service that changes a membership calls it: `JoinAsync` (asked, or asked again), `ApproveAsync`,
+`RejectAsync` (with that turn-down's own reason, owner Q5), `RemoveAsync` (one per role claimed), `MakeAdminAsync`,
+and `OrganizationService` when the platform approves a school (its first admin, with nobody as decider: platform staff
+aren't named to schools). It's called after the change's claim succeeded and before the save that commits it, in the
+same transaction. A decision that lost a race (two admins pressing at once) records nothing, exactly as it sends no
+notice; a save that fails takes its event with it.
+
+**Two holes the history showed.** Asking again after a turn-down or a removal used to change the row on a tracked
+copy. Two clicks at once would both have re-opened it, and both would now record "asked again". It's now a
+conditional claim like a decision (`ReopenAsync`): on the status as read and, after a turn-down, on that turn-down's
+time, so one decided again in between is another request. The slower click is told how the request stands now. A
+first request clicked twice at once was already refused by the unique index (person + school + role), but the second
+click got an error page; it now gets "Your request … is already waiting for approval" (or "You're already a student
+at …", if an admin was quick), and any
+other save error is still thrown.
+
+**Foreign keys, and why they differ.**
+- **To the membership, by row and school together.** The event's `(MembershipId, OrganizationId)` points at an
+  alternate key `(Id, OrganizationId)` on `Memberships`. `Id` alone is already unique, so the extra key costs one
+  index, and in return the database itself refuses an event whose school isn't its membership's school. Cross-school
+  privacy (section 2) then doesn't depend on every writer getting it right. It cascades: an event goes with its row.
+- **To the person, the school and who did it: NO ACTION.** SQL Server refuses two cascading paths from one table to
+  another, and users (and schools) already cascade to the events through memberships. NO ACTION rather than Restrict
+  (which `DecidedById` uses) because NO ACTION is checked once the statement's cascades are done. So deleting a
+  person or a school still takes their events through their memberships, including someone's own "asked" events, where
+  they are also who did it. But an admin named on *another* person's events can't be deleted.
+- **The clean-up** (section 12) therefore also keeps any account an event names, as the person or as who did it.
+
+**Filling in what was kept** (owner Q4; migration `MembershipEvents`, `BackfillSql`). The migration turns what the
+rows already held into events marked `FromBefore`, so the pages can say "earlier changes weren't recorded one by one;
+this is what was kept". It only adds rows, once; `Down` drops the table. From each row:
+- **Asked** (teachers and students; admins are appointed): at `RequestedAt`, by the person. If a removal or a
+  turn-down came no later than `RequestedAt`, it was "asked again" after it (the later of the two when both did). A
+  turn-down *after* `RequestedAt` answered this request, so it doesn't count.
+- **Approved** (teachers and students, Active or Removed, with a `DecidedAt`): by `DecidedById`, empty when that
+  wasn't recorded yet.
+- **Turned down** (`LastRejectedAt`, with `RejectionReason`): by `DecidedById` only while the row is Rejected or
+  Pending. On an approved row `DecidedById` is the approver, so nobody is named.
+- **Removed** (`RemovedAt`, any role): by `RemovedById`.
+- **Admin roles** (Active or Removed): made admin by `DecidedById`. With nobody recorded and held by whoever asked for
+  the school, its first admin; otherwise "made admin" by someone not recorded (before B6 step 6).
+
+`MembershipHistoryTests` runs this SQL on SQLite against rows of every kind. A fresh demo database is seeded *after*
+the migrations ran, so the migration found nothing; `DbInitializer` runs the same `BackfillSql` once, only when that
+start seeded the memberships and no event exists yet, so an upgraded database is never filled in twice
+(`DemoHistoryTests`).
+
+**Kept for good.** Like the payment books, events are never deleted by the app; a limit could be a later item. They
+are small: a few rows per person per year.
+
+**For the owner to confirm: turn-down reasons, kept for good.** Each turn-down's reason is now kept, as the owner
+chose (Q5). Three things follow that weren't asked about directly:
+- a reason is kept for good, as typed, with no way for anyone to correct or delete it. A hasty or unkind note stays;
+- future admins of the school will read their predecessors' notes about a person, years later;
+- the person it's about can't see it in the history (Q3), though they were told it when turned down.
+
+A possible later fix, if the owner wants one: a platform-admin action "blank this reason" (the event stays, its reason
+becomes "removed"), plus a hint under the Reject box ("the person reads this, and the school's admins keep it"). Nothing
+is built for it now.
+
+### A person's history page (step 4)
+
+`/admin/{organizationId}/members/{userId}/history` (`Components/Pages/Admin/MemberHistory.razor`): the person's name,
+their roles here now (with "waiting for approval", "turned down" or "removed" beside any that isn't live), then every
+change, newest first. Every list on Members links to it: the people table, the waiting requests, the turned-down and
+the removed lists. Read only and static.
+
+**Not found tells nothing.** `MembershipHistoryService.GetPersonAsync` reads the person's membership rows at *this*
+school first. None (a Patras-only person seen from Athens, or a made-up id) and it returns null before reading their
+name or any event; the page calls `Navigation.NotFound()`. So both answer the same 404, word for word: an Athens admin
+can't learn that a user id exists elsewhere by trying it. Teachers, students and other schools' admins never reach the
+page (the `OrganizationAdmin` policy).
+
+**One component words every event** (`Components/Shared/MembershipEventLine.razor`). It takes the facts (kind, role,
+time, who) and words them in the page's language, so step 5's Member changes will read exactly the same:
+- **Who did it:** "by you" for the admin reading the page, otherwise "by {name}" with the name as their account is
+  named now (`NamedText`, so a Greek name carries its own `lang`). Asking, and removing yourself, name nobody else:
+  the sentence already says who.
+- **The first admin always reads "when SecretariArt approved the school"**, whoever the event records: platform staff
+  are never named to a school.
+- **Old decisions with nobody recorded** say only when.
+- **A turn-down's reason** is shown as plain text (Blazor encodes it, so a typed `<b>` shows as typed), only here, on
+  pages for that school's admins.
+
+**What was kept, under one note.** Events filled in from old rows (`FromBefore`) are always older than recorded ones,
+so they come last, under a single line: "Earlier changes weren't recorded one by one; this is what was kept." One note
+for the group, not a mark on every line.
+
+**"School", not "organisation".** The page's words say "this school" ("Roles at this school", "Only this school's
+admins can see it"; Greek «σχολή»): it's what the admins reading it call their own place.
+
+**Narrow screens.** The people table's row now has three buttons (History, Make admin, Remove). Below desktop width
+(992px) they wrap rather than push Remove into a sideways scroll (`.table-actions-wrap`); in Greek they don't fit one
+line at tablet width. On the waiting list the link sits under the person's details, not among Approve and Turn down,
+which already fill a phone's width. And `.table-responsive` is now `position: relative`: each button's hidden "for
+{name}" text (`visually-hidden`, which is absolutely positioned) was escaping the table's scroll box and widening the
+whole page on a phone.
+
+**For the owner to confirm: the Greek wording** (reviewed by us, not yet by the owner):
+- first admin: «Ορίστηκε πρώτος διαχειριστής της σχολής» ("Made the first admin"), followed by «όταν το SecretariArt
+  ενέκρινε τη σχολή»;
+- made admin: «Ανατέθηκε ο ρόλος «Διαχειριστής»» ("Made an admin");
+- who decided: «από τη διαχείριση ({name})» ("by {name}"), the same form as Members' «Αφαιρέθηκε στις … από τη
+  διαχείριση ({name})»; for the reader, «από εσάς»;
+- removing yourself: «Αποχώρησε ως «{role}»» ("left as") on History and Member changes, and «Αποχώρησε στις {date}»
+  on Members' lists (step 6; «Αποχωρήσατε στις {date}» on your own row).
+
+### Member changes (step 5)
+
+`/admin/{organizationId}/members/changes` (`Components/Pages/Admin/MemberChanges.razor`, owner Q6): every event at
+the school, newest first, 50 a page, each row the person's name (linked to their History) and then the same line as
+on their page (`MembershipEventLine`). A **Member changes** button sits at the top of Members (beside the invite bar)
+and of each History page. Read only, static, and it all works without JavaScript: the search is a GET form and the
+pages are plain links.
+
+**"Where to start", not "page 3".** The Newer / Older links carry the event the page ends at, as `?older={ticks}-{id}`
+or `?newer={ticks}-{id}`: its stored time, then its id. The list is ordered by time and then id, so two events at the
+same moment always keep one order. A page number would break while the office works: if Eleni approves someone while
+Nikos reads page 2, everything moves down one, and page 3 repeats a row. "The 50 older than this one" never repeats
+or skips a row, however many events arrive between clicks (`MemberChangesTests`). It's also cheaper: the database
+starts at a point in the list rather than counting past every earlier page. Going Newer reads the 50 just above the
+cursor, oldest first, and turns them round; when fewer than 50 are left that way, it shows the top page instead.
+- **Parsed strictly** (`ChangesCursor.Parse`): two plain numbers joined by "-", at most 30 characters, a time that
+  exists. Anything else (letters, a leading minus sign, a number too big) shows the newest page, never an error.
+  `older` wins when an address carries both.
+- **Only a position.** The cursor says where in *this* school's list to start; the school always comes from the
+  route. A cursor copied from Patras's page, pasted into Athens's address, shows Athens's rows only.
+
+**The search: names only, accents ignored, word by word.** `?q=` looks in the person's first and last name, never in
+who decided or a turn-down's reason. Each word must be in the first or the last name, in any order, so "Eleni Pap"
+and "Pap Eleni" both find Eleni Papadopoulou (step 6, QA H4: offices often write the surname first). Greek is often typed without accents ("Δημητρα" for "Δήμητρα"), and
+SQL Server's collation keeps accents apart (SQLite's keeps case apart too), so the database can't do this match. So
+`GetChangesAsync` reads this school's people (everyone with a membership row here, any status: every event's person
+has one), matches them in memory with `TextMatch`, the same accent-blind, case-blind contains as the Members and
+Books searches, and only then asks the database for the events of the matching ids. The text is tidied first
+(`MembershipHistoryService.Search`): spaces at the ends dropped, runs of spaces made one (so splitting on a space
+gives the words), and cut to 100 characters, the longest a name can be. A long search is cut, never refused. No match
+says "No changes for anyone matching "…"" with a link back to every change.
+
+**One parameter, however many ids.** The id list goes in as `EF.Parameter(ids).Contains(e.UserId)`. That sends the
+whole list as **one** parameter, a JSON array the database unpacks (`OPENJSON` on SQL Server, `json_each` on
+SQLite), rather than one parameter per id. A search for "a" at a large school can match thousands of people, and SQL
+Server refuses a command with more than 2,100 parameters. Splitting the list into chunks would mean several queries,
+and paging needs one ordered query. `ASearchMatchingThousandsOfPeople_StillPagesInOrder` covers it.
+
+**Never kept by a browser.** Both history pages now set `Cache-Control: no-store` themselves: they show people's names
+and admins' notes about them, which a shared computer's cache or a proxy shouldn't keep. They already *sent* "no-cache,
+no-store", but only because the layout has a form, and ASP.NET Core marks any response that carries an antiforgery
+token that way. A test checking for no-store would have passed even with nobody deciding it, and would go on passing
+until someone removed the form, so it could never fail for the reason it exists. The page now says it, as My schedule
+does while it shows a calendar link, and the test checks for exactly `no-store`.
+
+### What the QA run taught us (step 6)
+
+The QA run (`qa/reports/2026-12-28-run.md`, rounds 59–60 and five probes) found no blocker, major or minor problem.
+Every change made at both schools was recorded once, in order, with the right person; nothing crossed between schools;
+the filled-in rows sat under the note. Two cosmetic findings and two questions:
+
+**"Removed themselves" on Members too (H1).** History said an admin who took their own role off "Removed themselves",
+but Members' Removed list still read "Removed {date} by {their own name}", and in Greek «από τη διαχείριση ({name})»
+of someone no longer an admin. Members now checks `RemovedById == UserId` first: "Removed themselves on {date}" on the
+Removed list and "They removed themselves on {date}" on a waiting request, «Αποχώρησε στις {date}» in Greek. An admin
+reading their own row (they took off a teacher role, say) gets "Removed yourself on {date}" / "You removed yourself
+on {date}", «Αποχωρήσατε στις {date}».
+
+**The People search hint fits (H2).** The box had room for 187px of text; «Αναζήτηση με όνομα, email ή τηλέφωνο» needs
+about 267px. It's now at least 21rem wide from 768px (`.search-box-wide` in `site.css`), and below that, where every
+search box takes the full width, it has a little less padding and smaller type, so the Greek fits a phone too.
+
+**Surname first (H4).** See the search, above: word by word, in any order.
+
+**"Turned down", everywhere.** The English message after a turn-down said "was rejected", while History, Member
+changes and Members' own heading say "turned down". It now says "turned down" too.
+
+**Newer after a change needs a second press, and that's right (H3).** With page 2 open, someone asks to join; pressing
+**Newer** shows the 50 rows just above page 2's first row, without the new change, and with a **Newer** link of its
+own, which then shows the top page with it. Nothing repeats or is skipped. That's what "where to start" means: Newer
+asks for "the 50 just newer than this row", and those 50 haven't changed; the new event sits above them. Jumping
+straight to the top would mean Newer sometimes skips rows the reader hasn't seen (all those between the cursor and
+the top, when more than 50 arrived). Two presses that each show what they promise beat one that sometimes hides
+rows. No code change; round 60 now expects it.

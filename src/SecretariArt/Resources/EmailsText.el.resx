@@ -54,6 +54,12 @@
   <data name="Confirm.After" xml:space="preserve">
     <value>Αν δεν δημιουργήσατε λογαριασμό και δεν θέλετε να δημιουργήσετε, αγνοήστε αυτό το email: χωρίς τον σύνδεσμο δεν γίνεται τίποτα.</value>
   </data>
+  <data name="Confirm.RemovedAfter.One" xml:space="preserve">
+    <value>Αν δεν επιβεβαιώσετε τη διεύθυνση email σας μέσα σε {0} ημέρα, η εγγραφή διαγράφεται και μπορείτε απλώς να εγγραφείτε ξανά.</value>
+  </data>
+  <data name="Confirm.RemovedAfter.Other" xml:space="preserve">
+    <value>Αν δεν επιβεβαιώσετε τη διεύθυνση email σας μέσα σε {0} ημέρες, η εγγραφή διαγράφεται και μπορείτε απλώς να εγγραφείτε ξανά.</value>
+  </data>
   <data name="Confirm.Why" xml:space="preserve">
     <value>Λαμβάνετε αυτό το email επειδή κάποιος δημιούργησε λογαριασμό στο SecretariArt με αυτή τη διεύθυνση.</value>
   </data>

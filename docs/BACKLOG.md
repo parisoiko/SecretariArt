@@ -1,35 +1,26 @@
 # Backlog
 
 What's planned, why it matters to a school, and where it came from. Product decisions are the owner's; this file
-records them. Updated 28 Dec 2026 (membership history and cleanup designed and answered).
+records them. Updated 28 Dec 2026 (membership history and never-confirmed clean-up done, six steps; next not chosen).
 
 ## Now
-- **Cleaning up never-confirmed accounts** (part A of one milestone, steps 1–2 of 6, first). An account whose address
-  was never confirmed stays for good, holding the address; a mistyped address at the front desk leaves a stranger's
-  address in the database. Removing them (the person just registers again; the account holds nothing) keeps mistyped
-  and abandoned sign-ups out. Never a confirmed account, never one holding data, never one with a live link.
-  Owner's answers (28 Dec): removed after 14 days, no reminder (Q1); both a one-off clean-up in the migration at
-  install and a check in code once a night, at 02:00 Athens time (Q2). Design:
-  `docs/plans/2026-12-28-membership-history-and-cleanup.md`. Source: email notifications step 9 (10 Dec); owner's
-  choice (28 Dec).
-- Other open questions for the owner (under "Decided / done" below): calendar export's defaults to confirm, the Greek
-  milestone's overnight wording and defaults of steps 3–8 to confirm on QA, and the email notifications' turn-down
-  limit.
+- Nothing in progress. The next milestone isn't chosen; online payments is the idea left in Later.
+- **Open confirmations for the owner** (details under "Decided / done" below):
+  - calendar export's seven defaults;
+  - the Greek milestone's overnight wording and the defaults of steps 3–8, to confirm on QA;
+  - the email notifications' turn-down limit (do turn-downs need a tighter limit than 20 a day?).
 
 ## Next
-- **Membership history** (part B of the same milestone, steps 3–5, then QA and docs for both in step 6). Every
-  request, approval, turn-down, removal and re-join for a person at a school, with who decided and when, rather than
-  only the latest state: today each role is one row that a re-join re-opens, so Petros's removal in October vanishes
-  when he's approved again in December. Owner's answers (28 Dec): that school's admins only (Q3); what the app
-  already kept is filled in, marked "earlier changes weren't recorded one by one" (Q4); each turn-down keeps its own
-  reason (Q5); both a History link per person on Members and a school-wide "Member changes" list, newest first,
-  searchable by name, in pages (Q6). Design: same plan. Source: QA 8 Dec (B6 probes), owner's choice (28 Dec).
+- **Small: the invite bar's copy button at 320px.** On Members at 320px wide in Greek, the «Αντιγραφή συνδέσμου
+  πρόσκλησης» text is about 4px taller than its button (the bar's buttons have a fixed height). A possible fix: a
+  `min-height` instead of the fixed height on `.invite-bar .btn-sm`. Older than step 5; seen in its browser check.
+  Source: membership history step 5 (28 Dec).
 - Not chosen yet: online payments (in Later).
 
 ## Later (ideas from the README)
 - **Online payments**: parents and students pay the fee themselves; the office stops typing in card and cash payments.
 - ~~Real email delivery~~: done as the email notifications milestone (owner, 4 Dec; done 11 Dec).
-- ~~Membership history~~ and ~~cleaning up never-confirmed accounts~~: picked by the owner 28 Dec (see Now / Next).
+- ~~Membership history~~ and ~~cleaning up never-confirmed accounts~~: done 28 Dec (see below).
 - ~~Calendar export (iCal)~~: done 22 Dec (see below).
 - ~~A school-wide calendar for admins~~: dropped by the owner 28 Dec (a calendar with every class would be too
   cluttered; the Timetable page already shows the whole week). Was: the office subscribes to the whole timetable (every room, every group) in its
@@ -38,6 +29,36 @@ records them. Updated 28 Dec 2026 (membership history and cleanup designed and a
 - ~~Greek alongside English~~: done 15 Dec (see below).
 
 ## Decided / done
+- **Membership history and cleaning up never-confirmed accounts: done 28 Dec 2026.** One milestone, two parts, six
+  steps, all on 28 Dec. Design: `docs/plans/2026-12-28-membership-history-and-cleanup.md`. QA run
+  `qa/reports/2026-12-28-run.md` (rounds 58–60 and five probes): no blocker, major or minor findings; H1 (Members said
+  someone who removed themselves was removed "by" themselves), H2 (the People search cut off its own hint) and H4
+  (Member changes didn't find "Last First") fixed, and the English turn-down message now says "turned down"; H3
+  (Newer after a change made between pages needs a second press) is correct, nothing repeats or skips, no change
+  (`docs/NOTES.md` section 13).
+  - **Cleaning up never-confirmed accounts (steps 1–2).** An account whose address was never confirmed stayed for
+    good, holding the address: a mistyped address at the front desk left a stranger's address in the database. Now
+    it's removed after 14 days, with no reminder (Q1), nightly at 02:00 Athens time and once at install (Q2); the
+    person just registers again. Never a confirmed account, never one holding data, never one with a live link.
+    Owner (28 Dec): accepted that someone who registers another person's address can keep that sign-up from going by
+    asking for a new link every 2 days (`docs/NOTES.md` section 12); the 14-day sentence approved. Source: email
+    notifications step 9 (10 Dec); owner's choice (28 Dec).
+  - **Membership history (steps 3–5).** Every request, approval, turn-down, removal, re-join and make admin for a
+    person at a school is recorded, with who decided and when (step 3; what the rows already kept is filled in under
+    "earlier changes weren't recorded one by one", Q4); each person has a History page linked from every list on
+    Members (step 4); and Member changes lists the whole school's changes, newest first, 50 a page, searchable by
+    name, word by word in any order (step 5). Owner's answers (28 Dec): that school's admins only (Q3); each turn-down
+    keeps its own reason (Q5); both the per-person link and the school-wide list (Q6). Source: QA 8 Dec (B6 probes),
+    owner's choice (28 Dec).
+  - **Confirmed by the owner (29 Dec):**
+    - each turn-down's reason is kept for good, as typed, with no way to correct or delete one, and future admins
+      read their predecessors' notes; a possible later fix is a platform-admin "blank this reason" action and a hint
+      under the Reject box (`docs/NOTES.md` section 13);
+    - the Greek wording: «Ορίστηκε πρώτος διαχειριστής της σχολής» (first admin), «Ανατέθηκε ο ρόλος «Διαχειριστής»»
+      (made admin), «από τη διαχείριση ({name})» (by {name}), «Αποχώρησε ως «{role}»» (removed themselves, on
+      History and Member changes) and «Αποχώρησε στις {date}» (on Members; «Αποχωρήσατε στις {date}» on your own row);
+    - "Removed themselves on {date}" in English on Members' Removed list, "They removed themselves on {date}" on a
+      waiting request, and "Removed yourself on {date}" on your own row.
 - **Calendar export (iCal): done 22 Dec 2026.** Teachers and students see their classes in their phone's calendar, so
   a moved class follows on its own and the office stops getting "what time is my class?" calls. One calendar per
   person across all their schools, each event naming its school, worded in their own language. Step 1, the calendar

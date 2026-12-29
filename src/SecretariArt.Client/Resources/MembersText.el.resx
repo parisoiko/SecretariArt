@@ -84,4 +84,7 @@
   <data name="Role.Student" xml:space="preserve">
     <value>Σπουδαστής</value>
   </data>
+  <data name="People.History" xml:space="preserve">
+    <value>Ιστορικό</value>
+  </data>
 </root>

@@ -31,6 +31,11 @@ Read `CLAUDE.md` for the domain rules. They define what "correct" means here.
   one or say so: the page reads the same and the address gets an email instead (round 48).
 - Account emails (confirmation, password reset, "you already have an account") go **at most once per kind per address
   every 5 minutes**: asking again sooner sends nothing new. That's intended, not a finding.
+- **Accounts never confirmed disappear after 14 days** (since 28 Dec, round 58). Every night at 02:00 Athens time
+  the QA app removes accounts that were never confirmed, made more than 14 days ago and sent no link in the last 2
+  days. So a `student-n` you registered and left unconfirmed in an earlier run may be gone: signing in says "Wrong
+  email or password", and registering that address again makes a new account. That's expected, **not a bug**.
+  Confirmed accounts are never removed. Check the ledger's "Never-confirmed accounts" section before filing one.
 - To switch user, sign out and sign in as the other person. The browser profile is isolated, so it only holds one
   session at a time.
 
@@ -1563,6 +1568,140 @@ code and approve them, as in round 2. Note every user's id when you see it in a 
     - **At 390×844.** In Greek and English: the box, copy and open buttons and the two small buttons wrap, nothing
       needs side-scrolling, and the long link stays inside the box (it may scroll within it).
 
+### Cleaning up never-confirmed accounts: the 14-day sentence (round 58)
+58. **The sign-up is removed after 14 days** (membership history and clean-up step 2,
+    `docs/plans/2026-12-28-membership-history-and-cleanup.md`, part A). An account whose address nobody confirms is
+    removed after 14 days by a nightly job at 02:00 Athens time; the person can simply register again. You can't wait
+    14 days, so this round checks only what people read. Use a fresh `student-n` for each case (the 5-minute rule
+    under "Identities") and count `.eml` files only. **For the owner to judge** (wording, not bugs): the sentence in
+    both languages.
+    - **Register (English).** Press **English**, register a fresh `student-n`. "Check your email" now has, under the
+      "send the link again" line and above **Go to sign in**: "If you don't confirm your email address within 14
+      days, the sign-up is removed and you can simply register again." The confirmation `.eml` (and its `.html`) has
+      the same sentence after the button and the "Choose a new one" link, before "If you didn't create an account…".
+    - **Register (Greek).** Press **Ελληνικά**, register another fresh `student-n`. The page: «Αν δεν επιβεβαιώσετε τη
+      διεύθυνση email σας μέσα σε 14 ημέρες, η εγγραφή διαγράφεται και μπορείτε απλώς να εγγραφείτε ξανά.» The
+      confirmation email (subject «Επιβεβαιώστε τη διεύθυνση email σας για το SecretariArt») has the same sentence in
+      Greek, in both parts. No English left on the page or in the email.
+    - **Send the link again.** From Sign in's "Send the link again", in each language: the answer page has the same
+      sentence (English, then Greek) for an unknown address, a confirmed one (`student-1`'s) and one waiting. The
+      page must read **exactly** the same for all three apart from the address: compare them. Only the waiting one
+      gets an `.eml`, with the sentence.
+    - **An address that already has an account.** Register again with `student-1`'s address: the page has the
+      sentence too (it's the same page for every address). The "You already have a SecretariArt account" email does
+      **not** have it (only confirmation emails do).
+    - **Confirming still works.** Confirm one of this round's accounts as under "Identities": nothing else changed.
+    - At 390×844, in both languages: the sentence wraps and nothing needs side-scrolling.
+    The removal itself can't be seen in one run: it happens at 02:00, to accounts made more than 14 days earlier.
+    On the QA app it runs for real (see the note under "Identities" and the ledger section).
+
+### Membership history: a person's History page (round 59)
+59. **Every change to someone's roles at the school** (membership history step 4,
+    `docs/plans/2026-12-28-membership-history-and-cleanup.md`, part B). Members now has a **History** link («Ιστορικό»)
+    for each person, and it opens `/admin/{orgId}/members/{userId}/history`: "History: {name}", the roles they hold
+    or held here (with "waiting for approval", "turned down" or "removed" beside any that isn't live), then
+    "Changes", newest first. Each line says what happened, then the date and time (Athens) and who did it. Use school
+    A (`admin-1`) and check every line against the ledger's "Membership changes" list. **For the owner to judge**
+    (wording, not bugs): the sentences in both languages, especially the Greek «Ορίστηκε πρώτος διαχειριστής της
+    σχολής», «Ανατέθηκε ο ρόλος «Διαχειριστής»» and «από τη διαχείριση ({name})».
+    - **The links, from every list.** As `admin-1`, on Members: a **History** button in each row of the people table
+      (beside Make admin… and Remove…); a **History** link under the details of each waiting request (not among
+      Approve and Turn down); and one in each row of the **Turned down** and **Removed** lists (open them). Each opens
+      that person's page. With a screen reader or the accessibility tree, each says "History {name}" (or "History:
+      {name}"), not just "History".
+    - **What a page shows.** Make a fresh history if you need one: a `student-n` joins A, `admin-1` turns them down
+      with a reason, they ask again, `admin-1` approves, then removes them. Their page lists, newest first: "Removed as
+      a student · {time} · by you", "Approved as a student · … · by you", "Asked again to join as a student, after
+      being turned down", "Request to join as a student turned down · … · by you" with "Reason: "…"" under it, and
+      "Asked to join as a student". Asking names nobody after the time. The roles box says "removed". Sign in as
+      another admin of A (round 41's): the same page now says "by {admin-1's name}" instead of "by you".
+    - **The reason as text.** Turn someone down with the reason `<b>bold</b> & "quotes" <script>x</script>` (and a
+      second line, if the box allows it). Their History shows those characters literally, nothing bold, no script,
+      the line break kept. Nobody else's page, no island and no email gains the reason.
+    - **The first admin.** `admin-1`'s own page: "Made the first admin · {time} · when SecretariArt approved the
+      school". No platform admin is named anywhere on any History page.
+    - **Old rows under the note.** On the QA database, people who joined before 28 Dec (step 3) have changes filled in
+      from what was kept. They come **last**, under one line with an ⓘ: "Earlier changes weren't recorded one by one;
+      this is what was kept." Changes made since sit above that note, never below it. Someone with only new changes
+      has no note.
+    - **Make admin and self-removal.** Make a teacher an admin (round 41): their page gains "Made an admin · … · by
+      you". An admin who removes themselves from a role: "Removed themselves as {role}", with no "by". Members says
+      the same (QA H1): another admin opens Members → **Removed** and reads "Removed themselves on {date}" on that
+      row, never "by {their own name}" (Greek «Αποχώρησε στις {date}», never «από τη διαχείριση»). If that person asks
+      to come back, their waiting request reads "They removed themselves on {date}" («Αποχώρησε στις {date}»). An
+      admin who took off only their own teacher or student role reads "Removed yourself on {date}" («Αποχωρήσατε
+      στις {date}») on their own row.
+    - **Same 404 for everyone outside.** As `admin-1`, open the History address of a person who belongs only to
+      school B (take their id from `admin-2`'s Members), and the same address with a made-up id (change a few
+      characters). Both give the site's ordinary 404 page, the same apart from the address asked for: no name, no
+      roles, no hint that the first id exists. `multi-1` (teacher in A, student in B) shows only their A teaching on
+      A's page, and only their B studying on B's.
+    - **Teachers and students refused.** As a teacher of A, then a student of A, open someone's History address
+      directly: access denied, as for Members. As `admin-2`, open A's address for one of A's people: access denied
+      too. Signed out: the sign-in page.
+    - **In Greek.** Press **Ελληνικά** and repeat the page reads: «Ιστορικό: {name}», «Ρόλοι στη σχολή», «Αλλαγές»,
+      «Εγκρίθηκε ως …», «… από εσάς», «… από τη διαχείριση ({name})», the note «Οι παλαιότερες αλλαγές δεν
+      καταγράφονταν μία μία· αυτά είναι όσα κρατήθηκαν.» No English left apart from typed names and reasons, and
+      dates written the Greek way. The page says "school" («σχολή»), never "organisation".
+    - **Three widths.** At 1280×800, 820×1180 and 390×844, in both languages: on Members, a people-table row's three
+      buttons stay on one line at 1280 and wrap (right-aligned) at the smaller widths, Remove never hidden behind a
+      sideways scroll; the waiting list's History link sits under the details. At 390, the page itself never scrolls
+      sideways (only the table may, inside its box). On the History page, long names, reasons and the role badges
+      wrap with nothing cut off. The People table's search box shows its whole hint, "Search by name, email or phone"
+      and «Αναζήτηση με όνομα, email ή τηλέφωνο», at all three widths (QA H2: at least 21rem wide from 768px; at 390
+      it takes the full width, with slightly smaller type).
+
+### Membership history: Member changes, the school-wide list (round 60)
+60. **Every change at the school, newest first** (membership history step 5, owner Q6). Members has a new **Member
+    changes** button («Αλλαγές μελών») at the top, beside the invite bar, and so does every History page. It opens
+    `/admin/{orgId}/members/changes`: each row is the person's name (a link to their History) and the same line as on
+    their page, 50 a page, newest first, with a search box and **Newer** / **Older** links. Use school A (`admin-1`)
+    and check rows against the ledger's "Membership changes" list.
+    - **The links in.** From Members and from any History page, **Member changes** opens the list; **Back to Members**
+      returns. Each row's name opens that person's History. Old filled-in rows come last, under the same ⓘ note as on
+      a History page.
+    - **Paging Older and Newer.** You need more than 50 changes at A. If there aren't, make them (join, turn down,
+      ask again, approve, remove, over several `student-n`, and log each in the ledger). The first page: 50 rows, an
+      **Older** link, no **Newer**. Press **Older**: the address gains `?older={number}-{number}`, and the rows carry
+      on from where page 1 stopped, none repeated, none missing (compare the last row of page 1 with the first of page
+      2). Press **Newer**: back to page 1 exactly. Now, with page 2 open, make one more change in a second tab and press
+      **Newer**: you get the 50 rows just above page 2's first row, **without** the new change, and a **Newer** link
+      of their own. Press it: the newest page, with the new change at the top. That second press is expected (QA H3,
+      `docs/NOTES.md` section 13): **Newer** shows the rows just newer than where you were, and those didn't change.
+      What matters is that across all the pages no row repeats and none is skipped; then press **Older** and check
+      the same. The last page has no **Older**.
+    - **Search.** Type a person's first name, then their last name, then both, "First Last" **and** "Last First" (QA
+      H4: offices often write the surname first): only their changes each time. The words match one by one, so a
+      part of each works too (`Pap Ele`); one word from one person and one from another finds nobody. For
+      a Greek-named person (rename a QA account's first name in My account to, say, «Δήμητρα» if none exists), search
+      `Δημητρα` (no accent), `ΔΗΜΗΤΡΑ` (capitals) and `  Δημητρα   Last  ` (spaces at the ends and doubled inside):
+      all find them, and the box shows the tidied text (`Δημητρα Last`). With more than 50 matches, **Older** keeps
+      the search (`?q=…&older=…`). Search `admin-1`'s name: only their own changes (made admin, any of
+      their roles), never the rows of people they approved or turned down; search words from a turn-down reason:
+      nothing (names only).
+    - **No matches.** Search `zzzz`: "No changes for anyone matching "zzzz"." and a **Show every change** link, with
+      a space between the sentence and the link. The link opens the full list, empty box.
+    - **Another school's cursor or search.** As `admin-2`, open B's Member changes, go **Older** if you can, and copy
+      the `older=` value. As `admin-1`, paste it into A's address (`/admin/{orgIdOfA}/members/changes?older=…`): only
+      A's people, never one of B's. Search A's list for a B-only person's name: "No changes for anyone matching". Open
+      B's address as `admin-1`: access denied.
+    - **Refusals that aren't errors.** Each of these shows A's newest page, never an error page: `?older=abc`,
+      `?older=-5-3`, `?older=1-2-3`, `?older=99999999999999999999-1`, `?newer=` (empty), and both `?older=…&newer=…`.
+      A search of 300 characters is cut, not refused (the box holds the first 100). Teachers and students of A get
+      access denied; signed out, the sign-in page.
+    - **Never cached.** In DevTools (Network), the response for Member changes and for a History page has
+      `Cache-Control: no-store`.
+    - **Both languages.** Press **Ελληνικά**: «Αλλαγές μελών», «Αναζήτηση κατά όνομα» (the box's label), «Όνομα ή
+      επώνυμο» (placeholder), «Αναζήτηση», «Νεότερες» / «Παλαιότερες», «Δεν βρέθηκαν αλλαγές για κανένα μέλος που να
+      ταιριάζει με «…».», «Εμφάνιση όλων των αλλαγών». No English left apart from typed names and reasons.
+    - **Three widths.** At 1280×800, 820×1180 and 390×844, in both languages: on Members, the **Member changes**
+      button and the invite bar wrap tidily, nothing cut off; on Member changes, the search box takes the full width
+      at 390, and **Newer** sits left, **Older** right. The page never scrolls sideways. Known, not new (left from
+      before, in BACKLOG): at 320px wide in Greek, the invite bar's «Αντιγραφή συνδέσμου πρόσκλησης» text is about 4px
+      taller than its button; note it only if it got worse.
+    - **JavaScript off.** Turn scripts off (DevTools, Disable JavaScript) and repeat a search, **Older**, **Newer** and
+      **Show every change**: all work, as plain page loads.
+
 ## Probes (in every round, wherever they apply)
 - **Access control:** a student or teacher opens `/admin/{orgId}/members`; an admin of A opens
   `/admin/{orgIdOfB}/members` and tries to approve someone there; a non-platform user opens
@@ -1653,6 +1792,20 @@ Retest them, in Greek and then English:
 The calendar run (`qa/reports/2026-12-22-calendar-run.md`, rounds 56–57) found C1–C5; C1, C2, C3 and C5 were fixed
 after it. Retest them with the probes named after them in rounds 56–57 ("Moved to earlier today", "Two changes in
 one minute", "Anything else under `/calendar/`", and the anonymous fetch's file name). C4 is known: don't file it.
+
+The membership history run (`qa/reports/2026-12-28-run.md`, rounds 58–60) found H1–H4; H1, H2 and H4 were fixed after
+it, and H3 is correct as it is. Retest them, in English and Greek:
+- **H1:** round 59's "Make admin and self-removal" step: Members' Removed list and a waiting request say "Removed
+  themselves on" / "They removed themselves on" («Αποχώρησε στις»), never "by" their own name; on your own row,
+  "Removed yourself on" («Αποχωρήσατε στις»).
+- **H2:** round 59's "Three widths": the People search shows its whole hint at 1280, 820 and 390, both languages.
+- **H4:** round 60's "Search": "Last First" finds the person (`Ζαΐμης Θωμάς` for Θωμάς Ζαΐμης).
+- **Also fixed:** after turning a request down, the English message says "…was turned down. You'll find it under
+  Turned down recently…", not "rejected".
+- **H3** (decided, not a bug): **Newer** after a change made between pages needs a second press to reach the new
+  change. Don't file it; check only that no row repeats or is skipped.
+Add a "History retest" section to the ledger: per finding, the account, its language, the width, what you did and
+"fixed" or "still open", with a screenshot.
 
 ## Ledger for milestone 6
 In the Accounts table, keep every account's current password and name (mark changed ones). Note the reset emails you used.
@@ -1761,6 +1914,26 @@ removals you made (who, which school, by whom) and whether the link survived; an
 changed, with what you put it back to. When retesting C1–C5, add a "Calendar retest" section: per finding, the
 account, what you did, the time (UTC and Athens) of each change and fetch, the `DTSTART` and `SEQUENCE` you saw, and
 "fixed" or "still open", with the kept `.ics` file's name.
+
+## Ledger for membership history and clean-up
+Add a "Never-confirmed accounts" section. Per account left unconfirmed (on purpose or not), the address, the date
+and time (Athens) it was registered, and the last time a link was sent to it (Register, Send the link again, Forgot
+password): it can be removed from the night of the 14th day after registering, once no link was sent in the last 2
+days. When you find one gone, mark it "removed by the clean-up (expected)" with the date you noticed, and stop using
+it in later rounds. From round 58: per case, the account, the page's language, whether the page and the `.eml`/`.html`
+had the sentence, and the three Send-the-link-again answers you compared.
+From step 3 on, keep a "Membership changes" section for the history rounds to come (steps 4–6): per change you make
+to a membership (join, ask again, approve, turn down with its reason, remove, make admin, a school approved), the
+school, the person and role, who pressed, the time (Athens) and, for turn-downs, the reason as typed. The History
+page will be checked against this list.
+From round 59: a "History pages" section. Per page read, the school, the person, the reader, the language and width,
+and each line that differs from the "Membership changes" list (missing, extra, wrong order, wrong "by"); whether old
+rows sat under the note; the reasons you typed and how they showed; the ids you tried from outside the school (another
+school's person, made up) and whether the two 404s matched; and the accounts refused (teacher, student, `admin-2`).
+From round 60: a "Member changes" section. Per list read, the school, the reader, the language and width, the search
+(as typed) and the address after pressing; for paging, the last row of each page and the first of the next, and any
+row repeated or missing (with the change you made between pages); the cursors you tried (yours, B's, made up) and
+what each showed; and every account you renamed for the Greek search, with what you put back.
 
 ## Future milestones (to extend as features land)
 Milestone 7 is done: the final run (round 37) was fixed and retested (`qa/reports/2026-12-03-run.md`, B16–B19). Its
@@ -1903,8 +2076,26 @@ calendar card (for anyone whose file would hold a class, or who has a link): it'
 Step 3 was the QA run and its fixes.
 
 Membership history and cleaning up never-confirmed accounts (`docs/plans/2026-12-28-membership-history-and-cleanup.md`,
-six steps) is in progress; its rounds come with step 6. Step 1 only records two times on each account (when it was
-made, and when an account email last carried a link): nothing on any page or in any email changes, so it adds no round
-or probe. Registering, confirming and Forgot password work exactly as in rounds 25 and 48.
+six steps) is done: rounds 58–60 and five probes ran on 28 Dec (`qa/reports/2026-12-28-run.md`), and H1, H2 and H4
+were fixed after it (retest them, see "Retesting"); H3 is correct behaviour, now what round 60 expects. Gaps that run
+left: the removal itself at 02:00 (it needs 14 days; on the QA app it runs for real), the rate limits, B's pages in
+Greek, keyboard-only use of the two new pages, and the HTML part of the email for a `<script>` reason. Cover them when
+you can, but don't add new rounds for this milestone. Step 1 only records two times on each
+account (when it was made, and when an account email last carried a link): nothing on any page or in any email
+changes, so it adds no round or probe. Step 2 (the clean-up) is round 58: the 14-day sentence on Check your email and
+in the confirmation email. From then on, in **every** round, Check your email (rounds 1, 2, 48, 50) has that extra
+sentence (expected, not a finding), and an account left unconfirmed for more than 14 days may be gone (see
+"Identities" and the ledger section). Registering, confirming and Forgot password otherwise work as in rounds 25 and 48.
+Step 3 (membership history) only records: every join, re-join, approval, turn-down, removal and make admin now writes
+an event, and what the rows kept before is filled in once. Nothing on any page or in any email changes, so it adds no
+round. One behaviour you might meet: pressing "Join" (or asking again after a turn-down or removal) twice at once now
+answers "Your request to join {School} as a student is already waiting for approval." (or "You're already a
+student at {School}." if an admin approved in between) for the second press, not an error page. Start the ledger's "Membership changes"
+list now, so steps 4–5's pages can be checked against it.
+Step 4 (a person's History page) is round 59. From then on, every list on Members (people table, waiting, turned
+down, removed) has a History link, and the people table's buttons wrap below desktop width: expected, not a finding.
+Step 5 (Member changes, the school-wide list) is round 60. From then on, Members and every History page have a
+**Member changes** button at the top (beside the invite bar on Members): expected, not a finding. Step 6 was the QA run
+for both parts (rounds 58–60) and its fixes.
 
 If you find a link to something unfinished, note it in the report.

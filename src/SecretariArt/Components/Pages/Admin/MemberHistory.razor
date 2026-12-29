@@ -1,0 +1,112 @@
+@page "/admin/{OrganizationId:int}/members/{UserId}/history"
+@inherits OrganizationPage
+@using Microsoft.AspNetCore.Components.Authorization
+@inject IMembershipHistoryService History
+@inject NavigationManager Navigation
+@inject IStringLocalizer<AdminText> T
+
+@*
+    One person's membership history at this school (membership history, step 4; plan
+    docs/plans/2026-12-28-membership-history-and-cleanup.md, part B): their roles here now, then every change to them,
+    newest first, worded in the page's language. For this school's admins only (owner, Q3; the folder's policy). The
+    person comes from the route and must have, or have had, a membership row here: anyone else, from another school or
+    made up, is the same "not found", and nothing of them is read or shown before that check. Static, read only.
+*@
+
+@if (!Loaded || history == null)
+{
+    return;
+}
+
+<PageTitle>@T["History.Title", history.FullName] · @Organization?.Name · SecretariArt</PageTitle>
+
+<AdminHeading Title="@T["History.Title", history.FullName]" Intro="@T["History.Intro"]">
+    <div class="heading-actions">
+        <a class="btn btn-outline-secondary btn-sm" href="admin/@OrganizationId/members/changes">
+            <i class="bi bi-clock-history" aria-hidden="true"></i> @T["Changes.Title"]
+        </a>
+        <a class="btn btn-outline-secondary btn-sm" href="admin/@OrganizationId/members">@T["Remove.BackToMembers"]</a>
+    </div>
+</AdminHeading>
+
+<div class="page-stack">
+    <section class="panel" aria-labelledby="history-roles">
+        <div class="panel-head">
+            <h2 id="history-roles">@T["History.Roles"]</h2>
+        </div>
+        <ul class="history-roles panel-body mb-0">
+            @foreach (var (role, status) in history.Roles)
+            {
+                <li>
+                    <RoleBadge Role="role" />
+                    @if (status != MembershipStatus.Active)
+                    {
+                        <span class="text-muted small">@T[$"History.Status.{status}"]</span>
+                    }
+                </li>
+            }
+        </ul>
+    </section>
+
+    <section class="panel" aria-labelledby="history-changes">
+        <div class="panel-head">
+            <h2 id="history-changes">@T["History.Changes"]</h2>
+        </div>
+        @if (history.Events.Count == 0)
+        {
+            <p class="panel-body text-muted mb-0">@T["History.Empty"]</p>
+        }
+        else
+        {
+            @* Filled-in events (FromBefore) are older than every recorded one (the fill-in ran when recording began), so
+               they come last, under the note that says they're only what the old rows kept (owner, Q4). *@
+            var recorded = history.Events.Where(e => !e.FromBefore).ToList();
+            var filledIn = history.Events.Where(e => e.FromBefore).ToList();
+            @if (recorded.Count > 0)
+            {
+                @Events(recorded)
+            }
+            @if (filledIn.Count > 0)
+            {
+                <p class="history-from-before mb-0">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    <span>@T["History.FromBefore"]</span>
+                </p>
+                @Events(filledIn)
+            }
+        }
+    </section>
+</div>
+
+@code {
+    [CascadingParameter] public HttpContext HttpContext { get; set; } = default!;
+    [CascadingParameter] private Task<AuthenticationState> AuthenticationState { get; set; } = default!;
+
+    [Parameter] public string UserId { get; set; } = "";
+
+    private PersonHistory? history;
+    private string? me;
+
+    private RenderFragment Events(List<MembershipHistoryEntry> events) =>
+        @<ol class="history-list">
+            @foreach (MembershipHistoryEntry entry in events)
+            {
+                <li class="history-item">
+                    <MembershipEventLine Event="entry" Me="@me" />
+                </li>
+            }
+        </ol>;
+
+    protected override async Task LoadAsync()
+    {
+        // A person's history and an admin's words about them (turn-down reasons): no browser or proxy keeps a copy.
+        HttpContext.Response.Headers.CacheControl = "no-store";
+        history = await History.GetPersonAsync(OrganizationId, UserId);
+        if (history == null)
+        {
+            Navigation.NotFound();
+            return;
+        }
+        me = (await AuthenticationState).User.UserId();
+    }
+}

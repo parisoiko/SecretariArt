@@ -10,6 +10,7 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
 {
     public DbSet<Organization> Organizations => Set<Organization>();
     public DbSet<Membership> Memberships => Set<Membership>();
+    public DbSet<MembershipEvent> MembershipEvents => Set<MembershipEvent>();
     public DbSet<OrganizationRules> OrganizationRules => Set<OrganizationRules>();
     public DbSet<Classroom> Classrooms => Set<Classroom>();
     public DbSet<Course> Courses => Set<Course>();
@@ -85,6 +86,9 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             // an admin locks only the admin rows (MembershipService.LockAdminsAsync, B6 step 7). It also serves the
             // organisation's foreign key, so EF drops the single-column index.
             membership.HasIndex(m => new { m.OrganizationId, m.Role, m.Status });
+            // What a membership event points at (membership history, step 3): the row and its school together, so an
+            // event can't name another school than its membership's. Id alone is already unique; this costs one index.
+            membership.HasAlternateKey(m => new { m.Id, m.OrganizationId });
 
             membership.HasOne(m => m.User).WithMany(u => u.Memberships)
                 .HasForeignKey(m => m.UserId)
@@ -104,6 +108,37 @@ public class SecretariArtDbContext(DbContextOptions<SecretariArtDbContext> optio
             membership.HasOne(m => m.DecidedBy).WithMany()
                 .HasForeignKey(m => m.DecidedById)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        // Membership history (step 3): what happened to each membership, kept for good. The events go with their
+        // membership row (cascade), which goes with its person or school. The person, school and who-did-it keys don't
+        // cascade: SQL Server refuses a second cascading path from users (or organisations) to the events. They're NO
+        // ACTION rather than Restrict (as DecidedById is): NO ACTION is checked once the statement's cascades are done,
+        // so deleting a membership's person or school still takes its events through the membership (including the
+        // person's own "asked" events, where they're also who did it), while an admin named on another person's
+        // events can't be deleted. Accounts holding any are never cleaned up (UnconfirmedAccountCleanup.HoldsNothing).
+        builder.Entity<MembershipEvent>(history =>
+        {
+            history.Property(e => e.Role).HasConversion<string>().HasMaxLength(20);
+            history.Property(e => e.Kind).HasConversion<string>().HasMaxLength(40);
+            history.Property(e => e.Reason).HasMaxLength(RejectionReasons.MaxLength);
+
+            // A person's history at a school, and a school's Member changes, both newest first (paged by At + Id).
+            history.HasIndex(e => new { e.OrganizationId, e.UserId, e.At });
+            history.HasIndex(e => new { e.OrganizationId, e.At });
+
+            // By membership and school together, so the database itself refuses an event whose school isn't its
+            // membership's (Memberships' alternate key on Id + OrganizationId).
+            history.HasOne(e => e.Membership).WithMany()
+                .HasForeignKey(e => new { e.MembershipId, e.OrganizationId })
+                .HasPrincipalKey(m => new { m.Id, m.OrganizationId })
+                .OnDelete(DeleteBehavior.Cascade);
+            history.HasOne(e => e.Organization).WithMany().HasForeignKey(e => e.OrganizationId)
+                .OnDelete(DeleteBehavior.NoAction);
+            history.HasOne(e => e.User).WithMany().HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.NoAction);
+            history.HasOne(e => e.By).WithMany().HasForeignKey(e => e.ById)
+                .OnDelete(DeleteBehavior.NoAction);
         });
 
         ConfigureAdministration(builder);
