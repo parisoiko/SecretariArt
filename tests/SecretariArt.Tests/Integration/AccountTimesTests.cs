@@ -51,10 +51,20 @@ public sealed class AccountTimesTests(AccountTimesTests.App factory) : IClassFix
         public TaskCompletionSource Hold()
         {
             var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var reached = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _held = held;
-            Before(_ => held.Task);
+            Reached = reached.Task;
+            Before(_ =>
+            {
+                reached.TrySetResult();
+                return held.Task;
+            });
             return held;
         }
+
+        // Done once the held stamp is waiting here. The tests share one SQLite connection with the app, so a test must
+        // not read while the email worker is still mid-query before its stamp (SQLite refuses: "active statements").
+        public Task Reached { get; private set; } = Task.CompletedTask;
 
         // Forgets a callback that never ran and lets a held stamp go, so nothing is left for the next test.
         public void Clear()
@@ -121,6 +131,7 @@ public sealed class AccountTimesTests(AccountTimesTests.App factory) : IClassFix
         Assert.Same(answering, await Task.WhenAny(answering, Task.Delay(TimeSpan.FromSeconds(30))));
         Assert.Contains("Check your email", WebUtility.HtmlDecode(await (await answering).Content.ReadAsStringAsync()));
 
+        await factory.Hook.Reached.WaitAsync(TimeSpan.FromSeconds(30));
         ApplicationUser account = Account(email);
         Assert.Equal(registered, account.CreatedAt);
         Assert.Null(account.LastAccountLinkAt);
