@@ -503,7 +503,8 @@ a.class-row:hover { box-shadow: 0 6px 16px rgba(31, 26, 46, 0.08); color: inheri
 .invite-bar form { margin: 0; }
 .invite-bar-label { color: var(--sa-muted); font-size: 0.8rem; }
 .invite-bar-code { font-family: ui-monospace, "Cascadia Code", monospace; font-weight: 700; font-size: 1rem; letter-spacing: 0.12em; color: var(--sa-violet); }
-.invite-bar .btn-sm { height: 2.25rem; display: inline-flex; align-items: center; gap: 0.35rem; }
+/* min-height, not height: the copy and new-code buttons match, yet a long label (Greek at 320px) can wrap to two lines. */
+.invite-bar .btn-sm { min-height: 2.25rem; display: inline-flex; align-items: center; gap: 0.35rem; }
 .segmented { display: flex; gap: 0.25rem; padding: 0.2rem; border-radius: 0.5rem; background: var(--sa-paper); font-size: 0.875rem; flex-wrap: wrap; }
 .segmented button { height: 2rem; padding: 0 0.75rem; border-radius: 0.375rem; border: 0; background: transparent; color: #5c5570; }
 .segmented button[aria-pressed="true"] { background: var(--sa-card); box-shadow: 0 1px 2px rgba(31, 26, 46, 0.12); color: var(--sa-ink); font-weight: 600; }
